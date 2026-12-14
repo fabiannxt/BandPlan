@@ -5,7 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.BandInfo
 import io.github.fabiannxt.bandplan.data.Busy
+import io.github.fabiannxt.bandplan.data.Grant
+import io.github.fabiannxt.bandplan.data.Roles
+import io.github.fabiannxt.bandplan.data.Sign
 import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.MemberState
 import io.github.fabiannxt.bandplan.data.OwnEvent
@@ -30,6 +34,11 @@ private object FakeActions : UiActions {
     override fun shareCalendar(band: Band, done: () -> Unit) = done()
     override fun exportBackup() = ""
     override fun importBackup(text: String) = false
+    override fun setRespectFree(on: Boolean) = Unit
+    override fun updateBand(band: Band, name: String, photo: String?) = Unit
+    override fun setCoFounder(band: Band, memberPub: String, on: Boolean) = true
+    override fun removeMember(band: Band, memberPub: String) = Unit
+    override fun deleteBand(band: Band) = Unit
 }
 
 private object Sample {
@@ -37,13 +46,22 @@ private object Sample {
     private fun at(day: Long, hour: Int) = monday.plusDays(day).atMs(hour)
     private fun busy(day: Long, from: Int, to: Int) = Busy(at(day, from), at(day, to))
 
-    val me = Profile("me", "Testperson A")
+    private val myKeys = Sign.newKeyPair()
+    private val coKeys = Sign.newKeyPair()
+    val me = Profile("me", "Testperson A", pub = myKeys.second, priv = myKeys.first)
     private val now = System.currentTimeMillis()
 
     val band = Band(
         id = "a".repeat(64),
         name = "Die Probeband",
         key = "",
+        founderKey = myKeys.second,
+        info = BandInfo(
+            name = "Die Probeband",
+            grants = listOf(
+                Grant(coKeys.second, myKeys.second, Sign.sign(myKeys.first, Roles.grantText("a".repeat(64), coKeys.second))),
+            ),
+        ),
         myBusy = listOf(busy(1, 10, 14), busy(3, 18, 21)),
         mySynced = now - 3_600_000,
         members = mapOf(
@@ -52,7 +70,7 @@ private object Sample {
                 busy = listOf(busy(0, 8, 17), busy(2, 18, 20)),
             ),
             "c" to MemberState(
-                id = "c", name = "Testperson C", synced = now - 7_200_000,
+                id = "c", name = "Testperson C", synced = now - 7_200_000, pub = coKeys.second,
                 busy = listOf(busy(0, 19, 22), busy(3, 8, 24), busy(5, 12, 18)),
             ),
             "d" to MemberState(id = "d", name = "Testperson D"),
@@ -109,7 +127,11 @@ private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.m
 
 @Preview(name = "5 Bands verwalten", showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
-private fun BandsPreview() = Frame { BandsScreen(Sample.data.bands, {}, {}, { _, _ -> }, {}) }
+private fun BandsPreview() = Frame { BandsScreen(Sample.data.bands, Sample.me.pub, {}, {}, {}) }
+
+@Preview(name = "5b Band bearbeiten", showBackground = true, widthDp = 360, heightDp = 700)
+@Composable
+private fun BandSettingsPreview() = Frame { BandSettingsScreen(Sample.band, Sample.me.pub, {}, { _, _ -> }, {}) }
 
 @Preview(name = "6 Mein Kalender", showBackground = true, widthDp = 360, heightDp = 1200)
 @Composable

@@ -3,12 +3,13 @@ package io.github.fabiannxt.bandplan
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.Invite
 import io.github.fabiannxt.bandplan.data.InviteLink
+import io.github.fabiannxt.bandplan.data.Sign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class InviteTest {
-    private val invite = Invite("Die Testband & Co. äöü", Crypto.newKey())
+    private val invite = Invite("Die Testband & Co. äöü", Crypto.newKey(), Sign.newKeyPair().second)
 
     @Test
     fun roundTrip() {
@@ -26,5 +27,6 @@ class InviteTest {
         assertNull(InviteLink.parse("Hallo"))
         assertNull(InviteLink.parse("bandplan://beitreten?n=X&k=kaputt"))
         assertNull(InviteLink.parse("bandplan://beitreten?n=&k=${Crypto.newKey()}"))
+        assertNull(InviteLink.parse("bandplan://beitreten?n=X&k=${Crypto.newKey()}&f=kaputt"))
     }
 }

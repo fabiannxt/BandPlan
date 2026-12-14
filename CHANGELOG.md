@@ -2,6 +2,21 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Rollen)
+- Rollen in der Band: **Gründer**, **Co-Gründer** und **Mitglied**.
+  - Gründer und Co-Gründer können Name und Bild der Band für alle ändern,
+    Mitglieder einladen, entfernen und zu Co-Gründern ernennen.
+  - Nur der Gründer kann die Band auflösen.
+  - Die Rechte sind fälschungssicher: Änderungen gelten nur mit der
+    digitalen Unterschrift von Gründer oder Co-Gründer.
+- Die Band kann jetzt ein eigenes Bild haben.
+- Im Seitenmenü gibt es einen Zurück-Pfeil.
+- Alle Kalender-Termine zählen jetzt als belegt, auch solche, die im
+  Kalender als „frei“ markiert sind (z. B. ganztägige Termine bei Google).
+  In den Einstellungen lässt sich das wieder umstellen.
+- Hinweis: Test-Bands von vorher haben keine Rollen und müssen neu
+  gegründet werden; alte Einladungslinks funktionieren nicht mehr.
+
 ### 14.12.2026 (aufgeräumtes Aussehen)
 - Neues, ruhigeres Aussehen mit eigener Farbe (Lila) in Hell und Dunkel.
 - Viel weniger Text: Erklärungen stecken jetzt hinter ⓘ-Symbolen.

@@ -33,6 +33,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -127,7 +128,10 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
         )
         Button(
             onClick = {
-                onSave(Profile(initial?.id ?: UUID.randomUUID().toString(), name.trim(), photo))
+                onSave(
+                    initial?.copy(name = name.trim(), photo = photo)
+                        ?: Profile(UUID.randomUUID().toString(), name.trim(), photo),
+                )
             },
             enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
@@ -503,6 +507,19 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                     )
                 }
             }
+        }
+
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            ListItem(
+                headlineContent = { Text("„Frei“-Markierung beachten") },
+                supportingContent = {
+                    Text("Termine, die im Kalender als „frei“ markiert sind, nicht als belegt zählen")
+                },
+                trailingContent = {
+                    Switch(checked = data.respectFree, onCheckedChange = { app.setRespectFree(it) })
+                },
+                colors = transparentItem(),
+            )
         }
 
         SectionTitle("Sicherung") {

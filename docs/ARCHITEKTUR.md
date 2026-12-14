@@ -50,6 +50,23 @@ Nur quelloffen und ohne Google-Datenübertragung:
 AndroidX/Compose, kotlinx.serialization, OkHttp.
 Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
 
+## Rollen
+
+- Jedes Handy hat ein eigenes Schlüsselpaar für digitale Unterschriften
+  (ECDSA P-256, in Android eingebaut). Der öffentliche Teil wird mit der
+  Band geteilt, der geheime bleibt auf dem Handy.
+- Der **Gründer** steht fest: Sein öffentlicher Schlüssel steckt in jeder
+  Einladung.
+- **Co-Gründer** werden durch unterschriebene Ernennungen bestimmt. Eine
+  Ernennung gilt nur, wenn sie über eine Kette bis zum Gründer zurückführt.
+- Die gemeinsamen Band-Einstellungen (Name, Bild, Ernennungen, entfernte
+  Mitglieder, aufgelöst) liegen verschlüsselt im Platz `_band` und werden nur
+  übernommen, wenn sie von Gründer oder Co-Gründer unterschrieben und neuer
+  sind. „Aufgelöst“ zählt nur mit Unterschrift des Gründers.
+- Einschränkung: Wer entfernt wurde, kennt den Band-Schlüssel noch. Die Apps
+  der anderen zeigen die Person nicht mehr an; ein Schlüsselwechsel ist für
+  später möglich.
+
 ## Supabase-Datenbank (`supabase/`)
 
 - Eigenes kostenloses Supabase-Projekt in Frankfurt. Die Tabelle wird über

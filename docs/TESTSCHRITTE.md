@@ -30,3 +30,14 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Sicherung speichern, Band verlassen, Sicherung laden → Band ist wieder da.
 11. **Band verlassen:** Bands verwalten → „Verlassen“ → bestätigen →
     Startseite zeigt die nächste Band bzw. „Willkommen!“.
+12. **Seitenmenü schließen:** Menü öffnen → Zurück-Pfeil oben → Menü schließt.
+13. **Rollen (zwei Geräte):** Gerät A gründet → „Gründer“-Schild bei A.
+    Gerät B tritt bei → kein Einladen-Symbol, kein Bearbeiten-Stift bei B.
+    A tippt auf B → „Zum Co-Gründer ernennen“ → nach Aktualisieren hat B
+    das Schild „Co-Gründer“ und den Stift. B ändert den Bandnamen → bei A
+    erscheint der neue Name. B sieht in „Band bearbeiten“ kein „Band auflösen“.
+    A entfernt B → B bekommt die Meldung „Du wurdest … entfernt“.
+    A löst die Band auf → bei B erscheint „… wurde vom Gründer aufgelöst“.
+14. **„Frei“-Termine:** Ganztägigen Testtermin mit Status „frei“ anlegen →
+    zählt als belegt. Einstellungen → „Frei“-Markierung beachten → neu teilen
+    → zählt nicht mehr.

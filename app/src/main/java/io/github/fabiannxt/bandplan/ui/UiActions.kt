@@ -18,4 +18,12 @@ interface UiActions {
     fun shareCalendar(band: Band, done: () -> Unit)
     fun exportBackup(): String
     fun importBackup(text: String): Boolean
+    fun setRespectFree(on: Boolean)
+
+    // Nur für Gründer und Co-Gründer (die Server-Daten prüfen die Unterschrift):
+    fun updateBand(band: Band, name: String, photo: String?)
+    fun setCoFounder(band: Band, memberPub: String, on: Boolean): Boolean
+    fun removeMember(band: Band, memberPub: String)
+    // Nur für den Gründer:
+    fun deleteBand(band: Band)
 }

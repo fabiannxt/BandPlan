@@ -34,6 +34,11 @@ class Sync(
         .build()
     private val jsonType = "application/json".toMediaType()
 
+    companion object {
+        /** Platz auf dem Server für die gemeinsamen Band-Einstellungen. */
+        const val INFO_SLOT = "_band"
+    }
+
     private val reachableState = MutableStateFlow<Set<String>>(emptySet())
     /** Bands, bei denen der letzte Abgleich geklappt hat. */
     val reachable: StateFlow<Set<String>> = reachableState
@@ -56,16 +61,57 @@ class Sync(
         reachableState.update { it + band.id }
         val rows = runCatching { json.decodeFromString(ListSerializer(Row.serializer()), text) }
             .getOrNull() ?: return
-        val myId = store.data.value.profile?.id
+        val me = store.data.value.profile ?: return
+
+        // Gemeinsame Band-Einstellungen (nur mit gültiger Unterschrift)
+        val current = store.data.value.bands.firstOrNull { it.id == band.id } ?: return
+        var info = current.info
+        rows.firstOrNull { it.member == INFO_SLOT }?.let { row ->
+            val signed = Crypto.decrypt(band.key, row.data)
+                ?.let { runCatching { json.decodeFromString(SignedInfo.serializer(), it) }.getOrNull() }
+            if (signed != null) {
+                Roles.accept(band.id, current.founderKey, info, signed) {
+                    runCatching { json.decodeFromString(BandInfo.serializer(), it) }.getOrNull()
+                }?.let { info = it }
+            }
+        }
+        val accepted = info
+        if (accepted != null && (accepted.deleted || me.pub in accepted.removed)) {
+            // Band aufgelöst oder ich wurde entfernt: Band vom Handy nehmen
+            leave(band)
+            val text = if (accepted.deleted) "„${accepted.name}“ wurde vom Gründer aufgelöst."
+            else "Du wurdest aus „${accepted.name}“ entfernt."
+            store.update { d -> d.copy(bands = d.bands.filterNot { it.id == band.id }, notice = text) }
+            return
+        }
+
+        val removed = accepted?.removed.orEmpty().toSet()
         val states = rows.mapNotNull { row ->
-            if (row.member == myId) return@mapNotNull null
+            if (row.member == me.id || row.member == INFO_SLOT) return@mapNotNull null
             val plain = Crypto.decrypt(band.key, row.data) ?: return@mapNotNull null
             runCatching { json.decodeFromString(MemberState.serializer(), plain) }.getOrNull()
-                ?.takeIf { it.id == row.member }
+                ?.takeIf { it.id == row.member && it.pub !in removed }
         }.associateBy { it.id }
         store.update { d ->
-            d.copy(bands = d.bands.map { b -> if (b.id == band.id) b.copy(members = states) else b })
+            d.copy(bands = d.bands.map { b ->
+                if (b.id == band.id) b.copy(members = states, info = accepted) else b
+            })
         }
+    }
+
+    /** Neue Band-Einstellungen unterschreiben, speichern und hochladen. */
+    fun publishInfo(band: Band, info: BandInfo): Boolean {
+        val me = store.data.value.profile ?: return false
+        val text = json.encodeToString(BandInfo.serializer(), info)
+        val signed = SignedInfo(text, me.pub, Sign.sign(me.priv, Roles.infoText(band.id, text)))
+        store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(info = info) else it }) }
+        val secret = Crypto.encrypt(band.key, json.encodeToString(SignedInfo.serializer(), signed))
+        val body = buildJsonObject {
+            put("p_room", band.id)
+            put("p_member", INFO_SLOT)
+            put("p_data", secret)
+        }.toString()
+        return call("bp_put", body) != null
     }
 
     fun publish(stale: Band) {
@@ -79,6 +125,7 @@ class Sync(
             updated = System.currentTimeMillis(),
             synced = band.mySynced,
             busy = band.myBusy,
+            pub = me.pub,
         )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
         val body = buildJsonObject {

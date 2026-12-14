@@ -3,14 +3,14 @@ package io.github.fabiannxt.bandplan.data
 import java.net.URLDecoder
 import java.net.URLEncoder
 
-data class Invite(val name: String, val key: String)
+data class Invite(val name: String, val key: String, val founderKey: String)
 
-/** Einladungslinks der Form bandplan://beitreten?n=…&k=… */
+/** Einladungslinks der Form bandplan://beitreten?n=…&k=…&f=… */
 object InviteLink {
     private const val PREFIX = "bandplan://beitreten?"
 
     fun create(invite: Invite): String =
-        PREFIX + "n=${enc(invite.name)}&k=${invite.key}"
+        PREFIX + "n=${enc(invite.name)}&k=${invite.key}&f=${invite.founderKey}"
 
     /** Findet den Link auch mitten in einer weitergeleiteten Nachricht. */
     fun parse(text: String): Invite? {
@@ -23,8 +23,9 @@ object InviteLink {
         }.toMap()
         val name = params["n"]?.trim().orEmpty()
         val key = params["k"].orEmpty()
-        if (name.isEmpty() || !Crypto.isValidKey(key)) return null
-        return Invite(name, key)
+        val founder = params["f"].orEmpty()
+        if (name.isEmpty() || !Crypto.isValidKey(key) || !Sign.isValidPublicKey(founder)) return null
+        return Invite(name, key, founder)
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")

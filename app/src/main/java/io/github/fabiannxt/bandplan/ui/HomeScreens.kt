@@ -3,6 +3,7 @@ package io.github.fabiannxt.bandplan.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
@@ -65,7 +67,9 @@ import androidx.compose.ui.unit.dp
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.FreeTime
+import io.github.fabiannxt.bandplan.data.MemberState
 import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.Role
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -144,12 +148,19 @@ fun HomeScreen(
         drawerContent = {
             ModalDrawerSheet {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-                    Text(
-                        "BandPlan",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(16.dp),
-                    )
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = { scope.launch { drawer.close() } }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menü schließen")
+                        }
+                        Text(
+                            "BandPlan",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Text(
                         "Bands",
                         style = MaterialTheme.typography.labelLarge,
@@ -158,8 +169,8 @@ fun HomeScreen(
                     )
                     data.bands.forEach { b ->
                         NavigationDrawerItem(
-                            label = { Text(b.name) },
-                            icon = { Avatar(b.name, null, 28.dp) },
+                            label = { Text(b.title) },
+                            icon = { Avatar(b.title, b.photo, 28.dp) },
                             selected = b.id == band?.id,
                             onClick = { closeAnd { onSelectBand(b.id) } },
                         )
@@ -190,13 +201,18 @@ fun HomeScreen(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(band?.name ?: "BandPlan") },
+                    title = { Text(band?.title ?: "BandPlan") },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawer.open() } }) {
                             Icon(Icons.Default.Menu, contentDescription = "Menü")
                         }
                     },
                     actions = {
+                        if (band != null && me.pub in band.admins) {
+                            IconButton(onClick = { go(Screen.BandSettings(band.id)) }) {
+                                Icon(Icons.Default.Edit, contentDescription = "Band bearbeiten")
+                            }
+                        }
                         IconButton(onClick = { go(Screen.Profile) }) {
                             Avatar(me.name, me.photo, 32.dp)
                         }
@@ -294,17 +310,34 @@ private fun BandContent(
         }
     }
 
+    if (band.founderKey.isEmpty()) {
+        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+            Text(
+                "Alte Test-Band ohne Rollen. Bitte neu gründen, um einladen zu können.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(12.dp),
+            )
+        }
+    }
+
     NextFreeCard(band, me) { go(Screen.Shared(band.id)) }
     MyShareCard(app, band)
 
+    val admins = band.admins
+    val iAmAdmin = me.pub in admins
+    var selected by remember { mutableStateOf<MemberState?>(null) }
+
     SectionTitle("Mitglieder · ${band.members.size + 1}") {
         InfoButton(
-            "Mitglieder einladen",
-            "Tippe auf das Teilen-Symbol und schick die Einladung z. B. per Messenger. " +
-                "Wer sie hat, kann beitreten – schick sie also nur an deine Bandmitglieder.",
+            "Rollen",
+            "Gründer und Co-Gründer können die Band bearbeiten, Mitglieder einladen, " +
+                "entfernen und zu Co-Gründern ernennen. Nur der Gründer kann die Band auflösen. " +
+                "Tippe als Gründer oder Co-Gründer auf ein Mitglied, um seine Rolle zu ändern.",
         )
-        FilledTonalIconButton(onClick = { onInvite(band) }) {
-            Icon(Icons.Default.Share, contentDescription = "Mitglieder einladen")
+        if (iAmAdmin) {
+            FilledTonalIconButton(onClick = { onInvite(band) }) {
+                Icon(Icons.Default.Share, contentDescription = "Mitglieder einladen")
+            }
         }
     }
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -312,9 +345,12 @@ private fun BandContent(
             headlineContent = { Text(me.name) },
             supportingContent = { Text("Du") },
             leadingContent = { Avatar(me.name, me.photo, 40.dp) },
+            trailingContent = { RoleLabel(band.roleOf(me.pub)) },
             colors = transparentItem(),
         )
         band.members.values.sortedBy { it.name.lowercase() }.forEach { m ->
+            val role = band.roleOf(m.pub)
+            val canManage = iAmAdmin && role != Role.FOUNDER && m.pub.isNotEmpty()
             ListItem(
                 headlineContent = { Text(m.name) },
                 supportingContent = {
@@ -324,15 +360,76 @@ private fun BandContent(
                     )
                 },
                 leadingContent = { Avatar(m.name, m.photo, 40.dp) },
+                trailingContent = { RoleLabel(role) },
+                modifier = if (canManage) Modifier.clickable { selected = m } else Modifier,
                 colors = transparentItem(),
             )
         }
-        if (band.members.isEmpty()) {
+        if (band.members.isEmpty() && iAmAdmin) {
             TextButton(onClick = { onInvite(band) }, modifier = Modifier.padding(8.dp)) {
                 Text("Jetzt Mitglieder einladen")
             }
         }
     }
+
+    selected?.let { m -> MemberDialog(app, band, m) { selected = null } }
+}
+
+@Composable
+private fun RoleLabel(role: Role) {
+    if (role == Role.MEMBER) return
+    Surface(
+        color = if (role == Role.FOUNDER) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (role == Role.FOUNDER) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = MaterialTheme.shapes.small,
+    ) {
+        Text(
+            role.label,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** Rolle eines Mitglieds ändern oder es entfernen (nur Gründer und Co-Gründer). */
+@Composable
+private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDismiss: () -> Unit) {
+    val isCo = band.roleOf(member.pub) == Role.CO_FOUNDER
+    var confirmRemove by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Avatar(member.name, member.photo, 56.dp) },
+        title = { Text(member.name) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (confirmRemove) {
+                    Text("Wirklich aus „${band.title}“ entfernen? Die Person sieht die Band dann nicht mehr.")
+                } else {
+                    TextButton(onClick = {
+                        if (app.setCoFounder(band, member.pub, !isCo)) onDismiss()
+                        else error = "Das geht nicht: Du würdest dir damit selbst die Rechte entziehen."
+                    }) {
+                        Text(if (isCo) "Co-Gründer-Rolle entziehen" else "Zum Co-Gründer ernennen")
+                    }
+                    TextButton(onClick = { confirmRemove = true }) {
+                        Text("Aus der Band entfernen", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            if (confirmRemove) {
+                TextButton(onClick = { app.removeMember(band, member.pub); onDismiss() }) {
+                    Text("Entfernen", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
 }
 
 /** Große Karte: nächste gemeinsame freie Zeit, führt zum gemeinsamen Kalender. */
@@ -415,7 +512,7 @@ private fun MyShareCard(app: UiActions, band: Band) {
                     InfoButton(
                         "Kalender teilen",
                         "Nur wenn du auf den Knopf tippst, liest BandPlan deinen Kalender " +
-                            "und teilt deine belegten Zeiten mit „${band.name}“. " +
+                            "und teilt deine belegten Zeiten mit „${band.title}“. " +
                             "Die Band sieht nur „belegt“, nie den Grund oder Titel. " +
                             "Tippe erneut, wenn sich dein Kalender geändert hat.",
                     )
@@ -438,30 +535,32 @@ private fun MyShareCard(app: UiActions, band: Band) {
 
 // ───────────────────────── Bands verwalten ─────────────────────────
 
-/** Alle Bands verwalten: gründen, beitreten, umbenennen, verlassen. */
+/** Alle Bands: gründen, beitreten, bearbeiten (Gründer/Co-Gründer), verlassen. */
 @Composable
 fun BandsScreen(
     bands: List<Band>,
+    myPub: String,
     onBack: () -> Unit,
     go: (Screen) -> Unit,
-    onRename: (Band, String) -> Unit,
     onLeave: (Band) -> Unit,
 ) {
-    var renaming by remember { mutableStateOf<Band?>(null) }
     var leaving by remember { mutableStateOf<Band?>(null) }
 
     Page("Bands verwalten", onBack) {
         if (bands.isNotEmpty()) {
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 bands.forEach { band ->
+                    val role = band.roleOf(myPub)
                     ListItem(
-                        headlineContent = { Text(band.name) },
-                        supportingContent = { Text("${band.members.size + 1} Mitglieder") },
-                        leadingContent = { Avatar(band.name, null, 40.dp) },
+                        headlineContent = { Text(band.title) },
+                        supportingContent = { Text("${band.members.size + 1} Mitglieder · ${role.label}") },
+                        leadingContent = { Avatar(band.title, band.photo, 40.dp) },
                         trailingContent = {
                             Row {
-                                IconButton(onClick = { renaming = band }) {
-                                    Icon(Icons.Default.Edit, contentDescription = "Umbenennen")
+                                if (role != Role.MEMBER) {
+                                    IconButton(onClick = { go(Screen.BandSettings(band.id)) }) {
+                                        Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
+                                    }
                                 }
                                 IconButton(onClick = { leaving = band }) {
                                     Icon(
@@ -488,46 +587,101 @@ fun BandsScreen(
         }
     }
 
-    renaming?.let { band ->
-        var name by remember(band.id) { mutableStateOf(band.name) }
-        AlertDialog(
-            onDismissRequest = { renaming = null },
-            title = { Text("Umbenennen") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it.take(40) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        "Ändert den Namen nur auf deinem Handy.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { onRename(band, name.trim()); renaming = null },
-                    enabled = name.isNotBlank(),
-                ) { Text("Speichern") }
-            },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
-        )
-    }
-
     leaving?.let { band ->
+        val founder = band.roleOf(myPub) == Role.FOUNDER
         AlertDialog(
             onDismissRequest = { leaving = null },
-            title = { Text("„${band.name}“ verlassen?") },
-            text = { Text("Deine geteilten Zeiten werden gelöscht. Zurück nur mit neuer Einladung.") },
+            title = { Text("„${band.title}“ verlassen?") },
+            text = {
+                Text(
+                    "Deine geteilten Zeiten werden gelöscht. Zurück nur mit neuer Einladung." +
+                        if (founder) " Die Band bleibt für die anderen bestehen. Zum Auflösen " +
+                            "nutze „Band bearbeiten“." else "",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { onLeave(band); leaving = null }) {
                     Text("Verlassen", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { leaving = null }) { Text("Abbrechen") } },
+        )
+    }
+}
+
+// ───────────────────────── Band bearbeiten ─────────────────────────
+
+/** Name und Bild der Band ändern (Gründer/Co-Gründer), Band auflösen (nur Gründer). */
+@Composable
+fun BandSettingsScreen(
+    band: Band,
+    myPub: String,
+    onBack: () -> Unit,
+    onSave: (name: String, photo: String?) -> Unit,
+    onDelete: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var name by remember(band.id) { mutableStateOf(band.title) }
+    var photo by remember(band.id) { mutableStateOf(band.photo) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) Photos.fromUri(context, uri)?.let { photo = it }
+    }
+
+    Page("Band bearbeiten", onBack) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            androidx.compose.foundation.layout.Box(Modifier.clickable { pick.launch("image/*") }) {
+                Avatar(name.ifBlank { "?" }, photo, 112.dp)
+                Surface(
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    modifier = Modifier.align(Alignment.BottomEnd).size(36.dp),
+                ) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = "Bild ändern",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(8.dp),
+                    )
+                }
+            }
+            if (photo != null) TextButton(onClick = { photo = null }) { Text("Bild entfernen") }
+        }
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.take(40) },
+            label = { Text("Name der Band") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = { onSave(name.trim(), photo) },
+            enabled = name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Für alle speichern") }
+
+        if (band.roleOf(myPub) == Role.FOUNDER) {
+            SectionTitle("Gefahrenzone")
+            OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Band auflösen", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("„${band.title}“ auflösen?") },
+            text = { Text("Die Band verschwindet bei allen Mitgliedern. Das lässt sich nicht rückgängig machen.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; onDelete() }) {
+                    Text("Auflösen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
         )
     }
 }

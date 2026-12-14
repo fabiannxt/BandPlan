@@ -9,6 +9,10 @@ data class Profile(
     val name: String,
     /** Kleines Profilbild als Base64-JPEG. */
     val photo: String? = null,
+    /** Öffentlicher Unterschrift-Schlüssel (für Rollen). */
+    val pub: String = "",
+    /** Geheimer Unterschrift-Schlüssel. Verlässt das Handy nie (außer in der eigenen Sicherung). */
+    val priv: String = "",
 )
 
 /** Ein belegter Zeitraum (Millisekunden seit 1970). Ohne Grund, ohne Titel. */
@@ -26,6 +30,8 @@ data class MemberState(
     /** Wann dieses Mitglied zuletzt seinen Kalender geladen hat. 0 = noch nie. */
     val synced: Long = 0,
     val busy: List<Busy> = emptyList(),
+    /** Öffentlicher Unterschrift-Schlüssel dieses Mitglieds. */
+    val pub: String = "",
 )
 
 /** Eigener Termin mit Titel. Bleibt nur auf diesem Handy. */
@@ -38,20 +44,52 @@ data class OwnEvent(
     val busy: Boolean,
 )
 
+/** Ernennung zum Co-Gründer: [key] wurde von [by] ernannt, mit Unterschrift [sig]. */
+@Serializable
+data class Grant(val key: String, val by: String, val sig: String)
+
+/** Gemeinsame Band-Einstellungen. Gültig nur mit Unterschrift von Gründer oder Co-Gründer. */
+@Serializable
+data class BandInfo(
+    /** Versionsnummer: nur neuere Stände werden übernommen. */
+    val v: Long = 0,
+    val name: String,
+    val photo: String? = null,
+    val grants: List<Grant> = emptyList(),
+    /** Öffentliche Schlüssel entfernter Mitglieder. */
+    val removed: List<String> = emptyList(),
+    /** Band aufgelöst (nur der Gründer darf das). */
+    val deleted: Boolean = false,
+)
+
+/** [BandInfo] als Text, unterschrieben von [by]. So liegt es (verschlüsselt) auf dem Server. */
+@Serializable
+data class SignedInfo(val info: String, val by: String, val sig: String)
+
 @Serializable
 data class Band(
     /** Raum-Kennung auf dem Server (Hash des Schlüssels). */
     val id: String,
+    /** Name aus der Einladung (Ersatz, solange [info] fehlt). */
     val name: String,
     /** Geheimer Band-Schlüssel (Base64). Nur Mitglieder kennen ihn. */
     val key: String,
+    /** Öffentlicher Schlüssel des Gründers. Leer bei alten Test-Bands. */
+    val founderKey: String = "",
+    /** Zuletzt gültige gemeinsame Einstellungen. */
+    val info: BandInfo? = null,
     /** Die anderen Mitglieder (ohne mich). */
     val members: Map<String, MemberState> = emptyMap(),
     /** Meine belegten Zeiten, wie ich sie mit dieser Band geteilt habe. */
     val myBusy: List<Busy> = emptyList(),
     /** Wann ich meinen Kalender zuletzt mit dieser Band geteilt habe. 0 = noch nie. */
     val mySynced: Long = 0,
-)
+) {
+    val title get() = info?.name ?: name
+    val photo get() = info?.photo
+    val admins get() = Roles.admins(id, founderKey, info?.grants ?: emptyList())
+    fun roleOf(pub: String) = Roles.role(pub, founderKey, admins)
+}
 
 @Serializable
 data class AppData(
@@ -60,10 +98,14 @@ data class AppData(
     val bands: List<Band> = emptyList(),
     /** Ausgewählte Kalender. null = alle sichtbaren. */
     val calendars: Set<Long>? = null,
+    /** Termine mit Status „frei“ nicht als belegt zählen. */
+    val respectFree: Boolean = false,
     /** Die Band, die gerade angezeigt wird. null = die erste. */
     val currentBand: String? = null,
     /** Meine Termine mit Titel (wird nie geteilt). */
     val ownEvents: List<OwnEvent> = emptyList(),
     /** Wann ich zuletzt meinen Kalender geladen habe. 0 = noch nie. */
     val ownSynced: Long = 0,
+    /** Einmalige Meldung, z. B. „Band wurde aufgelöst“. */
+    val notice: String? = null,
 )
