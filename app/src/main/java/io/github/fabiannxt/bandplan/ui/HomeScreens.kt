@@ -4,6 +4,8 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -217,9 +220,9 @@ fun HomeScreen(
                         }
                     },
                     actions = {
-                        if (band != null && me.pub in band.admins) {
+                        if (band != null) {
                             IconButton(onClick = { go(Screen.BandSettings(band.id)) }) {
-                                Icon(Icons.Default.Edit, contentDescription = "Band bearbeiten")
+                                Icon(Icons.Default.Settings, contentDescription = "Band-Einstellungen")
                             }
                         }
                         val now = System.currentTimeMillis()
@@ -590,10 +593,8 @@ fun BandsScreen(
                         leadingContent = { Avatar(band.title, band.photo, 40.dp) },
                         trailingContent = {
                             Row {
-                                if (role != Role.MEMBER) {
-                                    IconButton(onClick = { go(Screen.BandSettings(band.id)) }) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
-                                    }
+                                IconButton(onClick = { go(Screen.BandSettings(band.id)) }) {
+                                    Icon(Icons.Default.Settings, contentDescription = "Band-Einstellungen")
                                 }
                                 IconButton(onClick = { leaving = band }) {
                                     Icon(
@@ -629,7 +630,7 @@ fun BandsScreen(
                 Text(
                     "Deine geteilten Zeiten werden gelöscht. Zurück nur mit neuer Einladung." +
                         if (founder) " Die Band bleibt für die anderen bestehen. Zum Auflösen " +
-                            "nutze „Band bearbeiten“." else "",
+                            "nutze die Band-Einstellungen." else "",
                 )
             },
             confirmButton = {
@@ -644,11 +645,17 @@ fun BandsScreen(
 
 // ───────────────────────── Band bearbeiten ─────────────────────────
 
-/** Name und Bild der Band ändern (Gründer/Co-Gründer), Band auflösen (nur Gründer). */
+/**
+ * Band-Einstellungen. „Nur für dich“ (Farbe im eigenen Kalender) sieht jedes Mitglied;
+ * Name, Bild und Probenzeiten nur Gründer/Co-Gründer; auflösen nur der Gründer.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun BandSettingsScreen(
+    app: UiActions,
     band: Band,
     myPub: String,
+    writeOn: Boolean,
     onBack: () -> Unit,
     onSave: (name: String, photo: String?, dayStart: Int, dayEnd: Int) -> Unit,
     onDelete: () -> Unit,
@@ -664,7 +671,48 @@ fun BandSettingsScreen(
         if (uri != null) Photos.fromUri(context, uri)?.let { photo = it }
     }
 
-    Page("Band bearbeiten", onBack) {
+    val isAdmin = band.roleOf(myPub) != Role.MEMBER
+    Page("Band-Einstellungen", onBack) {
+        SectionTitle("Nur für dich") {
+            InfoButton(
+                "Farbe im eigenen Kalender",
+                "In dieser Farbe trägt BandPlan die Proben von „${band.title}“ in deinen " +
+                    "Kalender ein. Die anderen sehen deine Wahl nicht. Angeboten werden die " +
+                    "Farben, die dein Kalender (z. B. Google) selbst kennt – nur die kommen " +
+                    "dort auch an.",
+            )
+        }
+        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Farbe der Proben in deinem Kalender", style = MaterialTheme.typography.labelLarge)
+                if (!writeOn) {
+                    Text(
+                        "Schalte zuerst in den Einstellungen „Proben in meinen Kalender“ ein.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val colors = remember { app.eventColors() }
+                    val selected = colors.firstOrNull {
+                        (band.myColorKey != null && it.key == band.myColorKey) ||
+                            (band.myColorKey == null && band.myColor != null && it.color == band.myColor)
+                    }
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        // „Standard“ = Farbe des Kalenders
+                        ColorDot(null, selected == null && band.myColor == null) { app.setBandColor(band, null) }
+                        colors.forEach { c ->
+                            ColorDot(Color(c.color), c == selected) { app.setBandColor(band, c) }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isAdmin) {
+        SectionTitle("Für alle in der Band")
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -719,6 +767,7 @@ fun BandSettingsScreen(
             enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Für alle speichern") }
+        }
 
         if (band.roleOf(myPub) == Role.FOUNDER) {
             SectionTitle("Gefahrenzone")
@@ -740,5 +789,30 @@ fun BandSettingsScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
         )
+    }
+}
+
+/** Runder Farbknopf; [color] null = „Standard“ (Farbe des Kalenders). */
+@Composable
+private fun ColorDot(color: Color?, selected: Boolean, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .then(
+                if (color != null) Modifier.background(color)
+                else Modifier.border(2.dp, MaterialTheme.colorScheme.outline, androidx.compose.foundation.shape.CircleShape),
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            selected -> Icon(
+                androidx.compose.material.icons.Icons.Default.Check,
+                contentDescription = "Ausgewählt",
+                tint = if (color != null) Color.White else MaterialTheme.colorScheme.onSurface,
+            )
+            color == null -> Text("–", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

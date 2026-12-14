@@ -155,6 +155,9 @@ data class Band(
     val myProposals: List<Proposal> = emptyList(),
     /** Meine Antworten auf Vorschläge. */
     val myAnswers: Map<String, Boolean> = emptyMap(),
+    /** Nur für mich: Farbe der Proben dieser Band im eigenen Kalender (wird nie geteilt). */
+    val myColorKey: String? = null,
+    val myColor: Int? = null,
 ) {
     val dayStart get() = info?.dayStart ?: 8
     val dayEnd get() = info?.dayEnd ?: 24

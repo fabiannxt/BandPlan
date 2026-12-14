@@ -3,6 +3,7 @@ package io.github.fabiannxt.bandplan.ui
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.Draft
+import io.github.fabiannxt.bandplan.data.EventColor
 import io.github.fabiannxt.bandplan.data.Proposal
 import io.github.fabiannxt.bandplan.data.Scope
 
@@ -39,6 +40,10 @@ interface UiActions {
     // Feste Proben in den eigenen Kalender schreiben:
     fun canWriteCalendar(): Boolean
     fun setWriteCalendar(on: Boolean, calendarId: Long?)
+    /** Farben, die im gewählten eigenen Kalender möglich sind. */
+    fun eventColors(): List<EventColor>
+    /** Eigene Farbe für die Proben dieser Band (null = Standardfarbe des Kalenders). */
+    fun setBandColor(band: Band, color: EventColor?)
 
     // Nur für Gründer und Co-Gründer (die Server-Daten prüfen die Unterschrift):
     fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int)

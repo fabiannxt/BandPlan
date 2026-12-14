@@ -219,8 +219,10 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 return
             }
             BandSettingsScreen(
+                app = app,
                 band = band,
                 myPub = me.pub,
+                writeOn = data.writeCalendar == true && app.canWriteCalendar(),
                 onBack = ::back,
                 onSave = { name, photo, dayStart, dayEnd ->
                     app.updateBand(band, name, photo, dayStart, dayEnd)

@@ -11,6 +11,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+/** Eine Terminfarbe. [key] = Farbschlüssel des Kalenderkontos (z. B. Google), null = freie Farbe. */
+data class EventColor(val key: String?, val color: Int)
+
 data class CalendarInfo(val id: Long, val name: String, val account: String, val writable: Boolean = false)
 
 data class CalendarEvent(
@@ -36,25 +39,66 @@ class CalendarReader(private val context: Context) {
         context.checkSelfPermission(Manifest.permission.WRITE_CALENDAR) ==
         PackageManager.PERMISSION_GRANTED
 
-    /** Termin anlegen. Gibt die Termin-ID zurück oder null. */
-    fun insert(calendarId: Long, start: Long, end: Long, title: String, place: String, note: String): Long? {
-        if (!canWrite()) return null
+    /**
+     * Terminfarben, die das Konto dieses Kalenders kennt (bei Google die festen
+     * Google-Farben). Nur diese übersteht der Abgleich mit Google/Samsung.
+     * Leer, wenn das Konto keine eigene Farbliste hat.
+     */
+    fun eventColors(calendarId: Long): List<EventColor> {
+        if (!hasPermission()) return emptyList()
         return runCatching {
-            context.contentResolver.insert(Events.CONTENT_URI, eventValues(start, end, title, place, note).apply {
-                put(Events.CALENDAR_ID, calendarId)
-            })?.lastPathSegment?.toLongOrNull()
+            var account: Pair<String, String>? = null
+            context.contentResolver.query(
+                ContentUris.withAppendedId(Calendars.CONTENT_URI, calendarId),
+                arrayOf(Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE), null, null, null,
+            )?.use { c -> if (c.moveToFirst()) account = c.getString(0) to c.getString(1) }
+            val (name, type) = account ?: return@runCatching emptyList<EventColor>()
+            val out = mutableListOf<EventColor>()
+            context.contentResolver.query(
+                android.provider.CalendarContract.Colors.CONTENT_URI,
+                arrayOf(android.provider.CalendarContract.Colors.COLOR_KEY, android.provider.CalendarContract.Colors.COLOR),
+                "${android.provider.CalendarContract.Colors.ACCOUNT_NAME} = ? AND " +
+                    "${android.provider.CalendarContract.Colors.ACCOUNT_TYPE} = ? AND " +
+                    "${android.provider.CalendarContract.Colors.COLOR_TYPE} = ?",
+                arrayOf(name, type, android.provider.CalendarContract.Colors.TYPE_EVENT.toString()),
+                null,
+            )?.use { c -> while (c.moveToNext()) out += EventColor(c.getString(0), c.getInt(1)) }
+            out.toList()
+        }.getOrDefault(emptyList())
+    }
+
+    /** Termin anlegen. Gibt die Termin-ID zurück oder null. */
+    fun insert(
+        calendarId: Long, start: Long, end: Long, title: String, place: String, note: String,
+        color: EventColor? = null,
+    ): Long? {
+        if (!canWrite()) return null
+        fun attempt(withColor: Boolean) = runCatching {
+            context.contentResolver.insert(
+                Events.CONTENT_URI,
+                eventValues(start, end, title, place, note, color.takeIf { withColor }).apply {
+                    put(Events.CALENDAR_ID, calendarId)
+                },
+            )?.lastPathSegment?.toLongOrNull()
         }.getOrNull()
+        // Falls der Kalender die Farbe nicht annimmt: ohne Farbe eintragen
+        return attempt(true) ?: if (color != null) attempt(false) else null
     }
 
     /** Termin ändern. false, wenn es ihn nicht mehr gibt. */
-    fun update(eventId: Long, start: Long, end: Long, title: String, place: String, note: String): Boolean {
+    fun update(
+        eventId: Long, start: Long, end: Long, title: String, place: String, note: String,
+        color: EventColor? = null,
+    ): Boolean {
         if (!canWrite()) return false
-        return runCatching {
+        fun attempt(withColor: Boolean) = runCatching {
             context.contentResolver.update(
                 ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
-                eventValues(start, end, title, place, note), null, null,
+                eventValues(start, end, title, place, note, color.takeIf { withColor }, resetColor = true),
+                null, null,
             ) > 0
         }.getOrDefault(false)
+        return attempt(true) || (color != null && attempt(false))
     }
 
     fun delete(eventId: Long) {
@@ -64,8 +108,20 @@ class CalendarReader(private val context: Context) {
         }
     }
 
-    private fun eventValues(start: Long, end: Long, title: String, place: String, note: String) =
+    private fun eventValues(
+        start: Long, end: Long, title: String, place: String, note: String,
+        color: EventColor?, resetColor: Boolean = false,
+    ) =
         android.content.ContentValues().apply {
+            val key = color?.key
+            when {
+                key != null -> put(Events.EVENT_COLOR_KEY, key)
+                color != null -> put(Events.EVENT_COLOR, color.color)
+                resetColor -> {
+                    putNull(Events.EVENT_COLOR_KEY)
+                    putNull(Events.EVENT_COLOR)
+                }
+            }
             put(Events.DTSTART, start)
             put(Events.DTEND, end)
             put(Events.TITLE, title)

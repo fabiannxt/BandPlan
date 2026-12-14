@@ -2,6 +2,17 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (eigene Farbe pro Band)
+- Jedes Mitglied kann in den Band-Einstellungen (Zahnrad oben auf der
+  Band-Seite) unter „Nur für dich“ eine Farbe wählen, in der die Proben
+  dieser Band im eigenen Kalender erscheinen. Die anderen sehen das nicht.
+- Angeboten werden die Farben, die der gewählte Kalender selbst kennt
+  (bei Google die festen Google-Terminfarben), damit sie den Abgleich mit
+  Google bzw. Samsung überstehen. Kalender ohne eigene Farbliste bekommen
+  eine feste Auswahl.
+- Die Band-Einstellungen sind jetzt für alle Mitglieder erreichbar; Name,
+  Bild und Probenzeiten ändern weiterhin nur Gründer und Co-Gründer.
+
 ### 14.12.2026 (Kalender-Ansichten)
 - Der gemeinsame Kalender hat jetzt drei Ansichten, oben umschaltbar:
   - **Tag:** Zeitleiste mit Blöcken (Höhe passend zur Dauer), darin „alle frei“,

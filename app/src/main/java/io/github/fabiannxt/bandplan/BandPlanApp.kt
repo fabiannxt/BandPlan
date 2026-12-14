@@ -9,6 +9,8 @@ import io.github.fabiannxt.bandplan.data.CalendarReader
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.OwnEvent
 import io.github.fabiannxt.bandplan.data.Draft
+import io.github.fabiannxt.bandplan.data.EventColor
+import io.github.fabiannxt.bandplan.ui.FallbackColors
 import io.github.fabiannxt.bandplan.data.Proposal
 import io.github.fabiannxt.bandplan.data.Scope
 import io.github.fabiannxt.bandplan.data.ProposalStatus
@@ -171,6 +173,20 @@ class BandPlanApp : Application(), UiActions {
 
     override fun canWriteCalendar() = calendar.canWrite()
 
+    override fun eventColors(): List<EventColor> {
+        val id = store.data.value.writeCalendarId ?: return FallbackColors
+        return calendar.eventColors(id).ifEmpty { FallbackColors }
+    }
+
+    override fun setBandColor(band: Band, color: EventColor?) {
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id == band.id) it.copy(myColorKey = color?.key, myColor = color?.color) else it
+            })
+        }
+        worker.execute { syncRehearsals() }
+    }
+
     override fun setWriteCalendar(on: Boolean, calendarId: Long?) {
         store.update { it.copy(writeCalendar = on, writeCalendarId = calendarId ?: it.writeCalendarId) }
         worker.execute { syncRehearsals() }
@@ -214,16 +230,18 @@ class BandPlanApp : Application(), UiActions {
             val title = o.title + if (want.confirmed) "" else " (wird neu abgestimmt)"
             val note = "Bandprobe von „${want.band.title}“ – eingetragen von BandPlan" +
                 if (o.notes.isNotBlank()) "\n\n${o.notes}" else ""
-            val sig = "${o.s}|${o.e}|$title|${o.place}|$note"
+            val b = want.band
+            val color = if (b.myColorKey != null || b.myColor != null) EventColor(b.myColorKey, b.myColor ?: 0) else null
+            val sig = "${o.s}|${o.e}|$title|${o.place}|$note|${color?.key}|${color?.color}"
             val existing = written[key]
             when {
                 existing == null -> if (o.e > now) {
-                    calendar.insert(calendarId, o.s, o.e, title, o.place, note)
+                    calendar.insert(calendarId, o.s, o.e, title, o.place, note, color)
                         ?.let { written[key] = WrittenEvent(it, sig, o.e) }
                 }
                 existing.sig != sig -> {
-                    val ok = calendar.update(existing.eventId, o.s, o.e, title, o.place, note)
-                    val id = if (ok) existing.eventId else calendar.insert(calendarId, o.s, o.e, title, o.place, note)
+                    val ok = calendar.update(existing.eventId, o.s, o.e, title, o.place, note, color)
+                    val id = if (ok) existing.eventId else calendar.insert(calendarId, o.s, o.e, title, o.place, note, color)
                     if (id != null) written[key] = WrittenEvent(id, sig, o.e) else written.remove(key)
                 }
             }

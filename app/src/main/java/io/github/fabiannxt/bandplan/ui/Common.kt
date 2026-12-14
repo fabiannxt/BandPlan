@@ -102,6 +102,12 @@ val LocalSlotColors = staticCompositionLocalOf {
 val FreeColor @Composable get() = LocalSlotColors.current.free
 val BusyColor @Composable get() = LocalSlotColors.current.busy
 
+/** Feste Farbauswahl für Kalender ohne eigene Farbliste (z. B. reine Handy-Kalender). */
+val FallbackColors = listOf(
+    0xFFD50000, 0xFFF4511E, 0xFFF6BF26, 0xFF33B679,
+    0xFF0B8043, 0xFF039BE5, 0xFF3F51B5, 0xFF8E24AA, 0xFF616161,
+).map { io.github.fabiannxt.bandplan.data.EventColor(null, it.toInt()) }
+
 /** Eine Akzentfarbe mit ihren Tönen für hell und dunkel. */
 class Accent(
     val id: String,

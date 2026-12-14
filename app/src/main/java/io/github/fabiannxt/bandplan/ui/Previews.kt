@@ -50,6 +50,8 @@ private object FakeActions : UiActions {
     override fun cancelProposal(band: Band, proposalId: String) = Unit
     override fun canWriteCalendar() = true
     override fun setWriteCalendar(on: Boolean, calendarId: Long?) = Unit
+    override fun eventColors() = FallbackColors
+    override fun setBandColor(band: Band, color: io.github.fabiannxt.bandplan.data.EventColor?) = Unit
 
     override fun setCoFounder(band: Band, memberPub: String, on: Boolean) = true
     override fun removeMember(band: Band, memberPub: String) = Unit
@@ -170,7 +172,7 @@ private fun BandsPreview() = Frame { BandsScreen(Sample.data.bands, Sample.me.pu
 @Preview(name = "5b Band bearbeiten", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable
 private fun BandSettingsPreview() = Frame {
-    BandSettingsScreen(Sample.band, Sample.me.pub, {}, { _, _, _, _ -> }, {})
+    BandSettingsScreen(FakeActions, Sample.band, Sample.me.pub, true, {}, { _, _, _, _ -> }, {})
 }
 
 @Preview(name = "6 Mein Kalender", showBackground = true, widthDp = 360, heightDp = 1200)

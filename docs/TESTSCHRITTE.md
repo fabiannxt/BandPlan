@@ -97,3 +97,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     „Probe vorschlagen“ mit dieser Zeit; Probe antippen → bearbeiten.
     Monat: Punkte bei Proben, Mini-Balken; Tag antippen → Tagesansicht.
     Pfeile blättern, „Heute“ springt zurück; über 8 Wochen hinaus grau.
+31. **Eigene Farbe:** „Proben in meinen Kalender“ an → Band-Seite → Zahnrad →
+    „Nur für dich“ → Farbe wählen → Proben dieser Band erscheinen in der
+    Kalender-App in dieser Farbe (auch nach dem Abgleich mit Google, z. B. im
+    Browser unter calendar.google.com prüfen). „–“ → wieder Standardfarbe.
+    Als normales Mitglied: Zahnrad zeigt nur „Nur für dich“.
