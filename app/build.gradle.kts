@@ -31,9 +31,24 @@ android {
         buildConfigField("String", "TIDAL_CLIENT_ID", "\"$tidalId\"")
     }
 
+    // Release-Signatur nur im Release-Ablauf auf GitHub (Schlüssel kommt aus den Secrets,
+    // nie aus dem Repository). Lokal wird ohne Release-Signatur gebaut.
+    val keystore = System.getenv("BANDPLAN_KEYSTORE_FILE")
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("BANDPLAN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BANDPLAN_KEY_ALIAS")
+                keyPassword = System.getenv("BANDPLAN_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 

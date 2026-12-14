@@ -1,0 +1,90 @@
+# BandPlan – Übergabe und Betrieb
+
+Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
+zu halten. Wird bei jedem Release mitgepflegt.
+
+Aktuelle Version: noch kein Release (erstes Release: 0.1.0)
+
+## Für Bandmitglieder: installieren und aktuell halten
+
+BandPlan gibt es nicht im Play Store. Die App kommt direkt von der Release-Seite
+auf GitHub: <https://github.com/fabiannxt/BandPlan/releases>
+
+**Empfohlen: mit Obtainium (automatische Update-Hinweise, kostenlos)**
+
+1. Obtainium installieren – aus F-Droid oder von
+   <https://github.com/ImranR98/Obtainium/releases> (Datei `…arm64-v8a….apk`).
+   Android fragt, ob der Browser Apps installieren darf → erlauben.
+2. In Obtainium: **App hinzufügen** → Quelle
+   `https://github.com/fabiannxt/BandPlan` → **Hinzufügen** → **Installieren**.
+3. Fertig. Obtainium meldet sich, sobald es eine neue Version gibt; ein Tipp
+   auf **Aktualisieren** genügt. Deine Daten bleiben dabei erhalten.
+
+**Ohne Obtainium:** Auf der Release-Seite die neueste `BandPlan-….apk`
+herunterladen und öffnen. Für Updates dasselbe mit der neuen Version.
+
+Danach: BandPlan öffnen → Profil anlegen → Einladungslink der Band antippen.
+
+## Für die Besitzerin: einmalige Einrichtung
+
+### 1. Signaturschlüssel anlegen (einmalig, niemals verlieren!)
+
+Mit diesem Schlüssel wird jede Version „unterschrieben“. Android installiert
+Updates nur, wenn die Unterschrift gleich bleibt. **Geht der Schlüssel verloren,
+können keine Updates mehr ausgeliefert werden** – alle müssten neu installieren
+und verlieren ihre Daten auf dem Handy.
+
+1. Android Studio → Menü **Build → Generate Signed App Bundle / APK…**
+   → **APK** → **Next**.
+2. Bei „Key store path“ auf **Create new…**:
+   - Speicherort: z. B. `Dokumente\BandPlan-Schluessel\bandplan.jks`
+     (**nicht** im Projektordner!)
+   - Passwort ausdenken (= Keystore-Passwort)
+   - Alias: `bandplan`, Passwort (= Schlüssel-Passwort, darf gleich sein),
+     Gültigkeit: 50 Jahre, Vorname/Nachname: beliebig (z. B. „BandPlan“)
+   - **OK** → im nächsten Fenster **Abbrechen** (wir brauchen nur die Datei).
+3. Die Datei `bandplan.jks` und beide Passwörter zusätzlich sicher aufbewahren
+   (Passwort-Manager, USB-Stick).
+
+### 2. Schlüssel als GitHub-Secrets hinterlegen
+
+1. In Windows **PowerShell** öffnen und eingeben (Pfad anpassen):
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\Documents\BandPlan-Schluessel\bandplan.jks")) | Set-Clipboard`
+   → der Schlüssel liegt jetzt als Text in der Zwischenablage.
+2. GitHub → Repository **BandPlan** → **Settings → Secrets and variables →
+   Actions → New repository secret**, vier Stück anlegen:
+   - `BANDPLAN_KEYSTORE_BASE64` → einfügen (Strg+V)
+   - `BANDPLAN_KEYSTORE_PASSWORD` → Keystore-Passwort
+   - `BANDPLAN_KEY_ALIAS` → `bandplan`
+   - `BANDPLAN_PASSWORD` → Schlüssel-Passwort
+3. Zwischenablage leeren (irgendein anderes Wort kopieren).
+
+### 3. Eigene Test-App umstellen (einmalig beim ersten Release)
+
+Die Test-App aus Android Studio hat eine andere Unterschrift als die
+Release-Version. Deshalb: BandPlan → Einstellungen → **Sicherung erstellen** →
+Test-App deinstallieren → Release-Version installieren → Sicherung einspielen.
+
+## Ein neues Release
+
+„jetzt neues release“ an Claude schreiben. Claude erhöht die Versionsnummer,
+pflegt CHANGELOG und diese Datei und startet **Actions → Release**. GitHub baut,
+testet (Unit-Tests und Emulator), unterschreibt und veröffentlicht die APK.
+Obtainium meldet die neue Version dann bei allen.
+
+## Betrieb
+
+- **Supabase (kostenloser Tarif):** wird nach einer Woche ohne Nutzung pausiert.
+  Der Ablauf **Supabase wachhalten** ruft die Datenbank alle drei Tage kurz auf.
+  Hinweis: GitHub schaltet geplante Abläufe ab, wenn 60 Tage lang nichts am
+  Repository geändert wurde – dann unter Actions wieder einschalten.
+  Grenzen: 500 MB Datenbank, 1 GB Dateien (Demos), 50 MB pro Datei.
+- **Spotify (Development Mode, kostenlos):** Das Spotify-Konto der Besitzerin
+  braucht Premium. Höchstens 5 Personen; jede, die Spotify verbinden will, im
+  Spotify-Entwicklerbereich unter **User Management** mit Namen und
+  Spotify-E-Mail eintragen.
+- **Tidal:** keine Freischaltung einzelner Personen nötig.
+- **Android-Entwicklerbestätigung (ab 2027 auch in Deutschland geplant):** Für
+  Apps außerhalb des Play Stores gibt es ein **kostenloses Konto für begrenzte
+  Verteilung** (bis 50 Geräte). Rechtzeitig vorher anlegen; Claude erinnert daran.
+  GrapheneOS/LineageOS sind nicht betroffen.

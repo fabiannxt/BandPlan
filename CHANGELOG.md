@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Verteilung)
+- Release-Ablauf auf GitHub: baut, testet im Emulator, unterschreibt und
+  veröffentlicht die App als Download (für Obtainium).
+- Supabase wird alle drei Tage kurz aufgerufen, damit die kostenlose Datenbank
+  nicht pausiert.
+- Anleitung für Installation, Updates und Einrichtung in `docs/UEBERGABE.md`.
+
 ### 15.12.2026 (Proberaum-Plan)
 - Tür-Symbol oben im gemeinsamen Kalender öffnet den Proberaum-Plan in der
   angezeigten Woche (nur wenn in den Band-Einstellungen ein Link hinterlegt ist).

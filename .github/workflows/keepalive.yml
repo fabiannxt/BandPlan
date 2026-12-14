@@ -1,0 +1,23 @@
+name: Supabase wachhalten
+
+# Kostenlose Supabase-Projekte werden nach einer Woche ohne Nutzung pausiert.
+# Alle drei Tage ein winziger Aufruf (künstliche Raum-Kennung, keine echten Daten).
+on:
+  schedule:
+    - cron: '23 3 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: gradle.properties
+      - run: |
+          KEY=$(grep '^bandplan.supabaseKey=' gradle.properties | cut -d= -f2)
+          curl -fsS -H "apikey: $KEY" -H "Content-Type: application/json" \
+            -d "{\"p_room\":\"$(printf '0%.0s' {1..64})\"}" \
+            https://gyalqpcdlpnljnyfgyoq.supabase.co/rest/v1/rpc/bp_stamp
+          echo " – Supabase ist wach"
