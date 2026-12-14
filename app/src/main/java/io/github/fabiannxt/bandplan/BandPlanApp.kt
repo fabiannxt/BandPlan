@@ -376,6 +376,9 @@ class BandPlanApp : Application(), UiActions {
         }
     }
 
+    /** Wann zuletzt geprüft wurde, ob eine Playlist noch existiert (nur im Arbeitsspeicher). */
+    private val lastExistsCheck = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     /** Gleicht eine Playlist ab. true = die Band-Liste wurde dabei geändert. */
     private fun syncOne(
         bandId: String, listId: String, key: String, link: PlaylistLink, svc: MusicService,
@@ -384,8 +387,11 @@ class BandPlanApp : Application(), UiActions {
         fun band() = store.data.value.bands.first { it.id == bandId }
         val before = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return false
         val beforeHash = (before.title + before.songs.joinToString { it.key }).hashCode()
-        // Playlist in Spotify/Tidal gelöscht? → Verknüpfung lösen, Liste bleibt, neu verbinden möglich
-        if (svc.exists(link.playlistId) == false) {
+        // Playlist in Spotify/Tidal gelöscht? (höchstens einmal pro Minute prüfen, spart Abfragen)
+        // → Verknüpfung lösen, Liste bleibt, neu verbinden möglich
+        val checkNow = System.currentTimeMillis() - (lastExistsCheck[key] ?: 0) > 60_000
+        if (checkNow) lastExistsCheck[key] = System.currentTimeMillis()
+        if (checkNow && svc.exists(link.playlistId) == false) {
             val name = if (svc.id == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
             store.update { s ->
                 s.copy(

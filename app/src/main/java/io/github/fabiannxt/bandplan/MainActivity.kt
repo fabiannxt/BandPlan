@@ -39,12 +39,11 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.liveStart()
                 try {
-                    var tick = 0
+                    // Beim Öffnen: alles aktualisieren. Danach alle 10 s (nur solange die App offen ist;
+                    // bei geschlossener App passiert nichts).
                     while (true) {
-                        // Alle 60 s der allgemeine Abgleich, dazwischen alle 20 s die Playlists
-                        if (tick % 3 == 0) app.poll() else app.syncMusicNow()
-                        tick++
-                        delay(20_000)
+                        app.poll()
+                        delay(10_000)
                     }
                 } finally {
                     app.liveStop()

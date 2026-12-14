@@ -9,8 +9,9 @@
 - Knöpfe „In Spotify/Tidal“ erscheinen nur für verbundene Dienste; ist nichts
   verbunden, führt ein Hinweis direkt zu den Einstellungen.
 - Der Kasten „Als eigene Playlist“ ist jetzt so breit wie der Bildschirm.
-- Playlists werden alle 20 Sekunden abgeglichen, solange BandPlan offen ist
-  (bei Spotify nur, wenn sich wirklich etwas geändert hat).
+- Solange BandPlan offen ist, wird alle 10 Sekunden abgeglichen (Playlists bei
+  Spotify nur, wenn sich dort wirklich etwas geändert hat). Beim Öffnen wird
+  alles aktualisiert. Bei geschlossener App passiert bewusst nichts.
 - Tidal übernimmt jetzt auch die Reihenfolge der Songs.
 - Wird eine verknüpfte Playlist in Spotify oder Tidal gelöscht, bleibt die
   Liste in BandPlan; die Verknüpfung wird gelöst und man kann neu verbinden.
