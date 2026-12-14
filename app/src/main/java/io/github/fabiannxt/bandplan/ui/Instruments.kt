@@ -133,6 +133,13 @@ object Instruments {
         Shape("M4,15 V19 H20 V15", stroke = 2f),
     )
 
+    /** Proberaum: Tür. */
+    val Door = icon(
+        "Proberaum", 0f,
+        Shape(rect(5f, 2.5f, 19f, 21.5f) + rect(7f, 4.5f, 17f, 21.5f) + circle(14.5f, 12.5f, 1.1f), evenOdd = true),
+        Shape("M3,21.5 H21", stroke = 1.6f),
+    )
+
     /** Stand speichern: Lesezeichen. */
     val Bookmark = icon("Stand", 0f, Shape("M6,3 H18 V21 L12,17 L6,21 Z"))
 

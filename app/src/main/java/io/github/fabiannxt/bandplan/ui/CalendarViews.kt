@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilledIconButton
@@ -65,6 +66,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -157,6 +161,8 @@ fun SharedCalendarScreen(
     onViewChange: (String) -> Unit,
     onBack: () -> Unit,
     onOpen: (ProposalView, Int) -> Unit,
+    /** Probe per Gedrückthalten verschoben: um [shift] Millisekunden. */
+    onMove: (ProposalView, Occurrence, shift: Long) -> Unit,
     onPropose: (start: Long, end: Long) -> Unit,
 ) {
     val view = runCatching { CalView.valueOf(state.view) }.getOrDefault(CalView.WEEK)
@@ -188,6 +194,12 @@ fun SharedCalendarScreen(
         scroll = false,
         actions = {
             TextButton(onClick = { todayRequest++ }, enabled = !onFirstPage) { Text("Heute") }
+            if (band.roomUrl.isNotBlank()) {
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                IconButton(onClick = {
+                    runCatching { uri.openUri(io.github.fabiannxt.bandplan.data.Room.link(band.roomUrl, date.startMs())) }
+                }) { Icon(Instruments.Door, contentDescription = "Proberaum-Plan öffnen") }
+            }
             IconButton(onClick = {
                 // Vorschlag: angezeigter Tag (oder der nächste), 18–20 Uhr im Zeitfenster der Band
                 var d = if (date.isBefore(today)) today else date
@@ -202,7 +214,7 @@ fun SharedCalendarScreen(
             InfoButton(
                 "So liest du den Kalender",
                 "Tag, Woche oder Monat oben umschalten, nach links/rechts wischen zum Blättern, " +
-                    "mit zwei Fingern zoomen. Grün: alle haben Zeit. Rot: mindestens eine Person " +
+                    "mit zwei Fingern zoomen. Eigene Proben lange gedrückt halten und verschieben. Grün: alle haben Zeit. Rot: mindestens eine Person " +
                     "kann nicht. Akzentfarbe: feste Probe, umrandet: Vorschlag. Grau: vorbei oder " +
                     "(weiter als 8 Wochen voraus) noch keine Kalenderdaten. Freie Zeit antippen, " +
                     "um sie als Probe vorzuschlagen.",
@@ -275,11 +287,11 @@ fun SharedCalendarScreen(
                 val pageDate = dateOf(view, page, today)
                 when (view) {
                     CalView.DAY -> TimeGrid(
-                        model, listOf(pageDate), state.zoom, state.scrollY, { state.scrollY = it }, onOpen, onPropose,
+                        model, listOf(pageDate), state.zoom, state.scrollY, { state.scrollY = it }, onOpen, onMove, onPropose,
                     ) { }
                     CalView.WEEK -> TimeGrid(
                         model, (0..6).map { pageDate.plusDays(it.toLong()) }, state.zoom, state.scrollY,
-                        { state.scrollY = it }, onOpen, onPropose,
+                        { state.scrollY = it }, onOpen, onMove, onPropose,
                     ) { switchTo(CalView.DAY, it) }
                     CalView.MONTH -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         MonthView(model, pageDate) { switchTo(CalView.DAY, it) }
@@ -347,6 +359,7 @@ private fun TimeGrid(
     sharedY: Int,
     onScrolled: (Int) -> Unit,
     onOpen: (ProposalView, Int) -> Unit,
+    onMove: (ProposalView, Occurrence, Long) -> Unit,
     onPropose: (Long, Long) -> Unit,
     onDay: (LocalDate) -> Unit,
 ) {
@@ -455,7 +468,7 @@ private fun TimeGrid(
                                     }
                                 },
                         ) {
-                            DayColumn(model, d, hour, compact, onOpen)
+                            DayColumn(model, d, hour, compact, onOpen, onMove)
                             selection?.takeIf { it.first >= dayStartMs && it.first < dayEndMs }?.let { (s, e) ->
                                 SelectionBox(s, e, dayStartMs, dayEndMs, hour, compact, { ns, ne -> selection = ns to ne }) {
                                     selection = null
@@ -478,8 +491,10 @@ private fun DayColumn(
     hour: Dp,
     compact: Boolean,
     onOpen: (ProposalView, Int) -> Unit,
+    onMove: (ProposalView, Occurrence, Long) -> Unit,
 ) {
     val dayStartMs = day.startMs()
+    val density = LocalDensity.current
     fun y(ms: Long) = hour * ((ms - dayStartMs) / HOUR.toFloat())
     val gap = if (compact) 1.dp else 3.dp
 
@@ -519,6 +534,18 @@ private fun DayColumn(
         val top = y(maxOf(occ.s, dayStartMs))
         val height = (y(minOf(occ.e, day.plusDays(1).startMs())) - top).coerceAtLeast(20.dp)
         val shape = RoundedCornerShape(if (compact) 4.dp else 8.dp)
+        // Verschieben: lange drücken, dann ziehen (hoch/runter = Uhrzeit, in der Woche seitlich = Tag)
+        val movable = v.mine && occ.s > model.now
+        var drag by remember(v.proposal.id, occ.index) { mutableStateOf<Offset?>(null) }
+        var width by remember(v.proposal.id, occ.index) { mutableIntStateOf(1) }
+        val hourPx = with(density) { hour.toPx() }
+        fun shiftOf(o: Offset): Long {
+            val minutes = (o.y / hourPx * 60).toLong()
+            val q = Math.round(minutes / 15.0) * QUARTER
+            val days = if (compact) Math.round(o.x / width.toDouble()) else 0L
+            return q + days * 24 * HOUR
+        }
+        val shift = drag?.let(::shiftOf) ?: 0L
         Surface(
             color = if (accepted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
             contentColor = if (accepted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
@@ -526,6 +553,37 @@ private fun DayColumn(
             modifier = Modifier
                 .padding(start = if (accepted || compact) gap else 40.dp, end = gap)
                 .offset(y = top + 1.dp)
+                .then(
+                    if (!movable) Modifier
+                    else Modifier
+                        .onSizeChanged { width = it.width + with(density) { (gap * 2).roundToPx() } }
+                        .pointerInput(v.proposal.id, occ.index, hour) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { drag = Offset.Zero },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    drag = (drag ?: Offset.Zero) + amount
+                                },
+                                onDragEnd = {
+                                    val s = drag?.let(::shiftOf) ?: 0L
+                                    drag = null
+                                    if (s != 0L) onMove(v, occ, s)
+                                },
+                                onDragCancel = { drag = null },
+                            )
+                        },
+                )
+                .graphicsLayer {
+                    // Während des Ziehens dem Finger folgen (eingerastet auf 15 Minuten bzw. Tage)
+                    drag?.let { o ->
+                        val days = if (compact) Math.round(o.x / width.toDouble()) else 0L
+                        val time = shiftOf(o) - days * 24 * HOUR
+                        translationX = days * width.toFloat()
+                        translationY = time / HOUR.toFloat() * hourPx
+                        shadowElevation = 16f
+                        alpha = 0.9f
+                    }
+                }
                 .fillMaxWidth()
                 .height(height - 2.dp)
                 .clip(shape)
@@ -533,6 +591,14 @@ private fun DayColumn(
                 .clickable { onOpen(v, occ.index) },
         ) {
             Column(Modifier.padding(horizontal = if (compact) 3.dp else 8.dp, vertical = 2.dp)) {
+                if (drag != null) {
+                    Text(
+                        (if (compact) localDate(occ.s + shift).format(WEEKDAY_SHORT) + " " else "") +
+                            timeText(occ.s + shift),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
                 Text(
                     if (compact) occ.title else (if (accepted) "♪ " else "Vorschlag · ") + occ.title,
                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
