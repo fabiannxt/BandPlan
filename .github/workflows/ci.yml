@@ -22,6 +22,20 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Datenbank prüfen (künstliche Testdaten)
+        run: |
+          URL=https://gyalqpcdlpnljnyfgyoq.supabase.co/rest/v1
+          KEY=$(grep '^bandplan.supabaseKey=' gradle.properties | cut -d= -f2)
+          ROOM=$(head -c 32 /dev/urandom | sha256sum | cut -c1-64)
+          H=(-fsS -H "apikey: $KEY" -H "Content-Type: application/json")
+          curl "${H[@]}" -d "{\"p_room\":\"$ROOM\",\"p_member\":\"ci-test\",\"p_data\":\"x\"}" $URL/rpc/bp_put
+          curl "${H[@]}" -d "{\"p_room\":\"$ROOM\"}" $URL/rpc/bp_get | grep -q ci-test
+          curl "${H[@]}" -d "{\"p_room\":\"$ROOM\",\"p_member\":\"ci-test\"}" $URL/rpc/bp_leave
+          # Direkter Zugriff auf die Tabelle muss gesperrt sein
+          if curl "${H[@]}" "$URL/member_state?select=member" >/dev/null 2>&1; then
+            echo "FEHLER: Tabelle ist direkt lesbar"; exit 1
+          fi
+          echo "Datenbank in Ordnung"
       - name: Bauen und Unit-Tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Test-App zum Ausprobieren

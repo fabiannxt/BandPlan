@@ -10,6 +10,9 @@
   jederzeit, auch wenn die anderen gerade offline sind.
 - Beim Gründen einer Band muss man keine Server-Adresse mehr eingeben.
 - Wer eine Band verlässt, wird auch aus der Datenbank gelöscht.
+- Die App ist jetzt mit eurer Datenbank verbunden. Der automatische Test
+  auf GitHub prüft bei jedem Build, ob die Datenbank erreichbar und
+  gegen fremden Zugriff gesperrt ist.
 
 ### 14.12.2026 (abends)
 - Die App liest deinen Kalender jetzt nur noch, wenn du auf
