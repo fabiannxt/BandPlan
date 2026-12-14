@@ -17,6 +17,7 @@
   entfernte Songs landen in der Band-Liste und bei den anderen. Gleiche Songs
   werden über ihre internationale Songnummer (ISRC) zwischen Spotify und Tidal
   zugeordnet.
+- Spotify und Tidal sind jetzt eingerichtet (Client-IDs eingetragen).
 - Einstellungen: Spotify und Tidal verbinden und trennen. Zugangsdaten bleiben
   nur auf dem Handy und kommen nicht in die Sicherungsdatei.
 
