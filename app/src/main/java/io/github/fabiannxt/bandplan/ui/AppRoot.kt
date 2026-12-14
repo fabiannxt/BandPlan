@@ -14,6 +14,7 @@ import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.Invite
 import io.github.fabiannxt.bandplan.data.InviteLink
+import io.github.fabiannxt.bandplan.data.linksFor
 import io.github.fabiannxt.bandplan.data.Sign
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.mutableStateOf
@@ -246,7 +247,9 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
             )
         }
 
-        Screen.News -> NewsScreen(app, data, ::back) { band, v, i -> openProposal(band, v, i) }
+        Screen.News -> NewsScreen(app, data, ::back, onSettings = { go(Screen.Settings) }) { band, v, i ->
+            openProposal(band, v, i)
+        }
 
         is Screen.EditProposal -> {
             val band = data.bands.firstOrNull { it.id == screen.id }
@@ -314,9 +317,10 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 return
             }
             SetlistScreen(
-                app, band, list, band.myLinks[list.id],
+                app, band, list, band.linksFor(list.id),
                 canDelete = list.creatorId == me.id || me.pub in band.admins,
                 onBack = ::back,
+                onSettings = { go(Screen.Settings) },
             ) { go(Screen.SongSearch(band.id, list.id)) }
         }
 

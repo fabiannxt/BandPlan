@@ -58,7 +58,7 @@ interface UiActions {
     fun searchSongs(service: String, query: String, done: (List<SongInfo>?) -> Unit)
     /** Liste mit neuer Playlist im eigenen Konto verknüpfen (nur wenn verbunden). */
     fun linkSetlist(band: Band, listId: String, service: String)
-    fun unlinkSetlist(band: Band, listId: String)
+    fun unlinkSetlist(band: Band, listId: String, service: String)
     /** Frage „übernehmen?“ mit „Nein danke“ beantworten. */
     fun dismissSetlistQuestion(band: Band, listId: String)
 

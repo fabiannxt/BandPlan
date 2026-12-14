@@ -85,6 +85,7 @@ fun NewsScreen(
     app: UiActions,
     data: AppData,
     onBack: () -> Unit,
+    onSettings: () -> Unit = {},
     onOpen: (Band, ProposalView, Int) -> Unit,
 ) {
     val me = data.profile ?: return
@@ -121,10 +122,11 @@ fun NewsScreen(
                     )
                     Text(list.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text("Als eigene Playlist übernehmen?", style = MaterialTheme.typography.bodyMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.weight(1f)) { LinkButtons(app) { service -> linker(band, list.id, service) } }
-                        TextButton(onClick = { app.dismissSetlistQuestion(band, list.id) }) { Text("Nein danke") }
-                    }
+                    LinkButtons(app, emptySet(), onSettings) { service -> linker(band, list.id, service) }
+                    TextButton(
+                        onClick = { app.dismissSetlistQuestion(band, list.id) },
+                        modifier = Modifier.align(Alignment.End),
+                    ) { Text("Nein danke") }
                 }
             }
         }

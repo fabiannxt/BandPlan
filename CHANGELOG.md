@@ -2,6 +2,19 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Setlists verbessert)
+- Album-Cover bei den Songs, in der Suche und als Vorschaubild der Listen.
+- Song entfernen fragt jetzt erst nach.
+- Eine Liste kann gleichzeitig mit Spotify **und** Tidal verknüpft sein.
+- Knöpfe „In Spotify/Tidal“ erscheinen nur für verbundene Dienste; ist nichts
+  verbunden, führt ein Hinweis direkt zu den Einstellungen.
+- Der Kasten „Als eigene Playlist“ ist jetzt so breit wie der Bildschirm.
+- Playlists werden alle 20 Sekunden abgeglichen, solange BandPlan offen ist
+  (bei Spotify nur, wenn sich wirklich etwas geändert hat).
+- Tidal übernimmt jetzt auch die Reihenfolge der Songs.
+- Wird eine verknüpfte Playlist in Spotify oder Tidal gelöscht, bleibt die
+  Liste in BandPlan; die Verknüpfung wird gelöst und man kann neu verbinden.
+
 ### 14.12.2026 (Setlists mit Spotify und Tidal)
 - Neue Kachel **Setlists** auf der Startseite: Listen mit Titel anlegen,
   umbenennen, löschen; Songs suchen (Spotify/Tidal) oder von Hand eintragen,

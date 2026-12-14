@@ -12,6 +12,8 @@ data class SongInfo(
     val isrc: String? = null,
     val spotifyId: String? = null,
     val tidalId: String? = null,
+    /** Adresse des Album-Covers (Spotify/Tidal), falls bekannt. */
+    val coverUrl: String? = null,
 )
 
 /** Mein Beitrag zu einem Song einer Liste: wann hinzugefügt/entfernt, Position. */
@@ -50,7 +52,18 @@ data class PlaylistLink(
     val known: Set<String> = emptySet(),
     /** Titel der Playlist beim letzten Abgleich. */
     val title: String = "",
+    /** Spotify: Versionskennung der Playlist beim letzten Abgleich (spart Abfragen). */
+    val snapshot: String? = null,
+    /** Stand der Band-Liste beim letzten Abgleich. */
+    val bandHash: Int = 0,
 )
+
+/** Schlüssel in [Band.myLinks]: eine Liste kann mit Spotify UND Tidal verknüpft sein. */
+fun linkKey(listId: String, service: String) = "$listId|$service"
+
+/** Alle Verknüpfungen einer Liste (Dienst → Verknüpfung). */
+fun Band.linksFor(listId: String): Map<String, PlaylistLink> =
+    myLinks.filterKeys { it.startsWith("$listId|") }.values.associateBy { it.service }
 
 /** Zusammengeführte Liste, wie sie alle sehen. */
 data class SetlistView(

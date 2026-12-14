@@ -24,7 +24,8 @@ Bauplan: `docs/ARCHITEKTUR.md`.
   **Zusätzlich abgesprochen (14.12.2026):** Spotify Web API und TIDAL API
   (nur nach Anmeldung des Mitglieds, OAuth mit PKCE ohne Secret, ohne SDK)
   für Setlists ↔ Playlists. Zugangsdaten bleiben nur auf dem Handy und kommen
-  nicht in die Sicherungsdatei.
+  nicht in die Sicherungsdatei. Album-Cover nur von deren Bild-Servern
+  (`*.scdn.co`, `*.spotifycdn.com`, `*.tidal.com`), nur im Arbeitsspeicher.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

@@ -63,7 +63,7 @@ private object FakeActions : UiActions {
     override fun disconnectMusic(service: String) = Unit
     override fun searchSongs(service: String, query: String, done: (List<io.github.fabiannxt.bandplan.data.SongInfo>?) -> Unit) = done(emptyList())
     override fun linkSetlist(band: Band, listId: String, service: String) = Unit
-    override fun unlinkSetlist(band: Band, listId: String) = Unit
+    override fun unlinkSetlist(band: Band, listId: String, service: String) = Unit
     override fun dismissSetlistQuestion(band: Band, listId: String) = Unit
     override fun setBandColor(band: Band, color: io.github.fabiannxt.bandplan.data.EventColor?) = Unit
 
@@ -168,7 +168,7 @@ private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.m
 
 @Preview(name = "4b Neuigkeiten", showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
-private fun NewsPreview() = Frame { NewsScreen(FakeActions, Sample.data, {}) { _, _, _ -> } }
+private fun NewsPreview() = Frame { NewsScreen(FakeActions, Sample.data, {}, {}) { _, _, _ -> } }
 
 @Preview(name = "4c Probe vorschlagen", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable

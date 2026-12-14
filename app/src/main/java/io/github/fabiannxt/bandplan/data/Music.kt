@@ -45,6 +45,10 @@ interface MusicService {
     fun reorder(playlistId: String, ids: List<String>): Boolean
     fun rename(playlistId: String, name: String): Boolean
     fun delete(playlistId: String)
+    /** Versionskennung der Playlist (nur Spotify), um unnötige Abfragen zu sparen. */
+    fun snapshot(playlistId: String): String? = null
+    /** Gibt es die Playlist noch in meinem Konto? null = unbekannt (z. B. kein Netz). */
+    fun exists(playlistId: String): Boolean?
 }
 
 fun songKey(isrc: String?, service: String, id: String) =
@@ -67,6 +71,21 @@ private fun JsonObject.path(vararg keys: String): JsonElement? {
 /** Kleiner HTTP-Helfer; bewusst ohne Logging. */
 private class Http(private val client: OkHttpClient, private val token: String, private val accept: String) {
     var lastCode = 0
+
+    /** Antwort als Text (für Antworten, die kein JSON-Objekt sind). */
+    fun text(url: String): String? {
+        val request = Request.Builder().url(url)
+            .header("Authorization", "Bearer $token").header("Accept", accept).get().build()
+        return try {
+            client.newCall(request).execute().use { r ->
+                lastCode = r.code
+                if (r.isSuccessful) r.body?.string() else null
+            }
+        } catch (e: Exception) {
+            lastCode = 0
+            null
+        }
+    }
 
     fun call(method: String, url: String, body: String? = null, type: okhttp3.MediaType = jsonType): JsonObject? {
         val builder = Request.Builder()
@@ -112,8 +131,23 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
             durationMs = (t["duration_ms"] as? JsonPrimitive)?.longOrNull ?: 0,
             isrc = isrc,
             spotifyId = id,
+            // kleinstes Bild (meist 64 px) reicht für die Liste
+            coverUrl = t.path("album", "images").arr()?.lastOrNull()?.obj()?.get("url").str(),
         )
     }
+
+    /** Spotify löscht Playlists nicht wirklich, sondern nimmt sie aus der Bibliothek. */
+    override fun exists(playlistId: String): Boolean? {
+        val t = http.text("$base/me/library/contains?uris=${enc("spotify:playlist:$playlistId")}") ?: return null
+        return when {
+            "false" in t -> false
+            "true" in t -> true
+            else -> null
+        }
+    }
+
+    override fun snapshot(playlistId: String): String? =
+        http.call("GET", "$base/playlists/$playlistId?fields=snapshot_id")?.get("snapshot_id").str()
 
     override fun search(query: String): List<SongInfo> =
         http.call("GET", "$base/search?q=${enc(query)}&type=track&limit=10")
@@ -186,13 +220,25 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
 
     /** Volle Angaben (inkl. Interpret und ISRC) zu Tidal-Track-IDs. */
     private fun tracks(ids: List<String>): Map<String, SongInfo> = ids.chunked(20).flatMap { chunk ->
-        val res = http.call(
-            "GET",
-            "$base/tracks?countryCode=$cc&filter%5Bid%5D=${chunk.joinToString(",")}&include=artists",
-        ) ?: return@flatMap emptyList()
-        val artists = res["included"].arr().orEmpty().mapNotNull { it.obj() }
-            .filter { it["type"].str() == "artists" }
+        val q = "$base/tracks?countryCode=$cc&filter%5Bid%5D=${chunk.joinToString(",")}&include="
+        // Mit Covern versuchen; falls Tidal das nicht annimmt, ohne
+        val res = http.call("GET", q + "artists,albums.coverArt") ?: http.call("GET", q + "artists")
+            ?: return@flatMap emptyList()
+        val included = res["included"].arr().orEmpty().mapNotNull { it.obj() }
+        val artists = included.filter { it["type"].str() == "artists" }
             .associate { it["id"].str() to it.path("attributes", "name").str() }
+        val artworks = included.filter { it["type"].str() == "artworks" }.associate { a ->
+            val files = a.path("attributes", "files").arr().orEmpty().mapNotNull { it.obj() }
+            val best = files.minByOrNull {
+                val w = (it.path("meta", "width") as? JsonPrimitive)?.longOrNull ?: 9999
+                if (w >= 80) w else 9999 + w
+            }
+            a["id"].str() to best?.get("href").str()
+        }
+        val albumCover = included.filter { it["type"].str() == "albums" }.associate { al ->
+            al["id"].str() to al.path("relationships", "coverArt", "data").arr()?.firstOrNull()?.obj()?.get("id").str()
+                ?.let { artworks[it] }
+        }
         res["data"].arr().orEmpty().mapNotNull { it.obj() }.mapNotNull { t ->
             val id = t["id"].str() ?: return@mapNotNull null
             val a = t["attributes"].obj()
@@ -206,6 +252,8 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
                 durationMs = a?.get("duration").str()?.let { runCatching { java.time.Duration.parse(it).toMillis() }.getOrNull() } ?: 0,
                 isrc = isrc,
                 tidalId = id,
+                coverUrl = t.path("relationships", "albums", "data").arr()?.firstOrNull()?.obj()?.get("id").str()
+                    ?.let { albumCover[it] },
             )
         }
     }.toMap()
@@ -276,7 +324,21 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
         http.call("DELETE_BODY", "$base/playlists/$playlistId/relationships/items", body, apiJsonType) != null
     }
 
-    override fun reorder(playlistId: String, ids: List<String>) = false
+    /** Tidal: Reihenfolge herstellen, indem alle Songs entfernt und geordnet neu eingefügt werden. */
+    override fun exists(playlistId: String): Boolean? {
+        http.text("$base/playlists/$playlistId?countryCode=$cc")
+        return when (http.lastCode) {
+            in 200..299 -> true
+            404, 410 -> false
+            else -> null
+        }
+    }
+
+    override fun reorder(playlistId: String, ids: List<String>): Boolean {
+        val current = items(playlistId) ?: return false
+        if (current.isNotEmpty() && !remove(playlistId, current)) return false
+        return add(playlistId, ids)
+    }
 
     override fun rename(playlistId: String, name: String): Boolean {
         val body = buildJsonObject {

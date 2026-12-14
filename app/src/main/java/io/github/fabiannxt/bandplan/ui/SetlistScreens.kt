@@ -49,6 +49,8 @@ import io.github.fabiannxt.bandplan.data.PlaylistLink
 import io.github.fabiannxt.bandplan.data.SetlistView
 import io.github.fabiannxt.bandplan.data.Setlists
 import io.github.fabiannxt.bandplan.data.SongInfo
+import io.github.fabiannxt.bandplan.data.linksFor
+import androidx.compose.material3.Surface
 import java.util.UUID
 
 /** Musikdienste mit Anzeigenamen. */
@@ -81,20 +83,34 @@ fun rememberLinker(app: UiActions): (Band, String, String) -> Unit {
     }
 }
 
-/** Knöpfe „In Spotify/Tidal übernehmen“ (nur eingerichtete Dienste). */
+/**
+ * Knöpfe „In Spotify/Tidal“ – nur für verbundene Dienste, die noch nicht verknüpft sind.
+ * Ist gar nichts verbunden, ein Hinweis mit Weg in die Einstellungen.
+ */
 @Composable
-fun LinkButtons(app: UiActions, onLink: (String) -> Unit) {
-    val services = MusicServices.filter { app.musicConfigured(it.first) }
-    if (services.isEmpty()) {
-        Text(
-            "Spotify/Tidal sind in dieser Version noch nicht eingerichtet.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+fun LinkButtons(app: UiActions, linked: Set<String>, onSettings: () -> Unit, onLink: (String) -> Unit) {
+    val connected = MusicServices.filter { app.musicConnected(it.first) }
+    if (connected.isEmpty()) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Verbinde zuerst Spotify oder Tidal.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onSettings) { Text("Zu den Einstellungen") }
+            }
+        }
         return
     }
+    val open = connected.filter { it.first !in linked }
+    if (open.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        services.forEach { (id, name) ->
+        open.forEach { (id, name) ->
             OutlinedButton(onClick = { onLink(id) }) { Text("In $name") }
         }
     }
@@ -146,13 +162,14 @@ fun SetlistsScreen(
         } else {
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 lists.forEach { l ->
-                    val link = band.myLinks[l.id]
+                    val links = band.linksFor(l.id).keys
                     ListItem(
+                        leadingContent = { Cover(l.songs.firstOrNull { it.coverUrl != null }?.coverUrl, 48.dp) },
                         headlineContent = { Text(l.title) },
                         supportingContent = {
                             Text(
                                 "${l.songs.size} Songs · ${duration(Setlists.totalMs(l))} · von ${l.creatorName}" +
-                                    (link?.let { " · in ${serviceName(it.service)}" } ?: ""),
+                                    (if (links.isNotEmpty()) " · in " + links.joinToString(", ") { serviceName(it) } else ""),
                             )
                         },
                         modifier = Modifier.clickable { onOpen(l.id) },
@@ -199,13 +216,15 @@ fun SetlistScreen(
     app: UiActions,
     band: Band,
     list: SetlistView,
-    link: PlaylistLink?,
+    links: Map<String, PlaylistLink>,
     canDelete: Boolean,
     onBack: () -> Unit,
+    onSettings: () -> Unit,
     onAddSong: () -> Unit,
 ) {
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<SongInfo?>(null) }
     val linker = rememberLinker(app)
 
     Page(
@@ -220,21 +239,24 @@ fun SetlistScreen(
             }
         },
     ) {
-        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (link != null) {
+        Card(
+            colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Als eigene Playlist", style = MaterialTheme.typography.labelLarge)
+                links.values.forEach { link ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Text(
-                            "Als Playlist in ${serviceName(link.service)} – wird abgeglichen",
+                            "  In ${serviceName(link.service)} – wird abgeglichen",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { app.unlinkSetlist(band, list.id) }) { Text("Lösen") }
+                        TextButton(onClick = { app.unlinkSetlist(band, list.id, link.service) }) { Text("Lösen") }
                     }
-                } else {
-                    Text("Als eigene Playlist übernehmen", style = MaterialTheme.typography.labelLarge)
-                    LinkButtons(app) { service -> linker(band, list.id, service) }
                 }
+                LinkButtons(app, links.keys, onSettings) { service -> linker(band, list.id, service) }
             }
         }
 
@@ -252,11 +274,22 @@ fun SetlistScreen(
         }
 
         if (list.songs.isNotEmpty()) {
-            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Card(
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 list.songs.forEachIndexed { i, song ->
                     ListItem(
                         leadingContent = {
-                            Text("${i + 1}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(24.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "${i + 1}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(22.dp),
+                                )
+                                Cover(song.coverUrl)
+                            }
                         },
                         headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
@@ -285,7 +318,7 @@ fun SetlistScreen(
                                     },
                                     enabled = i < list.songs.size - 1,
                                 ) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Nach unten") }
-                                IconButton(onClick = { app.removeSong(band, list.id, song) }) {
+                                IconButton(onClick = { removing = song }) {
                                     Icon(Icons.Default.Close, contentDescription = "Entfernen")
                                 }
                             }
@@ -297,6 +330,19 @@ fun SetlistScreen(
         }
     }
 
+    removing?.let { song ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Song entfernen?") },
+            text = { Text("„${song.title}“ wird aus der Liste entfernt – auch aus den verknüpften Playlists aller.") },
+            confirmButton = {
+                TextButton(onClick = { app.removeSong(band, list.id, song); removing = null }) {
+                    Text("Entfernen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Abbrechen") } },
+        )
+    }
     if (renaming) {
         TitleDialog("Umbenennen", list.title) { title ->
             renaming = false
@@ -380,6 +426,7 @@ fun SongSearchScreen(
                     found.forEach { song ->
                         val added = song.key in inList
                         ListItem(
+                            leadingContent = { Cover(song.coverUrl) },
                             headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
                                 Text(

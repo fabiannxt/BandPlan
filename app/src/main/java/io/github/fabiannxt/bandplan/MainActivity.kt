@@ -39,9 +39,12 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.liveStart()
                 try {
+                    var tick = 0
                     while (true) {
-                        app.poll()
-                        delay(60_000)
+                        // Alle 60 s der allgemeine Abgleich, dazwischen alle 20 s die Playlists
+                        if (tick % 3 == 0) app.poll() else app.syncMusicNow()
+                        tick++
+                        delay(20_000)
                     }
                 } finally {
                     app.liveStop()

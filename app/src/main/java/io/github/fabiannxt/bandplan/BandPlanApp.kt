@@ -14,6 +14,7 @@ import io.github.fabiannxt.bandplan.data.MusicService
 import io.github.fabiannxt.bandplan.data.PendingAuth
 import io.github.fabiannxt.bandplan.data.PlaylistLink
 import io.github.fabiannxt.bandplan.data.Setlists
+import io.github.fabiannxt.bandplan.data.linkKey
 import io.github.fabiannxt.bandplan.data.SongInfo
 import io.github.fabiannxt.bandplan.data.SpotifyService
 import io.github.fabiannxt.bandplan.data.TidalService
@@ -51,6 +52,12 @@ class BandPlanApp : Application(), UiActions {
             store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
         }
         sync.onWritten = realtime::notifyChanged
+        // Verknüpfungen aus älteren Versionen auf „Liste|Dienst“ umstellen
+        store.update { d ->
+            d.copy(bands = d.bands.map { b ->
+                b.copy(myLinks = b.myLinks.mapKeys { (k, v) -> if ('|' in k) k else linkKey(k, v.service) })
+            })
+        }
         // Ältere Profile bekommen nachträglich ihre Unterschrift-Schlüssel
         val profile = store.data.value.profile
         if (profile != null && profile.priv.isEmpty()) {
@@ -307,7 +314,7 @@ class BandPlanApp : Application(), UiActions {
             d.copy(bands = d.bands.map {
                 if (it.id == band.id) {
                     it.copy(
-                        myLinks = it.myLinks + (listId to PlaylistLink(serviceId, pid, emptySet(), "")),
+                        myLinks = it.myLinks + (linkKey(listId, serviceId) to PlaylistLink(serviceId, pid, emptySet(), "")),
                         linkAsked = it.linkAsked + listId,
                     )
                 } else it
@@ -316,9 +323,12 @@ class BandPlanApp : Application(), UiActions {
         syncMusic()
     }
 
-    override fun unlinkSetlist(band: Band, listId: String) = store.update { d ->
-        d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myLinks = it.myLinks - listId) else it })
+    override fun unlinkSetlist(band: Band, listId: String, service: String) = store.update { d ->
+        d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myLinks = it.myLinks - linkKey(listId, service)) else it })
     }
+
+    /** Nur die Playlists abgleichen (häufiger als der übrige Abgleich, solange die App offen ist). */
+    fun syncMusicNow() = worker.execute { syncMusic() }
 
     override fun dismissSetlistQuestion(band: Band, listId: String) = store.update { d ->
         d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(linkAsked = it.linkAsked + listId) else it })
@@ -342,33 +352,63 @@ class BandPlanApp : Application(), UiActions {
      * Änderungen in Spotify/Tidal → in die Band-Liste, Band-Liste → in die Playlist.
      */
     private fun syncMusic() {
-        val d = store.data.value
-        val me = d.profile ?: return
-        for (b in d.bands) {
-            if (b.myLinks.isEmpty()) continue
-            val deleted = Setlists.deletedIds(b, me)
-            for ((listId, link) in b.myLinks) {
-                val svc = service(link.service) ?: continue
-                if (listId in deleted) {
-                    svc.delete(link.playlistId)
-                    store.update { s -> s.copy(bands = s.bands.map { if (it.id == b.id) it.copy(myLinks = it.myLinks - listId) else it }) }
-                    continue
+        // Zwei Durchgänge: Was in Spotify geändert wurde, kommt so im selben Abgleich auch nach Tidal
+        repeat(2) { pass ->
+            var changed = false
+            val d = store.data.value
+            val me = d.profile ?: return
+            for (b in d.bands) {
+                if (b.myLinks.isEmpty()) continue
+                val deleted = Setlists.deletedIds(b, me)
+                for ((key, link) in b.myLinks) {
+                    val listId = key.substringBefore('|')
+                    val svc = service(link.service) ?: continue
+                    if (listId in deleted) {
+                        svc.delete(link.playlistId)
+                        store.update { s -> s.copy(bands = s.bands.map { if (it.id == b.id) it.copy(myLinks = it.myLinks - key) else it }) }
+                        continue
+                    }
+                    val fresh = store.data.value.bands.firstOrNull { it.id == b.id }?.myLinks?.get(key) ?: continue
+                    if (runCatching { syncOne(b.id, listId, key, fresh, svc, me) }.getOrDefault(false)) changed = true
                 }
-                runCatching { syncOne(b.id, listId, link, svc, me) }
             }
+            if (!changed || pass == 1) return
         }
     }
 
-    private fun syncOne(bandId: String, listId: String, link: PlaylistLink, svc: MusicService, me: io.github.fabiannxt.bandplan.data.Profile) {
+    /** Gleicht eine Playlist ab. true = die Band-Liste wurde dabei geändert. */
+    private fun syncOne(
+        bandId: String, listId: String, key: String, link: PlaylistLink, svc: MusicService,
+        me: io.github.fabiannxt.bandplan.data.Profile,
+    ): Boolean {
         fun band() = store.data.value.bands.first { it.id == bandId }
-        val before = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return
-        val remote = svc.items(link.playlistId) ?: return
+        val before = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return false
+        val beforeHash = (before.title + before.songs.joinToString { it.key }).hashCode()
+        // Playlist in Spotify/Tidal gelöscht? → Verknüpfung lösen, Liste bleibt, neu verbinden möglich
+        if (svc.exists(link.playlistId) == false) {
+            val name = if (svc.id == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            store.update { s ->
+                s.copy(
+                    bands = s.bands.map {
+                        if (it.id == bandId) it.copy(myLinks = it.myLinks - key, linkAsked = it.linkAsked + listId) else it
+                    },
+                    notice = "Die Playlist „${before.title}“ wurde in $name gelöscht. Die Liste in BandPlan bleibt; " +
+                        "du kannst sie dort jederzeit neu mit $name verbinden.",
+                )
+            }
+            return false
+        }
+        // Spotify: Hat sich weder dort noch in BandPlan etwas geändert, nichts tun
+        val snap = svc.snapshot(link.playlistId)
+        if (snap != null && snap == link.snapshot && beforeHash == link.bandHash) return false
+        val remote = svc.items(link.playlistId) ?: return false
         val remoteByKey = remote.associateBy { it.song.key }
         val bandKeys = before.songs.map { it.key }.toSet()
         val now = System.currentTimeMillis()
 
         // 1. Was wurde in Spotify/Tidal geändert? → in die Band-Liste
         var mine = band().mySetlists
+        val mineBefore = mine
         for ((k, t) in remoteByKey) {
             if (k !in link.known && k !in bandKeys) mine = Setlists.addSong(mine, listId, t.song, now.toDouble(), now)
         }
@@ -381,7 +421,7 @@ class BandPlanApp : Application(), UiActions {
         }
 
         // 2. Band-Liste → Playlist
-        val desired = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return
+        val desired = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return false
         val desiredKeys = desired.songs.map { it.key }.toSet()
         val toRemove = remote.filter { it.song.key !in desiredKeys }
         if (toRemove.isNotEmpty()) svc.remove(link.playlistId, toRemove)
@@ -393,10 +433,16 @@ class BandPlanApp : Application(), UiActions {
         if (currentOrder != wantedOrder) svc.reorder(link.playlistId, wantedOrder)
         if (link.title != desired.title) svc.rename(link.playlistId, desired.title)
 
-        val updated = link.copy(known = resolved.map { it.first }.toSet(), title = desired.title)
+        val updated = link.copy(
+            known = resolved.map { it.first }.toSet(),
+            title = desired.title,
+            snapshot = svc.snapshot(link.playlistId),
+            bandHash = (desired.title + desired.songs.joinToString { it.key }).hashCode(),
+        )
         store.update { s ->
-            s.copy(bands = s.bands.map { if (it.id == bandId) it.copy(myLinks = it.myLinks + (listId to updated)) else it })
+            s.copy(bands = s.bands.map { if (it.id == bandId) it.copy(myLinks = it.myLinks + (key to updated)) else it })
         }
+        return mine != mineBefore
     }
 
     override fun canWriteCalendar() = calendar.canWrite()

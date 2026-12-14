@@ -534,7 +534,7 @@ private fun SetlistCard(count: Int, onOpen: () -> Unit) {
 /** Neue Listen anderer, bei denen ich noch nicht gefragt wurde, ob ich sie übernehmen will. */
 fun newSetlists(band: Band, me: Profile) =
     io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).filter {
-        it.id !in band.linkAsked && it.id !in band.myLinks && it.creatorId != me.id
+        it.id !in band.linkAsked && band.linksFor(it.id).isEmpty() && it.creatorId != me.id
     }
 
 /** Große Karte: führt zum gemeinsamen Kalender. */
