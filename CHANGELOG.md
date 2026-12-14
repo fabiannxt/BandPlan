@@ -3,6 +3,8 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Tidal: Tipp aufs Cover öffnet jetzt die zur Liste gehörende Playlist in Tidal
+  (statt des einzelnen Songs, der oft als Single oder EP aufging).
 - Tipp aufs Cover spielt den Song ab. Spotify (mit Premium) spielt ihn direkt in
   der Playlist, danach laufen die nächsten Songs der Setlist. Ohne Premium und bei
   Tidal öffnet sich der Song in der jeweiligen App. Sind beide verbunden, fragt die

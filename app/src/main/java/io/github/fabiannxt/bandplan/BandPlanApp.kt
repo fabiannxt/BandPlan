@@ -252,12 +252,13 @@ class BandPlanApp : Application(), UiActions {
             notice("„${song.title}“ gibt es bei $name leider nicht.")
             return@execute
         }
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
         if (svc !is SpotifyService) {
-            // Tidal erlaubt anderen Apps kein direktes Abspielen: Song in der Tidal-App öffnen
-            open("https://tidal.com/browse/track/$trackId")
+            // Tidal erlaubt anderen Apps kein direktes Abspielen: verknüpfte Playlist in der Tidal-App öffnen
+            val tidalList = fresh.linksFor(listId)[MusicAuth.TIDAL]?.playlistId
+            open(tidalList?.let { "https://tidal.com/browse/playlist/$it" } ?: "https://tidal.com/browse/track/$trackId")
             return@execute
         }
-        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
         val pid = fresh.linksFor(listId)[MusicAuth.SPOTIFY]?.playlistId
         val link = "https://open.spotify.com/track/$trackId"
         when (svc.play(pid, trackId, null)) {
