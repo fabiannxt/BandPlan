@@ -18,9 +18,9 @@ class Relay(
     fun put(room: String, member: String, data: String): Boolean {
         if (data.length > MAX_DATA) return false
         cleanup()
-        if (room !in rooms && rooms.size >= MAX_ROOMS) return false
+        if (!rooms.containsKey(room) && rooms.size >= MAX_ROOMS) return false
         val members = rooms.getOrPut(room) { ConcurrentHashMap() }
-        if (member !in members && members.size >= MAX_MEMBERS) return false
+        if (!members.containsKey(member) && members.size >= MAX_MEMBERS) return false
         members[member] = Entry(data, now())
         return true
     }
