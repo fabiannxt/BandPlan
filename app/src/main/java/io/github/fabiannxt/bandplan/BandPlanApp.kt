@@ -8,7 +8,9 @@ import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.CalendarReader
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.OwnEvent
+import io.github.fabiannxt.bandplan.data.Draft
 import io.github.fabiannxt.bandplan.data.Proposal
+import io.github.fabiannxt.bandplan.data.Scope
 import io.github.fabiannxt.bandplan.data.ProposalStatus
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.WrittenEvent
@@ -124,25 +126,39 @@ class BandPlanApp : Application(), UiActions {
         }
     }
 
-    override fun propose(band: Band, title: String, place: String, start: Long, end: Long) {
+    override fun propose(band: Band, draft: Draft) {
         val me = store.data.value.profile ?: return
         val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return
         val now = System.currentTimeMillis()
         val p = Proposal(
             id = java.util.UUID.randomUUID().toString(),
-            title = title, place = place, s = start, e = end, created = now,
+            title = draft.title, place = draft.place, notes = draft.notes,
+            s = draft.s, e = draft.e, repeat = draft.repeat, created = now,
             invitees = listOf(me.id) + fresh.members.keys,
         )
-        // Alte Vorschläge (seit über 30 Tagen vorbei) aufräumen
+        // Alte Vorschläge (seit über 30 Tagen ohne Termin) aufräumen
         val cutoff = now - 30L * 24 * 60 * 60 * 1000
-        updateBandData(band) { it.copy(myProposals = it.myProposals.filter { x -> x.e > cutoff } + p) }
+        updateBandData(band) {
+            it.copy(myProposals = it.myProposals.filter { x -> Proposals.isCurrent(x, cutoff) } + p)
+        }
     }
+
+    override fun editProposal(band: Band, proposalId: String, index: Int, draft: Draft, scope: Scope) =
+        updateBandData(band) { b ->
+            b.copy(myProposals = b.myProposals.map {
+                if (it.id == proposalId) Proposals.applyEdit(it, index, draft, scope) else it
+            })
+        }
+
+    override fun deleteProposal(band: Band, proposalId: String, index: Int, scope: Scope) =
+        updateBandData(band) { b ->
+            b.copy(myProposals = b.myProposals.mapNotNull {
+                if (it.id == proposalId) Proposals.applyDelete(it, index, scope) else it
+            })
+        }
 
     override fun answer(band: Band, proposal: Proposal, yes: Boolean) =
         updateBandData(band) { it.copy(myAnswers = it.myAnswers + (proposal.answerKey to yes)) }
-
-    override fun updateProposal(band: Band, proposal: Proposal) =
-        updateBandData(band) { b -> b.copy(myProposals = b.myProposals.map { if (it.id == proposal.id) proposal else it }) }
 
     override fun cancelProposal(band: Band, proposalId: String) = worker.execute {
         val info = currentInfo(band)
@@ -167,39 +183,50 @@ class BandPlanApp : Application(), UiActions {
         val calendarId = d.writeCalendarId
         if (d.writeCalendar != true || calendarId == null || !calendar.canWrite()) return
         val now = System.currentTimeMillis()
-        val wanted = d.bands.flatMap { b ->
-            Proposals.views(b, me)
-                .filter { it.status == ProposalStatus.ACCEPTED }
-                .map { "${b.id}/${it.proposal.id}" to (b to it.proposal) }
-        }.toMap()
+        val day = 24 * 60 * 60 * 1000L
+        // Jeder Termin (auch jeder einzelne einer Serie) wird ein eigener Kalendereintrag
+        data class Want(val band: Band, val occ: io.github.fabiannxt.bandplan.data.Occurrence, val confirmed: Boolean)
+        val wanted = mutableMapOf<String, Want>()
+        for (b in d.bands) {
+            for (v in Proposals.views(b, me)) {
+                if (v.status == ProposalStatus.DECLINED) continue
+                for (occ in Proposals.occurrences(v.proposal, now - day, now + SHARE_DAYS * day)) {
+                    val key = "${b.id}/${v.proposal.id}/${occ.index}"
+                    val confirmed = v.status == ProposalStatus.ACCEPTED
+                    // Unbestätigte nur behalten, wenn sie schon eingetragen waren (neue Abstimmung läuft)
+                    if (confirmed || key in d.written) wanted[key] = Want(b, occ, confirmed)
+                }
+            }
+        }
         val written = d.written.toMutableMap()
         for ((key, w) in d.written) {
             if (key in wanted) continue
             if (w.e > now) calendar.delete(w.eventId) // abgesagt → aus dem Kalender nehmen
             written.remove(key) // vergangene einfach vergessen, der Termin bleibt
         }
-        for ((key, pair) in wanted) {
-            val (b, p) = pair
-            val sig = "${p.s}|${p.e}|${p.title}|${p.place}|${b.title}"
-            val note = "Bandprobe von „${b.title}“ – eingetragen von BandPlan"
+        for ((key, want) in wanted) {
+            val o = want.occ
+            val title = o.title + if (want.confirmed) "" else " (wird neu abgestimmt)"
+            val note = "Bandprobe von „${want.band.title}“ – eingetragen von BandPlan" +
+                if (o.notes.isNotBlank()) "\n\n${o.notes}" else ""
+            val sig = "${o.s}|${o.e}|$title|${o.place}|$note"
             val existing = written[key]
             when {
-                existing == null -> if (p.e > now) {
-                    calendar.insert(calendarId, p.s, p.e, p.title, p.place, note)
-                        ?.let { written[key] = WrittenEvent(it, sig, p.e) }
+                existing == null -> if (o.e > now) {
+                    calendar.insert(calendarId, o.s, o.e, title, o.place, note)
+                        ?.let { written[key] = WrittenEvent(it, sig, o.e) }
                 }
                 existing.sig != sig -> {
-                    val ok = calendar.update(existing.eventId, p.s, p.e, p.title, p.place, note)
-                    val id = if (ok) existing.eventId else calendar.insert(calendarId, p.s, p.e, p.title, p.place, note)
-                    if (id != null) written[key] = WrittenEvent(id, sig, p.e) else written.remove(key)
+                    val ok = calendar.update(existing.eventId, o.s, o.e, title, o.place, note)
+                    val id = if (ok) existing.eventId else calendar.insert(calendarId, o.s, o.e, title, o.place, note)
+                    if (id != null) written[key] = WrittenEvent(id, sig, o.e) else written.remove(key)
                 }
             }
         }
         if (written != d.written) store.update { it.copy(written = written) }
     }
 
-    override fun withdraw(band: Band, proposalId: String) =
-        updateBandData(band) { it.copy(myProposals = it.myProposals.filterNot { p -> p.id == proposalId }) }
+
 
     override fun refresh(band: Band) = worker.execute {
         sync.refresh(band)

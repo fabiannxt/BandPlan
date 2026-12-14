@@ -2,6 +2,22 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Serien, Notizen, stimmigere Farben)
+- **Wiederkehrende Proben:** Beim Vorschlagen „Wiederholen“ einschalten,
+  Rhythmus wählen (jede Woche bis alle 4 Wochen) und optional ein Enddatum.
+  Alle stimmen einmal für die ganze Serie zu.
+- Beim Bearbeiten oder Löschen eines Termins einer Serie fragt die App:
+  nur diese Probe, diese und alle folgenden, oder alle.
+- **Notizen zur Probe** (freiwillig), z. B. Setlist; sichtbar in den
+  Neuigkeiten, auf der Startseite und im Termin im eigenen Kalender.
+- Die Karte „Gemeinsamer Kalender“ auf der Startseite ist zurück (ohne die
+  Anzeige der nächsten freien Zeit).
+- Frei/belegt-Farben sind gedämpfter und passen sich leicht der Akzentfarbe an.
+- Eigener Kalender: Jede Änderung, Verschiebung und Löschung in BandPlan wird
+  übernommen, auch bei einzelnen Terminen einer Serie. Muss eine Probe nach
+  einer Zeitänderung neu abgestimmt werden, bleibt der Termin mit dem Zusatz
+  „(wird neu abgestimmt)“ stehen.
+
 ### 14.12.2026 (Proben bearbeiten, in den eigenen Kalender)
 - Die Karte „Nächste freie Zeit“ ist von der Startseite verschwunden.
 - Eigene Proben und Vorschläge lassen sich antippen (in den Neuigkeiten oder

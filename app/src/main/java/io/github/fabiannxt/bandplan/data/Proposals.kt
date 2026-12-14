@@ -1,6 +1,22 @@
 package io.github.fabiannxt.bandplan.data
 
+import java.time.Instant
+import java.time.ZoneId
+
 enum class ProposalStatus { OPEN, ACCEPTED, DECLINED }
+
+/** Eingaben aus dem Formular „Probe vorschlagen/bearbeiten“. */
+data class Draft(
+    val title: String,
+    val place: String,
+    val notes: String,
+    val s: Long,
+    val e: Long,
+    val repeat: Repeat?,
+)
+
+/** Für welche Termine einer Serie eine Änderung gilt. */
+enum class Scope { SINGLE, FROM, ALL }
 
 /** Ein Vorschlag mit dem aktuellen Stand aller Antworten. */
 data class ProposalView(
@@ -52,5 +68,98 @@ object Proposals {
 
     /** Muss ich auf diesen Vorschlag noch antworten? */
     fun needsMyAnswer(v: ProposalView, now: Long) =
-        v.status == ProposalStatus.OPEN && !v.mine && v.myAnswer == null && v.proposal.e > now
+        v.status == ProposalStatus.OPEN && !v.mine && v.myAnswer == null && isCurrent(v.proposal, now)
+
+    private const val DAY = 24 * 60 * 60 * 1000L
+
+    /** Gibt es noch einen Termin, der höchstens einen Tag vorbei ist? */
+    fun isCurrent(p: Proposal, now: Long) = occurrences(p, now - DAY, now + 400 * DAY).isNotEmpty()
+
+    /** Nächster Termin, der noch nicht vorbei ist. */
+    fun next(p: Proposal, now: Long) = occurrences(p, now, now + 400 * DAY).firstOrNull()
+
+    /** Ursprünglicher Beginn von Termin Nr. [n] (Ortszeit bleibt über Sommer-/Winterzeit gleich). */
+    fun baseStart(p: Proposal, n: Int, zone: ZoneId = ZoneId.systemDefault()): Long {
+        val weeks = p.repeat?.weeks ?: return p.s
+        if (n == 0) return p.s
+        return Instant.ofEpochMilli(p.s).atZone(zone).plusWeeks(n.toLong() * weeks).toInstant().toEpochMilli()
+    }
+
+    /** Termin Nr. [n] mit allen Änderungen; null, wenn er abgesagt ist. */
+    fun occurrence(p: Proposal, n: Int, zone: ZoneId = ZoneId.systemDefault()): Occurrence? {
+        val base = baseStart(p, n, zone)
+        var start = base
+        var duration = p.e - p.s
+        var title = p.title
+        var place = p.place
+        var notes = p.notes
+        var cancelled = false
+        for (ed in p.edits) {
+            if (n < ed.from || (ed.to != null && n > ed.to)) continue
+            ed.shift?.let { start = base + it }
+            ed.duration?.let { duration = it }
+            ed.title?.let { title = it }
+            ed.place?.let { place = it }
+            ed.notes?.let { notes = it }
+            ed.cancelled?.let { cancelled = it }
+        }
+        return if (cancelled) null else Occurrence(n, start, start + duration, title, place, notes)
+    }
+
+    /**
+     * Änderung an Termin Nr. [n] übernehmen. Neue Uhrzeit für alle bzw. ab hier
+     * oder neuer Rhythmus → neue Fassung (alle stimmen neu zu); ein einzelner Termin nicht.
+     */
+    fun applyEdit(p: Proposal, n: Int, d: Draft, scope: Scope): Proposal {
+        val occ = occurrence(p, n) ?: Occurrence(n, baseStart(p, n), baseStart(p, n) + p.e - p.s, p.title, p.place, p.notes)
+        val timeChanged = d.s != occ.s || d.e != occ.e
+        if (p.repeat == null || scope == Scope.ALL) {
+            val newStart = p.s + (d.s - occ.s)
+            val rhythmChanged = p.repeat?.weeks != d.repeat?.weeks
+            return p.copy(
+                title = d.title, place = d.place, notes = d.notes,
+                s = newStart, e = newStart + (d.e - d.s),
+                repeat = d.repeat,
+                // Einzeländerungen werden ersetzt, nur Absagen einzelner Termine bleiben
+                edits = p.edits.filter { it.cancelled == true }
+                    .map { OccurrenceEdit(from = it.from, to = it.to, cancelled = true) },
+                rev = if (timeChanged || rhythmChanged) p.rev + 1 else p.rev,
+            )
+        }
+        val edit = OccurrenceEdit(
+            from = n,
+            to = if (scope == Scope.SINGLE) n else null,
+            shift = d.s - baseStart(p, n),
+            duration = d.e - d.s,
+            title = d.title, place = d.place, notes = d.notes,
+        )
+        return p.copy(edits = p.edits + edit, rev = if (scope == Scope.FROM && timeChanged) p.rev + 1 else p.rev)
+    }
+
+    /** Termin Nr. [n] löschen. null = ganzen Vorschlag löschen. */
+    fun applyDelete(p: Proposal, n: Int, scope: Scope): Proposal? {
+        val repeat = p.repeat
+        if (repeat == null || scope == Scope.ALL) return null
+        if (scope == Scope.SINGLE) return p.copy(edits = p.edits + OccurrenceEdit(from = n, to = n, cancelled = true))
+        if (n == 0) return null
+        return p.copy(repeat = repeat.copy(until = baseStart(p, n) - 1))
+    }
+
+    /** Alle Termine, die mit [from]..[to] überlappen. */
+    fun occurrences(p: Proposal, from: Long, to: Long, zone: ZoneId = ZoneId.systemDefault()): List<Occurrence> {
+        val repeat = p.repeat
+        if (repeat == null) {
+            return listOfNotNull(occurrence(p, 0, zone)).filter { it.e > from && it.s < to }
+        }
+        val out = mutableListOf<Occurrence>()
+        var n = 0
+        while (n < 2000) {
+            val base = baseStart(p, n, zone)
+            if (base >= to + 7 * DAY) break
+            if (repeat.until != null && base > repeat.until) break
+            occurrence(p, n, zone)?.takeIf { it.e > from && it.s < to }?.let { out += it }
+            n++
+        }
+        return out
+    }
 }

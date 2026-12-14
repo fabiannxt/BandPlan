@@ -66,16 +66,38 @@ import java.util.Locale
 
 // ───────────────────────── Farben ─────────────────────────
 
-/** Farben für „frei“ und „belegt“ im Bandkalender. */
-class SlotColors(val id: String, val label: String, val free: Color, val busy: Color)
-
-val SlotColorSets = listOf(
-    SlotColors("gruenrot", "Grün / Rot", Color(0xFF5CB176), Color(0xFFE0736B)),
-    // Für Menschen mit Rot-Grün-Schwäche gut unterscheidbar
-    SlotColors("blauorange", "Blau / Orange", Color(0xFF4A90D9), Color(0xFFE8963C)),
+/**
+ * Farben für „frei“ und „belegt“ im Bandkalender: gedämpfte Töne,
+ * die in der App noch leicht mit der Akzentfarbe gemischt werden.
+ */
+class SlotColors(
+    val id: String,
+    val label: String,
+    val free: Color,
+    val busy: Color,
+    val freeDark: Color,
+    val busyDark: Color,
 )
 
-val LocalSlotColors = staticCompositionLocalOf { SlotColorSets.first() }
+val SlotColorSets = listOf(
+    SlotColors(
+        "gruenrot", "Grün / Rot",
+        free = Color(0xFFA5D4B4), busy = Color(0xFFEBB0A9),
+        freeDark = Color(0xFF3F7656), busyDark = Color(0xFF8E4D48),
+    ),
+    // Für Menschen mit Rot-Grün-Schwäche gut unterscheidbar
+    SlotColors(
+        "blauorange", "Blau / Orange",
+        free = Color(0xFFA9C7EA), busy = Color(0xFFF1C394),
+        freeDark = Color(0xFF3D6893), busyDark = Color(0xFF8F6133),
+    ),
+)
+
+class ResolvedSlots(val free: Color, val busy: Color)
+
+val LocalSlotColors = staticCompositionLocalOf {
+    ResolvedSlots(SlotColorSets.first().free, SlotColorSets.first().busy)
+}
 
 val FreeColor @Composable get() = LocalSlotColors.current.free
 val BusyColor @Composable get() = LocalSlotColors.current.busy
@@ -152,9 +174,15 @@ fun BandPlanTheme(
         else -> isSystemInDarkTheme()
     }
     val chosen = Accents.firstOrNull { it.id == accent } ?: Accents.first()
-    val slots = SlotColorSets.firstOrNull { it.id == slotColors } ?: SlotColorSets.first()
+    val set = SlotColorSets.firstOrNull { it.id == slotColors } ?: SlotColorSets.first()
+    val colors = scheme(chosen, dark)
+    // Leicht zur Akzentfarbe hin mischen, damit alles zusammenpasst
+    val slots = ResolvedSlots(
+        free = lerp(if (dark) set.freeDark else set.free, colors.primary, 0.12f),
+        busy = lerp(if (dark) set.busyDark else set.busy, colors.primary, 0.12f),
+    )
     CompositionLocalProvider(LocalSlotColors provides slots) {
-        MaterialTheme(colorScheme = scheme(chosen, dark), content = content)
+        MaterialTheme(colorScheme = colors, content = content)
     }
 }
 

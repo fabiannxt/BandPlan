@@ -51,10 +51,46 @@ data class Proposal(
     val invitees: List<String> = emptyList(),
     /** Fassung: steigt, wenn sich die Zeit ändert → alle müssen neu zustimmen. */
     val rev: Int = 0,
+    /** Freiwillige Notiz, z. B. Setlist oder „bitte Kabel mitbringen“. */
+    val notes: String = "",
+    /** Wiederholung (null = einmalig). */
+    val repeat: Repeat? = null,
+    /** Änderungen einzelner Termine einer Serie oder ab einem Termin. */
+    val edits: List<OccurrenceEdit> = emptyList(),
 ) {
     /** Schlüssel für Antworten: gilt nur für diese Fassung. */
     val answerKey get() = "$id#$rev"
 }
+
+/** Wiederholung alle [weeks] Wochen, optional bis [until] (einschließlich). */
+@Serializable
+data class Repeat(val weeks: Int = 1, val until: Long? = null)
+
+/**
+ * Änderung für die Termine Nr. [from] bis [to] einer Serie (to = null: bis zum Ende).
+ * Nur gesetzte Felder ändern etwas; [shift] = Beginn relativ zum ursprünglichen Termin.
+ */
+@Serializable
+data class OccurrenceEdit(
+    val from: Int,
+    val to: Int? = null,
+    val shift: Long? = null,
+    val duration: Long? = null,
+    val title: String? = null,
+    val place: String? = null,
+    val notes: String? = null,
+    val cancelled: Boolean? = null,
+)
+
+/** Ein einzelner Termin (bei Serien: einer von vielen). */
+data class Occurrence(
+    val index: Int,
+    val s: Long,
+    val e: Long,
+    val title: String,
+    val place: String,
+    val notes: String,
+)
 
 /** Ein von BandPlan in den eigenen Kalender geschriebener Termin. */
 @Serializable

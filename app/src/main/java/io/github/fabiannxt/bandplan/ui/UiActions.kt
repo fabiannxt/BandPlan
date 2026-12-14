@@ -2,7 +2,9 @@ package io.github.fabiannxt.bandplan.ui
 
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.CalendarInfo
+import io.github.fabiannxt.bandplan.data.Draft
 import io.github.fabiannxt.bandplan.data.Proposal
+import io.github.fabiannxt.bandplan.data.Scope
 
 /**
  * Alles, was die Bildschirme von der App brauchen.
@@ -25,11 +27,12 @@ interface UiActions {
     fun setSlotColors(id: String)
 
     // Probenvorschläge (alle Mitglieder):
-    fun propose(band: Band, title: String, place: String, start: Long, end: Long)
+    fun propose(band: Band, draft: Draft)
     fun answer(band: Band, proposal: Proposal, yes: Boolean)
-    fun withdraw(band: Band, proposalId: String)
-    /** Eigenen Vorschlag ändern (bei neuer Zeit steigt [Proposal.rev]). */
-    fun updateProposal(band: Band, proposal: Proposal)
+    /** Eigenen Vorschlag/Termin Nr. [index] ändern. */
+    fun editProposal(band: Band, proposalId: String, index: Int, draft: Draft, scope: Scope)
+    /** Eigenen Vorschlag/Termin Nr. [index] löschen. */
+    fun deleteProposal(band: Band, proposalId: String, index: Int, scope: Scope)
     /** Probe eines anderen löschen (nur Gründer/Co-Gründer). */
     fun cancelProposal(band: Band, proposalId: String)
 

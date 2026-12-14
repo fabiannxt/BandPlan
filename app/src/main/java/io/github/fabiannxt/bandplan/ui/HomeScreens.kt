@@ -339,6 +339,7 @@ private fun BandContent(
     }
 
     NextRehearsalCard(band, me) { go(Screen.News) }
+    CalendarCard { go(Screen.Shared(band.id)) }
     MyShareCard(app, band)
 
     val admins = band.admins
@@ -471,9 +472,10 @@ private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDism
 @Composable
 private fun NextRehearsalCard(band: Band, me: Profile, onOpen: () -> Unit) {
     val now = System.currentTimeMillis()
-    val next = Proposals.views(band, me)
-        .firstOrNull { it.status == ProposalStatus.ACCEPTED && it.proposal.e > now } ?: return
-    val p = next.proposal
+    val p = Proposals.views(band, me)
+        .filter { it.status == ProposalStatus.ACCEPTED }
+        .mapNotNull { Proposals.next(it.proposal, now) }
+        .minByOrNull { it.s } ?: return
     Card(
         onClick = onOpen,
         colors = CardDefaults.cardColors(
@@ -490,6 +492,36 @@ private fun NextRehearsalCard(band: Band, me: Profile, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (p.place.isNotBlank()) Text(p.place, style = MaterialTheme.typography.bodyMedium)
+            if (p.notes.isNotBlank()) {
+                Text(p.notes, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            }
+        }
+    }
+}
+
+/** Große Karte: führt zum gemeinsamen Kalender. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarCard(onOpen: () -> Unit) {
+    Card(
+        onClick = onOpen,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(32.dp))
+            Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "Gemeinsamer Kalender",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text("Freie Zeiten sehen, Proben vorschlagen", style = MaterialTheme.typography.bodyMedium)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen")
         }
     }
 }

@@ -61,6 +61,60 @@ class ProposalsTest {
         assertTrue(Proposals.views(b, me).isEmpty())
     }
 
+    private val zone = java.time.ZoneOffset.UTC
+    private val week = 7 * 24 * 60 * 60 * 1000L
+    private val series = Proposal(
+        "s1", "Probe", s = 0, e = 3_600_000,
+        repeat = io.github.fabiannxt.bandplan.data.Repeat(weeks = 1, until = 3 * week),
+    )
+
+    @Test
+    fun weeklySeriesUntil() {
+        val occ = Proposals.occurrences(series, 0, 10 * week, zone)
+        assertEquals(listOf(0L, week, 2 * week, 3 * week), occ.map { it.s })
+    }
+
+    @Test
+    fun singleEditAndCancel() {
+        val p = series.copy(
+            edits = listOf(
+                io.github.fabiannxt.bandplan.data.OccurrenceEdit(from = 1, to = 1, shift = 1_800_000, title = "Anders"),
+                io.github.fabiannxt.bandplan.data.OccurrenceEdit(from = 2, to = 2, cancelled = true),
+            ),
+        )
+        val occ = Proposals.occurrences(p, 0, 10 * week, zone)
+        assertEquals(listOf(0, 1, 3), occ.map { it.index })
+        assertEquals(week + 1_800_000, occ[1].s)
+        assertEquals("Anders", occ[1].title)
+        assertEquals("Probe", occ[2].title)
+    }
+
+    @Test
+    fun editFromHereOn() {
+        val p = series.copy(edits = listOf(io.github.fabiannxt.bandplan.data.OccurrenceEdit(from = 2, place = "Neuer Raum")))
+        val occ = Proposals.occurrences(p, 0, 10 * week, zone)
+        assertEquals(listOf("", "", "Neuer Raum", "Neuer Raum"), occ.map { it.place })
+    }
+
+    @Test
+    fun editScopes() {
+        val d = io.github.fabiannxt.bandplan.data.Draft("Neu", "", "", week + 3_600_000, week + 7_200_000, series.repeat)
+        val single = Proposals.applyEdit(series, 1, d, io.github.fabiannxt.bandplan.data.Scope.SINGLE)
+        assertEquals(series.rev, single.rev)
+        assertEquals(listOf(0L, week + 3_600_000, 2 * week), Proposals.occurrences(single, 0, 2 * week + 1, zone).map { it.s })
+        val all = Proposals.applyEdit(series, 1, d, io.github.fabiannxt.bandplan.data.Scope.ALL)
+        assertEquals(series.rev + 1, all.rev)
+        assertEquals(3_600_000L, all.s)
+    }
+
+    @Test
+    fun deleteScopes() {
+        val s = io.github.fabiannxt.bandplan.data.Scope.FROM
+        val cut = Proposals.applyDelete(series, 2, s)!!
+        assertEquals(listOf(0, 1), Proposals.occurrences(cut, 0, 10 * week, zone).map { it.index })
+        assertEquals(null, Proposals.applyDelete(series, 0, io.github.fabiannxt.bandplan.data.Scope.ALL))
+    }
+
     @Test
     fun othersProposalNeedsMyAnswer() {
         val other = Band(

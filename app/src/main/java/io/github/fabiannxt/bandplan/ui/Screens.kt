@@ -60,6 +60,7 @@ import io.github.fabiannxt.bandplan.BuildConfig
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Busy
+import io.github.fabiannxt.bandplan.data.Occurrence
 import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.FreeTime
@@ -233,17 +234,22 @@ fun SharedCalendarScreen(
     band: Band,
     me: Profile,
     onBack: () -> Unit,
-    onOpen: (ProposalView) -> Unit,
+    onOpen: (ProposalView, Int) -> Unit,
     onPropose: (start: Long, end: Long) -> Unit,
 ) {
     var week by rememberSaveable { mutableIntStateOf(0) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val monday = mondayOf(week)
     val now = System.currentTimeMillis()
-    val events = Proposals.views(band, me).filter { it.status != ProposalStatus.DECLINED }
+    // Alle Termine dieser Woche (Serien aufgefächert)
+    val events = Proposals.views(band, me)
+        .filter { it.status != ProposalStatus.DECLINED }
+        .flatMap { v ->
+            Proposals.occurrences(v.proposal, monday.startMs(), monday.plusDays(7).startMs()).map { v to it }
+        }
     // Feste Proben als eigene „Person“ einrechnen, damit sie im Balken als Probe erscheinen
-    val rehearsals = events.filter { it.status == ProposalStatus.ACCEPTED }
-        .map { Busy(it.proposal.s, it.proposal.e) }
+    val rehearsals = events.filter { it.first.status == ProposalStatus.ACCEPTED }
+        .map { Busy(it.second.s, it.second.e) }
     val people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy } +
         listOf(REHEARSAL to rehearsals)
 
@@ -293,7 +299,7 @@ fun SharedCalendarScreen(
                 val to = day.hourMs(band.dayEnd)
                 val segments = remember(day, people, from, to) { FreeTime.segments(from, to, people) }
                 val dayEvents = events.filter {
-                    it.proposal.s < day.plusDays(1).startMs() && it.proposal.e > day.startMs()
+                    it.second.s < day.plusDays(1).startMs() && it.second.e > day.startMs()
                 }
                 DayRow(
                     day = day,
@@ -335,11 +341,11 @@ private fun HourRuler(start: Int, end: Int) {
 private fun DayRow(
     day: LocalDate,
     segments: List<Segment>,
-    events: List<ProposalView>,
+    events: List<Pair<ProposalView, Occurrence>>,
     now: Long,
     expanded: Boolean,
     onClick: () -> Unit,
-    onOpen: (ProposalView) -> Unit,
+    onOpen: (ProposalView, Int) -> Unit,
     onPropose: (Long, Long) -> Unit,
     defaultSlot: () -> Pair<Long, Long>,
 ) {
@@ -373,7 +379,7 @@ private fun DayRow(
                 }
             }
         }
-        events.forEach { EventLine(it) { onOpen(it) } }
+        events.forEach { (v, occ) -> EventLine(v, occ) { onOpen(v, occ.index) } }
         if (expanded) {
             Column(
                 modifier = Modifier.padding(start = DAY_LABEL_WIDTH, top = 8.dp, bottom = 4.dp),
@@ -396,8 +402,7 @@ private fun DayRow(
 }
 
 @Composable
-private fun EventLine(v: ProposalView, onClick: () -> Unit) {
-    val p = v.proposal
+private fun EventLine(v: ProposalView, p: Occurrence, onClick: () -> Unit) {
     val accepted = v.status == ProposalStatus.ACCEPTED
     Row(
         modifier = Modifier

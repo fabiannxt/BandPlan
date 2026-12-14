@@ -34,7 +34,7 @@ sealed interface Screen {
     data class BandSettings(val id: String) : Screen
     data object News : Screen
     data class Propose(val id: String, val start: Long, val end: Long) : Screen
-    data class EditProposal(val id: String, val proposalId: String) : Screen
+    data class EditProposal(val id: String, val proposalId: String, val index: Int) : Screen
     data object MyCalendar : Screen
     data object Settings : Screen
 }
@@ -87,7 +87,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     var setupWrite by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
     val hasRehearsal = data.bands.any { b ->
-        Proposals.views(b, me).any { it.status == ProposalStatus.ACCEPTED && it.proposal.e > now }
+        Proposals.views(b, me).any { it.status == ProposalStatus.ACCEPTED && Proposals.next(it.proposal, now) != null }
     }
     if (data.writeCalendar == null && hasRehearsal && !setupWrite) {
         AlertDialog(
@@ -113,8 +113,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     }
 
     /** Probe antippen: eigene bearbeiten, sonst zu den Neuigkeiten. */
-    fun openProposal(band: Band, v: ProposalView) {
-        if (v.mine) go(Screen.EditProposal(band.id, v.proposal.id)) else go(Screen.News)
+    fun openProposal(band: Band, v: ProposalView, index: Int) {
+        if (v.mine) go(Screen.EditProposal(band.id, v.proposal.id, index)) else go(Screen.News)
     }
 
     data.notice?.let { text ->
@@ -189,7 +189,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { back() }
                 return
             }
-            SharedCalendarScreen(band, me, ::back, onOpen = { openProposal(band, it) }) { start, end ->
+            SharedCalendarScreen(band, me, ::back, onOpen = { v, i -> openProposal(band, v, i) }) { start, end ->
                 go(Screen.Propose(band.id, start, end))
             }
         }
@@ -215,7 +215,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
             )
         }
 
-        Screen.News -> NewsScreen(app, data, ::back) { band, v -> openProposal(band, v) }
+        Screen.News -> NewsScreen(app, data, ::back) { band, v, i -> openProposal(band, v, i) }
 
         is Screen.EditProposal -> {
             val band = data.bands.firstOrNull { it.id == screen.id }
@@ -225,22 +225,20 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 return
             }
             val (titles, places) = recentTitlesAndPlaces(data)
+            val occ = Proposals.occurrence(proposal, screen.index)
+                ?: Proposals.occurrence(proposal, 0)
+                ?: io.github.fabiannxt.bandplan.data.Occurrence(0, proposal.s, proposal.e, proposal.title, proposal.place, proposal.notes)
             ProposeScreen(
-                band, proposal.s, proposal.e, titles, places, ::back,
-                initial = proposal,
-                onDelete = {
-                    app.withdraw(band, proposal.id)
+                band, occ.s, occ.e, titles, places, ::back,
+                initial = occ,
+                initialRepeat = proposal.repeat,
+                isSeries = proposal.repeat != null,
+                onDelete = { scope ->
+                    app.deleteProposal(band, proposal.id, occ.index, scope)
                     back()
                 },
-            ) { title, place, start, end ->
-                val timeChanged = start != proposal.s || end != proposal.e
-                app.updateProposal(
-                    band,
-                    proposal.copy(
-                        title = title, place = place, s = start, e = end,
-                        rev = if (timeChanged) proposal.rev + 1 else proposal.rev,
-                    ),
-                )
+            ) { draft, scope ->
+                app.editProposal(band, proposal.id, occ.index, draft, scope)
                 back()
             }
         }
@@ -252,8 +250,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 return
             }
             val (titles, places) = recentTitlesAndPlaces(data)
-            ProposeScreen(band, screen.start, screen.end, titles, places, ::back) { title, place, start, end ->
-                app.propose(band, title, place, start, end)
+            ProposeScreen(band, screen.start, screen.end, titles, places, ::back) { draft, _ ->
+                app.propose(band, draft)
                 stack.removeAt(stack.lastIndex)
                 go(Screen.News)
             }

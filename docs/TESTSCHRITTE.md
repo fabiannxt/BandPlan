@@ -73,3 +73,12 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Termin wandert mit. Probe löschen → Termin weg. Kalender neu teilen →
     die Probe zählt im Bandkalender nicht als belegt (Akzentfarbe statt Rot).
     Einstellungen → Schalter aus → neue Proben werden nicht mehr eingetragen.
+24. **Serie:** Probe vorschlagen → „Wiederholen“ → „Jede Woche“, „Bis“ in 4
+    Wochen → Vorschlagen. Bandkalender zeigt sie jede Woche. Anderes Gerät
+    stimmt einmal zu → alle Termine fest; im eigenen Kalender je ein Eintrag.
+25. **Serie bearbeiten:** Einen Termin antippen → Uhrzeit ändern → Speichern →
+    „Nur diese Probe“ → nur dieser Termin verschoben, keine neue Abstimmung.
+    Ort ändern → „Diese und alle folgenden“ → ab hier neuer Ort.
+    Löschen → „Nur diese Probe“ → nur dieser Termin weg (auch im Kalender).
+26. **Notizen:** Notiz eintragen → erscheint in Neuigkeiten, auf der Startseite
+    („Nächste Probe“) und in der Beschreibung des Kalendertermins.
