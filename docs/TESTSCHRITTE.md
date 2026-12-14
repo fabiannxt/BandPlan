@@ -53,5 +53,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Zustimmen. A: Karte zeigt „Probe steht fest“, Startseite „Nächste Probe“,
     Bandkalender zeigt „♪ Testprobe“. Zweiter Vorschlag, B lehnt ab →
     „Abgelehnt von …“. A zieht einen Vorschlag zurück → verschwindet bei B.
-19. **Live-Abgleich:** A ernennt B zum Co-Gründer → bei B erscheint das Schild
-    ohne Neustart innerhalb von ca. 10 Sekunden.
+19. **Sofort-Abgleich:** A ernennt B zum Co-Gründer → bei B erscheint das
+    Schild ohne Neustart innerhalb von ca. 1–2 Sekunden. Flugmodus bei B
+    kurz an und wieder aus → Änderungen kommen spätestens nach 1 Minute an.
+20. **Farben frei/belegt:** Einstellungen → Blau / Orange → Bandkalender
+    zeigt blau/orange.

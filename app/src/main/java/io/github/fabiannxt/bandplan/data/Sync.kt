@@ -28,7 +28,10 @@ class Sync(
     private data class Row(val member: String, val data: String)
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val client = OkHttpClient.Builder()
+    /** Wird nach jedem erfolgreichen Schreiben aufgerufen (für das Sofort-Signal). */
+    var onWritten: (bandId: String) -> Unit = {}
+
+    val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
@@ -128,7 +131,7 @@ class Sync(
             put("p_member", INFO_SLOT)
             put("p_data", secret)
         }.toString()
-        return call("bp_put", body) != null
+        return (call("bp_put", body) != null).also { if (it) onWritten(band.id) }
     }
 
     fun publish(stale: Band) {
@@ -154,6 +157,7 @@ class Sync(
         }.toString()
         val ok = call("bp_put", body) != null
         reachableState.update { if (ok) it + band.id else it - band.id }
+        if (ok) onWritten(band.id)
     }
 
     /** Eigenen Stand beim Verlassen einer Band löschen. */
@@ -163,7 +167,7 @@ class Sync(
             put("p_room", band.id)
             put("p_member", me.id)
         }.toString()
-        call("bp_leave", body)
+        if (call("bp_leave", body) != null) onWritten(band.id)
         reachableState.update { it - band.id }
     }
 

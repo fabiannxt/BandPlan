@@ -2,6 +2,14 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Sofort-Abgleich, Farben)
+- Änderungen der anderen kommen jetzt **sofort** an (in der Regel unter
+  einer Sekunde): Die App bekommt über eine dauerhafte Verbindung ein kurzes
+  Signal, wenn sich in der Band etwas geändert hat. Das Signal enthält keine
+  Inhalte. Zur Sicherheit schaut die App zusätzlich einmal pro Minute nach.
+- Neue Anzeige-Einstellung: Farben für frei/belegt im Bandkalender wahlweise
+  Grün/Rot oder Blau/Orange (gut bei Rot-Grün-Schwäche).
+
 ### 14.12.2026 (Probenvorschläge, Anzeige, Live-Abgleich)
 - **Probenvorschläge:** Im gemeinsamen Kalender einen Tag antippen und eine
   Zeit als Probe vorschlagen (Titel, Ort, Beginn, Ende). Alle anderen sehen den

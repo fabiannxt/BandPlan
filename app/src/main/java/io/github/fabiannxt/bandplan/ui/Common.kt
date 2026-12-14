@@ -37,6 +37,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,8 +66,19 @@ import java.util.Locale
 
 // ───────────────────────── Farben ─────────────────────────
 
-val FreeColor = Color(0xFF5CB176)
-val BusyColor = Color(0xFFE0736B)
+/** Farben für „frei“ und „belegt“ im Bandkalender. */
+class SlotColors(val id: String, val label: String, val free: Color, val busy: Color)
+
+val SlotColorSets = listOf(
+    SlotColors("gruenrot", "Grün / Rot", Color(0xFF5CB176), Color(0xFFE0736B)),
+    // Für Menschen mit Rot-Grün-Schwäche gut unterscheidbar
+    SlotColors("blauorange", "Blau / Orange", Color(0xFF4A90D9), Color(0xFFE8963C)),
+)
+
+val LocalSlotColors = staticCompositionLocalOf { SlotColorSets.first() }
+
+val FreeColor @Composable get() = LocalSlotColors.current.free
+val BusyColor @Composable get() = LocalSlotColors.current.busy
 
 /** Eine Akzentfarbe mit ihren Tönen für hell und dunkel. */
 class Accent(
@@ -130,6 +143,7 @@ private fun scheme(accent: Accent, dark: Boolean) = if (dark) {
 fun BandPlanTheme(
     mode: String = "system",
     accent: String = "lila",
+    slotColors: String = "gruenrot",
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -138,7 +152,10 @@ fun BandPlanTheme(
         else -> isSystemInDarkTheme()
     }
     val chosen = Accents.firstOrNull { it.id == accent } ?: Accents.first()
-    MaterialTheme(colorScheme = scheme(chosen, dark), content = content)
+    val slots = SlotColorSets.firstOrNull { it.id == slotColors } ?: SlotColorSets.first()
+    CompositionLocalProvider(LocalSlotColors provides slots) {
+        MaterialTheme(colorScheme = scheme(chosen, dark), content = content)
+    }
 }
 
 // ───────────────────────── Bausteine ─────────────────────────

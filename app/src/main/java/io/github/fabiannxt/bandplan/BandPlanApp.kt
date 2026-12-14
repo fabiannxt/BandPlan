@@ -9,6 +9,7 @@ import io.github.fabiannxt.bandplan.data.CalendarReader
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.OwnEvent
 import io.github.fabiannxt.bandplan.data.Proposal
+import io.github.fabiannxt.bandplan.data.Realtime
 import io.github.fabiannxt.bandplan.data.Roles
 import io.github.fabiannxt.bandplan.data.Sign
 import io.github.fabiannxt.bandplan.data.Store
@@ -21,6 +22,7 @@ class BandPlanApp : Application(), UiActions {
     lateinit var store: Store
     lateinit var sync: Sync
     lateinit var calendar: CalendarReader
+    private lateinit var realtime: Realtime
 
     /** Hintergrund-Arbeit nacheinander (Kalender lesen, Abgleich). */
     private val worker = Executors.newSingleThreadExecutor()
@@ -30,6 +32,10 @@ class BandPlanApp : Application(), UiActions {
         store = Store(File(filesDir, "daten.json"))
         calendar = CalendarReader(this)
         sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
+        realtime = Realtime(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, sync.client) { id ->
+            store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
+        }
+        sync.onWritten = realtime::notifyChanged
         // Ältere Profile bekommen nachträglich ihre Unterschrift-Schlüssel
         val profile = store.data.value.profile
         if (profile != null && profile.priv.isEmpty()) {
@@ -86,12 +92,20 @@ class BandPlanApp : Application(), UiActions {
     /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
     fun refreshAll() = worker.execute { sync.refreshAll() }
 
-    /** Regelmäßig, solange die App offen ist: Änderungen der anderen holen. */
+    /** Regelmäßig (Sicherheitsnetz), solange die App offen ist: Änderungen der anderen holen. */
     fun poll() = worker.execute { sync.poll() }
+
+    /** App sichtbar: Sofort-Signale empfangen. */
+    fun liveStart() = worker.execute { realtime.start(store.data.value.bands.map { it.id }) }
+
+    /** App nicht mehr sichtbar: Verbindung schließen. */
+    fun liveStop() = worker.execute { realtime.stop() }
 
     override fun setTheme(mode: String) = store.update { it.copy(theme = mode) }
 
     override fun setAccent(name: String) = store.update { it.copy(accent = name) }
+
+    override fun setSlotColors(id: String) = store.update { it.copy(slotColors = id) }
 
     private fun updateBandData(band: Band, change: (Band) -> Band) {
         store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) change(it) else it }) }
@@ -141,6 +155,7 @@ class BandPlanApp : Application(), UiActions {
         }
         sync.publish(band)
         sync.refresh(band)
+        realtime.start(store.data.value.bands.map { it.id })
     }
 
     fun leave(band: Band) = worker.execute { sync.leave(band) }

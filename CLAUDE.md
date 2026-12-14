@@ -17,7 +17,10 @@ Bauplan: `docs/ARCHITEKTUR.md`.
   (Projekt `gyalqpcdlpnljnyfgyoq`, Frankfurt; Tabelle in `supabase/migrations/`).
   Dort liegen nur Ende-zu-Ende-verschlüsselte Stände; Supabase kann nichts lesen.
   Zugriff nur über die Funktionen `bp_get`, `bp_put`, `bp_leave`.
-  Kein Supabase-SDK, kein Supabase-Login, keine weiteren Supabase-Dienste.
+  Kein Supabase-SDK, kein Supabase-Login.
+  **Zusätzlich abgesprochen (14.12.2026):** Supabase Realtime (Broadcast) nur für
+  das inhaltslose Signal „in Raum X hat sich etwas geändert“. Keine weiteren
+  Supabase-Dienste.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

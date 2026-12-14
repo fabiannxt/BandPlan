@@ -39,6 +39,7 @@ private object FakeActions : UiActions {
     override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int) = Unit
     override fun setTheme(mode: String) = Unit
     override fun setAccent(name: String) = Unit
+    override fun setSlotColors(id: String) = Unit
     override fun propose(band: Band, title: String, place: String, start: Long, end: Long) = Unit
     override fun answer(band: Band, proposalId: String, yes: Boolean) = Unit
     override fun withdraw(band: Band, proposalId: String) = Unit

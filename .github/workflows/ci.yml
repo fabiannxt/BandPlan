@@ -32,6 +32,9 @@ jobs:
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\"}" $URL/rpc/bp_get | grep -q ci-test
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\"}" $URL/rpc/bp_stamp | grep -q '#1'
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\",\"p_member\":\"ci-test\"}" $URL/rpc/bp_leave
+          # Sofort-Signal (Realtime Broadcast) muss angenommen werden
+          curl "${H[@]}" -d "{\"messages\":[{\"topic\":\"$ROOM\",\"event\":\"changed\",\"payload\":{}}]}" \
+            https://gyalqpcdlpnljnyfgyoq.supabase.co/realtime/v1/api/broadcast
           # Direkter Zugriff auf die Tabelle muss gesperrt sein
           if curl "${H[@]}" "$URL/member_state?select=member" >/dev/null 2>&1; then
             echo "FEHLER: Tabelle ist direkt lesbar"; exit 1

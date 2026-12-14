@@ -21,6 +21,7 @@ interface UiActions {
     fun setRespectFree(on: Boolean)
     fun setTheme(mode: String)
     fun setAccent(name: String)
+    fun setSlotColors(id: String)
 
     // Probenvorschläge (alle Mitglieder):
     fun propose(band: Band, title: String, place: String, start: Long, end: Long)

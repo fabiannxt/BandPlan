@@ -29,16 +29,22 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) invite = intent?.dataString
         setContent {
             val data by app.store.data.collectAsStateWithLifecycle()
-            BandPlanTheme(mode = data.theme, accent = data.accent) {
+            BandPlanTheme(mode = data.theme, accent = data.accent, slotColors = data.slotColors) {
                 AppRoot(app, invite, onInviteHandled = { invite = null })
             }
         }
-        // Solange die App sichtbar ist: alle 10 Sekunden nach Änderungen der anderen schauen
+        // Solange die App sichtbar ist: Sofort-Signale empfangen,
+        // dazu einmal pro Minute nachschauen (falls ein Signal verloren ging)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    app.poll()
-                    delay(10_000)
+                app.liveStart()
+                try {
+                    while (true) {
+                        app.poll()
+                        delay(60_000)
+                    }
+                } finally {
+                    app.liveStop()
                 }
             }
         }

@@ -138,4 +138,6 @@ data class AppData(
     val theme: String = "system",
     /** Akzentfarbe (siehe ui/Common.kt). */
     val accent: String = "lila",
+    /** Farben für frei/belegt: "gruenrot" oder "blauorange". */
+    val slotColors: String = "gruenrot",
 )

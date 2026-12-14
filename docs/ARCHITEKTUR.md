@@ -78,6 +78,12 @@ Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
   `bp_get` (Stände einer Band holen), `bp_leave` (eigenen Stand löschen).
   Direkter Zugriff auf die Tabelle ist gesperrt, niemand kann alles auflisten.
 - Kein Supabase-SDK, kein Login: einfache HTTPS-Aufrufe mit OkHttp.
+- **Sofort-Abgleich:** Solange die App sichtbar ist, hält sie eine
+  Realtime-Verbindung (WebSocket, Broadcast) zu Supabase. Nach jedem Schreiben
+  schickt sie ein inhaltsloses Signal „geändert“ an den Kanal der Band
+  (Kanalname = Raum-Kennung); die anderen holen daraufhin die Daten.
+  Als Sicherheitsnetz fragt die App zusätzlich einmal pro Minute den kleinen
+  Änderungsstempel `bp_stamp` ab.
 - Stände, die 180 Tage nicht erneuert wurden, werden gelöscht.
 - Kostenlose Projekte pausieren nach einer Woche ohne Nutzung.
   Supabase warnt vorher per E-Mail; dann im Dashboard wieder starten.

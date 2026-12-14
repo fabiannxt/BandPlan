@@ -552,6 +552,22 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                         )
                     }
                 }
+                Text("Frei / belegt im Bandkalender", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SlotColorSets.forEach { set ->
+                        FilterChip(
+                            selected = data.slotColors == set.id,
+                            onClick = { app.setSlotColors(set.id) },
+                            label = { Text(set.label) },
+                            leadingIcon = {
+                                Row {
+                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.free))
+                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.busy))
+                                }
+                            },
+                        )
+                    }
+                }
                 Text("Akzentfarbe", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Accents.forEach { accent ->
