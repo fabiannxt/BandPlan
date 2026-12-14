@@ -81,6 +81,7 @@ import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.MemberState
 import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.ProposalStatus
+import io.github.fabiannxt.bandplan.data.linksFor
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Role
 import kotlinx.coroutines.launch
