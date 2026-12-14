@@ -346,20 +346,6 @@ private fun BandContent(
 
     NextRehearsalCard(app, band, me) { go(Screen.News) }
     CalendarCard { go(Screen.Shared(band.id)) }
-    if (band.roomUrl.isNotBlank()) {
-        val uri = androidx.compose.ui.platform.LocalUriHandler.current
-        OutlinedButton(
-            onClick = {
-                runCatching {
-                    uri.openUri(io.github.fabiannxt.bandplan.data.Room.link(band.roomUrl, System.currentTimeMillis()))
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(Instruments.Door, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text("  Proberaum-Plan ansehen ↗")
-        }
-    }
     SetlistCard(io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size) { go(Screen.Setlists(band.id)) }
     DemoCard(io.github.fabiannxt.bandplan.data.Demos.merge(band, me).size) { go(Screen.Demos(band.id)) }
     MyShareCard(app, band)

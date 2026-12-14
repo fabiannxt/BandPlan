@@ -179,7 +179,7 @@ private fun NoBandPreview() = Frame {
 
 @Preview(name = "4 Gemeinsamer Kalender", showBackground = true, widthDp = 360, heightDp = 1600)
 @Composable
-private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.me, CalendarUiState("WEEK"), {}, {}, { _, _ -> }, { _, _, _ -> }) { _, _ -> } }
+private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.me, CalendarUiState("WEEK"), {}, {}, { _, _ -> }) { _, _ -> } }
 
 @Preview(name = "4b Neuigkeiten", showBackground = true, widthDp = 360, heightDp = 900)
 @Composable

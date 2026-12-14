@@ -2,14 +2,9 @@
 
 ## Unveröffentlicht
 
-### 15.12.2026 (Proben verschieben)
-- Im gemeinsamen Kalender lassen sich eigene Proben verschieben: lange gedrückt
-  halten und ziehen (hoch/runter = Uhrzeit in 15-Minuten-Schritten, in der
-  Wochenansicht seitlich = anderer Tag). Die neue Zeit wird sofort allen
-  vorgeschlagen. Bei regelmäßigen Proben fragt die App: nur diese, diese und alle
-  folgenden oder alle der Serie.
-- Proberaum-Plan immer erreichbar: Knopf „Proberaum-Plan ansehen“ auf der
-  Startseite und Tür-Symbol oben im gemeinsamen Kalender (öffnet die angezeigte Woche).
+### 15.12.2026 (Proberaum-Plan)
+- Tür-Symbol oben im gemeinsamen Kalender öffnet den Proberaum-Plan in der
+  angezeigten Woche (nur wenn in den Band-Einstellungen ein Link hinterlegt ist).
 
 ### 14.12.2026 (Proberaum)
 - Band-Einstellungen: Link zum Buchungsplan des Proberaums (z. B. SuperSaaS)

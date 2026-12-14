@@ -171,13 +171,5 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Proben in den Neuigkeiten zeigen „Raum reservieren ↗“ → Browser öffnet die
     richtige Woche. „Reserviert“ → „Raum reserviert“, auf dem zweiten Handy mit
     Name. „Rückgängig“ entfernt die Markierung. Ohne Link: keine Raum-Zeile.
-53. **Proberaum-Knopf:** Mit hinterlegtem Link: Startseite zeigt „Proberaum-Plan
-    ansehen ↗“, gemeinsamer Kalender zeigt oben ein Tür-Symbol → öffnet die
-    angezeigte Woche. Ohne Link: beides fehlt.
-54. **Probe verschieben:** Eigene einmalige Probe in der Tagesansicht lange drücken
-    und nach unten ziehen → neue Uhrzeit wird beim Ziehen angezeigt, rastet auf
-    15 Minuten; loslassen → Probe steht zur neuen Zeit, die anderen müssen neu
-    zusagen. In der Wochenansicht seitlich ziehen → anderer Tag. Regelmäßige
-    Probe → Abfrage (nur diese / folgende / alle), jede Variante prüfen.
-    Proben anderer und vergangene lassen sich nicht ziehen; kurzes Antippen
-    öffnet weiterhin.
+53. **Proberaum-Symbol:** Mit hinterlegtem Link zeigt der gemeinsame Kalender oben
+    ein Tür-Symbol → öffnet den Plan in der angezeigten Woche. Ohne Link fehlt es.

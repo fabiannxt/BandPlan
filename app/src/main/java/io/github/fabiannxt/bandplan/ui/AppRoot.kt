@@ -215,49 +215,14 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { back() }
                 return
             }
-            // Verschobene Probe: bei Serien erst fragen, wofür die Änderung gilt
-            var pendingMove by remember {
-                mutableStateOf<Triple<ProposalView, io.github.fabiannxt.bandplan.data.Occurrence, Long>?>(null)
-            }
-            fun move(v: ProposalView, o: io.github.fabiannxt.bandplan.data.Occurrence, shift: Long, scope: io.github.fabiannxt.bandplan.data.Scope) {
-                val p = v.proposal
-                app.editProposal(
-                    band, p.id, o.index,
-                    io.github.fabiannxt.bandplan.data.Draft(o.title, o.place, o.notes, o.s + shift, o.e + shift, p.repeat),
-                    scope,
-                )
-            }
             SharedCalendarScreen(
                 band, me,
                 state = calendarState,
                 onViewChange = { v -> app.store.update { it.copy(calendarView = v) } },
                 onBack = ::back,
                 onOpen = { v, i -> openProposal(band, v, i) },
-                onMove = { v, o, shift ->
-                    if (v.proposal.repeat == null) move(v, o, shift, io.github.fabiannxt.bandplan.data.Scope.SINGLE)
-                    else pendingMove = Triple(v, o, shift)
-                },
             ) { start, end ->
                 go(Screen.Propose(band.id, start, end))
-            }
-            pendingMove?.let { (v, o, shift) ->
-                AlertDialog(
-                    onDismissRequest = { pendingMove = null },
-                    title = { Text("Probe verschieben") },
-                    text = { Text("„${o.title}“ ist eine regelmäßige Probe. Wofür soll die neue Zeit gelten?") },
-                    confirmButton = {
-                        androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                            listOf(
-                                io.github.fabiannxt.bandplan.data.Scope.SINGLE to "Nur diese Probe",
-                                io.github.fabiannxt.bandplan.data.Scope.FROM to "Diese und alle folgenden",
-                                io.github.fabiannxt.bandplan.data.Scope.ALL to "Alle Proben der Serie",
-                            ).forEach { (scope, label) ->
-                                TextButton(onClick = { pendingMove = null; move(v, o, shift, scope) }) { Text(label) }
-                            }
-                            TextButton(onClick = { pendingMove = null }) { Text("Abbrechen") }
-                        }
-                    },
-                )
             }
         }
 
