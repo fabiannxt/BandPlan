@@ -137,3 +137,6 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 42. **Lange drücken:** Setlists → Liste lange drücken → hervorgehoben, Titel oben
     = Listenname, Stift und Papierkorb erscheinen; Zurück hebt die Auswahl auf.
     Umbenennen und Löschen funktionieren. Geöffnete Liste hat keine Symbole oben.
+43. **Playlist → App:** Verknüpfte Liste mit 3 Songs. In Spotify/Tidal einen Song
+    löschen und zwei umsortieren → spätestens nach 30 s zeigt BandPlan (und die
+    andere verknüpfte Playlist) dieselbe Änderung.

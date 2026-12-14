@@ -3,6 +3,10 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Wenn du in Spotify oder Tidal Songs aus einer verknüpften Playlist löschst oder
+  sie umsortierst, übernimmt BandPlan das jetzt zuverlässig in die Band-Liste.
+  Songs werden dafür über ihre Spotify-/Tidal-ID wiedererkannt. Wird die ganze
+  Playlist gelöscht, bleibt die Liste in BandPlan wie bisher erhalten.
 - Listen in der Übersicht lange drücken → oben erscheinen Umbenennen und
   Löschen (Löschen nur für Ersteller, Gründer, Co-Gründer). In der
   geöffneten Liste sind diese Symbole weg.

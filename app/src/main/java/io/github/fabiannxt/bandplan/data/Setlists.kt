@@ -56,6 +56,10 @@ data class PlaylistLink(
     val snapshot: String? = null,
     /** Stand der Band-Liste beim letzten Abgleich. */
     val bandHash: Int = 0,
+    /** Reihenfolge der Song-Schlüssel beim letzten Abgleich (erkennt Umsortieren dort). */
+    val order: List<String> = emptyList(),
+    /** Song-ID beim Dienst → Song-Schlüssel in BandPlan (sicheres Wiedererkennen). */
+    val ids: Map<String, String> = emptyMap(),
 )
 
 /** Schlüssel in [Band.myLinks]: eine Liste kann mit Spotify UND Tidal verknüpft sein. */
@@ -155,6 +159,44 @@ object Setlists {
             val old = p.songs[song.key] ?: SongMark(song)
             p.copy(songs = p.songs + (song.key to old.copy(order = order, orderAt = now)))
         }
+
+    /**
+     * Übernimmt Änderungen aus Spotify/Tidal in die eigenen Einträge:
+     * neue Songs, entfernte Songs und eine neue Reihenfolge.
+     * [remote] = Songs der Playlist in ihrer Reihenfolge (Schlüssel wie in BandPlan).
+     * [known]/[lastOrder] = Stand beim letzten Abgleich.
+     */
+    fun fromRemote(
+        mine: List<SetlistPart>, view: SetlistView, remote: List<SongInfo>,
+        known: Set<String>, lastOrder: List<String>, now: Long,
+    ): List<SetlistPart> {
+        var out = mine
+        val remoteKeys = remote.map { it.key }
+        val remoteSet = remoteKeys.toSet()
+        val band = view.songs.toMutableList()
+        // Entfernt (war beim letzten Mal da, jetzt nicht mehr)
+        band.filter { it.key in known && it.key !in remoteSet }.forEach { s ->
+            out = removeSong(out, view.id, s, now)
+            band.remove(s)
+        }
+        // Neu hinzugefügt (unbekannte Einträge ohne Titel nicht übernehmen)
+        var next = (view.orders.maxOrNull() ?: 0.0) + 1
+        val bandKeys = band.map { it.key }.toSet()
+        remote.filter { it.key !in known && it.key !in bandKeys && it.title != "?" }.forEach { s ->
+            out = addSong(out, view.id, s, next++, now)
+            band += s
+        }
+        // Umsortiert? Nur Songs vergleichen, die in beiden und beim letzten Abgleich da waren
+        val common = remoteKeys.filter { k -> k in lastOrder && band.any { it.key == k } }
+        val before = lastOrder.filter { it in common.toSet() }
+        if (common.size > 1 && common != before) {
+            // Plätze der gemeinsamen Songs in remote-Reihenfolge neu belegen, der Rest bleibt
+            val queue = ArrayDeque(common)
+            val sorted = band.map { s -> if (s.key in common.toSet()) band.first { it.key == queue.removeFirst() } else s }
+            sorted.forEachIndexed { i, s -> out = moveSong(out, view.id, s, (i + 1).toDouble(), now) }
+        }
+        return out
+    }
 
     /** Gesamtdauer einer Liste. */
     fun totalMs(list: SetlistView) = list.songs.sumOf { it.durationMs }

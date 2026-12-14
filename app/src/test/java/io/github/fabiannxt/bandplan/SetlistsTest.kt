@@ -49,6 +49,24 @@ class SetlistsTest {
     }
 
     @Test
+    fun remoteRemoveAndReorderAreTakenOver() {
+        val s3 = SongInfo("isrc:CCC", "Testsong 3")
+        var mine = Setlists.create(emptyList(), "l1", "Set", 1)
+        listOf(s1, s2, s3).forEachIndexed { i, s -> mine = Setlists.addSong(mine, "l1", s, i + 1.0, 2) }
+        val view = Setlists.merge(band(mine), me).single()
+        val known = setOf(s1.key, s2.key, s3.key)
+        val order = listOf(s1.key, s2.key, s3.key)
+        // In der Playlist umsortiert: 3, 1, 2
+        val moved = Setlists.fromRemote(mine, view, listOf(s3, s1, s2), known, order, 5)
+        assertEquals(listOf(s3, s1, s2), Setlists.merge(band(moved), me).single().songs)
+        // In der Playlist Song 2 gelöscht
+        val removed = Setlists.fromRemote(mine, view, listOf(s1, s3), known, order, 5)
+        assertEquals(listOf(s1, s3), Setlists.merge(band(removed), me).single().songs)
+        // Nichts geändert → nichts ändern
+        assertEquals(mine, Setlists.fromRemote(mine, view, listOf(s1, s2, s3), known, order, 5))
+    }
+
+    @Test
     fun moveChangesOrder() {
         var mine = Setlists.create(emptyList(), "l1", "Set", 1)
         mine = Setlists.addSong(mine, "l1", s1, 1.0, 2)

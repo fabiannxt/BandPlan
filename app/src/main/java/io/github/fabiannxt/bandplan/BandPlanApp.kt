@@ -410,21 +410,20 @@ class BandPlanApp : Application(), UiActions {
         // Spotify: Hat sich weder dort noch in BandPlan etwas geändert, nichts tun
         val snap = svc.snapshot(link.playlistId)
         if (snap != null && snap == link.snapshot && beforeHash == link.bandHash) return false
-        val remote = svc.items(link.playlistId) ?: return false
+        val raw = svc.items(link.playlistId) ?: return false
+        // Songs über ihre Dienst-ID wiedererkennen (sicherer als nur über ISRC)
+        val byId = HashMap<String, String>()
+        before.songs.forEach { s -> (if (svc.id == MusicAuth.SPOTIFY) s.spotifyId else s.tidalId)?.let { byId[it] = s.key } }
+        byId.putAll(link.ids)
+        val remote = raw.map { t -> byId[t.serviceId]?.let { k -> t.copy(song = t.song.copy(key = k)) } ?: t }
+            .distinctBy { it.song.key }
         val remoteByKey = remote.associateBy { it.song.key }
-        val bandKeys = before.songs.map { it.key }.toSet()
         val now = System.currentTimeMillis()
 
-        // 1. Was wurde in Spotify/Tidal geändert? → in die Band-Liste
-        var mine = band().mySetlists
-        val mineBefore = mine
-        for ((k, t) in remoteByKey) {
-            if (k !in link.known && k !in bandKeys) mine = Setlists.addSong(mine, listId, t.song, now.toDouble(), now)
-        }
-        for (k in link.known) {
-            if (k !in remoteByKey) before.songs.firstOrNull { it.key == k }?.let { mine = Setlists.removeSong(mine, listId, it, now) }
-        }
-        if (mine != band().mySetlists) {
+        // 1. Was wurde in Spotify/Tidal geändert (Songs, Reihenfolge)? → in die Band-Liste
+        val mineBefore = band().mySetlists
+        val mine = Setlists.fromRemote(mineBefore, before, remote.map { it.song }, link.known, link.order, now)
+        if (mine != mineBefore) {
             store.update { s -> s.copy(bands = s.bands.map { if (it.id == bandId) it.copy(mySetlists = mine) else it }) }
             sync.publish(band())
         }
@@ -432,12 +431,13 @@ class BandPlanApp : Application(), UiActions {
         // 2. Band-Liste → Playlist
         val desired = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return false
         val desiredKeys = desired.songs.map { it.key }.toSet()
-        val toRemove = remote.filter { it.song.key !in desiredKeys }
+        fun keyOf(t: io.github.fabiannxt.bandplan.data.RemoteTrack) = byId[t.serviceId] ?: t.song.key
+        val toRemove = raw.filter { keyOf(it) !in desiredKeys }
         if (toRemove.isNotEmpty()) svc.remove(link.playlistId, toRemove)
         val resolved = desired.songs.mapNotNull { s -> (remoteByKey[s.key]?.serviceId ?: idFor(svc, s))?.let { s.key to it } }
         val toAdd = resolved.filter { it.first !in remoteByKey }.map { it.second }
         if (toAdd.isNotEmpty()) svc.add(link.playlistId, toAdd)
-        val currentOrder = remote.filter { it.song.key in desiredKeys }.map { it.serviceId } + toAdd
+        val currentOrder = raw.filter { keyOf(it) in desiredKeys }.map { it.serviceId } + toAdd
         val wantedOrder = resolved.map { it.second }
         if (currentOrder != wantedOrder) svc.reorder(link.playlistId, wantedOrder)
         if (link.title != desired.title) svc.rename(link.playlistId, desired.title)
@@ -447,6 +447,8 @@ class BandPlanApp : Application(), UiActions {
             title = desired.title,
             snapshot = svc.snapshot(link.playlistId),
             bandHash = (desired.title + desired.songs.joinToString { it.key }).hashCode(),
+            order = resolved.map { it.first },
+            ids = resolved.associate { it.second to it.first },
         )
         store.update { s ->
             s.copy(bands = s.bands.map { if (it.id == bandId) it.copy(myLinks = it.myLinks + (key to updated)) else it })
