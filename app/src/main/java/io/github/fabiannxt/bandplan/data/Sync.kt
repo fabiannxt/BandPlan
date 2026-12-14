@@ -3,66 +3,74 @@ package io.github.fabiannxt.bandplan.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
-import okhttp3.WebSocket
-import okhttp3.WebSocketListener
-import java.util.concurrent.ConcurrentHashMap
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
 /**
- * Abgleich mit dem bandeigenen Server, solange die App offen ist.
+ * Abgleich über die bandeigene Supabase-Datenbank.
  * Verschickt nur verschlüsselt: Name, Bild, belegte Zeiten.
- * Bewusst ohne jedes Logging.
+ * Alle Aufrufe laufen im Hintergrund-Thread. Bewusst ohne jedes Logging.
  */
-class Sync(private val store: Store) {
+class Sync(
+    private val store: Store,
+    private val url: String,
+    private val key: String,
+) {
+    @Serializable
+    private data class Row(val member: String, val data: String)
+
     private val json = Json { ignoreUnknownKeys = true }
-    private val client = OkHttpClient.Builder().pingInterval(30, TimeUnit.SECONDS).build()
-    private val sockets = ConcurrentHashMap<String, WebSocket>()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+    private val jsonType = "application/json".toMediaType()
 
-    private val onlineState = MutableStateFlow<Set<String>>(emptySet())
-    /** Bands, die gerade mit dem Server verbunden sind. */
-    val online: StateFlow<Set<String>> = onlineState
+    private val reachableState = MutableStateFlow<Set<String>>(emptySet())
+    /** Bands, bei denen der letzte Abgleich geklappt hat. */
+    val reachable: StateFlow<Set<String>> = reachableState
 
-    fun start() {
-        stop()
-        store.data.value.bands.forEach(::connect)
-    }
+    val configured get() = url.isNotBlank() && key.isNotBlank()
 
-    fun stop() {
-        sockets.values.forEach { it.close(1000, null) }
-        sockets.clear()
-        onlineState.value = emptySet()
-    }
+    /** Stände aller anderen holen. */
+    fun refreshAll() = store.data.value.bands.forEach(::refresh)
 
-    fun disconnect(bandId: String) {
-        sockets.remove(bandId)?.close(1000, null)
-        onlineState.update { it - bandId }
-    }
+    /** Eigenen Stand an alle Bands schicken. */
+    fun publishAll() = store.data.value.bands.forEach(::publish)
 
-    fun connect(band: Band) {
-        disconnect(band.id)
-        val request = try {
-            Request.Builder().url(band.server).build()
-        } catch (e: IllegalArgumentException) {
+    fun refresh(band: Band) {
+        val body = buildJsonObject { put("p_room", band.id) }.toString()
+        val text = call("bp_get", body)
+        if (text == null) {
+            reachableState.update { it - band.id }
             return
         }
-        sockets[band.id] = client.newWebSocket(request, Listener(band.id))
-    }
-
-    /** Eigenen Stand an alle verbundenen Bands schicken. */
-    fun publish() {
-        store.data.value.bands.forEach { band ->
-            val socket = sockets[band.id] ?: return@forEach
-            putMessage(band)?.let(socket::send)
+        reachableState.update { it + band.id }
+        val rows = runCatching { json.decodeFromString(ListSerializer(Row.serializer()), text) }
+            .getOrNull() ?: return
+        val myId = store.data.value.profile?.id
+        val states = rows.mapNotNull { row ->
+            if (row.member == myId) return@mapNotNull null
+            val plain = Crypto.decrypt(band.key, row.data) ?: return@mapNotNull null
+            runCatching { json.decodeFromString(MemberState.serializer(), plain) }.getOrNull()
+                ?.takeIf { it.id == row.member }
+        }.associateBy { it.id }
+        store.update { d ->
+            d.copy(bands = d.bands.map { b -> if (b.id == band.id) b.copy(members = states) else b })
         }
     }
 
-    private fun putMessage(band: Band): String? {
+    fun publish(band: Band) {
         val data = store.data.value
-        val me = data.profile ?: return null
+        val me = data.profile ?: return
         val state = MemberState(
             id = me.id,
             name = me.name,
@@ -72,49 +80,41 @@ class Sync(private val store: Store) {
             busy = data.ownBusy,
         )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
-        return json.encodeToString(Msg.serializer(), Msg("put", data = secret))
+        val body = buildJsonObject {
+            put("p_room", band.id)
+            put("p_member", me.id)
+            put("p_data", secret)
+        }.toString()
+        val ok = call("bp_put", body) != null
+        reachableState.update { if (ok) it + band.id else it - band.id }
     }
 
-    private inner class Listener(private val bandId: String) : WebSocketListener() {
-        private fun band() = store.data.value.bands.firstOrNull { it.id == bandId }
+    /** Eigenen Stand beim Verlassen einer Band löschen. */
+    fun leave(band: Band) {
+        val me = store.data.value.profile ?: return
+        val body = buildJsonObject {
+            put("p_room", band.id)
+            put("p_member", me.id)
+        }.toString()
+        call("bp_leave", body)
+        reachableState.update { it - band.id }
+    }
 
-        override fun onOpen(webSocket: WebSocket, response: Response) {
-            val band = band() ?: return
-            val me = store.data.value.profile ?: return
-            webSocket.send(json.encodeToString(Msg.serializer(), Msg("hello", room = band.id, member = me.id)))
-            putMessage(band)?.let(webSocket::send)
-            onlineState.update { it + bandId }
-        }
-
-        override fun onMessage(webSocket: WebSocket, text: String) {
-            val msg = runCatching { json.decodeFromString(Msg.serializer(), text) }.getOrNull() ?: return
-            if (msg.t != "state") return
-            val member = msg.member ?: return
-            val secret = msg.data ?: return
-            val band = band() ?: return
-            if (member == store.data.value.profile?.id) return
-            val plain = Crypto.decrypt(band.key, secret) ?: return
-            val state = runCatching { json.decodeFromString(MemberState.serializer(), plain) }
-                .getOrNull() ?: return
-            if (state.id != member) return
-            store.update { d ->
-                d.copy(bands = d.bands.map { b ->
-                    val old = b.members[member]
-                    if (b.id != bandId || (old != null && old.updated >= state.updated)) b
-                    else b.copy(members = b.members + (member to state))
-                })
+    /** Antworttext oder null bei Fehler. */
+    private fun call(function: String, body: String): String? {
+        if (!configured) return null
+        val request = Request.Builder()
+            .url("$url/rest/v1/rpc/$function")
+            .header("apikey", key)
+            .apply { if (key.startsWith("eyJ")) header("Authorization", "Bearer $key") }
+            .post(body.toRequestBody(jsonType))
+            .build()
+        return try {
+            client.newCall(request).execute().use { r ->
+                if (r.isSuccessful) r.body?.string().orEmpty() else null
             }
-        }
-
-        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = gone(webSocket)
-
-        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = gone(webSocket)
-
-        private fun gone(webSocket: WebSocket) {
-            if (sockets[bandId] === webSocket) {
-                sockets.remove(bandId)
-                onlineState.update { it - bandId }
-            }
+        } catch (e: Exception) {
+            null
         }
     }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nur verschlüsselte Verbindungen (wss://). -->
+<!-- Nur verschlüsselte Verbindungen (https://). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

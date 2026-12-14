@@ -5,8 +5,8 @@
          Nur lesen, nie schreiben. Titel verlassen das Handy nie. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
-    <!-- Nur für die Verbindung zum bandeigenen Weiterleitungs-Server
-         (mit der Besitzerin abgesprochen). Alles ist verschlüsselt. -->
+    <!-- Nur für die Verbindung zur bandeigenen Supabase-Datenbank
+         (mit der Besitzerin abgesprochen). Alles ist Ende-zu-Ende-verschlüsselt. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

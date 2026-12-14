@@ -6,7 +6,7 @@ ohne dass jemand sieht, *warum* du keine Zeit hast.
 - Kein Tracking, keine Werbung, keine Google-Dienste
   (läuft auch auf GrapheneOS / LineageOS)
 - Daten bleiben auf den Handys. Der Abgleich läuft
-  Ende-zu-Ende-verschlüsselt über euren eigenen kleinen Server (`server/`).
+  Ende-zu-Ende-verschlüsselt über eine eigene Supabase-Datenbank (`supabase/`).
 
 Bauplan: [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md) ·
 Änderungen: [`CHANGELOG.md`](CHANGELOG.md)

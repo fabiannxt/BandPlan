@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "BandPlan"
-include(":app", ":server")
+include(":app")

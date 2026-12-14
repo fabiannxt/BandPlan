@@ -29,7 +29,7 @@ sealed interface Screen {
 @Composable
 fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     val data by app.store.data.collectAsStateWithLifecycle()
-    val online by app.sync.online.collectAsStateWithLifecycle()
+    val online by app.sync.reachable.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val stack = remember { mutableStateListOf<Screen>(Screen.Home) }
 
@@ -54,7 +54,6 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     if (me == null) {
         ProfileScreen(initial = null, onBack = null) { profile ->
             app.store.update { it.copy(profile = profile) }
-            app.connectAll()
         }
         return
     }
@@ -70,20 +69,18 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
             back()
         }
 
-        Screen.CreateBand -> CreateBandScreen(::back) { name, server ->
+        Screen.CreateBand -> CreateBandScreen(::back) { name ->
             val key = Crypto.newKey()
-            val band = Band(id = Crypto.roomId(key), name = name, key = key, server = server)
+            val band = Band(id = Crypto.roomId(key), name = name, key = key)
             app.store.update { it.copy(bands = it.bands + band) }
-            app.connect(band)
+            app.joined(band)
             replace(Screen.BandDetail(band.id))
         }
 
         is Screen.Join -> JoinScreen(screen.text, data.bands, ::back) { inv ->
-            val band = Band(
-                id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, server = inv.server,
-            )
+            val band = Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key)
             app.store.update { it.copy(bands = it.bands + band) }
-            app.connect(band)
+            app.joined(band)
             replace(Screen.BandDetail(band.id))
         }
 
@@ -100,7 +97,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 onBack = ::back,
                 onShared = { go(Screen.Shared(band.id)) },
                 onInvite = {
-                    val link = InviteLink.create(Invite(band.name, band.server, band.key))
+                    val link = InviteLink.create(Invite(band.name, band.key))
                     val text = "Komm in meine Band „${band.name}“ bei BandPlan!\n\n" +
                         "Öffne BandPlan, tippe auf „Band beitreten“ " +
                         "und füge diese ganze Nachricht ein:\n\n$link"
@@ -109,9 +106,9 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                         .putExtra(Intent.EXTRA_TEXT, text)
                     context.startActivity(Intent.createChooser(send, "Einladung teilen"))
                 },
-                onReconnect = { app.connect(band) },
+                onReconnect = { app.refresh(band) },
                 onLeave = {
-                    app.disconnect(band.id)
+                    app.leave(band)
                     app.store.update { d -> d.copy(bands = d.bands.filterNot { it.id == band.id }) }
                 },
             )

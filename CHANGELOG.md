@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (spätabends)
+- Statt eines eigenen Servers nutzt BandPlan jetzt eine kostenlose
+  Supabase-Datenbank in Frankfurt. Dort liegen nur verschlüsselte Daten,
+  die Supabase nicht lesen kann.
+- Dadurch sieht jedes Mitglied den zuletzt geteilten Stand der anderen
+  jederzeit, auch wenn die anderen gerade offline sind.
+- Beim Gründen einer Band muss man keine Server-Adresse mehr eingeben.
+- Wer eine Band verlässt, wird auch aus der Datenbank gelöscht.
+
 ### 14.12.2026 (abends)
 - Die App liest deinen Kalender jetzt nur noch, wenn du auf
   „Meinen Kalender laden und teilen“ tippst. Vorher passiert gar nichts.

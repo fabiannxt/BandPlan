@@ -120,6 +120,12 @@ fun HomeScreen(app: BandPlanApp, data: AppData, online: Set<String>, go: (Screen
             }
         }
 
+        if (!app.sync.configured) {
+            Text(
+                "Diese Test-Version ist noch nicht mit dem Server verbunden.",
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Text("Deine Bands", style = MaterialTheme.typography.titleLarge)
         if (data.bands.isEmpty()) {
             Text(
@@ -131,7 +137,7 @@ fun HomeScreen(app: BandPlanApp, data: AppData, online: Set<String>, go: (Screen
             Card(Modifier.fillMaxWidth().clickable { go(Screen.BandDetail(band.id)) }) {
                 Column(Modifier.padding(16.dp)) {
                     Text(band.name, style = MaterialTheme.typography.titleMedium)
-                    val status = if (band.id in online) "verbunden" else "nicht verbunden"
+                    val status = if (band.id in online) "abgeglichen" else "nicht abgeglichen"
                     Text(
                         "${band.members.size + 1} Mitglieder · $status",
                         style = MaterialTheme.typography.bodySmall,
@@ -164,10 +170,8 @@ fun HomeScreen(app: BandPlanApp, data: AppData, online: Set<String>, go: (Screen
 // ───────────────────────── Band gründen / beitreten ─────────────────────────
 
 @Composable
-fun CreateBandScreen(onBack: () -> Unit, onCreate: (name: String, server: String) -> Unit) {
+fun CreateBandScreen(onBack: () -> Unit, onCreate: (name: String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
-    var server by rememberSaveable { mutableStateOf("wss://") }
-    val valid = name.isNotBlank() && InviteLink.isServerAddress(server.trim())
 
     Page("Band gründen", onBack) {
         Text("Du gründest die Band und kannst danach deine Mitglieder einladen.")
@@ -178,19 +182,9 @@ fun CreateBandScreen(onBack: () -> Unit, onCreate: (name: String, server: String
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = server,
-            onValueChange = { server = it },
-            label = { Text("Server-Adresse") },
-            supportingText = {
-                Text("Die Adresse eures Weiterleitungs-Servers, z. B. wss://band.example.org")
-            },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
         Button(
-            onClick = { onCreate(name.trim(), server.trim()) },
-            enabled = valid,
+            onClick = { onCreate(name.trim()) },
+            enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Band gründen") }
     }
@@ -248,16 +242,16 @@ fun BandScreen(
 
     Page(band.name, onBack) {
         if (online) {
-            Text("Mit dem Server verbunden.", style = MaterialTheme.typography.bodySmall)
+            Text("Auf dem neuesten Stand.", style = MaterialTheme.typography.bodySmall)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Nicht mit dem Server verbunden.",
+                    "Server gerade nicht erreichbar.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onReconnect) { Text("Neu verbinden") }
+                TextButton(onClick = onReconnect) { Text("Erneut versuchen") }
             }
         }
         Button(onClick = onShared, modifier = Modifier.fillMaxWidth()) {

@@ -17,6 +17,12 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+
+        // Adresse und öffentlicher Schlüssel der bandeigenen Supabase-Datenbank.
+        // Beides ist nicht geheim: Die Daten sind Ende-zu-Ende-verschlüsselt.
+        buildConfigField("String", "SUPABASE_URL", "\"https://gyalqpcdlpnljnyfgyoq.supabase.co\"")
+        val supabaseKey = providers.gradleProperty("bandplan.supabaseKey").getOrElse("")
+        buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
     }
 
     buildTypes {

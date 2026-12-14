@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class InviteTest {
-    private val invite = Invite("Die Testband & Co. äöü", "wss://test.example.org:8443/", Crypto.newKey())
+    private val invite = Invite("Die Testband & Co. äöü", Crypto.newKey())
 
     @Test
     fun roundTrip() {
@@ -24,7 +24,7 @@ class InviteTest {
     @Test
     fun rejectsGarbage() {
         assertNull(InviteLink.parse("Hallo"))
-        assertNull(InviteLink.parse("bandplan://beitreten?n=X&s=wss%3A%2F%2Fa&k=kaputt"))
-        assertNull(InviteLink.parse("bandplan://beitreten?n=X&s=https%3A%2F%2Fa&k=${Crypto.newKey()}"))
+        assertNull(InviteLink.parse("bandplan://beitreten?n=X&k=kaputt"))
+        assertNull(InviteLink.parse("bandplan://beitreten?n=&k=${Crypto.newKey()}"))
     }
 }

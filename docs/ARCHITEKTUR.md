@@ -3,11 +3,11 @@
 ## Überblick
 
 ```
-Handy A ──┐                         ┌── Handy B
-          │  verschlüsselt (AES)    │
-          └──► Weiterleitungs- ◄────┘
-               Server (eigener)
-               liest nichts, speichert nichts auf Platte
+Handy A ──┐                          ┌── Handy B
+          │  verschlüsselt (AES)     │
+          └──► Supabase-Datenbank ◄──┘
+               (Frankfurt, eigenes Projekt)
+               speichert nur unlesbare Stände
 ```
 
 ## App (Android, Kotlin, Jetpack Compose)
@@ -16,7 +16,7 @@ Handy A ──┐                         ┌── Handy B
   Es gibt kein zentrales Konto und kein Passwort. Jedes Handy bekommt eine
   zufällige Geräte-ID.
 - **Band gründen:** Die App erzeugt einen zufälligen Band-Schlüssel (256 Bit).
-- **Einladen:** Der Einladungslink enthält Server-Adresse und Band-Schlüssel
+- **Einladen:** Der Einladungslink enthält Bandname und Band-Schlüssel
   (`bandplan://beitreten?...`). Er wird über das normale Teilen-Menü
   verschickt (Messenger, E-Mail). Wer den Link öffnet, ist in der Band.
   Eine Person kann in mehreren Bands sein und selbst Bands gründen.
@@ -42,27 +42,28 @@ Handy A ──┐                         ┌── Handy B
 | Berechtigung    | Grund                                         |
 |-----------------|-----------------------------------------------|
 | `READ_CALENDAR` | Eigene belegte Zeiten lesen                   |
-| `INTERNET`      | Nur Verbindung zum bandeigenen Server         |
+| `INTERNET`      | Nur Verbindung zur bandeigenen Datenbank      |
 
 ### Bibliotheken
 
 Nur quelloffen und ohne Google-Datenübertragung:
-AndroidX/Compose, kotlinx.serialization, OkHttp (WebSocket).
+AndroidX/Compose, kotlinx.serialization, OkHttp.
 Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
 
-## Weiterleitungs-Server (`server/`)
+## Supabase-Datenbank (`supabase/`)
 
-- Kleines Kotlin-Programm (Ktor), läuft als einzelne Datei oder Docker-Container.
-- Jede Band ist ein „Raum“. Die Raum-Kennung ist ein Hash des Band-Schlüssels,
-  der Server kennt den Schlüssel selbst nicht.
-- Nachrichten werden an alle verbundenen Handys im Raum weitergeleitet.
-- Damit der Abgleich auch klappt, wenn nicht alle gleichzeitig online sind,
-  hält der Server **pro Person den letzten verschlüsselten Stand im
-  Arbeitsspeicher** (nicht auf Festplatte). Er wird bei jeder Änderung
-  überschrieben und nach 14 Tagen ohne Aktualisierung gelöscht.
-  Bei einem Neustart des Servers ist alles weg; die Handys schicken
-  ihren Stand dann einfach neu.
-- Keine Logs mit Inhalten oder IP-Adressen.
+- Eigenes kostenloses Supabase-Projekt in Frankfurt. Die Tabelle wird über
+  `supabase/migrations/` angelegt; Supabase übernimmt Änderungen beim Push
+  auf `main` automatisch (GitHub-Verbindung).
+- Pro Band und Mitglied ein Eintrag: Raum-Kennung, Mitglieds-ID,
+  verschlüsselter Stand. Supabase kann den Inhalt nicht lesen.
+- Die App spricht nur drei Funktionen an: `bp_put` (eigenen Stand speichern),
+  `bp_get` (Stände einer Band holen), `bp_leave` (eigenen Stand löschen).
+  Direkter Zugriff auf die Tabelle ist gesperrt, niemand kann alles auflisten.
+- Kein Supabase-SDK, kein Login: einfache HTTPS-Aufrufe mit OkHttp.
+- Stände, die 180 Tage nicht erneuert wurden, werden gelöscht.
+- Kostenlose Projekte pausieren nach einer Woche ohne Nutzung.
+  Supabase warnt vorher per E-Mail; dann im Dashboard wieder starten.
 
 ## Später möglich
 

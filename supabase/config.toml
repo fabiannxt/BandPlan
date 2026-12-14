@@ -1,0 +1,4 @@
+# Supabase-Einstellungen für BandPlan.
+# Die Datenbank-Struktur steht in supabase/migrations/ und wird beim Push
+# auf main automatisch von Supabase übernommen (GitHub-Verbindung).
+project_id = "bandplan"

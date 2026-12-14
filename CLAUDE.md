@@ -13,9 +13,11 @@ Bauplan: `docs/ARCHITEKTUR.md`.
   ohne Google-Dienste laufen. (AndroidX ohne Netzwerkzugriff ist erlaubt.)
 - Keine Verbindungen zu Drittservern.
   **Abgesprochene Ausnahme (14.12.2026):** `INTERNET`-Berechtigung
-  ausschließlich für den bandeigenen Weiterleitungs-Server (`server/`).
-  Alles, was darüber läuft, ist Ende-zu-Ende-verschlüsselt.
-  Der Server kann nichts lesen und schreibt nichts auf die Festplatte.
+  ausschließlich für die bandeigene Supabase-Datenbank
+  (Projekt `gyalqpcdlpnljnyfgyoq`, Frankfurt; Tabelle in `supabase/migrations/`).
+  Dort liegen nur Ende-zu-Ende-verschlüsselte Stände; Supabase kann nichts lesen.
+  Zugriff nur über die Funktionen `bp_get`, `bp_put`, `bp_leave`.
+  Kein Supabase-SDK, kein Supabase-Login, keine weiteren Supabase-Dienste.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

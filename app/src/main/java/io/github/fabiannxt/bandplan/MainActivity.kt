@@ -35,11 +35,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        app.connectAll()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        app.sync.stop()
+        app.refreshAll()
     }
 }

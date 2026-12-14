@@ -16,25 +16,31 @@ class BandPlanApp : Application() {
     lateinit var sync: Sync
     lateinit var calendar: CalendarReader
 
-    /** Hintergrund-Arbeit nacheinander (Kalender lesen, Verbinden). */
+    /** Hintergrund-Arbeit nacheinander (Kalender lesen, Abgleich). */
     private val worker = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
         store = Store(File(filesDir, "daten.json"))
         calendar = CalendarReader(this)
-        sync = Sync(store)
+        sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
     }
 
     /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
-    fun connectAll() = worker.execute { sync.start() }
+    fun refreshAll() = worker.execute { sync.refreshAll() }
 
-    fun connect(band: Band) = worker.execute { sync.connect(band) }
+    fun refresh(band: Band) = worker.execute { sync.refresh(band) }
 
-    fun disconnect(bandId: String) = worker.execute { sync.disconnect(bandId) }
+    /** Nach Gründen/Beitreten: eigenen Stand schicken, Stand der anderen holen. */
+    fun joined(band: Band) = worker.execute {
+        sync.publish(band)
+        sync.refresh(band)
+    }
+
+    fun leave(band: Band) = worker.execute { sync.leave(band) }
 
     /** Nach Profil-Änderungen: neuen Namen/Bild schicken. */
-    fun publish() = worker.execute { sync.publish() }
+    fun publish() = worker.execute { sync.publishAll() }
 
     /**
      * Nur auf Knopfdruck: Kalender lesen, Termine mit Titel auf dem Handy
@@ -53,7 +59,8 @@ class BandPlanApp : Application() {
                     ownSynced = now,
                 )
             }
-            sync.publish()
+            sync.publishAll()
+            sync.refreshAll()
         }
         done()
     }

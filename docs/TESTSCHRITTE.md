@@ -4,8 +4,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 
 1. **Profil anlegen:** Name eingeben, Bild auswählen, Speichern → Hauptmenü erscheint.
 2. **Profil bearbeiten:** Hauptmenü → Profil-Karte → Name ändern → Speichern.
-3. **Band gründen:** Name „Testband“, Server `ws://10.0.2.2:8080` (Test-Version)
-   → Band-Seite zeigt „Mit dem Server verbunden“.
+3. **Band gründen:** Name „Testband“ → Band-Seite zeigt
+   „Auf dem neuesten Stand“.
 4. **Einladen:** „Mitglieder einladen“ → Teilen-Menü öffnet sich mit Link.
 5. **Beitreten:** Hauptmenü → „Band beitreten“ → Unsinn einfügen → Fehlermeldung;
    echten Link einfügen → Bandname erscheint → „Beitreten“.

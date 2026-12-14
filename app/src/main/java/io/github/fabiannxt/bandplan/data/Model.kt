@@ -45,7 +45,6 @@ data class Band(
     val name: String,
     /** Geheimer Band-Schlüssel (Base64). Nur Mitglieder kennen ihn. */
     val key: String,
-    val server: String,
     /** Die anderen Mitglieder (ohne mich). */
     val members: Map<String, MemberState> = emptyMap(),
 )
@@ -63,13 +62,4 @@ data class AppData(
     val ownEvents: List<OwnEvent> = emptyList(),
     /** Wann ich zuletzt meinen Kalender geladen habe. 0 = noch nie. */
     val ownSynced: Long = 0,
-)
-
-/** Nachricht zwischen App und Server. */
-@Serializable
-data class Msg(
-    val t: String,
-    val room: String? = null,
-    val member: String? = null,
-    val data: String? = null,
 )

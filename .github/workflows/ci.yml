@@ -4,7 +4,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'supabase/**']
   workflow_dispatch:
 
 concurrency:
@@ -23,7 +23,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Bauen und Unit-Tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :server:test
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Test-App zum Ausprobieren
         uses: actions/upload-artifact@v4
         with:
