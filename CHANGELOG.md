@@ -1,6 +1,20 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.1.0 – 15.12.2026 (erste Version)
+
+Die erste Version von BandPlan für die ganze Band:
+- **Profil und Bands:** Band gründen, per Link einladen, Rollen (Gründer, Co-Gründer, Mitglied).
+- **Gemeinsamer Kalender:** Jede Person teilt nur „belegt von–bis“; Tag/Woche/Monat,
+  freie Zeiten sofort sichtbar, Probe direkt aus freier Zeit vorschlagen.
+- **Proben:** vorschlagen, zusagen/absagen, regelmäßige Proben, Warnung bei
+  Überschneidungen, feste Proben auf Wunsch im eigenen Kalender.
+- **Proberaum:** Link zum Buchungsplan, „Raum reserviert“ markieren.
+- **Setlists:** gemeinsam planen, mit Spotify/Tidal-Playlists in beide Richtungen abgleichen.
+- **Demos:** eigene Songs mit Tonspuren, Versionen und gespeicherten Ständen,
+  verschlüsselt geteilt.
+- Alles Ende-zu-Ende-verschlüsselt, kein Tracking, läuft ohne Google-Dienste.
+
+Einzelheiten:
 
 ### 15.12.2026 (Verteilung)
 - Release-Ablauf auf GitHub: baut, testet im Emulator, unterschreibt und

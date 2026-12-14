@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: noch kein Release (erstes Release: 0.1.0)
+Aktuelle Version: **0.1.0** (15.12.2026, erste Version)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
