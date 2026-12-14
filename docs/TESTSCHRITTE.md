@@ -108,3 +108,12 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     steht bei der aktuellen Uhrzeit. Zwei Finger auseinander → Stunden weiter
     auseinander, zusammen → enger. Freie Fläche antippen → Vorschlag; Probe
     antippen → bearbeiten.
+34. **Echtes Wischen:** Tagesansicht → langsam wischen → nächster Tag gleitet
+    mit dem Finger herein, Stundenraster steht auf gleicher Höhe. Zoomen,
+    dann wischen → Zoom bleibt. Gleiches in Woche und Monat.
+35. **Wochenraster:** 7 Spalten nebeneinander, heute farbig markiert, Proben
+    als Kästchen; Wochentag oben antippen → Tagesansicht.
+36. **Ansicht merken:** Monatsansicht wählen → zurück zur Startseite → Kalender
+    wieder öffnen → Monatsansicht ist gewählt (auch nach App-Neustart).
+37. **Kopfzeile:** „Heute“ oben rechts nur aktiv, wenn nicht auf heute; die
+    Datumszeile verschiebt sich beim Blättern nicht.

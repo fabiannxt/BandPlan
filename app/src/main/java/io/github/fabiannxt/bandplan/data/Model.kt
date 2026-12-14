@@ -184,6 +184,8 @@ data class AppData(
     val ownSynced: Long = 0,
     /** Einmalige Meldung, z. B. „Band wurde aufgelöst“. */
     val notice: String? = null,
+    /** Zuletzt benutzte Ansicht des gemeinsamen Kalenders: "DAY", "WEEK" oder "MONTH". */
+    val calendarView: String = "WEEK",
     /** Hell/Dunkel: "system", "light" oder "dark". */
     val theme: String = "system",
     /** Akzentfarbe (siehe ui/Common.kt). */

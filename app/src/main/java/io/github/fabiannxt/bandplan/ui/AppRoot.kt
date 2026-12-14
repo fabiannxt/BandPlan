@@ -207,7 +207,13 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { back() }
                 return
             }
-            SharedCalendarScreen(band, me, ::back, onOpen = { v, i -> openProposal(band, v, i) }) { start, end ->
+            SharedCalendarScreen(
+                band, me,
+                initialView = data.calendarView,
+                onViewChange = { v -> app.store.update { it.copy(calendarView = v) } },
+                onBack = ::back,
+                onOpen = { v, i -> openProposal(band, v, i) },
+            ) { start, end ->
                 go(Screen.Propose(band.id, start, end))
             }
         }

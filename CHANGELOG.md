@@ -2,6 +2,16 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Kalender: echtes Wischen, Wochenraster)
+- Wischen fühlt sich jetzt echt an: Der nächste Tag bzw. die nächste Woche
+  oder der nächste Monat gleitet mit dem Finger herein. Die Uhrzeit bleibt
+  dabei genau an derselben Stelle stehen.
+- Die Wochenansicht zeigt 7 Tage als Spalten nebeneinander im Stundenraster
+  (wie bei Google); Wochentag oben antippen öffnet den Tag.
+- Der Kalender öffnet sich in der zuletzt benutzten Ansicht (Tag/Woche/Monat).
+- „Heute“ sitzt jetzt oben in der Titelleiste; die Kopfzeile mit dem Datum ist
+  immer gleich hoch.
+
 ### 14.12.2026 (Wischen, Tagesansicht wie Google)
 - Im gemeinsamen Kalender nach links/rechts wischen: nächster/vorheriger
   Tag, Woche oder Monat (je nach Ansicht).
