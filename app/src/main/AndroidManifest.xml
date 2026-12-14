@@ -5,6 +5,11 @@
          Nur lesen, nie schreiben. Titel verlassen das Handy nie. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <!-- Nur nach Zustimmung (Einstellungen): feste Bandproben in den eigenen
+         Kalender eintragen, ändern und wieder löschen. BandPlan fasst dabei
+         ausschließlich Termine an, die es selbst angelegt hat. -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
     <!-- Nur für die Verbindung zur bandeigenen Supabase-Datenbank
          (mit der Besitzerin abgesprochen). Alles ist Ende-zu-Ende-verschlüsselt. -->
     <uses-permission android:name="android.permission.INTERNET" />

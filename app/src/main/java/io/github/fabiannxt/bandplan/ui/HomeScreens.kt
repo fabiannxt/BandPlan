@@ -339,7 +339,6 @@ private fun BandContent(
     }
 
     NextRehearsalCard(band, me) { go(Screen.News) }
-    NextFreeCard(band, me) { go(Screen.Shared(band.id)) }
     MyShareCard(app, band)
 
     val admins = band.admins
@@ -491,67 +490,6 @@ private fun NextRehearsalCard(band: Band, me: Profile, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (p.place.isNotBlank()) Text(p.place, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-/** Große Karte: nächste gemeinsame freie Zeit, führt zum gemeinsamen Kalender. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun NextFreeCard(band: Band, me: Profile, onOpen: () -> Unit) {
-    val anyShared = band.mySynced > 0 || band.members.values.any { it.synced > 0 }
-    val next = remember(band, me.name) {
-        if (!anyShared) {
-            null
-        } else {
-            val people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy }
-            val today = LocalDate.now()
-            val windows = (0L until 56L).map { d ->
-                val day = today.plusDays(d)
-                day.hourMs(band.dayStart) to day.hourMs(band.dayEnd)
-            }
-            FreeTime.nextFree(
-                windows, people,
-                minMs = 2 * 60 * 60 * 1000L,
-                notBefore = System.currentTimeMillis(),
-            )
-        }
-    }
-    Card(
-        onClick = onOpen,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Gemeinsamer Kalender", style = MaterialTheme.typography.labelLarge)
-                when {
-                    !anyShared -> Text(
-                        "Noch keine Kalender geteilt",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    next == null -> Text(
-                        "Keine gemeinsame Zeit in den nächsten 8 Wochen",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    else -> {
-                        Text("Nächste freie Zeit für alle (mind. 2 Std.)", style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            localDate(next.start).format(DAY_TITLE),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            "${timeText(next.start)} – ${timeText(next.end, isEnd = true)} Uhr",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen")
         }
     }
 }

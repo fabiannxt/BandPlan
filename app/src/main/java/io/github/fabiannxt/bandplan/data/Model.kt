@@ -49,7 +49,16 @@ data class Proposal(
     val created: Long = 0,
     /** Mitglieds-IDs, die zustimmen müssen (inkl. Vorschlagender). */
     val invitees: List<String> = emptyList(),
-)
+    /** Fassung: steigt, wenn sich die Zeit ändert → alle müssen neu zustimmen. */
+    val rev: Int = 0,
+) {
+    /** Schlüssel für Antworten: gilt nur für diese Fassung. */
+    val answerKey get() = "$id#$rev"
+}
+
+/** Ein von BandPlan in den eigenen Kalender geschriebener Termin. */
+@Serializable
+data class WrittenEvent(val eventId: Long, val sig: String, val e: Long)
 
 /** Eigener Termin mit Titel. Bleibt nur auf diesem Handy. */
 @Serializable
@@ -77,6 +86,8 @@ data class BandInfo(
     val removed: List<String> = emptyList(),
     /** Band aufgelöst (nur der Gründer darf das). */
     val deleted: Boolean = false,
+    /** Von Gründer/Co-Gründer gelöschte Proben (Vorschlags-IDs). */
+    val cancelled: List<String> = emptyList(),
     /** Zeitfenster des Bandkalenders pro Tag (volle Stunden). */
     val dayStart: Int = 8,
     val dayEnd: Int = 24,
@@ -140,4 +151,10 @@ data class AppData(
     val accent: String = "lila",
     /** Farben für frei/belegt: "gruenrot" oder "blauorange". */
     val slotColors: String = "gruenrot",
+    /** Feste Proben in den eigenen Kalender schreiben? null = noch nicht gefragt. */
+    val writeCalendar: Boolean? = null,
+    /** Kalender, in den geschrieben wird. */
+    val writeCalendarId: Long? = null,
+    /** Von BandPlan geschriebene Termine: "bandId/vorschlagsId" → Termin. */
+    val written: Map<String, WrittenEvent> = emptyMap(),
 )

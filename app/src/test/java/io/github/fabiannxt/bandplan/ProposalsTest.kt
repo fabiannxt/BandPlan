@@ -19,8 +19,8 @@ class ProposalsTest {
         id = "x", name = "Testband", key = "",
         myProposals = listOf(p),
         members = buildMap {
-            put("b", MemberState("b", "Testperson B", answers = bAnswer?.let { mapOf("p1" to it) } ?: emptyMap()))
-            if (cPresent) put("c", MemberState("c", "Testperson C", answers = cAnswer?.let { mapOf("p1" to it) } ?: emptyMap()))
+            put("b", MemberState("b", "Testperson B", answers = bAnswer?.let { mapOf("p1#0" to it) } ?: emptyMap()))
+            if (cPresent) put("c", MemberState("c", "Testperson C", answers = cAnswer?.let { mapOf("p1#0" to it) } ?: emptyMap()))
         },
     )
 
@@ -47,6 +47,18 @@ class ProposalsTest {
     @Test
     fun leftMembersDoNotBlock() {
         assertEquals(ProposalStatus.ACCEPTED, Proposals.views(band(true, null, cPresent = false), me).single().status)
+    }
+
+    @Test
+    fun newRevisionNeedsNewAnswers() {
+        val b = band(true, true).let { it.copy(myProposals = listOf(p.copy(rev = 1))) }
+        assertEquals(ProposalStatus.OPEN, Proposals.views(b, me).single().status)
+    }
+
+    @Test
+    fun cancelledProposalsDisappear() {
+        val b = band(true, true).copy(info = io.github.fabiannxt.bandplan.data.BandInfo(name = "x", cancelled = listOf("p1")))
+        assertTrue(Proposals.views(b, me).isEmpty())
     }
 
     @Test

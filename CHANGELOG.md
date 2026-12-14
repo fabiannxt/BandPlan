@@ -2,6 +2,21 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Proben bearbeiten, in den eigenen Kalender)
+- Die Karte „Nächste freie Zeit“ ist von der Startseite verschwunden.
+- Eigene Proben und Vorschläge lassen sich antippen (in den Neuigkeiten oder
+  im Bandkalender) und bearbeiten oder löschen. Ändert sich Tag oder Uhrzeit,
+  müssen alle neu zustimmen; Titel und Ort ändern sich ohne neue Zustimmung.
+- Gründer und Co-Gründer können auch Proben anderer löschen.
+- **Proben in den eigenen Kalender:** Steht eine Probe fest, trägt BandPlan
+  sie auf Wunsch automatisch in deinen Kalender ein (Titel, Ort, Zeit) und
+  passt sie an oder löscht sie, wenn sie geändert oder abgesagt wird.
+  Beim ersten Mal fragt die App, ob du das möchtest, und in welchen Kalender.
+  Umstellen jederzeit in den Einstellungen. Dafür braucht die App die
+  Berechtigung „Kalender schreiben“; sie fasst nur selbst angelegte Termine an.
+- Eingetragene Proben zählen im Bandkalender nicht als „belegt“, sondern
+  erscheinen dort in der Akzentfarbe als Probe.
+
 ### 14.12.2026 (Probe vorschlagen: bequemer)
 - Plus-Symbol oben rechts im gemeinsamen Kalender: Probe vorschlagen,
   ohne erst einen Tag antippen zu müssen.

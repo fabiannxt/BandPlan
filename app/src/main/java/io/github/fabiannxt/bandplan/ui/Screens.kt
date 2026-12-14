@@ -59,6 +59,7 @@ import io.github.fabiannxt.bandplan.BandPlanApp
 import io.github.fabiannxt.bandplan.BuildConfig
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.Busy
 import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.FreeTime
@@ -232,14 +233,19 @@ fun SharedCalendarScreen(
     band: Band,
     me: Profile,
     onBack: () -> Unit,
+    onOpen: (ProposalView) -> Unit,
     onPropose: (start: Long, end: Long) -> Unit,
 ) {
     var week by rememberSaveable { mutableIntStateOf(0) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val monday = mondayOf(week)
-    val people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy }
     val now = System.currentTimeMillis()
     val events = Proposals.views(band, me).filter { it.status != ProposalStatus.DECLINED }
+    // Feste Proben als eigene „Person“ einrechnen, damit sie im Balken als Probe erscheinen
+    val rehearsals = events.filter { it.status == ProposalStatus.ACCEPTED }
+        .map { Busy(it.proposal.s, it.proposal.e) }
+    val people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy } +
+        listOf(REHEARSAL to rehearsals)
 
     Page(
         title = "Gemeinsamer Kalender",
@@ -259,7 +265,8 @@ fun SharedCalendarScreen(
             InfoButton(
                 "So liest du den Kalender",
                 "Jede Zeile ist ein Tag (${band.dayStart}–${band.dayEnd} Uhr). Grün: alle haben Zeit. " +
-                    "Rot: mindestens eine Person kann nicht. Grau: schon vorbei. " +
+                    "Rot: mindestens eine Person kann nicht. Akzentfarbe: feste Probe. " +
+                    "Grau: schon vorbei. Tippe auf eine Probe, um sie zu öffnen. " +
                     "Tippe auf einen Tag für Details. Tippe dort auf eine Zeit, " +
                     "um sie als Probe vorzuschlagen.",
             )
@@ -295,6 +302,7 @@ fun SharedCalendarScreen(
                     now = now,
                     expanded = open == key,
                     onClick = { open = if (open == key) null else key },
+                    onOpen = onOpen,
                     onPropose = onPropose,
                     defaultSlot = {
                         val s = maxOf(from, minOf(day.hourMs(18), to - 2 * HOUR))
@@ -307,6 +315,8 @@ fun SharedCalendarScreen(
 }
 
 private const val HOUR = 60 * 60 * 1000L
+/** Platzhalter-Name für feste Proben in der Berechnung (wird nie angezeigt). */
+private const val REHEARSAL = "\u0000Probe"
 private val DAY_LABEL_WIDTH = 64.dp
 
 @Composable
@@ -329,9 +339,11 @@ private fun DayRow(
     now: Long,
     expanded: Boolean,
     onClick: () -> Unit,
+    onOpen: (ProposalView) -> Unit,
     onPropose: (Long, Long) -> Unit,
     defaultSlot: () -> Pair<Long, Long>,
 ) {
+    val rehearsalColor = MaterialTheme.colorScheme.primary
     val isToday = day == LocalDate.now()
     val past = MaterialTheme.colorScheme.surfaceContainerHigh
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)) {
@@ -348,6 +360,7 @@ private fun DayRow(
                 segments.forEach { seg ->
                     val color = when {
                         seg.end <= now -> past
+                        REHEARSAL in seg.blocked -> rehearsalColor
                         seg.free -> FreeColor
                         else -> BusyColor
                     }
@@ -360,14 +373,14 @@ private fun DayRow(
                 }
             }
         }
-        events.forEach { EventLine(it) }
+        events.forEach { EventLine(it) { onOpen(it) } }
         if (expanded) {
             Column(
                 modifier = Modifier.padding(start = DAY_LABEL_WIDTH, top = 8.dp, bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 val future = segments.filter { it.end > now }
-                future.forEach { seg ->
+                future.filter { REHEARSAL !in it.blocked }.forEach { seg ->
                     SegmentLine(seg) { onPropose(maxOf(seg.start, now - now % (15 * 60_000)), seg.end) }
                 }
                 if (future.isEmpty()) {
@@ -383,11 +396,14 @@ private fun DayRow(
 }
 
 @Composable
-private fun EventLine(v: ProposalView) {
+private fun EventLine(v: ProposalView, onClick: () -> Unit) {
     val p = v.proposal
     val accepted = v.status == ProposalStatus.ACCEPTED
     Row(
-        modifier = Modifier.padding(start = DAY_LABEL_WIDTH, top = 4.dp),
+        modifier = Modifier
+            .padding(start = DAY_LABEL_WIDTH, top = 4.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
@@ -650,6 +666,41 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                 colors = transparentItem(),
             )
         }
+
+        SectionTitle("Proben in meinen Kalender") {
+            InfoButton(
+                "Proben eintragen",
+                "Steht eine Probe fest (alle haben zugestimmt), trägt BandPlan sie mit Titel, Ort " +
+                    "und Zeit in deinen Kalender ein. Wird sie geändert oder abgesagt, passt BandPlan " +
+                    "den Termin an oder löscht ihn. Andere Termine fasst BandPlan nie an. " +
+                    "Eingetragene Proben zählen im Bandkalender nicht als „belegt“.",
+            )
+        }
+        var chooseWrite by remember { mutableStateOf(false) }
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            val target = if (data.writeCalendar == true && app.canWriteCalendar()) {
+                app.calendars().firstOrNull { it.id == data.writeCalendarId }
+            } else {
+                null
+            }
+            ListItem(
+                headlineContent = { Text("Feste Proben eintragen") },
+                supportingContent = {
+                    Text(target?.let { "In „${it.name}“ · tippen zum Ändern" } ?: "Aus")
+                },
+                trailingContent = {
+                    Switch(
+                        checked = target != null,
+                        onCheckedChange = { on ->
+                            if (on) chooseWrite = true else app.setWriteCalendar(false, null)
+                        },
+                    )
+                },
+                modifier = Modifier.clickable { chooseWrite = true },
+                colors = transparentItem(),
+            )
+        }
+        if (chooseWrite) WriteCalendarChooser(app) { chooseWrite = false }
 
         SectionTitle("Sicherung") {
             InfoButton(

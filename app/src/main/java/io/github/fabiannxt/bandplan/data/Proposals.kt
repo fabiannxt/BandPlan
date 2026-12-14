@@ -24,10 +24,11 @@ object Proposals {
         val answers = mapOf(me.id to band.myAnswers) + band.members.mapValues { it.value.answers }
         val all = band.myProposals.map { me.id to it } +
             band.members.values.flatMap { m -> m.proposals.map { m.id to it } }
-        return all.map { (by, p) ->
+        val cancelled = band.info?.cancelled.orEmpty().toSet()
+        return all.filter { it.second.id !in cancelled }.map { (by, p) ->
             // Nur wer noch in der Band ist, muss zustimmen
             val needed = p.invitees.filter { it in names }
-            val state = needed.associateWith { id -> if (id == by) true else answers[id]?.get(p.id) }
+            val state = needed.associateWith { id -> if (id == by) true else answers[id]?.get(p.answerKey) }
             fun named(v: Boolean?) = state.filterValues { it == v }.keys.map { names.getValue(it) }.sorted()
             val no = named(false)
             val waiting = named(null)
@@ -44,7 +45,7 @@ object Proposals {
                     else -> ProposalStatus.OPEN
                 },
                 mine = by == me.id,
-                myAnswer = if (by == me.id) true else band.myAnswers[p.id],
+                myAnswer = if (by == me.id) true else band.myAnswers[p.answerKey],
             )
         }.sortedBy { it.proposal.s }
     }

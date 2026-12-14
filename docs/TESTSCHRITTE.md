@@ -63,3 +63,13 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     „Beginn“ → Uhr: Stunde, dann Minute → OK. „Ende“ vor Beginn → Hinweis,
     Vorschlagen gesperrt. Nach einem ersten Vorschlag erscheinen Titel und Ort
     beim nächsten Mal als antippbare Vorschläge.
+22. **Probe bearbeiten:** Eigene Probe in den Neuigkeiten oder im Bandkalender
+    antippen → „Probe bearbeiten“. Nur Ort ändern → Zusagen bleiben. Uhrzeit
+    ändern → beim anderen Gerät wieder „wartet auf …“. Papierkorb → Probe weg.
+    Als Co-Gründer: fremde Probe in den Neuigkeiten mit Papierkorb löschen.
+23. **In eigenen Kalender:** Probe von allen bestätigen lassen → Frage
+    „Proben in deinen Kalender?“ → Ja → Zugriff erlauben → Kalender wählen →
+    Termin erscheint in der Kalender-App (Titel, Ort, Zeit). Probe verschieben →
+    Termin wandert mit. Probe löschen → Termin weg. Kalender neu teilen →
+    die Probe zählt im Bandkalender nicht als belegt (Akzentfarbe statt Rot).
+    Einstellungen → Schalter aus → neue Proben werden nicht mehr eingetragen.

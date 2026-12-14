@@ -39,9 +39,10 @@ Handy A ──┐                          ┌── Handy B
 
 ### Berechtigungen
 
-| Berechtigung    | Grund                                         |
-|-----------------|-----------------------------------------------|
-| `READ_CALENDAR` | Eigene belegte Zeiten lesen                   |
+| Berechtigung     | Grund                                                 |
+|------------------|-------------------------------------------------------|
+| `READ_CALENDAR`  | Eigene belegte Zeiten lesen                           |
+| `WRITE_CALENDAR` | Nur nach Zustimmung: feste Proben eintragen/löschen   |
 | `INTERNET`      | Nur Verbindung zur bandeigenen Datenbank      |
 
 ### Bibliotheken
@@ -87,6 +88,16 @@ Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
 - Stände, die 180 Tage nicht erneuert wurden, werden gelöscht.
 - Kostenlose Projekte pausieren nach einer Woche ohne Nutzung.
   Supabase warnt vorher per E-Mail; dann im Dashboard wieder starten.
+
+## Proben
+
+- Vorschläge liegen im Stand des Vorschlagenden (`MemberState.proposals`),
+  Antworten im Stand jedes Mitglieds (`answers`, Schlüssel `id#fassung`).
+- Ändert sich die Zeit, steigt die Fassung (`rev`) → alte Zusagen gelten nicht mehr.
+- Gründer/Co-Gründer können fremde Proben über `BandInfo.cancelled` löschen.
+- Feste Proben schreibt die App auf Wunsch in einen gewählten eigenen Kalender
+  und merkt sich die Termin-IDs (`AppData.written`). Nur diese Termine werden
+  geändert oder gelöscht; sie zählen beim Teilen nicht als „belegt“.
 
 ## Später möglich
 

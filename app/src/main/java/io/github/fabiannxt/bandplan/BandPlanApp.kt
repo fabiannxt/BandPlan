@@ -9,6 +9,9 @@ import io.github.fabiannxt.bandplan.data.CalendarReader
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.OwnEvent
 import io.github.fabiannxt.bandplan.data.Proposal
+import io.github.fabiannxt.bandplan.data.ProposalStatus
+import io.github.fabiannxt.bandplan.data.Proposals
+import io.github.fabiannxt.bandplan.data.WrittenEvent
 import io.github.fabiannxt.bandplan.data.Realtime
 import io.github.fabiannxt.bandplan.data.Roles
 import io.github.fabiannxt.bandplan.data.Sign
@@ -90,10 +93,16 @@ class BandPlanApp : Application(), UiActions {
     }
 
     /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
-    fun refreshAll() = worker.execute { sync.refreshAll() }
+    fun refreshAll() = worker.execute {
+        sync.refreshAll()
+        syncRehearsals()
+    }
 
     /** Regelmäßig (Sicherheitsnetz), solange die App offen ist: Änderungen der anderen holen. */
-    fun poll() = worker.execute { sync.poll() }
+    fun poll() = worker.execute {
+        sync.poll()
+        syncRehearsals()
+    }
 
     /** App sichtbar: Sofort-Signale empfangen. */
     fun liveStart() = worker.execute { realtime.start(store.data.value.bands.map { it.id }) }
@@ -109,7 +118,10 @@ class BandPlanApp : Application(), UiActions {
 
     private fun updateBandData(band: Band, change: (Band) -> Band) {
         store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) change(it) else it }) }
-        worker.execute { sync.publish(band) }
+        worker.execute {
+            sync.publish(band)
+            syncRehearsals()
+        }
     }
 
     override fun propose(band: Band, title: String, place: String, start: Long, end: Long) {
@@ -126,13 +138,73 @@ class BandPlanApp : Application(), UiActions {
         updateBandData(band) { it.copy(myProposals = it.myProposals.filter { x -> x.e > cutoff } + p) }
     }
 
-    override fun answer(band: Band, proposalId: String, yes: Boolean) =
-        updateBandData(band) { it.copy(myAnswers = it.myAnswers + (proposalId to yes)) }
+    override fun answer(band: Band, proposal: Proposal, yes: Boolean) =
+        updateBandData(band) { it.copy(myAnswers = it.myAnswers + (proposal.answerKey to yes)) }
+
+    override fun updateProposal(band: Band, proposal: Proposal) =
+        updateBandData(band) { b -> b.copy(myProposals = b.myProposals.map { if (it.id == proposal.id) proposal else it }) }
+
+    override fun cancelProposal(band: Band, proposalId: String) = worker.execute {
+        val info = currentInfo(band)
+        sync.publishInfo(band, info.copy(cancelled = (info.cancelled + proposalId).distinct()))
+        syncRehearsals()
+    }
+
+    override fun canWriteCalendar() = calendar.canWrite()
+
+    override fun setWriteCalendar(on: Boolean, calendarId: Long?) {
+        store.update { it.copy(writeCalendar = on, writeCalendarId = calendarId ?: it.writeCalendarId) }
+        worker.execute { syncRehearsals() }
+    }
+
+    /**
+     * Feste Proben im eigenen Kalender aktuell halten: neue eintragen, geänderte anpassen,
+     * abgesagte (künftige) löschen. Fasst nur Termine an, die BandPlan selbst angelegt hat.
+     */
+    private fun syncRehearsals() {
+        val d = store.data.value
+        val me = d.profile ?: return
+        val calendarId = d.writeCalendarId
+        if (d.writeCalendar != true || calendarId == null || !calendar.canWrite()) return
+        val now = System.currentTimeMillis()
+        val wanted = d.bands.flatMap { b ->
+            Proposals.views(b, me)
+                .filter { it.status == ProposalStatus.ACCEPTED }
+                .map { "${b.id}/${it.proposal.id}" to (b to it.proposal) }
+        }.toMap()
+        val written = d.written.toMutableMap()
+        for ((key, w) in d.written) {
+            if (key in wanted) continue
+            if (w.e > now) calendar.delete(w.eventId) // abgesagt → aus dem Kalender nehmen
+            written.remove(key) // vergangene einfach vergessen, der Termin bleibt
+        }
+        for ((key, pair) in wanted) {
+            val (b, p) = pair
+            val sig = "${p.s}|${p.e}|${p.title}|${p.place}|${b.title}"
+            val note = "Bandprobe von „${b.title}“ – eingetragen von BandPlan"
+            val existing = written[key]
+            when {
+                existing == null -> if (p.e > now) {
+                    calendar.insert(calendarId, p.s, p.e, p.title, p.place, note)
+                        ?.let { written[key] = WrittenEvent(it, sig, p.e) }
+                }
+                existing.sig != sig -> {
+                    val ok = calendar.update(existing.eventId, p.s, p.e, p.title, p.place, note)
+                    val id = if (ok) existing.eventId else calendar.insert(calendarId, p.s, p.e, p.title, p.place, note)
+                    if (id != null) written[key] = WrittenEvent(id, sig, p.e) else written.remove(key)
+                }
+            }
+        }
+        if (written != d.written) store.update { it.copy(written = written) }
+    }
 
     override fun withdraw(band: Band, proposalId: String) =
         updateBandData(band) { it.copy(myProposals = it.myProposals.filterNot { p -> p.id == proposalId }) }
 
-    override fun refresh(band: Band) = worker.execute { sync.refresh(band) }
+    override fun refresh(band: Band) = worker.execute {
+        sync.refresh(band)
+        syncRehearsals()
+    }
 
     override val configured: Boolean get() = sync.configured
 
@@ -202,7 +274,9 @@ class BandPlanApp : Application(), UiActions {
                 ownSynced = now,
             )
         }
-        return FreeTime.merge(events.filter { it.busy }.map { Busy(it.start, it.end) })
+        // Von BandPlan eingetragene Proben nicht als „belegt“ teilen – sie stehen ja schon im Bandkalender
+        val own = data.written.values.map { it.eventId }.toSet()
+        return FreeTime.merge(events.filter { it.busy && it.eventId !in own }.map { Busy(it.start, it.end) })
     }
 
     companion object {

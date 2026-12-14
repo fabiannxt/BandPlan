@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.Proposal
 import io.github.fabiannxt.bandplan.data.ProposalStatus
 import io.github.fabiannxt.bandplan.data.ProposalView
 import io.github.fabiannxt.bandplan.data.Proposals
@@ -64,9 +67,14 @@ private const val DAY = 24 * 60 * 60 * 1000L
 
 // ───────────────────────── Neuigkeiten ─────────────────────────
 
-/** Probenvorschläge aller Bands: zustimmen, ablehnen, zurückziehen, Stand sehen. */
+/** Probenvorschläge aller Bands: zustimmen, ablehnen, bearbeiten, Stand sehen. */
 @Composable
-fun NewsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
+fun NewsScreen(
+    app: UiActions,
+    data: AppData,
+    onBack: () -> Unit,
+    onOpen: (Band, ProposalView) -> Unit,
+) {
     val me = data.profile ?: return
     val now = System.currentTimeMillis()
 
@@ -99,14 +107,23 @@ fun NewsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
             if (data.bands.size > 1) SectionTitle(band.title)
             // Zuerst, was meine Antwort braucht
             views.sortedBy { if (Proposals.needsMyAnswer(it, now)) 0 else 1 }.forEach { v ->
-                ProposalCard(app, band, v, now)
+                ProposalCard(app, band, v, now, isAdmin = me.pub in band.admins) { onOpen(band, v) }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProposalCard(app: UiActions, band: Band, v: ProposalView, now: Long) {
+private fun ProposalCard(
+    app: UiActions,
+    band: Band,
+    v: ProposalView,
+    now: Long,
+    isAdmin: Boolean,
+    onOpen: () -> Unit,
+) {
+    var confirmCancel by remember { mutableStateOf(false) }
     val p = v.proposal
     val needsMe = Proposals.needsMyAnswer(v, now)
     val container = when {
@@ -114,7 +131,16 @@ private fun ProposalCard(app: UiActions, band: Band, v: ProposalView, now: Long)
         v.status == ProposalStatus.ACCEPTED -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
-    Card(colors = CardDefaults.cardColors(container), modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = onOpen,
+        enabled = v.mine,
+        colors = CardDefaults.cardColors(
+            containerColor = container,
+            disabledContainerColor = container,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 when {
@@ -147,26 +173,48 @@ private fun ProposalCard(app: UiActions, band: Band, v: ProposalView, now: Long)
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when {
-                    v.mine -> TextButton(onClick = { app.withdraw(band, p.id) }) {
-                        Icon(Icons.Default.Delete, contentDescription = null)
-                        Text(if (v.status == ProposalStatus.ACCEPTED) "  Absagen" else "  Zurückziehen")
+                    v.mine -> TextButton(onClick = onOpen) {
+                        Icon(Icons.Default.Edit, contentDescription = null)
+                        Text("  Bearbeiten")
                     }
                     needsMe -> {
-                        FilledTonalIconButton(onClick = { app.answer(band, p.id, false) }) {
+                        FilledTonalIconButton(onClick = { app.answer(band, p, false) }) {
                             Icon(Icons.Default.Close, contentDescription = "Ablehnen")
                         }
-                        FilledIconButton(onClick = { app.answer(band, p.id, true) }) {
+                        FilledIconButton(onClick = { app.answer(band, p, true) }) {
                             Icon(Icons.Default.Check, contentDescription = "Zustimmen")
                         }
                     }
                     v.status == ProposalStatus.OPEN && p.e > now -> TextButton(
-                        onClick = { app.answer(band, p.id, v.myAnswer != true) },
+                        onClick = { app.answer(band, p, v.myAnswer != true) },
                     ) {
                         Text(if (v.myAnswer == true) "Doch absagen" else "Doch zusagen")
                     }
                 }
+                if (!v.mine && isAdmin) {
+                    IconButton(onClick = { confirmCancel = true }) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Probe löschen",
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             }
         }
+    }
+    if (confirmCancel) {
+        AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            title = { Text("„${p.title}“ löschen?") },
+            text = { Text("Die Probe verschwindet für alle Mitglieder.") },
+            confirmButton = {
+                TextButton(onClick = { app.cancelProposal(band, p.id); confirmCancel = false }) {
+                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Abbrechen") } },
+        )
     }
 }
 
@@ -190,11 +238,14 @@ fun ProposeScreen(
     titles: List<String>,
     places: List<String>,
     onBack: () -> Unit,
+    initial: Proposal? = null,
+    onDelete: (() -> Unit)? = null,
     onSend: (title: String, place: String, start: Long, end: Long) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
-    var title by rememberSaveable { mutableStateOf(titles.firstOrNull() ?: "Bandprobe") }
-    var place by rememberSaveable { mutableStateOf(places.firstOrNull() ?: "") }
+    var title by rememberSaveable { mutableStateOf(initial?.title ?: titles.firstOrNull() ?: "Bandprobe") }
+    var place by rememberSaveable { mutableStateOf(initial?.place ?: places.firstOrNull() ?: "") }
+    var confirmDelete by remember { mutableStateOf(false) }
     var day by rememberSaveable { mutableStateOf(localDate(start).toString()) }
     var from by rememberSaveable { mutableIntStateOf(minuteOfDay(start)) }
     var to by rememberSaveable { mutableIntStateOf(minuteOfDay(end).let { if (it == 0) 24 * 60 else it }) }
@@ -205,13 +256,23 @@ fun ProposeScreen(
     val e = date.atStartOfDay(zone).toInstant().toEpochMilli() + to * 60_000L
 
     Page(
-        title = "Probe vorschlagen",
+        title = if (initial == null) "Probe vorschlagen" else "Probe bearbeiten",
         onBack = onBack,
         actions = {
+            if (onDelete != null) {
+                IconButton(onClick = { confirmDelete = true }) {
+                    Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.error)
+                }
+            }
             InfoButton(
-                "Probe vorschlagen",
-                "Alle Mitglieder von „${band.title}“ bekommen den Vorschlag unter Neuigkeiten. " +
-                    "Sobald alle zugestimmt haben, steht die Probe im Bandkalender.",
+                if (initial == null) "Probe vorschlagen" else "Probe bearbeiten",
+                if (initial == null) {
+                    "Alle Mitglieder von „${band.title}“ bekommen den Vorschlag unter Neuigkeiten. " +
+                        "Sobald alle zugestimmt haben, steht die Probe im Bandkalender."
+                } else {
+                    "Titel und Ort kannst du einfach ändern. Änderst du Tag oder Uhrzeit, " +
+                        "müssen alle Mitglieder neu zustimmen."
+                },
             )
         },
     ) {
@@ -245,9 +306,23 @@ fun ProposeScreen(
             enabled = title.isNotBlank() && e > s && e > System.currentTimeMillis(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Text("  Vorschlagen")
+            Icon(if (initial == null) Icons.Default.Add else Icons.Default.Check, contentDescription = null)
+            Text(if (initial == null) "  Vorschlagen" else "  Speichern")
         }
+    }
+
+    if (confirmDelete && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Probe löschen?") },
+            text = { Text("Die Probe verschwindet für alle Mitglieder.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; onDelete() }) {
+                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+        )
     }
 
     when (picking) {

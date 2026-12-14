@@ -25,7 +25,7 @@ private object FakeActions : UiActions {
     override val configured = true
     override fun hasCalendarPermission() = true
     override fun calendars() = listOf(
-        CalendarInfo(1, "Privat", "beispiel@example.org"),
+        CalendarInfo(1, "Privat", "beispiel@example.org", writable = true),
         CalendarInfo(2, "Arbeit", "beispiel@example.org"),
         CalendarInfo(3, "Geburtstage", "beispiel@example.org"),
     )
@@ -41,7 +41,11 @@ private object FakeActions : UiActions {
     override fun setAccent(name: String) = Unit
     override fun setSlotColors(id: String) = Unit
     override fun propose(band: Band, title: String, place: String, start: Long, end: Long) = Unit
-    override fun answer(band: Band, proposalId: String, yes: Boolean) = Unit
+    override fun answer(band: Band, proposal: Proposal, yes: Boolean) = Unit
+    override fun updateProposal(band: Band, proposal: Proposal) = Unit
+    override fun cancelProposal(band: Band, proposalId: String) = Unit
+    override fun canWriteCalendar() = true
+    override fun setWriteCalendar(on: Boolean, calendarId: Long?) = Unit
     override fun withdraw(band: Band, proposalId: String) = Unit
     override fun setCoFounder(band: Band, memberPub: String, on: Boolean) = true
     override fun removeMember(band: Band, memberPub: String) = Unit
@@ -78,7 +82,7 @@ private object Sample {
             "b" to MemberState(
                 id = "b", name = "Testperson B", synced = now - 86_400_000,
                 busy = listOf(busy(0, 8, 17), busy(2, 18, 20)),
-                answers = mapOf("p1" to true),
+                answers = mapOf("p1#0" to true),
                 proposals = listOf(
                     Proposal("p2", "Bandprobe", "Proberaum", at(4, 18), at(4, 21), invitees = listOf("b", "me", "c", "d")),
                 ),
@@ -137,11 +141,11 @@ private fun NoBandPreview() = Frame {
 
 @Preview(name = "4 Gemeinsamer Kalender", showBackground = true, widthDp = 360, heightDp = 1600)
 @Composable
-private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.me, {}) { _, _ -> } }
+private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.me, {}, {}) { _, _ -> } }
 
 @Preview(name = "4b Neuigkeiten", showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
-private fun NewsPreview() = Frame { NewsScreen(FakeActions, Sample.data) {} }
+private fun NewsPreview() = Frame { NewsScreen(FakeActions, Sample.data, {}) { _, _ -> } }
 
 @Preview(name = "4c Probe vorschlagen", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable

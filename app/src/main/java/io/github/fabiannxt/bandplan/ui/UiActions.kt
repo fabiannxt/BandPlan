@@ -2,6 +2,7 @@ package io.github.fabiannxt.bandplan.ui
 
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.CalendarInfo
+import io.github.fabiannxt.bandplan.data.Proposal
 
 /**
  * Alles, was die Bildschirme von der App brauchen.
@@ -25,8 +26,16 @@ interface UiActions {
 
     // Probenvorschläge (alle Mitglieder):
     fun propose(band: Band, title: String, place: String, start: Long, end: Long)
-    fun answer(band: Band, proposalId: String, yes: Boolean)
+    fun answer(band: Band, proposal: Proposal, yes: Boolean)
     fun withdraw(band: Band, proposalId: String)
+    /** Eigenen Vorschlag ändern (bei neuer Zeit steigt [Proposal.rev]). */
+    fun updateProposal(band: Band, proposal: Proposal)
+    /** Probe eines anderen löschen (nur Gründer/Co-Gründer). */
+    fun cancelProposal(band: Band, proposalId: String)
+
+    // Feste Proben in den eigenen Kalender schreiben:
+    fun canWriteCalendar(): Boolean
+    fun setWriteCalendar(on: Boolean, calendarId: Long?)
 
     // Nur für Gründer und Co-Gründer (die Server-Daten prüfen die Unterschrift):
     fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int)

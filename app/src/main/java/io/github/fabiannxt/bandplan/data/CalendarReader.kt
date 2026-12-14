@@ -11,7 +11,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-data class CalendarInfo(val id: Long, val name: String, val account: String)
+data class CalendarInfo(val id: Long, val name: String, val account: String, val writable: Boolean = false)
 
 data class CalendarEvent(
     val start: Long,
@@ -19,6 +19,7 @@ data class CalendarEvent(
     val title: String,
     val allDay: Boolean,
     val busy: Boolean,
+    val eventId: Long = 0,
 )
 
 /**
@@ -31,19 +32,68 @@ class CalendarReader(private val context: Context) {
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED
 
+    fun canWrite(): Boolean = hasPermission() &&
+        context.checkSelfPermission(Manifest.permission.WRITE_CALENDAR) ==
+        PackageManager.PERMISSION_GRANTED
+
+    /** Termin anlegen. Gibt die Termin-ID zurück oder null. */
+    fun insert(calendarId: Long, start: Long, end: Long, title: String, place: String, note: String): Long? {
+        if (!canWrite()) return null
+        return runCatching {
+            context.contentResolver.insert(Events.CONTENT_URI, eventValues(start, end, title, place, note).apply {
+                put(Events.CALENDAR_ID, calendarId)
+            })?.lastPathSegment?.toLongOrNull()
+        }.getOrNull()
+    }
+
+    /** Termin ändern. false, wenn es ihn nicht mehr gibt. */
+    fun update(eventId: Long, start: Long, end: Long, title: String, place: String, note: String): Boolean {
+        if (!canWrite()) return false
+        return runCatching {
+            context.contentResolver.update(
+                ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
+                eventValues(start, end, title, place, note), null, null,
+            ) > 0
+        }.getOrDefault(false)
+    }
+
+    fun delete(eventId: Long) {
+        if (!canWrite()) return
+        runCatching {
+            context.contentResolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, eventId), null, null)
+        }
+    }
+
+    private fun eventValues(start: Long, end: Long, title: String, place: String, note: String) =
+        android.content.ContentValues().apply {
+            put(Events.DTSTART, start)
+            put(Events.DTEND, end)
+            put(Events.TITLE, title)
+            put(Events.EVENT_LOCATION, place)
+            put(Events.DESCRIPTION, note)
+            put(Events.EVENT_TIMEZONE, java.util.TimeZone.getDefault().id)
+            put(Events.AVAILABILITY, Events.AVAILABILITY_BUSY)
+        }
+
     fun calendars(): List<CalendarInfo> {
         if (!hasPermission()) return emptyList()
         val result = mutableListOf<CalendarInfo>()
         runCatching {
             context.contentResolver.query(
                 Calendars.CONTENT_URI,
-                arrayOf(Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME),
+                arrayOf(
+                    Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME,
+                    Calendars.CALENDAR_ACCESS_LEVEL,
+                ),
                 "${Calendars.VISIBLE} = 1",
                 null,
                 Calendars.CALENDAR_DISPLAY_NAME,
             )?.use { c ->
                 while (c.moveToNext()) {
-                    result += CalendarInfo(c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty())
+                    result += CalendarInfo(
+                        c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(),
+                        writable = c.getInt(3) >= Calendars.CAL_ACCESS_CONTRIBUTOR,
+                    )
                 }
             }
         }
@@ -59,7 +109,7 @@ class CalendarReader(private val context: Context) {
         }.build()
         val projection = arrayOf(
             Instances.BEGIN, Instances.END, Instances.TITLE, Instances.ALL_DAY,
-            Instances.AVAILABILITY, Instances.CALENDAR_ID, Instances.STATUS,
+            Instances.AVAILABILITY, Instances.CALENDAR_ID, Instances.STATUS, Instances.EVENT_ID,
         )
         val zone = ZoneId.systemDefault()
         val result = mutableListOf<CalendarEvent>()
@@ -82,6 +132,7 @@ class CalendarReader(private val context: Context) {
                         title = c.getString(2).orEmpty(),
                         allDay = allDay,
                         busy = c.getInt(4) != Events.AVAILABILITY_FREE,
+                        eventId = c.getLong(7),
                     )
                 }
             }
