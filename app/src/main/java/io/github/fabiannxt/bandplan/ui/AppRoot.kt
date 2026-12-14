@@ -181,7 +181,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { home() }
                 return
             }
-            ProposeScreen(band, screen.start, screen.end, ::back) { title, place, start, end ->
+            val (titles, places) = recentTitlesAndPlaces(data)
+            ProposeScreen(band, screen.start, screen.end, titles, places, ::back) { title, place, start, end ->
                 app.propose(band, title, place, start, end)
                 stack.removeAt(stack.lastIndex)
                 go(Screen.News)

@@ -146,7 +146,10 @@ private fun NewsPreview() = Frame { NewsScreen(FakeActions, Sample.data) {} }
 @Preview(name = "4c Probe vorschlagen", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable
 private fun ProposePreview() = Frame {
-    ProposeScreen(Sample.band, mondayOf(0).hourMs(18), mondayOf(0).hourMs(20), {}) { _, _, _, _ -> }
+    ProposeScreen(
+        Sample.band, mondayOf(1).hourMs(18), mondayOf(1).hourMs(20),
+        listOf("Bandprobe", "Generalprobe"), listOf("Proberaum", "Jugendhaus"), {},
+    ) { _, _, _, _ -> }
 }
 
 @Preview(name = "5 Bands verwalten", showBackground = true, widthDp = 360, heightDp = 800)

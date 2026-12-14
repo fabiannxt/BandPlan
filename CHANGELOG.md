@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Probe vorschlagen: bequemer)
+- Plus-Symbol oben rechts im gemeinsamen Kalender: Probe vorschlagen,
+  ohne erst einen Tag antippen zu müssen.
+- Tag wird jetzt über einen Kalender ausgewählt, Beginn und Ende über eine Uhr
+  (erst Stunde, dann Minute) statt mit Pfeilen.
+- Titel und Ort: Bereits benutzte Angaben erscheinen als antippbare Vorschläge.
+
 ### 14.12.2026 (Sofort-Abgleich, Farben)
 - Änderungen der anderen kommen jetzt **sofort** an (in der Regel unter
   einer Sekunde): Die App bekommt über eine dauerhafte Verbindung ein kurzes

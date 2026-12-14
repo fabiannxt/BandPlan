@@ -58,3 +58,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     kurz an und wieder aus → Änderungen kommen spätestens nach 1 Minute an.
 20. **Farben frei/belegt:** Einstellungen → Blau / Orange → Bandkalender
     zeigt blau/orange.
+21. **Probe vorschlagen (bequem):** Gemeinsamer Kalender → Plus oben rechts →
+    „Tag“ antippen → Kalender, vergangene Tage nicht wählbar → Tag wählen.
+    „Beginn“ → Uhr: Stunde, dann Minute → OK. „Ende“ vor Beginn → Hinweis,
+    Vorschlagen gesperrt. Nach einem ersten Vorschlag erscheinen Titel und Ort
+    beim nächsten Mal als antippbare Vorschläge.

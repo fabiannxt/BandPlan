@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
@@ -244,6 +245,17 @@ fun SharedCalendarScreen(
         title = "Gemeinsamer Kalender",
         onBack = onBack,
         actions = {
+            IconButton(onClick = {
+                // Vorschlag: nächster Tag, an dem 18 Uhr noch bevorsteht (im Zeitfenster der Band)
+                var d = LocalDate.now()
+                if (d.hourMs(18) <= now) d = d.plusDays(1)
+                val from = d.hourMs(band.dayStart)
+                val to = d.hourMs(band.dayEnd)
+                val s = maxOf(from, minOf(d.hourMs(18), to - 2 * HOUR))
+                onPropose(s, minOf(s + 2 * HOUR, to))
+            }) {
+                Icon(Icons.Default.Add, contentDescription = "Probe vorschlagen")
+            }
             InfoButton(
                 "So liest du den Kalender",
                 "Jede Zeile ist ein Tag (${band.dayStart}–${band.dayEnd} Uhr). Grün: alle haben Zeit. " +
