@@ -201,7 +201,7 @@ private fun BandsPreview() = Frame { BandsScreen(Sample.data.bands, Sample.me.pu
 @Preview(name = "5b Band bearbeiten", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable
 private fun BandSettingsPreview() = Frame {
-    BandSettingsScreen(FakeActions, Sample.band, Sample.me.pub, true, {}, { _, _, _, _ -> }, {})
+    BandSettingsScreen(FakeActions, Sample.band, Sample.me.pub, true, {}, { _, _, _, _, _ -> }, {})
 }
 
 @Preview(name = "6 Mein Kalender", showBackground = true, widthDp = 360, heightDp = 1200)
