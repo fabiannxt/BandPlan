@@ -32,6 +32,23 @@ data class MemberState(
     val busy: List<Busy> = emptyList(),
     /** Öffentlicher Unterschrift-Schlüssel dieses Mitglieds. */
     val pub: String = "",
+    /** Probenvorschläge, die dieses Mitglied gemacht hat. */
+    val proposals: List<Proposal> = emptyList(),
+    /** Antworten dieses Mitglieds auf Vorschläge: Vorschlags-ID → ja/nein. */
+    val answers: Map<String, Boolean> = emptyMap(),
+)
+
+/** Ein Probenvorschlag. Gilt als Probe, sobald alle [invitees] zugestimmt haben. */
+@Serializable
+data class Proposal(
+    val id: String,
+    val title: String,
+    val place: String = "",
+    val s: Long,
+    val e: Long,
+    val created: Long = 0,
+    /** Mitglieds-IDs, die zustimmen müssen (inkl. Vorschlagender). */
+    val invitees: List<String> = emptyList(),
 )
 
 /** Eigener Termin mit Titel. Bleibt nur auf diesem Handy. */
@@ -60,6 +77,9 @@ data class BandInfo(
     val removed: List<String> = emptyList(),
     /** Band aufgelöst (nur der Gründer darf das). */
     val deleted: Boolean = false,
+    /** Zeitfenster des Bandkalenders pro Tag (volle Stunden). */
+    val dayStart: Int = 8,
+    val dayEnd: Int = 24,
 )
 
 /** [BandInfo] als Text, unterschrieben von [by]. So liegt es (verschlüsselt) auf dem Server. */
@@ -84,7 +104,13 @@ data class Band(
     val myBusy: List<Busy> = emptyList(),
     /** Wann ich meinen Kalender zuletzt mit dieser Band geteilt habe. 0 = noch nie. */
     val mySynced: Long = 0,
+    /** Meine Probenvorschläge. */
+    val myProposals: List<Proposal> = emptyList(),
+    /** Meine Antworten auf Vorschläge. */
+    val myAnswers: Map<String, Boolean> = emptyMap(),
 ) {
+    val dayStart get() = info?.dayStart ?: 8
+    val dayEnd get() = info?.dayEnd ?: 24
     val title get() = info?.name ?: name
     val photo get() = info?.photo
     val admins get() = Roles.admins(id, founderKey, info?.grants ?: emptyList())
@@ -108,4 +134,8 @@ data class AppData(
     val ownSynced: Long = 0,
     /** Einmalige Meldung, z. B. „Band wurde aufgelöst“. */
     val notice: String? = null,
+    /** Hell/Dunkel: "system", "light" oder "dark". */
+    val theme: String = "system",
+    /** Akzentfarbe (siehe ui/Common.kt). */
+    val accent: String = "lila",
 )

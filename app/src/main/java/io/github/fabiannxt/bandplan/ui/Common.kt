@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -66,37 +67,78 @@ import java.util.Locale
 val FreeColor = Color(0xFF5CB176)
 val BusyColor = Color(0xFFE0736B)
 
-private val Light = lightColorScheme(
-    primary = Color(0xFF6B3FA0),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFEDDCFF),
-    onPrimaryContainer = Color(0xFF270058),
-    secondaryContainer = Color(0xFFEBDEF5),
-    onSecondaryContainer = Color(0xFF231531),
-    background = Color(0xFFFCF8FD),
-    surface = Color(0xFFFCF8FD),
-    surfaceContainerLow = Color(0xFFF6F1F8),
-    surfaceContainer = Color(0xFFF1EBF3),
-    surfaceContainerHigh = Color(0xFFEBE5ED),
+/** Eine Akzentfarbe mit ihren Tönen für hell und dunkel. */
+class Accent(
+    val id: String,
+    val label: String,
+    val light: Color,
+    val lightContainer: Color,
+    val lightOnContainer: Color,
+    val dark: Color,
+    val darkOn: Color,
+    val darkContainer: Color,
+    val darkOnContainer: Color,
 )
 
-private val Dark = darkColorScheme(
-    primary = Color(0xFFD7BAFF),
-    onPrimary = Color(0xFF3E0F72),
-    primaryContainer = Color(0xFF55288A),
-    onPrimaryContainer = Color(0xFFEDDCFF),
-    secondaryContainer = Color(0xFF4A3D57),
-    onSecondaryContainer = Color(0xFFEBDEF5),
-    background = Color(0xFF151218),
-    surface = Color(0xFF151218),
-    surfaceContainerLow = Color(0xFF1D1A20),
-    surfaceContainer = Color(0xFF221E24),
-    surfaceContainerHigh = Color(0xFF2C292F),
+val Accents = listOf(
+    Accent("lila", "Lila", Color(0xFF6B3FA0), Color(0xFFEDDCFF), Color(0xFF270058),
+        Color(0xFFD7BAFF), Color(0xFF3E0F72), Color(0xFF55288A), Color(0xFFEDDCFF)),
+    Accent("blau", "Blau", Color(0xFF2F5DA8), Color(0xFFD8E2FF), Color(0xFF001A42),
+        Color(0xFFADC6FF), Color(0xFF002E69), Color(0xFF1E4787), Color(0xFFD8E2FF)),
+    Accent("gruen", "Grün", Color(0xFF2E6A44), Color(0xFFB2F1C1), Color(0xFF00210E),
+        Color(0xFF96D5A6), Color(0xFF00391C), Color(0xFF12512E), Color(0xFFB2F1C1)),
+    Accent("orange", "Orange", Color(0xFF9A4A0C), Color(0xFFFFDBC8), Color(0xFF331200),
+        Color(0xFFFFB68B), Color(0xFF552100), Color(0xFF783300), Color(0xFFFFDBC8)),
+    Accent("rot", "Rot", Color(0xFFA8323E), Color(0xFFFFDADA), Color(0xFF40000D),
+        Color(0xFFFFB3B4), Color(0xFF680019), Color(0xFF881F2A), Color(0xFFFFDADA)),
+    Accent("petrol", "Petrol", Color(0xFF00696E), Color(0xFF9CF0F6), Color(0xFF002022),
+        Color(0xFF80D4DA), Color(0xFF003739), Color(0xFF004F53), Color(0xFF9CF0F6)),
 )
 
+private fun scheme(accent: Accent, dark: Boolean) = if (dark) {
+    darkColorScheme(
+        primary = accent.dark,
+        onPrimary = accent.darkOn,
+        primaryContainer = accent.darkContainer,
+        onPrimaryContainer = accent.darkOnContainer,
+        secondaryContainer = lerp(accent.darkContainer, Color(0xFF151218), 0.45f),
+        onSecondaryContainer = accent.darkOnContainer,
+        background = Color(0xFF151218),
+        surface = Color(0xFF151218),
+        surfaceContainerLow = Color(0xFF1D1B20),
+        surfaceContainer = Color(0xFF221F25),
+        surfaceContainerHigh = Color(0xFF2C2A30),
+    )
+} else {
+    lightColorScheme(
+        primary = accent.light,
+        onPrimary = Color.White,
+        primaryContainer = accent.lightContainer,
+        onPrimaryContainer = accent.lightOnContainer,
+        secondaryContainer = lerp(accent.lightContainer, Color.White, 0.45f),
+        onSecondaryContainer = accent.lightOnContainer,
+        background = Color(0xFFFCFAFD),
+        surface = Color(0xFFFCFAFD),
+        surfaceContainerLow = Color(0xFFF5F2F7),
+        surfaceContainer = Color(0xFFEFECF1),
+        surfaceContainerHigh = Color(0xFFE9E6EB),
+    )
+}
+
+/** [mode]: "system", "light" oder "dark"; [accent]: ID aus [Accents]. */
 @Composable
-fun BandPlanTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+fun BandPlanTheme(
+    mode: String = "system",
+    accent: String = "lila",
+    content: @Composable () -> Unit,
+) {
+    val dark = when (mode) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
+    val chosen = Accents.firstOrNull { it.id == accent } ?: Accents.first()
+    MaterialTheme(colorScheme = scheme(chosen, dark), content = content)
 }
 
 // ───────────────────────── Bausteine ─────────────────────────
@@ -246,6 +288,10 @@ fun LocalDate.startMs(zone: ZoneId = ZoneId.systemDefault()): Long =
 
 fun LocalDate.atMs(hour: Int, zone: ZoneId = ZoneId.systemDefault()): Long =
     atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+
+/** Zeitpunkt [hour] Uhr an diesem Tag; 24 = Beginn des nächsten Tages. */
+fun LocalDate.hourMs(hour: Int, zone: ZoneId = ZoneId.systemDefault()): Long =
+    if (hour >= 24) plusDays(1).startMs(zone) else atMs(hour, zone)
 
 fun localDate(ms: Long): LocalDate =
     Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()

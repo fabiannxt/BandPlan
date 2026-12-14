@@ -27,6 +27,8 @@ sealed interface Screen {
     data class Join(val text: String = "") : Screen
     data class Shared(val id: String) : Screen
     data class BandSettings(val id: String) : Screen
+    data object News : Screen
+    data class Propose(val id: String, val start: Long, val end: Long) : Screen
     data object MyCalendar : Screen
     data object Settings : Screen
 }
@@ -147,7 +149,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { back() }
                 return
             }
-            SharedCalendarScreen(band, me, ::back)
+            SharedCalendarScreen(band, me, ::back) { start, end -> go(Screen.Propose(band.id, start, end)) }
         }
 
         is Screen.BandSettings -> {
@@ -160,8 +162,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 band = band,
                 myPub = me.pub,
                 onBack = ::back,
-                onSave = { name, photo ->
-                    app.updateBand(band, name, photo)
+                onSave = { name, photo, dayStart, dayEnd ->
+                    app.updateBand(band, name, photo, dayStart, dayEnd)
                     back()
                 },
                 onDelete = {
@@ -169,6 +171,21 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                     home()
                 },
             )
+        }
+
+        Screen.News -> NewsScreen(app, data, ::back)
+
+        is Screen.Propose -> {
+            val band = data.bands.firstOrNull { it.id == screen.id }
+            if (band == null) {
+                LaunchedEffect(Unit) { home() }
+                return
+            }
+            ProposeScreen(band, screen.start, screen.end, ::back) { title, place, start, end ->
+                app.propose(band, title, place, start, end)
+                stack.removeAt(stack.lastIndex)
+                go(Screen.News)
+            }
         }
 
         Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)

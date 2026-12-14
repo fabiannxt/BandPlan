@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -26,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -61,12 +64,13 @@ import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.Invite
 import io.github.fabiannxt.bandplan.data.InviteLink
 import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.ProposalStatus
+import io.github.fabiannxt.bandplan.data.ProposalView
+import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Segment
 import java.time.LocalDate
 import java.util.UUID
 
-/** Ab dieser Uhrzeit zeigt der gemeinsame Kalender den Tag an. */
-private const val DAY_START_HOUR = 8
 private const val MAX_WEEK = BandPlanApp.SHARE_DAYS / 7 - 1
 
 private val cardColor @Composable get() = MaterialTheme.colorScheme.surfaceContainerLow
@@ -223,12 +227,18 @@ fun JoinScreen(initial: String, bands: List<Band>, onBack: () -> Unit, onJoin: (
 // ───────────────────────── Gemeinsamer Kalender ─────────────────────────
 
 @Composable
-fun SharedCalendarScreen(band: Band, me: Profile, onBack: () -> Unit) {
+fun SharedCalendarScreen(
+    band: Band,
+    me: Profile,
+    onBack: () -> Unit,
+    onPropose: (start: Long, end: Long) -> Unit,
+) {
     var week by rememberSaveable { mutableIntStateOf(0) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val monday = mondayOf(week)
     val people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy }
     val now = System.currentTimeMillis()
+    val events = Proposals.views(band, me).filter { it.status != ProposalStatus.DECLINED }
 
     Page(
         title = "Gemeinsamer Kalender",
@@ -236,9 +246,10 @@ fun SharedCalendarScreen(band: Band, me: Profile, onBack: () -> Unit) {
         actions = {
             InfoButton(
                 "So liest du den Kalender",
-                "Jede Zeile ist ein Tag von 8 bis 24 Uhr. Grün: alle haben Zeit. " +
-                    "Rot: mindestens eine Person kann nicht. Tippe auf einen Tag, " +
-                    "um zu sehen, wer wann nicht kann. Grau: schon vorbei.",
+                "Jede Zeile ist ein Tag (${band.dayStart}–${band.dayEnd} Uhr). Grün: alle haben Zeit. " +
+                    "Rot: mindestens eine Person kann nicht. Grau: schon vorbei. " +
+                    "Tippe auf einen Tag für Details. Tippe dort auf eine Zeit, " +
+                    "um sie als Probe vorzuschlagen.",
             )
         },
     ) {
@@ -255,33 +266,46 @@ fun SharedCalendarScreen(band: Band, me: Profile, onBack: () -> Unit) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            HourRuler()
+            HourRuler(band.dayStart, band.dayEnd)
             for (i in 0..6) {
                 val day = monday.plusDays(i.toLong())
                 val key = day.toString()
-                val segments = remember(day, people) {
-                    FreeTime.segments(day.atMs(DAY_START_HOUR), day.plusDays(1).startMs(), people)
+                val from = day.hourMs(band.dayStart)
+                val to = day.hourMs(band.dayEnd)
+                val segments = remember(day, people, from, to) { FreeTime.segments(from, to, people) }
+                val dayEvents = events.filter {
+                    it.proposal.s < day.plusDays(1).startMs() && it.proposal.e > day.startMs()
                 }
-                DayRow(day, segments, now, expanded = open == key) {
-                    open = if (open == key) null else key
-                }
+                DayRow(
+                    day = day,
+                    segments = segments,
+                    events = dayEvents,
+                    now = now,
+                    expanded = open == key,
+                    onClick = { open = if (open == key) null else key },
+                    onPropose = onPropose,
+                    defaultSlot = {
+                        val s = maxOf(from, minOf(day.hourMs(18), to - 2 * HOUR))
+                        s to minOf(s + 2 * HOUR, to)
+                    },
+                )
             }
         }
     }
 }
 
+private const val HOUR = 60 * 60 * 1000L
 private val DAY_LABEL_WIDTH = 64.dp
 
 @Composable
-private fun HourRuler() {
+private fun HourRuler(start: Int, end: Int) {
     Row(Modifier.fillMaxWidth()) {
         Spacer(Modifier.width(DAY_LABEL_WIDTH))
-        listOf("8", "12", "16", "20").forEachIndexed { i, h ->
-            Row(Modifier.weight(1f)) {
-                Text(h, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                if (i == 3) Text("24", style = MaterialTheme.typography.labelSmall)
-            }
-        }
+        Text("$start", style = MaterialTheme.typography.labelSmall)
+        Spacer(Modifier.weight(1f))
+        Text("${(start + end) / 2}", style = MaterialTheme.typography.labelSmall)
+        Spacer(Modifier.weight(1f))
+        Text("$end", style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -289,9 +313,12 @@ private fun HourRuler() {
 private fun DayRow(
     day: LocalDate,
     segments: List<Segment>,
+    events: List<ProposalView>,
     now: Long,
     expanded: Boolean,
     onClick: () -> Unit,
+    onPropose: (Long, Long) -> Unit,
+    defaultSlot: () -> Pair<Long, Long>,
 ) {
     val isToday = day == LocalDate.now()
     val past = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -321,14 +348,22 @@ private fun DayRow(
                 }
             }
         }
+        events.forEach { EventLine(it) }
         if (expanded) {
             Column(
                 modifier = Modifier.padding(start = DAY_LABEL_WIDTH, top = 8.dp, bottom = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                segments.filter { it.end > now }.forEach { SegmentLine(it) }
-                if (segments.none { it.end > now }) {
+                val future = segments.filter { it.end > now }
+                future.forEach { seg ->
+                    SegmentLine(seg) { onPropose(maxOf(seg.start, now - now % (15 * 60_000)), seg.end) }
+                }
+                if (future.isEmpty()) {
                     Text("Schon vorbei.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    TextButton(onClick = { defaultSlot().let { onPropose(it.first, it.second) } }) {
+                        Text("Probe an diesem Tag vorschlagen")
+                    }
                 }
             }
         }
@@ -336,8 +371,39 @@ private fun DayRow(
 }
 
 @Composable
-private fun SegmentLine(segment: Segment) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun EventLine(v: ProposalView) {
+    val p = v.proposal
+    val accepted = v.status == ProposalStatus.ACCEPTED
+    Row(
+        modifier = Modifier.padding(start = DAY_LABEL_WIDTH, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            color = if (accepted) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = if (accepted) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSecondaryContainer,
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                (if (accepted) "♪ " else "Vorschlag: ") + p.title + " · " +
+                    "${timeText(p.s)}–${timeText(p.e, isEnd = true)}" +
+                    if (p.place.isNotBlank()) " · ${p.place}" else "",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SegmentLine(segment: Segment, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier
                 .size(10.dp)
@@ -448,6 +514,7 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
 
 // ───────────────────────── Einstellungen ─────────────────────────
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -472,6 +539,40 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     }
 
     Page("Einstellungen", onBack) {
+        SectionTitle("Anzeige")
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel").forEach { (id, label) ->
+                        FilterChip(
+                            selected = data.theme == id,
+                            onClick = { app.setTheme(id) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                Text("Akzentfarbe", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Accents.forEach { accent ->
+                        val selected = data.accent == accent.id
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(accent.light)
+                                .clickable { app.setAccent(accent.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(Icons.Default.Check, contentDescription = accent.label, tint = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         SectionTitle("Kalender") {
             InfoButton(
                 "Welche Kalender zählen?",

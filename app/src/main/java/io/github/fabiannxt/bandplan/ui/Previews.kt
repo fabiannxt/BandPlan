@@ -14,6 +14,7 @@ import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.MemberState
 import io.github.fabiannxt.bandplan.data.OwnEvent
 import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.Proposal
 
 /*
  * Vorschauen für Android Studio: Datei öffnen, oben rechts auf „Split“
@@ -35,7 +36,12 @@ private object FakeActions : UiActions {
     override fun exportBackup() = ""
     override fun importBackup(text: String) = false
     override fun setRespectFree(on: Boolean) = Unit
-    override fun updateBand(band: Band, name: String, photo: String?) = Unit
+    override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int) = Unit
+    override fun setTheme(mode: String) = Unit
+    override fun setAccent(name: String) = Unit
+    override fun propose(band: Band, title: String, place: String, start: Long, end: Long) = Unit
+    override fun answer(band: Band, proposalId: String, yes: Boolean) = Unit
+    override fun withdraw(band: Band, proposalId: String) = Unit
     override fun setCoFounder(band: Band, memberPub: String, on: Boolean) = true
     override fun removeMember(band: Band, memberPub: String) = Unit
     override fun deleteBand(band: Band) = Unit
@@ -63,11 +69,18 @@ private object Sample {
             ),
         ),
         myBusy = listOf(busy(1, 10, 14), busy(3, 18, 21)),
+        myProposals = listOf(
+            Proposal("p1", "Bandprobe", "Proberaum", at(2, 19), at(2, 22), invitees = listOf("me", "b", "c")),
+        ),
         mySynced = now - 3_600_000,
         members = mapOf(
             "b" to MemberState(
                 id = "b", name = "Testperson B", synced = now - 86_400_000,
                 busy = listOf(busy(0, 8, 17), busy(2, 18, 20)),
+                answers = mapOf("p1" to true),
+                proposals = listOf(
+                    Proposal("p2", "Bandprobe", "Proberaum", at(4, 18), at(4, 21), invitees = listOf("b", "me", "c", "d")),
+                ),
             ),
             "c" to MemberState(
                 id = "c", name = "Testperson C", synced = now - 7_200_000, pub = coKeys.second,
@@ -92,7 +105,7 @@ private object Sample {
 }
 
 @Composable
-private fun Frame(content: @Composable () -> Unit) = BandPlanTheme(content)
+private fun Frame(content: @Composable () -> Unit) = BandPlanTheme(content = content)
 
 @Preview(name = "1 Startseite (Band)", showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
@@ -123,7 +136,17 @@ private fun NoBandPreview() = Frame {
 
 @Preview(name = "4 Gemeinsamer Kalender", showBackground = true, widthDp = 360, heightDp = 1600)
 @Composable
-private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.me) {} }
+private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.me, {}) { _, _ -> } }
+
+@Preview(name = "4b Neuigkeiten", showBackground = true, widthDp = 360, heightDp = 900)
+@Composable
+private fun NewsPreview() = Frame { NewsScreen(FakeActions, Sample.data) {} }
+
+@Preview(name = "4c Probe vorschlagen", showBackground = true, widthDp = 360, heightDp = 700)
+@Composable
+private fun ProposePreview() = Frame {
+    ProposeScreen(Sample.band, mondayOf(0).hourMs(18), mondayOf(0).hourMs(20), {}) { _, _, _, _ -> }
+}
 
 @Preview(name = "5 Bands verwalten", showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
@@ -131,7 +154,9 @@ private fun BandsPreview() = Frame { BandsScreen(Sample.data.bands, Sample.me.pu
 
 @Preview(name = "5b Band bearbeiten", showBackground = true, widthDp = 360, heightDp = 700)
 @Composable
-private fun BandSettingsPreview() = Frame { BandSettingsScreen(Sample.band, Sample.me.pub, {}, { _, _ -> }, {}) }
+private fun BandSettingsPreview() = Frame {
+    BandSettingsScreen(Sample.band, Sample.me.pub, {}, { _, _, _, _ -> }, {})
+}
 
 @Preview(name = "6 Mein Kalender", showBackground = true, widthDp = 360, heightDp = 1200)
 @Composable

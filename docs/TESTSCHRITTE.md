@@ -41,3 +41,17 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 14. **„Frei“-Termine:** Ganztägigen Testtermin mit Status „frei“ anlegen →
     zählt als belegt. Einstellungen → „Frei“-Markierung beachten → neu teilen
     → zählt nicht mehr.
+15. **Anzeige:** Einstellungen → Hell / Dunkel / Wie Handy umschalten,
+    Akzentfarben durchtippen → Farben ändern sich sofort.
+16. **Mitglieder einklappen:** Startseite → „Mitglieder“ antippen → Liste
+    klappt auf und wieder zu.
+17. **Probenzeiten:** Band bearbeiten → Regler auf 11–22 Uhr → Speichern →
+    gemeinsamer Kalender zeigt nur 11–22 Uhr, auch auf dem zweiten Gerät.
+18. **Vorschlag (zwei Geräte):** A: gemeinsamer Kalender → Tag antippen →
+    grüne Zeit antippen → Titel „Testprobe“, Ort „Testraum“ → Vorschlagen.
+    B: Glocke zeigt „1“ (innerhalb von ca. 10 Sekunden) → Neuigkeiten →
+    Zustimmen. A: Karte zeigt „Probe steht fest“, Startseite „Nächste Probe“,
+    Bandkalender zeigt „♪ Testprobe“. Zweiter Vorschlag, B lehnt ab →
+    „Abgelehnt von …“. A zieht einen Vorschlag zurück → verschwindet bei B.
+19. **Live-Abgleich:** A ernennt B zum Co-Gründer → bei B erscheint das Schild
+    ohne Neustart innerhalb von ca. 10 Sekunden.

@@ -45,6 +45,23 @@ class Sync(
 
     val configured get() = url.isNotBlank() && key.isNotBlank()
 
+    /** Letzter bekannter Änderungsstempel pro Band. */
+    private val stamps = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Schaut kurz nach, ob sich in einer Band etwas geändert hat (sehr kleine Anfrage),
+     * und holt nur dann alles neu. Wird alle paar Sekunden aufgerufen, solange die App offen ist.
+     */
+    fun poll() = store.data.value.bands.forEach { band ->
+        val stamp = call("bp_stamp", buildJsonObject { put("p_room", band.id) }.toString())
+        if (stamp == null) {
+            reachableState.update { it - band.id }
+        } else if (stamps[band.id] != stamp) {
+            refresh(band)
+            stamps[band.id] = stamp
+        }
+    }
+
     /** Stände aller anderen holen. */
     fun refreshAll() = store.data.value.bands.forEach(::refresh)
 
@@ -126,6 +143,8 @@ class Sync(
             synced = band.mySynced,
             busy = band.myBusy,
             pub = me.pub,
+            proposals = band.myProposals,
+            answers = band.myAnswers,
         )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
         val body = buildJsonObject {

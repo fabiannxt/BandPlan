@@ -30,6 +30,7 @@ jobs:
           H=(-fsS -H "apikey: $KEY" -H "Content-Type: application/json")
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\",\"p_member\":\"ci-test\",\"p_data\":\"x\"}" $URL/rpc/bp_put
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\"}" $URL/rpc/bp_get | grep -q ci-test
+          curl "${H[@]}" -d "{\"p_room\":\"$ROOM\"}" $URL/rpc/bp_stamp | grep -q '#1'
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\",\"p_member\":\"ci-test\"}" $URL/rpc/bp_leave
           # Direkter Zugriff auf die Tabelle muss gesperrt sein
           if curl "${H[@]}" "$URL/member_state?select=member" >/dev/null 2>&1; then

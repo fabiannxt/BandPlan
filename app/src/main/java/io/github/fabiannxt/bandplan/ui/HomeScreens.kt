@@ -22,11 +22,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -60,6 +66,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +76,8 @@ import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.MemberState
 import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.ProposalStatus
+import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Role
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -213,6 +222,15 @@ fun HomeScreen(
                                 Icon(Icons.Default.Edit, contentDescription = "Band bearbeiten")
                             }
                         }
+                        val now = System.currentTimeMillis()
+                        val open = data.bands.sumOf { b ->
+                            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, now) }
+                        }
+                        IconButton(onClick = { go(Screen.News) }) {
+                            BadgedBox(badge = { if (open > 0) Badge { Text("$open") } }) {
+                                Icon(Icons.Default.Notifications, contentDescription = "Neuigkeiten")
+                            }
+                        }
                         IconButton(onClick = { go(Screen.Profile) }) {
                             Avatar(me.name, me.photo, 32.dp)
                         }
@@ -320,14 +338,29 @@ private fun BandContent(
         }
     }
 
+    NextRehearsalCard(band, me) { go(Screen.News) }
     NextFreeCard(band, me) { go(Screen.Shared(band.id)) }
     MyShareCard(app, band)
 
     val admins = band.admins
     val iAmAdmin = me.pub in admins
     var selected by remember { mutableStateOf<MemberState?>(null) }
+    var showMembers by remember { mutableStateOf(false) }
 
-    SectionTitle("Mitglieder · ${band.members.size + 1}") {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable { showMembers = !showMembers },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (showMembers) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+            contentDescription = if (showMembers) "Zuklappen" else "Aufklappen",
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Row(Modifier.weight(1f)) {
+            SectionTitle("Mitglieder · ${band.members.size + 1}") {
         InfoButton(
             "Rollen",
             "Gründer und Co-Gründer können die Band bearbeiten, Mitglieder einladen, " +
@@ -339,8 +372,10 @@ private fun BandContent(
                 Icon(Icons.Default.Share, contentDescription = "Mitglieder einladen")
             }
         }
+            }
+        }
     }
-    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    if (showMembers) Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
             headlineContent = { Text(me.name) },
             supportingContent = { Text("Du") },
@@ -432,6 +467,34 @@ private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDism
     )
 }
 
+/** Karte mit der nächsten bestätigten Probe (falls es eine gibt). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NextRehearsalCard(band: Band, me: Profile, onOpen: () -> Unit) {
+    val now = System.currentTimeMillis()
+    val next = Proposals.views(band, me)
+        .firstOrNull { it.status == ProposalStatus.ACCEPTED && it.proposal.e > now } ?: return
+    val p = next.proposal
+    Card(
+        onClick = onOpen,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Nächste Probe", style = MaterialTheme.typography.labelLarge)
+            Text(p.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                "${localDate(p.s).format(DAY_TITLE)} · ${timeText(p.s)}–${timeText(p.e, isEnd = true)}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (p.place.isNotBlank()) Text(p.place, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
 /** Große Karte: nächste gemeinsame freie Zeit, führt zum gemeinsamen Kalender. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -445,7 +508,7 @@ private fun NextFreeCard(band: Band, me: Profile, onOpen: () -> Unit) {
             val today = LocalDate.now()
             val windows = (0L until 56L).map { d ->
                 val day = today.plusDays(d)
-                day.atMs(8) to day.plusDays(1).startMs()
+                day.hourMs(band.dayStart) to day.hourMs(band.dayEnd)
             }
             FreeTime.nextFree(
                 windows, people,
@@ -475,7 +538,7 @@ private fun NextFreeCard(band: Band, me: Profile, onOpen: () -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                     )
                     else -> {
-                        Text("Nächste freie Zeit für alle", style = MaterialTheme.typography.bodySmall)
+                        Text("Nächste freie Zeit für alle (mind. 2 Std.)", style = MaterialTheme.typography.bodySmall)
                         Text(
                             localDate(next.start).format(DAY_TITLE),
                             style = MaterialTheme.typography.titleLarge,
@@ -617,9 +680,12 @@ fun BandSettingsScreen(
     band: Band,
     myPub: String,
     onBack: () -> Unit,
-    onSave: (name: String, photo: String?) -> Unit,
+    onSave: (name: String, photo: String?, dayStart: Int, dayEnd: Int) -> Unit,
     onDelete: () -> Unit,
 ) {
+    var hours by remember(band.id) {
+        mutableStateOf(band.dayStart.toFloat()..band.dayEnd.toFloat())
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember(band.id) { mutableStateOf(band.title) }
     var photo by remember(band.id) { mutableStateOf(band.photo) }
@@ -657,8 +723,29 @@ fun BandSettingsScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        SectionTitle("Probenzeiten im Bandkalender") {
+            InfoButton(
+                "Probenzeiten",
+                "Der gemeinsame Kalender und die „nächste freie Zeit“ betrachten nur " +
+                    "diesen Bereich jedes Tages. Gilt für alle Mitglieder.",
+            )
+        }
+        Text(
+            "${hours.start.toInt()}:00 – ${hours.endInclusive.toInt()}:00 Uhr",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        RangeSlider(
+            value = hours,
+            onValueChange = { r ->
+                val s = r.start.toInt().coerceIn(0, 23)
+                val e = r.endInclusive.toInt().coerceIn(s + 1, 24)
+                hours = s.toFloat()..e.toFloat()
+            },
+            valueRange = 0f..24f,
+            steps = 23,
+        )
         Button(
-            onClick = { onSave(name.trim(), photo) },
+            onClick = { onSave(name.trim(), photo, hours.start.toInt(), hours.endInclusive.toInt()) },
             enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Für alle speichern") }

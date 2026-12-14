@@ -2,6 +2,21 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Probenvorschläge, Anzeige, Live-Abgleich)
+- **Probenvorschläge:** Im gemeinsamen Kalender einen Tag antippen und eine
+  Zeit als Probe vorschlagen (Titel, Ort, Beginn, Ende). Alle anderen sehen den
+  Vorschlag unter **Neuigkeiten** (Glocke oben rechts, mit Zähler) und können
+  zustimmen oder ablehnen. Haben alle zugestimmt, steht die Probe fest: Sie
+  erscheint im Bandkalender und als „Nächste Probe“ auf der Startseite.
+- **Live-Abgleich:** Solange die App offen ist, schaut sie alle 10 Sekunden
+  nach Änderungen der anderen (Rollen, Namen, Vorschläge …). Dafür gibt es eine
+  sehr kleine Abfrage, die nur meldet, ob sich etwas geändert hat.
+- **Probenzeiten:** Gründer und Co-Gründer legen fest, welche Uhrzeiten der
+  Bandkalender betrachtet (z. B. 11–22 Uhr).
+- **Anzeige-Einstellungen:** Hell, Dunkel oder wie das Handy; sechs Akzentfarben.
+- Die Mitgliederliste auf der Startseite ist eingeklappt und öffnet sich
+  per Tipp.
+
 ### 14.12.2026 (Rollen)
 - Rollen in der Band: **Gründer**, **Co-Gründer** und **Mitglied**.
   - Gründer und Co-Gründer können Name und Bild der Band für alle ändern,

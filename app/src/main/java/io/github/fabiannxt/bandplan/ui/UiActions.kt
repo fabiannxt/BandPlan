@@ -19,9 +19,16 @@ interface UiActions {
     fun exportBackup(): String
     fun importBackup(text: String): Boolean
     fun setRespectFree(on: Boolean)
+    fun setTheme(mode: String)
+    fun setAccent(name: String)
+
+    // Probenvorschläge (alle Mitglieder):
+    fun propose(band: Band, title: String, place: String, start: Long, end: Long)
+    fun answer(band: Band, proposalId: String, yes: Boolean)
+    fun withdraw(band: Band, proposalId: String)
 
     // Nur für Gründer und Co-Gründer (die Server-Daten prüfen die Unterschrift):
-    fun updateBand(band: Band, name: String, photo: String?)
+    fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int)
     fun setCoFounder(band: Band, memberPub: String, on: Boolean): Boolean
     fun removeMember(band: Band, memberPub: String)
     // Nur für den Gründer:

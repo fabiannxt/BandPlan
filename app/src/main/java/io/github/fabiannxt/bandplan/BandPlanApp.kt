@@ -8,6 +8,7 @@ import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.CalendarReader
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.OwnEvent
+import io.github.fabiannxt.bandplan.data.Proposal
 import io.github.fabiannxt.bandplan.data.Roles
 import io.github.fabiannxt.bandplan.data.Sign
 import io.github.fabiannxt.bandplan.data.Store
@@ -45,9 +46,11 @@ class BandPlanApp : Application(), UiActions {
         return old.copy(v = maxOf(System.currentTimeMillis(), old.v + 1))
     }
 
-    override fun updateBand(band: Band, name: String, photo: String?) = worker.execute {
-        sync.publishInfo(band, currentInfo(band).copy(name = name, photo = photo))
-    }
+    override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int) =
+        worker.execute {
+            val info = currentInfo(band).copy(name = name, photo = photo, dayStart = dayStart, dayEnd = dayEnd)
+            sync.publishInfo(band, info)
+        }
 
     override fun setCoFounder(band: Band, memberPub: String, on: Boolean): Boolean {
         val me = store.data.value.profile ?: return false
@@ -82,6 +85,38 @@ class BandPlanApp : Application(), UiActions {
 
     /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
     fun refreshAll() = worker.execute { sync.refreshAll() }
+
+    /** Regelmäßig, solange die App offen ist: Änderungen der anderen holen. */
+    fun poll() = worker.execute { sync.poll() }
+
+    override fun setTheme(mode: String) = store.update { it.copy(theme = mode) }
+
+    override fun setAccent(name: String) = store.update { it.copy(accent = name) }
+
+    private fun updateBandData(band: Band, change: (Band) -> Band) {
+        store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) change(it) else it }) }
+        worker.execute { sync.publish(band) }
+    }
+
+    override fun propose(band: Band, title: String, place: String, start: Long, end: Long) {
+        val me = store.data.value.profile ?: return
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return
+        val now = System.currentTimeMillis()
+        val p = Proposal(
+            id = java.util.UUID.randomUUID().toString(),
+            title = title, place = place, s = start, e = end, created = now,
+            invitees = listOf(me.id) + fresh.members.keys,
+        )
+        // Alte Vorschläge (seit über 30 Tagen vorbei) aufräumen
+        val cutoff = now - 30L * 24 * 60 * 60 * 1000
+        updateBandData(band) { it.copy(myProposals = it.myProposals.filter { x -> x.e > cutoff } + p) }
+    }
+
+    override fun answer(band: Band, proposalId: String, yes: Boolean) =
+        updateBandData(band) { it.copy(myAnswers = it.myAnswers + (proposalId to yes)) }
+
+    override fun withdraw(band: Band, proposalId: String) =
+        updateBandData(band) { it.copy(myProposals = it.myProposals.filterNot { p -> p.id == proposalId }) }
 
     override fun refresh(band: Band) = worker.execute { sync.refresh(band) }
 
