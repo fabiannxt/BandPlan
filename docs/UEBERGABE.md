@@ -65,6 +65,27 @@ Die Test-App aus Android Studio hat eine andere Unterschrift als die
 Release-Version. Deshalb: BandPlan → Einstellungen → **Sicherung erstellen** →
 Test-App deinstallieren → Release-Version installieren → Sicherung einspielen.
 
+## Testen neben der echten App
+
+- ▶ in Android Studio installiert **„BandPlan Test“** – eine eigene App neben der
+  echten BandPlan (aus Obtainium). Eigene Daten, eigene Einladungslinks
+  (`bandplantest://…`), keine Berührung mit der echten App.
+- Zum Testen in der Test-App ein eigenes Test-Profil und eine **Test-Band** anlegen
+  (zweites Handy einladen), nicht der echten Band beitreten.
+- Spotify/Tidal in der Test-App: Im jeweiligen Entwicklerbereich zusätzlich die
+  Rücksprung-Adressen `bandplantest://auth/spotify` bzw. `bandplantest://auth/tidal`
+  eintragen.
+
+## Updates und Daten
+
+Ein normales Update (Obtainium → Aktualisieren) behält **alle** Daten: Profil,
+Bands, Spotify-/Tidal-Verbindung, Einstellungen, heruntergeladene Aufnahmen.
+Nur ein Wechsel auf eine anders signierte App (einmalig von der alten Test-App zur
+Release-Version) braucht Neuinstallation; dann über die Sicherung umziehen.
+Nicht in der Sicherung: Spotify-/Tidal-Anmeldung (Sicherheit) und heruntergeladene
+Aufnahmen (werden bei Bedarf neu geladen). Die Kalender-Berechtigung fragt Android
+nach einer Neuinstallation neu ab.
+
 ## Ein neues Release
 
 „jetzt neues release“ an Claude schreiben. Claude erhöht die Versionsnummer,

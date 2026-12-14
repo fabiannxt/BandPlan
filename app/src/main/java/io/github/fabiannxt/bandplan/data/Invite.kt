@@ -7,16 +7,18 @@ data class Invite(val name: String, val key: String, val founderKey: String)
 
 /** Einladungslinks der Form bandplan://beitreten?n=…&k=…&f=… */
 object InviteLink {
-    private const val PREFIX = "bandplan://beitreten?"
+    /** Test-App: bandplantest://…, echte App: bandplan://… */
+    private val PREFIX get() = "${io.github.fabiannxt.bandplan.BuildConfig.SCHEME}://beitreten?"
+    private const val PART = "://beitreten?"
 
     fun create(invite: Invite): String =
         PREFIX + "n=${enc(invite.name)}&k=${invite.key}&f=${invite.founderKey}"
 
     /** Findet den Link auch mitten in einer weitergeleiteten Nachricht. */
     fun parse(text: String): Invite? {
-        val start = text.indexOf(PREFIX)
+        val start = text.indexOf(PART)
         if (start < 0) return null
-        val query = text.substring(start + PREFIX.length).takeWhile { !it.isWhitespace() }
+        val query = text.substring(start + PART.length).takeWhile { !it.isWhitespace() }
         val params = query.split("&").mapNotNull { part ->
             val pair = part.split("=", limit = 2)
             if (pair.size == 2) pair[0] to dec(pair[1]) else null

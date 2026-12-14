@@ -1,5 +1,12 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 15.12.2026 (Test-App)
+- Die Version aus Android Studio heißt jetzt „BandPlan Test“ und wird neben der
+  echten App installiert – mit eigenen Daten und eigenen Links. So bleibt die echte
+  App (aus Obtainium) beim Testen unberührt.
+
 ## 0.1.0 – 15.12.2026 (erste Version)
 
 Die erste Version von BandPlan für die ganze Band:

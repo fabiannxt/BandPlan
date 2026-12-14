@@ -441,7 +441,7 @@ object MusicAuth {
     const val SPOTIFY = "spotify"
     const val TIDAL = "tidal"
 
-    fun redirect(service: String) = "bandplan://auth/$service"
+    fun redirect(service: String) = "${io.github.fabiannxt.bandplan.BuildConfig.SCHEME}://auth/$service"
 
     private val random = SecureRandom()
     private fun b64(b: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(b)

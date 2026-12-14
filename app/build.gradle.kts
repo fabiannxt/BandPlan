@@ -49,6 +49,18 @@ android {
         release {
             isMinifyEnabled = false
             if (keystore != null) signingConfig = signingConfigs.getByName("release")
+            resValue("string", "app_name", "BandPlan")
+            manifestPlaceholders["scheme"] = "bandplan"
+            buildConfigField("String", "SCHEME", "\"bandplan\"")
+        }
+        // Test-App aus Android Studio: eigene App neben der echten („BandPlan Test“),
+        // mit eigenen Daten und eigenen Links, damit beide sich nicht in die Quere kommen.
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            resValue("string", "app_name", "BandPlan Test")
+            manifestPlaceholders["scheme"] = "bandplantest"
+            buildConfigField("String", "SCHEME", "\"bandplantest\"")
         }
     }
 
