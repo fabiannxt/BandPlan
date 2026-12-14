@@ -3,6 +3,11 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Tipp aufs Cover spielt den Song ab. Spotify (mit Premium) spielt ihn direkt in
+  der Playlist, danach laufen die nächsten Songs der Setlist. Ohne Premium und bei
+  Tidal öffnet sich der Song in der jeweiligen App. Sind beide verbunden, fragt die
+  App, wo abgespielt werden soll. Für Spotify einmal trennen und neu verbinden
+  (neue Erlaubnis „Wiedergabe steuern“).
 - Song-Suche: Vorschläge erscheinen schon beim Tippen und passen sich bei jeder
   Änderung an. Ein Tipp auf einen Song fügt ihn hinzu und schließt die Vorschläge.
 - Spotify: Änderungen kommen jetzt wirklich nach etwa 5 Sekunden an. Spotify

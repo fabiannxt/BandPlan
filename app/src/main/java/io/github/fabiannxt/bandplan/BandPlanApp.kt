@@ -15,6 +15,7 @@ import io.github.fabiannxt.bandplan.data.PendingAuth
 import io.github.fabiannxt.bandplan.data.PlaylistLink
 import io.github.fabiannxt.bandplan.data.Setlists
 import io.github.fabiannxt.bandplan.data.linkKey
+import io.github.fabiannxt.bandplan.data.linksFor
 import io.github.fabiannxt.bandplan.data.SongInfo
 import io.github.fabiannxt.bandplan.data.SpotifyService
 import io.github.fabiannxt.bandplan.data.TidalService
@@ -228,6 +229,56 @@ class BandPlanApp : Application(), UiActions {
     override fun musicConfigured(service: String) = clientId(service).isNotBlank()
 
     override fun musicConnected(service: String) = store.data.value.music.containsKey(service)
+
+    /** Eigener Faden fürs Abspielen (wartet ggf. auf Spotify), damit der Abgleich nicht hängt. */
+    private val player = Executors.newSingleThreadExecutor()
+
+    private fun notice(text: String) = store.update { it.copy(notice = text) }
+
+    /** Link in der passenden App öffnen (Spotify/Tidal), sonst im Browser. */
+    private fun open(vararg uris: String) {
+        for (u in uris) {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { startActivity(intent) }.isSuccess) return
+        }
+    }
+
+    override fun playSong(band: Band, listId: String, song: SongInfo, service: String) = player.execute {
+        val svc = service(service) ?: return@execute
+        val name = if (service == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+        val trackId = (if (service == MusicAuth.SPOTIFY) song.spotifyId else song.tidalId) ?: idFor(svc, song)
+        if (trackId == null) {
+            notice("„${song.title}“ gibt es bei $name leider nicht.")
+            return@execute
+        }
+        if (svc !is SpotifyService) {
+            // Tidal erlaubt anderen Apps kein direktes Abspielen: Song in der Tidal-App öffnen
+            open("https://tidal.com/browse/track/$trackId")
+            return@execute
+        }
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
+        val pid = fresh.linksFor(listId)[MusicAuth.SPOTIFY]?.playlistId
+        val link = "https://open.spotify.com/track/$trackId"
+        when (svc.play(pid, trackId, null)) {
+            SpotifyService.Play.OK -> Unit
+            SpotifyService.Play.PREMIUM -> open("spotify:track:$trackId", link)
+            SpotifyService.Play.PERMISSION -> notice(
+                "Zum Abspielen braucht BandPlan eine neue Erlaubnis von Spotify. Bitte in den Einstellungen " +
+                    "Spotify trennen und neu verbinden.",
+            )
+            SpotifyService.Play.NO_DEVICE -> {
+                // Spotify läuft gerade nicht: App öffnen und kurz warten, bis sie bereit ist
+                open("spotify:track:$trackId", link)
+                repeat(8) {
+                    Thread.sleep(1_500)
+                    val device = svc.device() ?: return@repeat
+                    if (svc.play(pid, trackId, device) == SpotifyService.Play.OK) return@execute
+                }
+            }
+            SpotifyService.Play.FAILED -> open("spotify:track:$trackId", link)
+        }
+    }
 
     override fun musicLoginUrl(service: String, thenLink: String?): String? {
         val id = clientId(service).ifBlank { return null }

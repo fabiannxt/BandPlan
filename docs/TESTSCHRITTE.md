@@ -143,3 +143,6 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 44. **Live-Suche:** Song hinzufügen → tippen → nach kurzer Pause Vorschläge,
     die sich beim Weitertippen ändern. Tipp auf einen Song → hinzugefügt,
     Suchfeld leer, Vorschläge zu. X leert das Feld.
+45. **Abspielen:** In einer Liste aufs Cover tippen. Nur Spotify verbunden →
+    Song startet (Premium) bzw. öffnet sich in Spotify. Beide verbunden →
+    Auswahl „Spotify / Tidal“. Tidal → Song öffnet sich in der Tidal-App.

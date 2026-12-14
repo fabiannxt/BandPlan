@@ -220,6 +220,37 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
     override fun rename(playlistId: String, name: String): Boolean =
         http.call("PUT", "$base/playlists/$playlistId", buildJsonObject { put("name", name) }.toString()) != null
 
+    enum class Play { OK, NO_DEVICE, PREMIUM, PERMISSION, FAILED }
+
+    /** Song abspielen – in der Playlist (dann laufen danach die nächsten Songs) oder einzeln. */
+    fun play(playlistId: String?, trackId: String, deviceId: String?): Play {
+        val url = "$base/me/player/play" + (deviceId?.let { "?device_id=${enc(it)}" } ?: "")
+        val body = buildJsonObject {
+            if (playlistId != null) {
+                put("context_uri", "spotify:playlist:$playlistId")
+                putJsonObject("offset") { put("uri", "spotify:track:$trackId") }
+            } else {
+                putJsonArray("uris") { add("spotify:track:$trackId") }
+            }
+        }.toString()
+        if (http.call("PUT", url, body) != null) return Play.OK
+        val d = http.lastDetail.orEmpty().lowercase()
+        return when {
+            http.lastCode == 401 || "scope" in d || "permission" in d -> Play.PERMISSION
+            "premium" in d -> Play.PREMIUM
+            "device" in d -> Play.NO_DEVICE
+            // Song (noch) nicht in der Playlist? Dann einzeln abspielen
+            playlistId != null -> play(null, trackId, deviceId)
+            else -> Play.FAILED
+        }
+    }
+
+    /** Spotify-Gerät auf diesem Handy (bevorzugt), sonst irgendeins. */
+    fun device(): String? {
+        val list = http.call("GET", "$base/me/player/devices")?.get("devices").arr().orEmpty().mapNotNull { it.obj() }
+        return (list.firstOrNull { it["type"].str().equals("Smartphone", true) } ?: list.firstOrNull())?.get("id").str()
+    }
+
     override fun delete(playlistId: String) {
         http.call("DELETE", "$base/me/library?uris=${enc("spotify:playlist:$playlistId")}")
     }
@@ -425,7 +456,11 @@ object MusicAuth {
             "&code_challenge_method=S256&code_challenge=${challenge(verifier)}&state=${enc(state)}"
         return when (service) {
             SPOTIFY -> "https://accounts.spotify.com/authorize?$common&scope=" +
-                enc("playlist-read-private playlist-modify-private playlist-modify-public")
+                enc(
+                    "playlist-read-private playlist-modify-private playlist-modify-public " +
+                        // Song antippen → in Spotify abspielen (nur Premium)
+                        "user-modify-playback-state user-read-playback-state",
+                )
             else -> "https://login.tidal.com/authorize?$common&scope=" +
                 enc("playlists.read playlists.write search.read user.read")
         }

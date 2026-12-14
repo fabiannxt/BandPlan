@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -278,7 +281,17 @@ fun SetlistScreen(
     onAddSong: () -> Unit,
 ) {
     var removing by remember { mutableStateOf<SongInfo?>(null) }
+    /** Cover angetippt und beide Dienste verbunden → fragen, wo abgespielt wird. */
+    var choosing by remember { mutableStateOf<SongInfo?>(null) }
     val linker = rememberLinker(app)
+    val playable = MusicServices.filter { app.musicConnected(it.first) }
+    fun play(song: SongInfo) {
+        when {
+            song.key.startsWith("manual:") || playable.isEmpty() -> Unit
+            playable.size == 1 -> app.playSong(band, list.id, song, playable.single().first)
+            else -> choosing = song
+        }
+    }
 
     Page(title = list.title, onBack = onBack) {
         Card(
@@ -330,7 +343,9 @@ fun SetlistScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.width(22.dp),
                                 )
-                                Cover(song.coverUrl)
+                                Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable { play(song) }) {
+                                    Cover(song.coverUrl)
+                                }
                             }
                         },
                         headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -372,6 +387,21 @@ fun SetlistScreen(
         }
     }
 
+    choosing?.let { song ->
+        AlertDialog(
+            onDismissRequest = { choosing = null },
+            title = { Text("Abspielen in …") },
+            text = { Text(song.title) },
+            confirmButton = {
+                Row {
+                    playable.forEach { (id, name) ->
+                        TextButton(onClick = { choosing = null; app.playSong(band, list.id, song, id) }) { Text(name) }
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { choosing = null }) { Text("Abbrechen") } },
+        )
+    }
     removing?.let { song ->
         AlertDialog(
             onDismissRequest = { removing = null },

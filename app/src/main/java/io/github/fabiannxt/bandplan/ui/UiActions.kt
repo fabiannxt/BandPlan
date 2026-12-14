@@ -52,6 +52,8 @@ interface UiActions {
     // Spotify/Tidal:
     fun musicConfigured(service: String): Boolean
     fun musicConnected(service: String): Boolean
+    /** Song in Spotify/Tidal abspielen (Tipp aufs Cover). */
+    fun playSong(band: Band, listId: String, song: SongInfo, service: String)
     /** Adresse für die Anmeldung im Browser; [thenLink] = danach „bandId/listId“ verknüpfen. */
     fun musicLoginUrl(service: String, thenLink: String?): String?
     fun disconnectMusic(service: String)
