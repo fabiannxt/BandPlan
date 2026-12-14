@@ -37,6 +37,26 @@ object FreeTime {
         return result
     }
 
+    /**
+     * Erster Abschnitt, in dem alle mindestens [minMs] lang Zeit haben.
+     * [windows] = Zeitfenster (z. B. jeder Tag von 8 bis 24 Uhr), [notBefore] = frühester Beginn.
+     */
+    fun nextFree(
+        windows: List<Pair<Long, Long>>,
+        people: List<Pair<String, List<Busy>>>,
+        minMs: Long,
+        notBefore: Long,
+    ): Segment? {
+        val start = (notBefore + SLOT_MS - 1) / SLOT_MS * SLOT_MS
+        for ((a, b) in windows) {
+            val from = maxOf(a, start)
+            if (from >= b) continue
+            segments(from, b, people).firstOrNull { it.free && it.end - it.start >= minMs }
+                ?.let { return it }
+        }
+        return null
+    }
+
     /** Fasst überlappende oder aneinanderstoßende Zeiträume zusammen. */
     fun merge(list: List<Busy>): List<Busy> {
         val sorted = list.filter { it.e > it.s }.sortedBy { it.s }

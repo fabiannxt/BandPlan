@@ -19,8 +19,10 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
    Kalender fragen. „Meinen Kalender teilen“ → Zugriff erlauben →
    „Zuletzt geteilt: …“ erscheint nur bei dieser Band, nicht bei der anderen.
    Zugriff verweigern → Hinweistext erscheint.
-8. **Gemeinsamer Kalender:** Testtermin erscheint rot mit Namen, freie Zeiten
-   grün. In der Band ohne geteilten Kalender erscheint der Hinweis.
+8. **Gemeinsamer Kalender:** Startseite zeigt „Nächste freie Zeit für alle“.
+   Karte antippen → Balken pro Tag; Testtermin rot, Rest grün, Vergangenes grau.
+   Tag antippen → Zeiten mit Namen. In der Band ohne geteilten Kalender
+   erscheint der Hinweis. ⓘ-Symbole öffnen Erklärungen.
 9. **Mein Kalender:** Menü → „Mein Kalender“ → „Kalender neu laden“
    → Testtermine mit Titel; Wochen blättern.
 10. **Einstellungen:** „Kalender-Liste anzeigen“ → Kalender abwählen →

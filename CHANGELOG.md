@@ -2,6 +2,17 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (aufgeräumtes Aussehen)
+- Neues, ruhigeres Aussehen mit eigener Farbe (Lila) in Hell und Dunkel.
+- Viel weniger Text: Erklärungen stecken jetzt hinter ⓘ-Symbolen.
+- Symbole statt Textknöpfen, wo es eindeutig ist (Teilen, Aktualisieren,
+  Umbenennen, Löschen, Wochen blättern).
+- Startseite zeigt groß die **nächste freie Zeit für alle** (mindestens 2 Std.).
+- Gemeinsamer Kalender als Balken pro Tag (8–24 Uhr): grün, rot, grau für
+  Vergangenes. Antippen zeigt, wer wann nicht kann.
+- Profil: großes Bild, zum Ändern einfach antippen.
+- „Band beitreten“: Einladung mit einem Tipp aus der Zwischenablage einfügen.
+
 ### 14.12.2026 (Vorschauen)
 - Vorschauen für Android Studio: Alle Bildschirme lassen sich mit erfundenen
   Beispieldaten ansehen, ohne die App zu starten

@@ -48,4 +48,23 @@ class FreeTimeTest {
         )
         assertEquals(listOf(Busy(1 * h, 4 * h), Busy(5 * h, 6 * h)), merged)
     }
+
+    @Test
+    fun nextFree_findsFirstLongEnoughGap() {
+        val windows = listOf(8 * h to 24 * h, 32 * h to 48 * h)
+        val people = listOf(
+            "Testperson A" to listOf(Busy(8 * h, 18 * h), Busy(19 * h, 24 * h)),
+            "Testperson B" to listOf(Busy(32 * h, 33 * h)),
+        )
+        // Am ersten Tag nur 1 Stunde frei → zu kurz; am zweiten Tag ab 33 Uhr
+        val next = FreeTime.nextFree(windows, people, minMs = 2 * h, notBefore = 0)
+        assertEquals(33 * h, next?.start)
+        assertEquals(48 * h, next?.end)
+    }
+
+    @Test
+    fun nextFree_respectsNotBefore() {
+        val next = FreeTime.nextFree(listOf(8 * h to 24 * h), emptyList(), 2 * h, notBefore = 10 * h + 1)
+        assertEquals(10 * h + 30 * 60_000, next?.start)
+    }
 }
