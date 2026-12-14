@@ -69,6 +69,7 @@ private object FakeActions : UiActions {
     override fun restoreSnapshot(band: Band, demoId: String, snapshotId: String) = Unit
     override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) = done(null)
     override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = false
+    override fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit) = done(false)
     override fun musicConfigured(service: String) = true
     override fun musicConnected(service: String) = service == "spotify"
     override fun playSong(band: Band, listId: String, song: io.github.fabiannxt.bandplan.data.SongInfo, service: String) = Unit

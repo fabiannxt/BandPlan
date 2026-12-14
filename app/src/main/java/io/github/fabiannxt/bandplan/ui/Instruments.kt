@@ -126,6 +126,13 @@ object Instruments {
         Shape("M4,15 V19 H20 V15", stroke = 2f),
     )
 
+    /** Herunterladen: Pfeil nach unten in eine Schale. */
+    val Download = icon(
+        "Herunterladen", 0f,
+        Shape("M12,4 V15 M7.5,10.5 L12,15 L16.5,10.5", stroke = 2f),
+        Shape("M4,15 V19 H20 V15", stroke = 2f),
+    )
+
     /** Stand speichern: Lesezeichen. */
     val Bookmark = icon("Stand", 0f, Shape("M6,3 H18 V21 L12,17 L6,21 Z"))
 

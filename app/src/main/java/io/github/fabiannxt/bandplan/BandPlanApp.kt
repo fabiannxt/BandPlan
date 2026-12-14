@@ -112,6 +112,7 @@ class BandPlanApp : Application(), UiActions {
         worker.execute {
             sync.publishInfo(band, currentInfo(band).copy(deleted = true))
             sync.leave(band)
+            cleanupDemoFiles()
         }
         store.update { d -> d.copy(bands = d.bands.filterNot { it.id == band.id }, currentBand = null) }
     }
@@ -126,6 +127,7 @@ class BandPlanApp : Application(), UiActions {
     fun poll() = worker.execute {
         sync.poll()
         syncRehearsals()
+        cleanupDemoFiles()
         syncMusic()
     }
 
@@ -250,8 +252,10 @@ class BandPlanApp : Application(), UiActions {
     override fun renameDemo(band: Band, demoId: String, title: String) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.rename(it, demoId, title, System.currentTimeMillis()) }
 
-    override fun deleteDemo(band: Band, demoId: String) =
+    override fun deleteDemo(band: Band, demoId: String) {
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.delete(it, demoId, System.currentTimeMillis()) }
+        worker.execute { cleanupDemoFiles() }
+    }
 
     override fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setTrack(it, demoId, track.copy(at = System.currentTimeMillis())) }
@@ -318,6 +322,20 @@ class BandPlanApp : Application(), UiActions {
         fileWorker.execute { done(files.get(band, file)) }
 
     override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = files.isLocal(file)
+
+    override fun exportAudio(
+        band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit,
+    ) = fileWorker.execute { done(files.export(band, file, contentResolver, folder, name)) }
+
+    /** Heruntergeladene Aufnahmen löschen, die zu keinem Song (mehr) gehören. */
+    private fun cleanupDemoFiles() {
+        val d = store.data.value
+        val me = d.profile ?: return
+        val keep = d.bands.flatMap { b ->
+            io.github.fabiannxt.bandplan.data.Demos.merge(b, me).flatMap { v -> v.uploads.map { it.file.id } }
+        }.toSet()
+        runCatching { files.cleanup(keep) }
+    }
 
     // ───────── Spotify/Tidal ─────────
 
@@ -731,7 +749,10 @@ class BandPlanApp : Application(), UiActions {
         realtime.start(store.data.value.bands.map { it.id })
     }
 
-    fun leave(band: Band) = worker.execute { sync.leave(band) }
+    fun leave(band: Band) = worker.execute {
+        sync.leave(band)
+        cleanupDemoFiles()
+    }
 
     /** Nach Profil-Änderungen: neuen Namen/Bild schicken. */
     fun publish() = worker.execute { sync.publishAll() }

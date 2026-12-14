@@ -160,3 +160,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 49. **Demos – Spuren bearbeiten:** + Spur → Name, Symbol „Keys“. Lange drücken auf
     eine Spur → Stift (Name/Symbol ändern) und Papierkorb. „Gesamt“ hat keinen
     Papierkorb. Lange drücken auf einen Song in der Übersicht → umbenennen/löschen.
+50. **Demos – Herunterladen:** Lange auf eine Spur mit Aufnahme drücken → Pfeil nach
+    unten → Ordner wählen (z. B. Downloads) → Meldung „Gespeichert als …“, Datei
+    liegt im Ordner und spielt in anderen Apps. Im Verlauf geht das je Version.
+51. **Demos – Aufräumen:** Song mit abgespielter Aufnahme löschen → nach spätestens
+    30 s ist die Datei aus dem App-Speicher weg (Android Studio → Device Explorer →
+    data/data/io.github.fabiannxt.bandplan/files/demos). Ebenso nach Band verlassen.

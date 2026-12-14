@@ -276,6 +276,32 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     /** Upload-ID, deren Datei gerade geladen wird. */
     var loading by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+
+    // Herunterladen: Ordner wählen → Datei dort speichern
+    var exporting by remember { mutableStateOf<TrackUpload?>(null) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        val u = exporting
+        exporting = null
+        if (folder == null || u == null) return@rememberLauncherForActivityResult
+        val track = demo.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
+        val name = "${demo.title} - $track v${versionOf(demo, u)}.${u.file.ext}".let { n ->
+            // Nur unproblematische Zeichen im Dateinamen
+            n.map { c -> if (c.isLetterOrDigit() || c in " ._-") c else '_' }.joinToString("")
+        }
+        info = "Wird gespeichert …"
+        error = null
+        app.exportAudio(band, u.file, folder, name) { ok ->
+            main.post {
+                info = if (ok) "Gespeichert als „$name“." else null
+                if (!ok) error = "Speichern hat nicht geklappt. Bitte einen anderen Ordner wählen."
+            }
+        }
+    }
+    fun download(u: TrackUpload) {
+        exporting = u
+        folderPicker.launch(null)
+    }
     /** Spuren, für die gerade hochgeladen wird. */
     val uploading = remember { mutableStateMapOf<String, Boolean>() }
 
@@ -315,6 +341,11 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         onBack = if (selected != null) ({ selectedTrack = null }) else onBack,
         actions = {
             if (selected != null) {
+                demo.current[selected.id]?.let { cur ->
+                    IconButton(onClick = { selectedTrack = null; download(cur) }) {
+                        Icon(Instruments.Download, contentDescription = "Herunterladen")
+                    }
+                }
                 IconButton(onClick = { editing = selected }) { Icon(Icons.Default.Edit, contentDescription = "Bearbeiten") }
                 if (selected.id != Demos.MIX) {
                     IconButton(onClick = { confirmDeleteTrack = true }) {
@@ -329,14 +360,15 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             InfoButton(
                 "Spuren und Versionen",
                 "Tipp aufs Hochladen-Symbol, um eine Aufnahme für eine Spur hochzuladen. Die vorige " +
-                    "Aufnahme bleibt im Verlauf (Uhr-Symbol). Lange auf eine Spur drücken zum Umbenennen, " +
-                    "Symbol ändern oder Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
+                    "Aufnahme bleibt im Verlauf (Uhr-Symbol). Lange auf eine Spur drücken zum Herunterladen " +
+                    "in einen Ordner deiner Wahl, Umbenennen, Symbol ändern oder Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
                     "aller Spuren unter einem Namen, z. B. „Probe 12.12.“. WAV- und FLAC-Dateien und " +
                     "Dateien über 20 MB werden automatisch in M4A umgewandelt.",
             )
         },
     ) {
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        info?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 
         // Spuren
         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -539,6 +571,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                         (if (u.note.isNotBlank()) "\n„${u.note}“" else ""),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
+                            }
+                            IconButton(onClick = { download(u) }) {
+                                Icon(Instruments.Download, contentDescription = "Herunterladen")
                             }
                             if (u.id != current?.id && u.file.id != current?.file?.id) {
                                 TextButton(onClick = { app.restoreUpload(band, demo.id, u) }) { Text("Zurück-\nsetzen") }

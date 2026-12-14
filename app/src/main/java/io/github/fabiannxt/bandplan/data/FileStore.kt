@@ -69,6 +69,45 @@ class FileStore(
 
     fun isLocal(file: DemoFile) = local(file.id, file.ext).exists()
 
+    /** Datei in einen selbst gewählten Ordner kopieren (über Androids Ordnerauswahl). */
+    fun export(band: Band, file: DemoFile, resolver: android.content.ContentResolver, tree: android.net.Uri, name: String): Boolean {
+        val source = get(band, file) ?: return false
+        return runCatching {
+            val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+                tree, android.provider.DocumentsContract.getTreeDocumentId(tree),
+            )
+            val target = android.provider.DocumentsContract.createDocument(resolver, parent, mime(file.ext), name)
+                ?: return false
+            resolver.openOutputStream(target)?.use { out -> source.inputStream().use { it.copyTo(out) } } ?: return false
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Aufräumen: heruntergeladene Dateien löschen, die zu keinem Song mehr gehören
+     * (Song gelöscht, Band verlassen oder aufgelöst).
+     */
+    fun cleanup(keep: Set<String>) {
+        val dir = File(cacheDir, "demos")
+        dir.listFiles()?.forEach { f ->
+            val id = f.name.substringBefore('.')
+            // Halb geschriebene Dateien nur aufräumen, wenn sie alt sind
+            val stale = f.name.endsWith(".tmp") && System.currentTimeMillis() - f.lastModified() > 3_600_000
+            if (stale || (!f.name.endsWith(".tmp") && id !in keep)) f.delete()
+        }
+    }
+
+    private fun mime(ext: String) = when (ext) {
+        "mp3" -> "audio/mpeg"
+        "m4a", "mp4", "aac" -> "audio/mp4"
+        "wav" -> "audio/wav"
+        "flac" -> "audio/flac"
+        "ogg", "oga" -> "audio/ogg"
+        "opus" -> "audio/opus"
+        "webm" -> "audio/webm"
+        else -> "application/octet-stream"
+    }
+
     private fun local(id: String, ext: String): File {
         val dir = File(cacheDir, "demos").apply { mkdirs() }
         return File(dir, "$id.${ext.filter { it.isLetterOrDigit() }.take(5)}")

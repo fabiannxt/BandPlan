@@ -65,6 +65,8 @@ interface UiActions {
     /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */
     fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit)
     fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile): Boolean
+    /** Aufnahme in einen gewählten Ordner speichern; [done] mit true bei Erfolg. */
+    fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit)
 
     // Spotify/Tidal:
     fun musicConfigured(service: String): Boolean

@@ -3,6 +3,10 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Demos)
+- Aufnahmen herunterladen: lange auf eine Spur drücken → Pfeil nach unten, oder im
+  Verlauf bei jeder Version. Du wählst den Ordner auf deinem Handy selbst aus.
+- Heruntergeladene Aufnahmen werden automatisch vom Handy gelöscht, wenn der Song
+  gelöscht wird oder du die Band verlässt (bzw. sie aufgelöst wird).
 - Neue Kachel „Demos“: eigene Songs anlegen, für alle in der Band sichtbar.
 - Jeder Song hat Tonspuren: „Gesamt“ sowie Bass, Gitarre, Schlagzeug und Gesang.
   Weitere Spuren mit eigenem Namen und Symbol (z. B. Keys, Bläser) lassen sich
