@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Eigene Termine lesen, um "belegt von–bis" zu berechnen.
+         Nur lesen, nie schreiben. Titel verlassen das Handy nie. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
+    <!-- Nur für die Verbindung zum bandeigenen Weiterleitungs-Server
+         (mit der Besitzerin abgesprochen). Alles ist verschlüsselt. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:name=".BandPlanApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="BandPlan"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.BandPlan">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Einladungslinks: bandplan://beitreten?... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bandplan" android:host="beitreten" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

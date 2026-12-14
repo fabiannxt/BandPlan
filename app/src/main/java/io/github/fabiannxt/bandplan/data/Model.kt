@@ -1,0 +1,58 @@
+package io.github.fabiannxt.bandplan.data
+
+import kotlinx.serialization.Serializable
+
+/** Eigenes Profil. Liegt nur auf diesem Handy. */
+@Serializable
+data class Profile(
+    val id: String,
+    val name: String,
+    /** Kleines Profilbild als Base64-JPEG. */
+    val photo: String? = null,
+)
+
+/** Ein belegter Zeitraum (Millisekunden seit 1970). Ohne Grund, ohne Titel. */
+@Serializable
+data class Busy(val s: Long, val e: Long)
+
+/** Das, was ein Mitglied mit der Band teilt. */
+@Serializable
+data class MemberState(
+    val id: String,
+    val name: String,
+    val photo: String? = null,
+    val updated: Long = 0,
+    val busy: List<Busy> = emptyList(),
+)
+
+@Serializable
+data class Band(
+    /** Raum-Kennung auf dem Server (Hash des Schlüssels). */
+    val id: String,
+    val name: String,
+    /** Geheimer Band-Schlüssel (Base64). Nur Mitglieder kennen ihn. */
+    val key: String,
+    val server: String,
+    /** Die anderen Mitglieder (ohne mich). */
+    val members: Map<String, MemberState> = emptyMap(),
+)
+
+@Serializable
+data class AppData(
+    val version: Int = 1,
+    val profile: Profile? = null,
+    val bands: List<Band> = emptyList(),
+    /** Ausgewählte Kalender. null = alle sichtbaren. */
+    val calendars: Set<Long>? = null,
+    /** Meine belegten Zeiten der nächsten Wochen. */
+    val ownBusy: List<Busy> = emptyList(),
+)
+
+/** Nachricht zwischen App und Server. */
+@Serializable
+data class Msg(
+    val t: String,
+    val room: String? = null,
+    val member: String? = null,
+    val data: String? = null,
+)

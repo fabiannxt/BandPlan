@@ -1,0 +1,55 @@
+# BandPlan – Projektregeln
+
+Planungs-App für Bands (Android). Erste Funktionen: eigenes Profil,
+Band gründen und einladen, gemeinsamer Kalender zur Probenzeitfindung.
+Bauplan: `docs/ARCHITEKTUR.md`.
+
+## Datenschutz (nicht verhandelbar)
+
+- Kein Tracking, keine Analytics, keine Werbung,
+  keine Crash-Reporting-Dienste, in keiner Form.
+- Keine Google Play Services, kein Firebase, keine Google-Bibliotheken
+  mit Datenübertragung. Die App muss auf GrapheneOS / LineageOS
+  ohne Google-Dienste laufen. (AndroidX ohne Netzwerkzugriff ist erlaubt.)
+- Keine Verbindungen zu Drittservern.
+  **Abgesprochene Ausnahme (14.12.2026):** `INTERNET`-Berechtigung
+  ausschließlich für den bandeigenen Weiterleitungs-Server (`server/`).
+  Alles, was darüber läuft, ist Ende-zu-Ende-verschlüsselt.
+  Der Server kann nichts lesen und schreibt nichts auf die Festplatte.
+- So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
+- Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
+  + `data_extraction_rules.xml`; die App sichert selbst (Datei).
+- Vom Kalender wird nur „belegt von–bis“ geteilt, nie Titel, Ort oder Grund.
+- Persönliche Daten nie in Logs, Absturzmeldungen, Dateinamen
+  oder Testdaten aus echten Exporten. Testdaten immer künstlich erzeugen.
+  Echte Exporte der Besitzerin nie ins Repository.
+- Der Signaturschlüssel kommt nie ins Repository.
+
+## Arbeitsweise
+
+- Quellcode offen.
+- Immer `CHANGELOG.md` pflegen (verständliche Sprache, mit Datum).
+- Bei jedem Release `docs/UEBERGABE.md` mitpflegen.
+- Die Besitzerin ist eher Laie: Entscheidungen kurz und verständlich erklären
+  und ihr die Programmierarbeit abnehmen.
+- Gibt es eine klare Empfehlung, keine Auswahlfrage stellen:
+  Empfehlung nennen und umsetzen. Fragen nur, wenn es wirklich ihre Entscheidung ist.
+- Sprache: Texte in der App auf Deutsch, in der Du-Form.
+- Testen: Bei jeder Änderung Build und Unit-Tests.
+  Vor jedem Release ein Emulator-Durchlauf.
+  Neue Bildschirme bekommen dabei eigene Testschritte.
+- Sparsam sein, sowohl bei Claude-Token als auch bei GitHub-Minuten
+  (CI nur bei Push auf `main` und beim Release, Caches nutzen).
+- Auf sinnvolle und schöne Zeilenumbrüche achten.
+- Während der Entwicklung können diese Regeln nach Absprache angepasst werden.
+
+## Release
+
+- GitHub-Secrets: `BANDPLAN_KEYSTORE_BASE64`, `BANDPLAN_KEYSTORE_PASSWORD`,
+  `BANDPLAN_KEY_ALIAS`, `BANDPLAN_PASSWORD`.
+- Release startet von Hand: Actions → Release → Run workflow (auf `main`).
+  GitHub legt Versions-Tag und Release selbst an.
+- Wenn die Besitzerin „jetzt neues release“ schreibt:
+  Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
+  Release-Workflow starten. GitHub baut, testet im Emulator, signiert
+  und veröffentlicht. In Android Studio muss sie nichts tun.
