@@ -344,7 +344,7 @@ private fun BandContent(
         }
     }
 
-    NextRehearsalCard(band, me) { go(Screen.News) }
+    NextRehearsalCard(app, band, me) { go(Screen.News) }
     CalendarCard { go(Screen.Shared(band.id)) }
     SetlistCard(io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size) { go(Screen.Setlists(band.id)) }
     DemoCard(io.github.fabiannxt.bandplan.data.Demos.merge(band, me).size) { go(Screen.Demos(band.id)) }
@@ -478,12 +478,12 @@ private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDism
 /** Karte mit der nächsten bestätigten Probe (falls es eine gibt). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NextRehearsalCard(band: Band, me: Profile, onOpen: () -> Unit) {
+private fun NextRehearsalCard(app: UiActions, band: Band, me: Profile, onOpen: () -> Unit) {
     val now = System.currentTimeMillis()
-    val p = Proposals.views(band, me)
+    val (proposal, p) = Proposals.views(band, me)
         .filter { it.status == ProposalStatus.ACCEPTED }
-        .mapNotNull { Proposals.next(it.proposal, now) }
-        .minByOrNull { it.s } ?: return
+        .mapNotNull { v -> Proposals.next(v.proposal, now)?.let { v.proposal to it } }
+        .minByOrNull { it.second.s } ?: return
     Card(
         onClick = onOpen,
         colors = CardDefaults.cardColors(
@@ -502,6 +502,52 @@ private fun NextRehearsalCard(band: Band, me: Profile, onOpen: () -> Unit) {
             if (p.place.isNotBlank()) Text(p.place, style = MaterialTheme.typography.bodyMedium)
             if (p.notes.isNotBlank()) {
                 Text(p.notes, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            }
+            RoomRow(app, band, me, proposal, p, onPrimary = true)
+        }
+    }
+}
+
+/**
+ * Proberaum: Knopf zum Buchungsplan (in der Woche des Termins) und Markierung „reserviert“.
+ * Erscheint nur, wenn in den Band-Einstellungen ein Link hinterlegt ist.
+ */
+@Composable
+fun RoomRow(
+    app: UiActions,
+    band: Band,
+    me: Profile,
+    proposal: io.github.fabiannxt.bandplan.data.Proposal,
+    occ: io.github.fabiannxt.bandplan.data.Occurrence,
+    onPrimary: Boolean = false,
+) {
+    if (band.roomUrl.isBlank()) return
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val key = io.github.fabiannxt.bandplan.data.Room.key(proposal, occ)
+    val by = io.github.fabiannxt.bandplan.data.Room.bookedBy(band, me, key)
+    val color = if (onPrimary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (by != null) {
+            Icon(Icons.Default.Check, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+            Text(
+                "  Raum reserviert" + if (by != me.id) " (${band.members[by]?.name ?: "?"})" else "",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { app.setRoomBooked(band, key, false) }) { Text("Rückgängig", color = color) }
+        } else {
+            TextButton(onClick = {
+                runCatching { uri.openUri(io.github.fabiannxt.bandplan.data.Room.link(band.roomUrl, occ.s)) }
+            }) { Text("Raum reservieren ↗", color = color) }
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            TextButton(onClick = { app.setRoomBooked(band, key, true) }) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                Text(" Reserviert", color = color)
             }
         }
     }
@@ -720,7 +766,7 @@ fun BandSettingsScreen(
     myPub: String,
     writeOn: Boolean,
     onBack: () -> Unit,
-    onSave: (name: String, photo: String?, dayStart: Int, dayEnd: Int) -> Unit,
+    onSave: (name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String) -> Unit,
     onDelete: () -> Unit,
 ) {
     var hours by remember(band.id) {
@@ -729,6 +775,7 @@ fun BandSettingsScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember(band.id) { mutableStateOf(band.title) }
     var photo by remember(band.id) { mutableStateOf(band.photo) }
+    var roomUrl by remember(band.id) { mutableStateOf(band.roomUrl) }
     var confirmDelete by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) Photos.fromUri(context, uri)?.let { photo = it }
@@ -825,9 +872,30 @@ fun BandSettingsScreen(
             valueRange = 0f..24f,
             steps = 23,
         )
+        SectionTitle("Proberaum") {
+            InfoButton(
+                "Proberaum reservieren",
+                "Link zum Buchungsplan eures Proberaums (z. B. SuperSaaS). Dann gibt es bei jeder " +
+                    "Probe einen Knopf „Raum reservieren“, der den Plan in der richtigen Woche öffnet. " +
+                    "Danach könnt ihr die Probe als „Raum reserviert“ markieren. BandPlan selbst " +
+                    "verbindet sich nicht mit dem Buchungsplan.",
+            )
+        }
+        OutlinedTextField(
+            value = roomUrl,
+            onValueChange = { roomUrl = it.trim().take(300) },
+            label = { Text("Link zum Buchungsplan (freiwillig)") },
+            placeholder = { Text("https://…") },
+            singleLine = true,
+            isError = roomUrl.isNotEmpty() && !roomUrl.startsWith("https://"),
+            supportingText = if (roomUrl.isNotEmpty() && !roomUrl.startsWith("https://")) {
+                { Text("Der Link muss mit https:// beginnen.") }
+            } else null,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Button(
-            onClick = { onSave(name.trim(), photo, hours.start.toInt(), hours.endInclusive.toInt()) },
-            enabled = name.isNotBlank(),
+            onClick = { onSave(name.trim(), photo, hours.start.toInt(), hours.endInclusive.toInt(), roomUrl) },
+            enabled = name.isNotBlank() && (roomUrl.isEmpty() || roomUrl.startsWith("https://")),
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Für alle speichern") }
         }

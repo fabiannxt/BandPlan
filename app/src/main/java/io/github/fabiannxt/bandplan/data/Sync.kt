@@ -150,6 +150,7 @@ class Sync(
             answers = band.myAnswers,
             setlists = band.mySetlists,
             demos = band.myDemos,
+            rooms = band.myRooms,
         )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
         val body = buildJsonObject {

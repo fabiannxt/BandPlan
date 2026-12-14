@@ -145,7 +145,7 @@ fun NewsScreen(
             // Zuerst, was meine Antwort braucht
             views.sortedBy { if (Proposals.needsMyAnswer(it, now)) 0 else 1 }.forEach { v ->
                 val next = Proposals.next(v.proposal, now)
-                ProposalCard(app, band, v, next, now, isAdmin = me.pub in band.admins) {
+                ProposalCard(app, band, me, v, next, now, isAdmin = me.pub in band.admins) {
                     onOpen(band, v, next?.index ?: 0)
                 }
             }
@@ -158,6 +158,7 @@ fun NewsScreen(
 private fun ProposalCard(
     app: UiActions,
     band: Band,
+    me: io.github.fabiannxt.bandplan.data.Profile,
     v: ProposalView,
     next: Occurrence?,
     now: Long,
@@ -212,6 +213,7 @@ private fun ProposalCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (v.status != ProposalStatus.DECLINED) RoomRow(app, band, me, p, shown)
             }
             if (!v.mine && v.status != ProposalStatus.DECLINED) {
                 val mine = Proposals.conflicts(

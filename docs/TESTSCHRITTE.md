@@ -166,3 +166,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 51. **Demos – Aufräumen:** Song mit abgespielter Aufnahme löschen → nach spätestens
     30 s ist die Datei aus dem App-Speicher weg (Android Studio → Device Explorer →
     data/data/io.github.fabiannxt.bandplan/files/demos). Ebenso nach Band verlassen.
+52. **Proberaum:** Band-Einstellungen → Link zum Buchungsplan eintragen (mit
+    „http://“ → Fehlerhinweis) → speichern. Nächste Probe auf der Startseite und
+    Proben in den Neuigkeiten zeigen „Raum reservieren ↗“ → Browser öffnet die
+    richtige Woche. „Reserviert“ → „Raum reserviert“, auf dem zweiten Handy mit
+    Name. „Rückgängig“ entfernt die Markierung. Ohne Link: keine Raum-Zeile.

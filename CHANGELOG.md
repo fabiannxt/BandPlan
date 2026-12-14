@@ -2,6 +2,14 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Proberaum)
+- Band-Einstellungen: Link zum Buchungsplan des Proberaums (z. B. SuperSaaS)
+  hinterlegen (Gründer/Co-Gründer).
+- Bei der nächsten Probe und bei jeder Probe in den Neuigkeiten: „Raum reservieren ↗“
+  öffnet den Plan im Browser direkt in der Woche des Termins. Danach mit
+  „Reserviert“ markieren – alle sehen „Raum reserviert (Name)“. BandPlan verbindet
+  sich dabei selbst nicht mit dem Buchungsplan.
+
 ### 14.12.2026 (Demos)
 - Aufnahmen herunterladen: lange auf eine Spur drücken → Pfeil nach unten, oder im
   Verlauf bei jeder Version. Du wählst den Ordner auf deinem Handy selbst aus.

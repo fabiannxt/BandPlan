@@ -79,9 +79,11 @@ class BandPlanApp : Application(), UiActions {
         return old.copy(v = maxOf(System.currentTimeMillis(), old.v + 1))
     }
 
-    override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int) =
+    override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String) =
         worker.execute {
-            val info = currentInfo(band).copy(name = name, photo = photo, dayStart = dayStart, dayEnd = dayEnd)
+            val info = currentInfo(band).copy(
+                name = name, photo = photo, dayStart = dayStart, dayEnd = dayEnd, roomUrl = roomUrl,
+            )
             sync.publishInfo(band, info)
         }
 
@@ -187,6 +189,11 @@ class BandPlanApp : Application(), UiActions {
 
     override fun answer(band: Band, proposal: Proposal, yes: Boolean) =
         updateBandData(band) { it.copy(myAnswers = it.myAnswers + (proposal.answerKey to yes)) }
+
+    override fun setRoomBooked(band: Band, key: String, booked: Boolean) =
+        updateBandData(band) {
+            it.copy(myRooms = it.myRooms + (key to io.github.fabiannxt.bandplan.data.RoomMark(booked, System.currentTimeMillis())))
+        }
 
     override fun cancelProposal(band: Band, proposalId: String) = worker.execute {
         val info = currentInfo(band)

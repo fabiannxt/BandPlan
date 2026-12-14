@@ -90,7 +90,9 @@ interface UiActions {
     fun setBandColor(band: Band, color: EventColor?)
 
     // Nur für Gründer und Co-Gründer (die Server-Daten prüfen die Unterschrift):
-    fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int)
+    fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String)
+    /** Termin als „Proberaum reserviert“ markieren oder die Markierung entfernen. */
+    fun setRoomBooked(band: Band, key: String, booked: Boolean)
     fun setCoFounder(band: Band, memberPub: String, on: Boolean): Boolean
     fun removeMember(band: Band, memberPub: String)
     // Nur für den Gründer:

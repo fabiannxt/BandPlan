@@ -36,7 +36,8 @@ private object FakeActions : UiActions {
     override fun exportBackup() = ""
     override fun importBackup(text: String) = false
     override fun setRespectFree(on: Boolean) = Unit
-    override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int) = Unit
+    override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String) = Unit
+    override fun setRoomBooked(band: Band, key: String, booked: Boolean) = Unit
     override fun setTheme(mode: String) = Unit
     override fun setAccent(name: String) = Unit
     override fun setSlotColors(id: String) = Unit

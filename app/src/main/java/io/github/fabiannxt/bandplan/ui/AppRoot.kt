@@ -238,8 +238,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 myPub = me.pub,
                 writeOn = data.writeCalendar == true && app.canWriteCalendar(),
                 onBack = ::back,
-                onSave = { name, photo, dayStart, dayEnd ->
-                    app.updateBand(band, name, photo, dayStart, dayEnd)
+                onSave = { name, photo, dayStart, dayEnd, roomUrl ->
+                    app.updateBand(band, name, photo, dayStart, dayEnd, roomUrl)
                     back()
                 },
                 onDelete = {

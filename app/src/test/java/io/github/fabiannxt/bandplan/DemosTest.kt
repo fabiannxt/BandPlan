@@ -69,3 +69,33 @@ class DemosTest {
         assertTrue(view.snapshots.isEmpty())
     }
 }
+
+class RoomTest {
+    private val me = Profile("a", "Testperson A")
+
+    @Test
+    fun latestMarkWins() {
+        val band = Band(
+            id = "x", name = "Testband", key = "",
+            myRooms = mapOf("p:0" to io.github.fabiannxt.bandplan.data.RoomMark(true, 10)),
+            members = mapOf(
+                "b" to MemberState("b", "Testperson B", rooms = mapOf("p:0" to io.github.fabiannxt.bandplan.data.RoomMark(false, 20))),
+            ),
+        )
+        assertEquals(null, io.github.fabiannxt.bandplan.data.Room.bookedBy(band, me, "p:0"))
+        val again = band.copy(myRooms = mapOf("p:0" to io.github.fabiannxt.bandplan.data.RoomMark(true, 30)))
+        assertEquals("a", io.github.fabiannxt.bandplan.data.Room.bookedBy(again, me, "p:0"))
+    }
+
+    @Test
+    fun supersaasLinkOpensWeek() {
+        val start = java.time.LocalDateTime.of(2026, 12, 15, 18, 0).atZone(java.time.ZoneId.of("Europe/Berlin"))
+            .toInstant().toEpochMilli()
+        assertEquals(
+            "https://www.supersaas.de/schedule/Test/Raum?view=week&year=2026&month=12&day=15",
+            io.github.fabiannxt.bandplan.data.Room.link(
+                "https://www.supersaas.de/schedule/Test/Raum", start, java.time.ZoneId.of("Europe/Berlin"),
+            ),
+        )
+    }
+}

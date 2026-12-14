@@ -40,6 +40,8 @@ data class MemberState(
     val setlists: List<SetlistPart> = emptyList(),
     /** Beiträge dieses Mitglieds zu den Demos der Band. */
     val demos: List<DemoPart> = emptyList(),
+    /** Markierungen „Proberaum reserviert“: Termin-Schlüssel → Markierung. */
+    val rooms: Map<String, RoomMark> = emptyMap(),
 )
 
 /** Ein Probenvorschlag. Gilt als Probe, sobald alle [invitees] zugestimmt haben. */
@@ -145,6 +147,8 @@ data class BandInfo(
     /** Zeitfenster des Bandkalenders pro Tag (volle Stunden). */
     val dayStart: Int = 8,
     val dayEnd: Int = 24,
+    /** Link zum Buchungsplan des Proberaums (z. B. SuperSaaS). Leer = keiner. */
+    val roomUrl: String = "",
 )
 
 /** [BandInfo] als Text, unterschrieben von [by]. So liegt es (verschlüsselt) auf dem Server. */
@@ -177,6 +181,8 @@ data class Band(
     val mySetlists: List<SetlistPart> = emptyList(),
     /** Meine Beiträge zu den Demos (werden geteilt). */
     val myDemos: List<DemoPart> = emptyList(),
+    /** Meine Markierungen „Proberaum reserviert“ (werden geteilt). */
+    val myRooms: Map<String, RoomMark> = emptyMap(),
     /** Nur für mich: Verknüpfung von Listen mit meinen Spotify-/Tidal-Playlists. */
     val myLinks: Map<String, PlaylistLink> = emptyMap(),
     /** Nur für mich: Listen, bei denen ich die Frage „übernehmen?“ schon beantwortet habe. */
@@ -187,6 +193,7 @@ data class Band(
 ) {
     val dayStart get() = info?.dayStart ?: 8
     val dayEnd get() = info?.dayEnd ?: 24
+    val roomUrl get() = info?.roomUrl.orEmpty()
     val title get() = info?.name ?: name
     val photo get() = info?.photo
     val admins get() = Roles.admins(id, founderKey, info?.grants ?: emptyList())
