@@ -192,7 +192,10 @@ object Setlists {
         if (common.size > 1 && common != before) {
             // Plätze der gemeinsamen Songs in remote-Reihenfolge neu belegen, der Rest bleibt
             val queue = ArrayDeque(common)
-            val sorted = band.map { s -> if (s.key in common.toSet()) band.first { it.key == queue.removeFirst() } else s }
+            val commonSet = common.toSet()
+            val sorted = band.map { s ->
+                if (s.key in commonSet) queue.removeFirst().let { k -> band.first { it.key == k } } else s
+            }
             sorted.forEachIndexed { i, s -> out = moveSong(out, view.id, s, (i + 1).toDouble(), now) }
         }
         return out
