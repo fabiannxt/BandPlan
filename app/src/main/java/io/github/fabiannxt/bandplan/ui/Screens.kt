@@ -577,7 +577,7 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
                     }.getOrNull()
                     val ok = text != null && app.store.import(text)
                     message = if (ok) "Sicherung geladen." else "Diese Datei ist keine BandPlan-Sicherung."
-                    if (ok) app.connectAll()
+                    if (ok) app.refreshAll()
                 }) { Text("Laden") }
             },
             dismissButton = {
