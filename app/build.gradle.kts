@@ -62,6 +62,12 @@ android {
         buildConfig = true
     }
 
+    // Die automatische Lint-Prüfung beim Release-Build stürzt mit dieser Werkzeug-Version ab;
+    // geprüft wird stattdessen mit Unit-Tests und dem Emulator-Durchlauf.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     // Keine von Google verschlüsselten Abhängigkeits-Infos ins APK
     dependenciesInfo {
         includeInApk = false
