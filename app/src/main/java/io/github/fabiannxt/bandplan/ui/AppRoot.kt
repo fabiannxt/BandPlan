@@ -112,6 +112,24 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
         }
     }
 
+    /** Warntext, wenn jemand zu den Terminen des Entwurfs laut Kalender nicht kann. */
+    fun conflictText(band: Band, d: io.github.fabiannxt.bandplan.data.Draft): String? {
+        val start = System.currentTimeMillis()
+        val occ = Proposals.draftOccurrences(d, start, start + BandPlanApp.SHARE_DAYS * 24L * 60 * 60 * 1000)
+        val people = listOf("Du" to band.myBusy) + band.members.values.map { it.name to it.busy }
+        val c = Proposals.conflicts(occ, people)
+        if (c.isEmpty()) return null
+        val who = c.entries.joinToString("\n") { (name, hits) ->
+            "• $name" + if (d.repeat != null) {
+                " (" + hits.take(4).joinToString(", ") { localDate(it.s).format(SHORT_DATE) } +
+                    (if (hits.size > 4) " …" else "") + ")"
+            } else {
+                ""
+            }
+        }
+        return "Laut den geteilten Kalendern ist zu dieser Zeit belegt:\n$who\n\nTrotzdem fortfahren?"
+    }
+
     /** Probe antippen: eigene bearbeiten, sonst zu den Neuigkeiten. */
     fun openProposal(band: Band, v: ProposalView, index: Int) {
         if (v.mine) go(Screen.EditProposal(band.id, v.proposal.id, index)) else go(Screen.News)
@@ -237,6 +255,10 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                     app.deleteProposal(band, proposal.id, occ.index, scope)
                     back()
                 },
+                checkConflicts = { d ->
+                    // Nur warnen, wenn sich die Zeit geändert hat
+                    if (d.s == occ.s && d.e == occ.e && d.repeat == proposal.repeat) null else conflictText(band, d)
+                },
             ) { draft, scope ->
                 app.editProposal(band, proposal.id, occ.index, draft, scope)
                 back()
@@ -250,7 +272,10 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 return
             }
             val (titles, places) = recentTitlesAndPlaces(data)
-            ProposeScreen(band, screen.start, screen.end, titles, places, ::back) { draft, _ ->
+            ProposeScreen(
+                band, screen.start, screen.end, titles, places, ::back,
+                checkConflicts = { conflictText(band, it) },
+            ) { draft, _ ->
                 app.propose(band, draft)
                 stack.removeAt(stack.lastIndex)
                 go(Screen.News)

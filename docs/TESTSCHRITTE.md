@@ -82,3 +82,12 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Löschen → „Nur diese Probe“ → nur dieser Termin weg (auch im Kalender).
 26. **Notizen:** Notiz eintragen → erscheint in Neuigkeiten, auf der Startseite
     („Nächste Probe“) und in der Beschreibung des Kalendertermins.
+27. **Konflikt-Warnung:** Gerät B teilt Kalender mit Testtermin. A schlägt
+    eine Probe genau dann vor → Fenster „Nicht alle können“ mit Namen von B →
+    „Zeit ändern“ bleibt im Formular, „Trotzdem vorschlagen“ sendet. Bei B in
+    den Neuigkeiten erscheint der rote Hinweis.
+28. **Lange Serie:** Wöchentliche Serie bis in 3 Monaten → im eigenen Kalender
+    stehen alle Termine bis zum Enddatum.
+29. **Ab hier verschieben:** In einer bestätigten Serie den 3. Termin antippen →
+    Uhrzeit ändern → „Diese und alle folgenden“ → Termine 1–2 bleiben
+    unverändert und bestätigt, ab Termin 3 neue Uhrzeit als neuer Vorschlag.

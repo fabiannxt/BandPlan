@@ -188,6 +188,23 @@ private fun ProposalCard(
                     )
                 }
             }
+            if (!v.mine && v.status != ProposalStatus.DECLINED) {
+                val mine = Proposals.conflicts(
+                    Proposals.occurrences(p, now, now + 56L * 24 * 60 * 60 * 1000),
+                    listOf("ich" to band.myBusy),
+                )["ich"].orEmpty()
+                if (mine.isNotEmpty()) {
+                    Text(
+                        "⚠ " + if (p.repeat == null) "Laut deinem Kalender hast du da schon etwas vor."
+                        else "An ${mine.size} Terminen hast du laut Kalender schon etwas vor: " +
+                            mine.take(5).joinToString(", ") { localDate(it.s).format(SHORT_DATE) } +
+                            if (mine.size > 5) " …" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
             if (v.status == ProposalStatus.OPEN) {
                 Text(
                     "${v.yes.size} von ${v.yes.size + v.waiting.size} dabei · " +
@@ -280,8 +297,11 @@ fun ProposeScreen(
     initialRepeat: Repeat? = null,
     isSeries: Boolean = false,
     onDelete: ((Scope) -> Unit)? = null,
+    /** Gibt einen Warntext zurück, wenn jemand zu dieser Zeit nicht kann. */
+    checkConflicts: (Draft) -> String? = { null },
     onSend: (Draft, Scope) -> Unit,
 ) {
+    var warning by remember { mutableStateOf<String?>(null) }
     val zone = ZoneId.systemDefault()
     var title by rememberSaveable { mutableStateOf(initial?.title ?: titles.firstOrNull() ?: "Bandprobe") }
     var place by rememberSaveable { mutableStateOf(initial?.place ?: places.firstOrNull() ?: "") }
@@ -408,13 +428,36 @@ fun ProposeScreen(
         )
 
         Button(
-            onClick = { if (isSeries) askScope = "save" else onSend(draft(), Scope.ALL) },
+            onClick = {
+                val w = checkConflicts(draft())
+                when {
+                    w != null -> warning = w
+                    isSeries -> askScope = "save"
+                    else -> onSend(draft(), Scope.ALL)
+                }
+            },
             enabled = title.isNotBlank() && e > s && (e > System.currentTimeMillis() || repeatOn),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(if (initial == null) Icons.Default.Add else Icons.Default.Check, contentDescription = null)
             Text(if (initial == null) "  Vorschlagen" else "  Speichern")
         }
+    }
+
+    // Warnung: Jemand kann zu dieser Zeit nicht
+    warning?.let { text ->
+        AlertDialog(
+            onDismissRequest = { warning = null },
+            title = { Text("Nicht alle können") },
+            text = { Text(text) },
+            confirmButton = {
+                TextButton(onClick = {
+                    warning = null
+                    if (isSeries) askScope = "save" else onSend(draft(), Scope.ALL)
+                }) { Text(if (initial == null) "Trotzdem vorschlagen" else "Trotzdem speichern") }
+            },
+            dismissButton = { TextButton(onClick = { warning = null }) { Text("Zeit ändern") } },
+        )
     }
 
     // Für welche Termine? (nur bei Serien)

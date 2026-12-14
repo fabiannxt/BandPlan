@@ -133,8 +133,47 @@ object Proposals {
             duration = d.e - d.s,
             title = d.title, place = d.place, notes = d.notes,
         )
-        return p.copy(edits = p.edits + edit, rev = if (scope == Scope.FROM && timeChanged) p.rev + 1 else p.rev)
+        return p.copy(edits = p.edits + edit)
     }
+
+    /**
+     * Änderung übernehmen; Ergebnis ersetzt [p] (ein oder zwei Vorschläge).
+     * „Diese und alle folgenden“ mit neuer Uhrzeit teilt die Serie: Die früheren Termine
+     * bleiben unverändert und bestätigt, ab Termin [n] entsteht eine neue Serie zum Abstimmen.
+     */
+    fun edit(p: Proposal, n: Int, d: Draft, scope: Scope, newId: String, now: Long): List<Proposal> {
+        val repeat = p.repeat
+        val occ = occurrence(p, n)
+        val timeChanged = occ == null || d.s != occ.s || d.e != occ.e
+        if (repeat == null || scope != Scope.FROM || !timeChanged || n == 0) {
+            return listOf(applyEdit(p, n, d, if (n == 0 && scope == Scope.FROM) Scope.ALL else scope))
+        }
+        val head = p.copy(repeat = repeat.copy(until = baseStart(p, n) - 1))
+        val tail = Proposal(
+            id = newId,
+            title = d.title, place = d.place, notes = d.notes,
+            s = d.s, e = d.e,
+            created = now,
+            invitees = p.invitees,
+            repeat = Repeat(repeat.weeks, repeat.until),
+            // Abgesagte spätere Termine bleiben abgesagt (Nummern ab dem neuen Beginn)
+            edits = p.edits
+                .filter { it.cancelled == true && it.from >= n }
+                .map { OccurrenceEdit(from = it.from - n, to = it.to?.minus(n), cancelled = true) },
+        )
+        return listOf(head, tail)
+    }
+
+    /** Wer ist bei welchen Terminen belegt? (Name → betroffene Termine) */
+    fun conflicts(occurrences: List<Occurrence>, people: List<Pair<String, List<Busy>>>): Map<String, List<Occurrence>> =
+        people.mapNotNull { (name, busy) ->
+            val hit = occurrences.filter { o -> busy.any { it.s < o.e && it.e > o.s } }
+            if (hit.isEmpty()) null else name to hit
+        }.toMap()
+
+    /** Vorschau-Termine eines Entwurfs (für die Prüfung vor dem Absenden). */
+    fun draftOccurrences(d: Draft, from: Long, to: Long): List<Occurrence> =
+        occurrences(Proposal("entwurf", d.title, d.place, d.s, d.e, repeat = d.repeat, notes = d.notes), from, to)
 
     /** Termin Nr. [n] löschen. null = ganzen Vorschlag löschen. */
     fun applyDelete(p: Proposal, n: Int, scope: Scope): Proposal? {

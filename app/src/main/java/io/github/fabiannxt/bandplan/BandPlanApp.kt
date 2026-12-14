@@ -143,12 +143,15 @@ class BandPlanApp : Application(), UiActions {
         }
     }
 
-    override fun editProposal(band: Band, proposalId: String, index: Int, draft: Draft, scope: Scope) =
+    override fun editProposal(band: Band, proposalId: String, index: Int, draft: Draft, scope: Scope) {
+        val newId = java.util.UUID.randomUUID().toString()
+        val now = System.currentTimeMillis()
         updateBandData(band) { b ->
-            b.copy(myProposals = b.myProposals.map {
-                if (it.id == proposalId) Proposals.applyEdit(it, index, draft, scope) else it
+            b.copy(myProposals = b.myProposals.flatMap {
+                if (it.id == proposalId) Proposals.edit(it, index, draft, scope, newId, now) else listOf(it)
             })
         }
+    }
 
     override fun deleteProposal(band: Band, proposalId: String, index: Int, scope: Scope) =
         updateBandData(band) { b ->
@@ -190,7 +193,9 @@ class BandPlanApp : Application(), UiActions {
         for (b in d.bands) {
             for (v in Proposals.views(b, me)) {
                 if (v.status == ProposalStatus.DECLINED) continue
-                for (occ in Proposals.occurrences(v.proposal, now - day, now + SHARE_DAYS * day)) {
+                // Alle Termine bis zum Ende der Serie, bei offenen Serien ein Jahr im Voraus
+                // (beim nächsten Öffnen kommen weitere dazu)
+                for (occ in Proposals.occurrences(v.proposal, now - day, now + WRITE_DAYS * day)) {
                     val key = "${b.id}/${v.proposal.id}/${occ.index}"
                     val confirmed = v.status == ProposalStatus.ACCEPTED
                     // Unbestätigte nur behalten, wenn sie schon eingetragen waren (neue Abstimmung läuft)
@@ -309,5 +314,8 @@ class BandPlanApp : Application(), UiActions {
     companion object {
         /** So viele Tage im Voraus werden belegte Zeiten geteilt. */
         const val SHARE_DAYS = 56
+
+        /** So weit im Voraus werden feste Proben in den eigenen Kalender geschrieben. */
+        const val WRITE_DAYS = 400
     }
 }

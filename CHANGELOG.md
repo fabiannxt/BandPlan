@@ -2,6 +2,19 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Warnungen, Fehlerbehebungen)
+- **Warnung beim Vorschlagen:** Kann laut geteilten Kalendern jemand zu der
+  Zeit nicht, zeigt die App, wer (bei Serien: an welchen Tagen), und fragt,
+  ob du trotzdem vorschlagen willst.
+- **Hinweis in den Neuigkeiten:** Bei Vorschlägen anderer steht in Rot, wenn
+  du laut deinem geteilten Kalender zu der Zeit schon etwas vorhast.
+- Fehler behoben: Wiederkehrende Proben landeten nur für 8 Wochen im eigenen
+  Kalender. Jetzt werden alle Termine bis zum Enddatum eingetragen (bei Serien
+  ohne Ende ein Jahr im Voraus, beim Öffnen der App kommen weitere dazu).
+- Fehler behoben: „Diese und alle folgenden“ mit neuer Uhrzeit hat die ganze
+  Serie neu zur Abstimmung gestellt. Jetzt bleiben die früheren Termine
+  unverändert und bestätigt; nur ab dem gewählten Termin wird neu abgestimmt.
+
 ### 14.12.2026 (Serien, Notizen, stimmigere Farben)
 - **Wiederkehrende Proben:** Beim Vorschlagen „Wiederholen“ einschalten,
   Rhythmus wählen (jede Woche bis alle 4 Wochen) und optional ein Enddatum.

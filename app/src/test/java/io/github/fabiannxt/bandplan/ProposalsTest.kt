@@ -65,7 +65,7 @@ class ProposalsTest {
     private val week = 7 * 24 * 60 * 60 * 1000L
     private val series = Proposal(
         "s1", "Probe", s = 0, e = 3_600_000,
-        repeat = io.github.fabiannxt.bandplan.data.Repeat(weeks = 1, until = 3 * week),
+        repeat = io.github.fabiannxt.bandplan.data.Repeat(weeks = 1, until = 3 * week + 43_200_000),
     )
 
     @Test
@@ -105,6 +105,26 @@ class ProposalsTest {
         val all = Proposals.applyEdit(series, 1, d, io.github.fabiannxt.bandplan.data.Scope.ALL)
         assertEquals(series.rev + 1, all.rev)
         assertEquals(3_600_000L, all.s)
+    }
+
+    @Test
+    fun fromHereWithNewTimeSplitsSeries() {
+        val d = io.github.fabiannxt.bandplan.data.Draft("Probe", "", "", 2 * week + 7_200_000, 2 * week + 10_800_000, series.repeat)
+        val parts = Proposals.edit(series, 2, d, io.github.fabiannxt.bandplan.data.Scope.FROM, "neu", 0)
+        assertEquals(2, parts.size)
+        // Frühere Termine unverändert, gleiche Fassung (bleiben bestätigt)
+        assertEquals(listOf(0L, week), Proposals.occurrences(parts[0], 0, 10 * week, zone).map { it.s })
+        assertEquals(series.rev, parts[0].rev)
+        // Neue Serie ab Termin 2 mit neuer Uhrzeit
+        assertEquals(listOf(2 * week + 7_200_000, 3 * week + 7_200_000), Proposals.occurrences(parts[1], 0, 10 * week, zone).map { it.s })
+    }
+
+    @Test
+    fun conflictsFindBusyPeople() {
+        val occ = Proposals.occurrences(series, 0, 10 * week, zone)
+        val c = Proposals.conflicts(occ, listOf("A" to listOf(io.github.fabiannxt.bandplan.data.Busy(week, week + 60_000)), "B" to emptyList()))
+        assertEquals(setOf("A"), c.keys)
+        assertEquals(listOf(1), c.getValue("A").map { it.index })
     }
 
     @Test
