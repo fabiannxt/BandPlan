@@ -100,73 +100,6 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
     }
 }
 
-// ───────────────────────── Hauptmenü ─────────────────────────
-
-@Composable
-fun HomeScreen(app: BandPlanApp, data: AppData, online: Set<String>, go: (Screen) -> Unit) {
-    val me = data.profile ?: return
-    Page("BandPlan", null) {
-        Card(Modifier.fillMaxWidth().clickable { go(Screen.Profile) }) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Avatar(me.name, me.photo)
-                Column {
-                    Text(me.name, style = MaterialTheme.typography.titleMedium)
-                    Text("Profil bearbeiten", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-
-        if (!app.sync.configured) {
-            Text(
-                "Diese Test-Version ist noch nicht mit dem Server verbunden.",
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Text("Deine Bands", style = MaterialTheme.typography.titleLarge)
-        if (data.bands.isEmpty()) {
-            Text(
-                "Du bist noch in keiner Band. Gründe eine " +
-                    "oder tritt mit einer Einladung bei.",
-            )
-        }
-        data.bands.forEach { band ->
-            Card(Modifier.fillMaxWidth().clickable { go(Screen.BandDetail(band.id)) }) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(band.name, style = MaterialTheme.typography.titleMedium)
-                    val status = if (band.id in online) "abgeglichen" else "nicht abgeglichen"
-                    Text(
-                        "${band.members.size + 1} Mitglieder · $status",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { go(Screen.CreateBand) }, modifier = Modifier.weight(1f)) {
-                Text("Band gründen")
-            }
-            OutlinedButton(onClick = { go(Screen.Join()) }, modifier = Modifier.weight(1f)) {
-                Text("Band beitreten")
-            }
-        }
-
-        HorizontalDivider()
-        if (data.bands.isNotEmpty()) {
-            LoadCalendarButton(app, data.ownSynced)
-        }
-        OutlinedButton(onClick = { go(Screen.MyCalendar) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Mein Kalender")
-        }
-        OutlinedButton(onClick = { go(Screen.Settings) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Einstellungen und Sicherung")
-        }
-    }
-}
-
 // ───────────────────────── Band gründen / beitreten ─────────────────────────
 
 @Composable
@@ -225,111 +158,13 @@ fun JoinScreen(initial: String, bands: List<Band>, onBack: () -> Unit, onJoin: (
     }
 }
 
-// ───────────────────────── Band ─────────────────────────
-
-@Composable
-fun BandScreen(
-    band: Band,
-    me: Profile,
-    online: Boolean,
-    onBack: () -> Unit,
-    onShared: () -> Unit,
-    onInvite: () -> Unit,
-    onReconnect: () -> Unit,
-    onLeave: () -> Unit,
-) {
-    var confirmLeave by remember { mutableStateOf(false) }
-
-    Page(band.name, onBack) {
-        if (online) {
-            Text("Auf dem neuesten Stand.", style = MaterialTheme.typography.bodySmall)
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Server gerade nicht erreichbar.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onReconnect) { Text("Erneut versuchen") }
-            }
-        }
-        Button(onClick = onShared, modifier = Modifier.fillMaxWidth()) {
-            Text("Gemeinsamer Kalender")
-        }
-        OutlinedButton(onClick = onInvite, modifier = Modifier.fillMaxWidth()) {
-            Text("Mitglieder einladen")
-        }
-        Text(
-            "Wer die Einladung hat, kann beitreten. " +
-                "Schick sie nur an deine Bandmitglieder.",
-            style = MaterialTheme.typography.bodySmall,
-        )
-
-        Text("Mitglieder", style = MaterialTheme.typography.titleLarge)
-        MemberRow(me.name + " (du)", me.photo, null)
-        band.members.values.sortedBy { it.name.lowercase() }.forEach {
-            val info = if (it.synced > 0) "Kalender vom ${dateTimeText(it.synced)}"
-            else "hat noch keinen Kalender geladen"
-            MemberRow(it.name, it.photo, info)
-        }
-        if (band.members.isEmpty()) {
-            Text("Noch niemand sonst da. Lade deine Bandmitglieder ein!")
-        }
-
-        HorizontalDivider()
-        TextButton(onClick = { confirmLeave = true }) {
-            Text("Band verlassen", color = MaterialTheme.colorScheme.error)
-        }
-    }
-
-    if (confirmLeave) {
-        AlertDialog(
-            onDismissRequest = { confirmLeave = false },
-            title = { Text("Band verlassen?") },
-            text = {
-                Text(
-                    "Die Band wird von deinem Handy entfernt. " +
-                        "Zurück kommst du nur mit einer neuen Einladung.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { confirmLeave = false; onLeave() }) { Text("Verlassen") }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmLeave = false }) { Text("Abbrechen") }
-            },
-        )
-    }
-}
-
-@Composable
-private fun MemberRow(name: String, photo: String?, info: String?) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Avatar(name, photo, 40.dp)
-        Column {
-            Text(name)
-            if (info != null) Text(info, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
 // ───────────────────────── Gemeinsamer Kalender ─────────────────────────
 
 @Composable
-fun SharedCalendarScreen(
-    band: Band,
-    me: Profile,
-    ownBusy: List<Busy>,
-    hasCalendar: Boolean,
-    onBack: () -> Unit,
-) {
+fun SharedCalendarScreen(band: Band, me: Profile, onBack: () -> Unit) {
     var week by rememberSaveable { mutableIntStateOf(0) }
     val monday = mondayOf(week)
-    val people = listOf(me.name to ownBusy) + band.members.values.map { it.name to it.busy }
+    val people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy }
 
     Page("Gemeinsamer Kalender", onBack) {
         WeekSwitcher(monday, week, MAX_WEEK) { week = it }
@@ -337,10 +172,10 @@ fun SharedCalendarScreen(
             LegendItem(FreeColor, "alle haben Zeit")
             LegendItem(BusyColor, "jemand kann nicht")
         }
-        if (!hasCalendar) {
+        if (band.mySynced == 0L) {
             Text(
-                "Du hast deinen Kalender noch nicht geladen. " +
-                    "Tippe im Hauptmenü auf „Meinen Kalender laden und teilen“.",
+                "Du hast deinen Kalender mit dieser Band noch nicht geteilt. " +
+                    "Tippe auf der Band-Seite auf „Meinen Kalender teilen“.",
                 color = MaterialTheme.colorScheme.error,
             )
         }
@@ -401,36 +236,29 @@ private fun LegendItem(color: androidx.compose.ui.graphics.Color, label: String)
 // ───────────────────────── Mein Kalender ─────────────────────────
 
 /**
- * Der einzige Weg, auf den Kalender zuzugreifen: Nur wenn du hier tippst,
- * liest die App deinen Kalender und teilt deine belegten Zeiten.
+ * Der einzige Weg, auf den Kalender zuzugreifen: Nur wenn hier getippt wird,
+ * fragt die App nach dem Zugriff und liest den Kalender.
  */
 @Composable
-fun LoadCalendarButton(app: BandPlanApp, synced: Long) {
+fun CalendarButton(app: BandPlanApp, label: String, run: (done: () -> Unit) -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
-    fun load() {
+    fun start() {
         loading = true
-        app.loadCalendarAndShare { loading = false }
+        run { loading = false }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         denied = !ok
-        if (ok) load()
+        if (ok) start()
     }
     Button(
         onClick = {
-            if (app.calendar.hasPermission()) load()
+            if (app.calendar.hasPermission()) start()
             else ask.launch(Manifest.permission.READ_CALENDAR)
         },
         enabled = !loading,
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(if (loading) "Wird geladen …" else "Meinen Kalender laden und teilen") }
-    Text(
-        if (synced > 0) "Zuletzt geladen: ${dateTimeText(synced)}. " +
-            "Deine Band sieht nur „belegt“, nie den Grund."
-        else "Die App liest deinen Kalender nur, wenn du hier tippst. " +
-            "Deine Band sieht nur „belegt“, nie den Grund.",
-        style = MaterialTheme.typography.bodySmall,
-    )
+    ) { Text(if (loading) "Wird geladen …" else label) }
     if (denied) {
         Text(
             "Ohne Zugriff auf deinen Kalender geht das leider nicht. " +
@@ -445,7 +273,14 @@ fun MyCalendarScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
     var week by rememberSaveable { mutableIntStateOf(0) }
 
     Page("Mein Kalender", onBack) {
-        LoadCalendarButton(app, data.ownSynced)
+        CalendarButton(app, "Kalender neu laden") { done -> app.loadCalendar(done) }
+        Text(
+            if (data.ownSynced > 0) "Zuletzt geladen: ${dateTimeText(data.ownSynced)}. " +
+                "Hier siehst nur du die Titel deiner Termine."
+            else "Die App liest deinen Kalender nur, wenn du auf den Knopf tippst. " +
+                "Geteilt wird dabei nichts.",
+            style = MaterialTheme.typography.bodySmall,
+        )
         if (data.ownSynced > 0) {
             val monday = mondayOf(week)
             WeekSwitcher(monday, week, MAX_WEEK) { week = it }
@@ -507,7 +342,7 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
         var all by remember { mutableStateOf<List<CalendarInfo>?>(null) }
         val list = all
         if (!app.calendar.hasPermission()) {
-            Text("Lade zuerst einmal deinen Kalender (Hauptmenü).")
+            Text("Lade zuerst einmal deinen Kalender (Menü → Mein Kalender).")
         } else if (list == null) {
             OutlinedButton(
                 onClick = { all = app.calendar.calendars() },

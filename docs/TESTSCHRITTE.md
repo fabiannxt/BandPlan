@@ -2,21 +2,29 @@
 
 Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 
-1. **Profil anlegen:** Name eingeben, Bild auswählen, Speichern → Hauptmenü erscheint.
-2. **Profil bearbeiten:** Hauptmenü → Profil-Karte → Name ändern → Speichern.
-3. **Band gründen:** Name „Testband“ → Band-Seite zeigt
-   „Auf dem neuesten Stand“.
-4. **Einladen:** „Mitglieder einladen“ → Teilen-Menü öffnet sich mit Link.
-5. **Beitreten:** Hauptmenü → „Band beitreten“ → Unsinn einfügen → Fehlermeldung;
-   echten Link einfügen → Bandname erscheint → „Beitreten“.
+1. **Profil anlegen:** Name eingeben, Bild auswählen, Speichern
+   → Startseite „Willkommen!“ mit „Band gründen“ / „Band beitreten“.
+2. **Profil bearbeiten:** Profilbild oben rechts → Name ändern → Speichern.
+3. **Band gründen:** Name „Testband“ → Startseite zeigt direkt die Band,
+   Titel „Testband“, „Auf dem neuesten Stand“.
+4. **Seitenmenü:** Menü-Symbol oben links → „Testband“ ist markiert,
+   „Bands verwalten“, „Mein Kalender“, „Einstellungen und Sicherung“ sind da.
+5. **Bands verwalten:** Zweite Band „Testband 2“ gründen → Startseite zeigt
+   „Testband 2“. Im Menü zu „Testband“ wechseln. Umbenennen → neuer Name
+   steht im Menü und im Titel.
+6. **Einladen / Beitreten:** „Mitglieder einladen“ → Teilen-Menü mit Link.
+   „Band beitreten“: Unsinn → Fehlermeldung; echter Link → „Beitreten“.
    Gleicher Link nochmal → „Du bist schon in …“.
-6. **Kalender laden:** Vor dem ersten Tippen darf die App nicht nach dem
-   Kalender fragen. „Meinen Kalender laden und teilen“ → Zugriff erlauben
-   → „Zuletzt geladen: …“ erscheint. „Mein Kalender“ zeigt die Testtermine;
-   Wochen vor/zurück blättern. Zugriff verweigern → Hinweistext erscheint.
-7. **Gemeinsamer Kalender:** Testtermin erscheint rot mit Namen,
-   freie Zeiten grün. Zweites Testgerät tritt bei → dessen Zeiten erscheinen.
-8. **Einstellungen:** „Kalender-Liste anzeigen“ → Kalender abwählen →
-   Kalender neu laden → Termine verschwinden aus dem gemeinsamen Kalender. Sicherung speichern, Band verlassen,
-   Sicherung laden → Band ist wieder da.
-9. **Band verlassen:** Bestätigen → Band verschwindet aus dem Hauptmenü.
+7. **Kalender teilen:** Vor dem ersten Tippen darf die App nicht nach dem
+   Kalender fragen. „Meinen Kalender teilen“ → Zugriff erlauben →
+   „Zuletzt geteilt: …“ erscheint nur bei dieser Band, nicht bei der anderen.
+   Zugriff verweigern → Hinweistext erscheint.
+8. **Gemeinsamer Kalender:** Testtermin erscheint rot mit Namen, freie Zeiten
+   grün. In der Band ohne geteilten Kalender erscheint der Hinweis.
+9. **Mein Kalender:** Menü → „Mein Kalender“ → „Kalender neu laden“
+   → Testtermine mit Titel; Wochen blättern.
+10. **Einstellungen:** „Kalender-Liste anzeigen“ → Kalender abwählen →
+    neu teilen → Termine verschwinden aus dem gemeinsamen Kalender.
+    Sicherung speichern, Band verlassen, Sicherung laden → Band ist wieder da.
+11. **Band verlassen:** Bands verwalten → „Verlassen“ → bestätigen →
+    Startseite zeigt die nächste Band bzw. „Willkommen!“.

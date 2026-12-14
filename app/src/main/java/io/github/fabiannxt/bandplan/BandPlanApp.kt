@@ -42,27 +42,44 @@ class BandPlanApp : Application() {
     /** Nach Profil-Änderungen: neuen Namen/Bild schicken. */
     fun publish() = worker.execute { sync.publishAll() }
 
+    /** Nur auf Knopfdruck: Kalender lesen und nur auf dem Handy speichern. */
+    fun loadCalendar(done: () -> Unit) = worker.execute {
+        readCalendar()
+        done()
+    }
+
     /**
-     * Nur auf Knopfdruck: Kalender lesen, Termine mit Titel auf dem Handy
-     * speichern und belegte Zeiten (ohne Titel) an alle Bands schicken.
+     * Nur auf Knopfdruck: Kalender lesen und die belegten Zeiten
+     * (ohne Titel) mit genau dieser einen Band teilen.
      */
-    fun loadCalendarAndShare(done: () -> Unit) = worker.execute {
-        if (calendar.hasPermission()) {
+    fun shareCalendar(band: Band, done: () -> Unit) = worker.execute {
+        val busy = readCalendar()
+        if (busy != null) {
             val now = System.currentTimeMillis()
-            val day = 24 * 60 * 60 * 1000L
-            val events = calendar.events(now - 7 * day, now + SHARE_DAYS * day, store.data.value.calendars)
-            val busy = FreeTime.merge(events.filter { it.busy }.map { Busy(it.start, it.end) })
-            store.update {
-                it.copy(
-                    ownBusy = busy,
-                    ownEvents = events.map { e -> OwnEvent(e.start, e.end, e.title, e.allDay, e.busy) },
-                    ownSynced = now,
-                )
+            store.update { d ->
+                d.copy(bands = d.bands.map {
+                    if (it.id == band.id) it.copy(myBusy = busy, mySynced = now) else it
+                })
             }
-            sync.publishAll()
-            sync.refreshAll()
+            sync.publish(band)
+            sync.refresh(band)
         }
         done()
+    }
+
+    /** Liest den Kalender, speichert die Termine lokal, gibt die belegten Zeiten zurück. */
+    private fun readCalendar(): List<Busy>? {
+        if (!calendar.hasPermission()) return null
+        val now = System.currentTimeMillis()
+        val day = 24 * 60 * 60 * 1000L
+        val events = calendar.events(now - 7 * day, now + SHARE_DAYS * day, store.data.value.calendars)
+        store.update {
+            it.copy(
+                ownEvents = events.map { e -> OwnEvent(e.start, e.end, e.title, e.allDay, e.busy) },
+                ownSynced = now,
+            )
+        }
+        return FreeTime.merge(events.filter { it.busy }.map { Busy(it.start, it.end) })
     }
 
     companion object {

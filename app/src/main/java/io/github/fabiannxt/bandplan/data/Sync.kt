@@ -68,16 +68,17 @@ class Sync(
         }
     }
 
-    fun publish(band: Band) {
+    fun publish(stale: Band) {
         val data = store.data.value
         val me = data.profile ?: return
+        val band = data.bands.firstOrNull { it.id == stale.id } ?: return
         val state = MemberState(
             id = me.id,
             name = me.name,
             photo = me.photo,
             updated = System.currentTimeMillis(),
-            synced = data.ownSynced,
-            busy = data.ownBusy,
+            synced = band.mySynced,
+            busy = band.myBusy,
         )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
         val body = buildJsonObject {

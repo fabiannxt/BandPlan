@@ -47,6 +47,10 @@ data class Band(
     val key: String,
     /** Die anderen Mitglieder (ohne mich). */
     val members: Map<String, MemberState> = emptyMap(),
+    /** Meine belegten Zeiten, wie ich sie mit dieser Band geteilt habe. */
+    val myBusy: List<Busy> = emptyList(),
+    /** Wann ich meinen Kalender zuletzt mit dieser Band geteilt habe. 0 = noch nie. */
+    val mySynced: Long = 0,
 )
 
 @Serializable
@@ -56,8 +60,8 @@ data class AppData(
     val bands: List<Band> = emptyList(),
     /** Ausgewählte Kalender. null = alle sichtbaren. */
     val calendars: Set<Long>? = null,
-    /** Meine belegten Zeiten (wird geteilt). */
-    val ownBusy: List<Busy> = emptyList(),
+    /** Die Band, die gerade angezeigt wird. null = die erste. */
+    val currentBand: String? = null,
     /** Meine Termine mit Titel (wird nie geteilt). */
     val ownEvents: List<OwnEvent> = emptyList(),
     /** Wann ich zuletzt meinen Kalender geladen habe. 0 = noch nie. */

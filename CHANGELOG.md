@@ -2,6 +2,17 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (neue Oberfläche)
+- Die App öffnet sich direkt in deiner Band.
+- Oben rechts ist dein Profilbild: Darüber kommst du zu deinem Profil.
+- Oben links öffnet das Menü-Symbol eine Seitenleiste: Dort wechselst du
+  zwischen deinen Bands und findest „Bands verwalten“, „Mein Kalender“
+  sowie „Einstellungen und Sicherung“.
+- Neue Seite „Bands verwalten“: Bands gründen, beitreten, umbenennen
+  und verlassen.
+- Deinen Kalender teilst du jetzt pro Band, nicht mehr mit allen auf einmal.
+- In „Mein Kalender“ kannst du deinen Kalender laden, ohne ihn zu teilen.
+
 ### 14.12.2026 (spätabends)
 - Statt eines eigenen Servers nutzt BandPlan jetzt eine kostenlose
   Supabase-Datenbank in Frankfurt. Dort liegen nur verschlüsselte Daten,
