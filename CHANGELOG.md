@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Wischen, Tagesansicht wie Google)
+- Im gemeinsamen Kalender nach links/rechts wischen: nächster/vorheriger
+  Tag, Woche oder Monat (je nach Ansicht).
+- Neue Tagesansicht: alle 24 Stunden mit feinen Stundenlinien, frei scrollbar,
+  springt beim Öffnen zur aktuellen Uhrzeit bzw. zum Beginn der Probenzeit.
+  Frei/belegt als farbige Flächen, Proben und Vorschläge als Karten darüber,
+  rote Linie für „jetzt“. Mit zwei Fingern zoomen ändert den Abstand
+  zwischen den Stunden.
+
 ### 14.12.2026 (eigene Farbe pro Band)
 - Jedes Mitglied kann in den Band-Einstellungen (Zahnrad oben auf der
   Band-Seite) unter „Nur für dich“ eine Farbe wählen, in der die Proben

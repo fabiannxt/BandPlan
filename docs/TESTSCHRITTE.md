@@ -102,3 +102,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Kalender-App in dieser Farbe (auch nach dem Abgleich mit Google, z. B. im
     Browser unter calendar.google.com prüfen). „–“ → wieder Standardfarbe.
     Als normales Mitglied: Zahnrad zeigt nur „Nur für dich“.
+32. **Wischen:** In Tag/Woche/Monat nach links wischen → weiter, nach rechts →
+    zurück (nicht vor heute). Senkrecht scrollen bleibt dabei möglich.
+33. **Tagesansicht:** Alle Stunden mit Linien; heute: rote Jetzt-Linie, Ansicht
+    steht bei der aktuellen Uhrzeit. Zwei Finger auseinander → Stunden weiter
+    auseinander, zusammen → enger. Freie Fläche antippen → Vorschlag; Probe
+    antippen → bearbeiten.

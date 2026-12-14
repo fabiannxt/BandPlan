@@ -8,7 +8,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -117,9 +129,11 @@ fun SharedCalendarScreen(
         listOf(REHEARSAL to rehearsals)
     val model = CalModel(band, people, events, now, lastDay)
 
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     Page(
         title = "Gemeinsamer Kalender",
         onBack = onBack,
+        scroll = view != CalView.DAY,
         actions = {
             IconButton(onClick = {
                 // Vorschlag: gewählter Tag (oder der nächste), 18–20 Uhr im Zeitfenster der Band
@@ -134,7 +148,8 @@ fun SharedCalendarScreen(
             }
             InfoButton(
                 "So liest du den Kalender",
-                "Tag, Woche oder Monat oben umschalten. Grün: alle haben Zeit. Rot: mindestens " +
+                "Tag, Woche oder Monat oben umschalten, nach links/rechts wischen zum Blättern. " +
+                    "In der Tagesansicht mit zwei Fingern zoomen. Grün: alle haben Zeit. Rot: mindestens " +
                     "eine Person kann nicht. Akzentfarbe: feste Probe. Grau: vorbei oder (weiter " +
                     "als 8 Wochen voraus) noch keine Kalenderdaten. In Woche und Monat führt ein " +
                     "Tipp auf einen Tag zur Tagesansicht; dort kannst du eine Zeit antippen, " +
@@ -204,10 +219,31 @@ fun SharedCalendarScreen(
             }
         }
 
+        // Wischen: links = weiter, rechts = zurück
+        val swipe = Modifier.pointerInput(view, dateText, canBack) {
+            var total = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { total = 0f },
+                onDragEnd = {
+                    if (total < -80.dp.toPx()) show(step(1))
+                    if (total > 80.dp.toPx() && canBack) show(step(-1).let { if (it.isBefore(today)) today else it })
+                },
+            ) { change, dx ->
+                total += dx
+                change.consume()
+            }
+        }
         when (view) {
-            CalView.DAY -> DayView(model, date, onOpen, onPropose)
-            CalView.WEEK -> WeekView(model, date.with(DayOfWeek.MONDAY), onOpen) { show(it); view = CalView.DAY }
-            CalView.MONTH -> MonthView(model, date.withDayOfMonth(1)) { show(it); view = CalView.DAY }
+            CalView.DAY -> DayView(
+                model, date, zoom, { zoom = it }, onOpen, onPropose,
+                Modifier.weight(1f).then(swipe),
+            )
+            CalView.WEEK -> Box(swipe) {
+                WeekView(model, date.with(DayOfWeek.MONDAY), onOpen) { show(it); view = CalView.DAY }
+            }
+            CalView.MONTH -> Box(swipe) {
+                MonthView(model, date.withDayOfMonth(1)) { show(it); view = CalView.DAY }
+            }
         }
     }
 }
@@ -223,78 +259,164 @@ private fun segmentColor(seg: Segment, model: CalModel, day: LocalDate): Color =
 
 // ───────────────────────── Tag ─────────────────────────
 
-/** Ein Tag als Zeitleiste: jeder Abschnitt ein Block, Höhe passend zur Dauer. */
+private val HOUR_LABEL_WIDTH = 44.dp
+
+/**
+ * Tagesansicht wie bei Google: alle 24 Stunden mit feinen Stundenlinien, scrollbar.
+ * Im Zeitfenster der Band farbige Flächen (frei/belegt), darüber Proben und Vorschläge.
+ * Mit zwei Fingern zoomen ändert den Abstand zwischen den Stunden.
+ */
 @Composable
 private fun DayView(
     model: CalModel,
     day: LocalDate,
+    zoom: Float,
+    onZoom: (Float) -> Unit,
     onOpen: (ProposalView, Int) -> Unit,
     onPropose: (Long, Long) -> Unit,
+    modifier: Modifier,
 ) {
+    val density = LocalDensity.current
+    val hour = (52 * zoom).dp
+    val scroll = rememberScrollState()
+    val dayStartMs = day.startMs()
+    fun y(ms: Long) = hour * ((ms - dayStartMs) / HOUR.toFloat())
+    val currentZoom by rememberUpdatedState(zoom)
+
+    // Beim Öffnen eines Tages: zur aktuellen Uhrzeit (heute) bzw. zum Beginn der Probenzeit scrollen
+    LaunchedEffect(day) {
+        val target = if (day == LocalDate.now()) maxOf(model.now - HOUR, day.hourMs(model.band.dayStart))
+        else day.hourMs(model.band.dayStart)
+        scroll.scrollTo(with(density) { y(target).toPx() }.toInt())
+    }
+
     val segments = model.segments(day)
     val events = model.eventsOn(day)
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        segments.forEach { seg ->
-            val minutes = ((seg.end - seg.start) / 60_000).toInt()
-            val rehearsal = REHEARSAL in seg.blocked
-            val event = if (rehearsal) {
-                events.firstOrNull { it.first.status == ProposalStatus.ACCEPTED && it.second.s < seg.end && it.second.e > seg.start }
-            } else {
-                null
-            }
-            val past = seg.end <= model.now
-            val color = segmentColor(seg, model, day)
-            val onColor = if (rehearsal) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-            Row(verticalAlignment = Alignment.Top) {
-                Text(
-                    timeText(seg.start),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(DAY_LABEL_WIDTH).padding(top = 6.dp),
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 36.dp)
-                        .height((minutes * 0.8f).dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(color)
-                        .clickable(enabled = !past || rehearsal) {
-                            when {
-                                event != null -> onOpen(event.first, event.second.index)
-                                !past -> onPropose(maxOf(seg.start, model.now - model.now % (15 * 60_000)), seg.end)
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                // Zwei Finger: zoomen; ein Finger bleibt für Bildlauf und Wischen frei
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        if (event.changes.count { it.pressed } >= 2) {
+                            val factor = event.calculateZoom()
+                            if (factor != 1f) {
+                                onZoom((currentZoom * factor).coerceIn(0.5f, 3f))
+                                event.changes.forEach { it.consume() }
                             }
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+            .verticalScroll(scroll),
+    ) {
+        Box(Modifier.fillMaxWidth().height(hour * 24)) {
+            // Stundenlinien und Uhrzeiten
+            for (h in 0..23) {
+                Row(Modifier.offset(y = hour * h).fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Text(
+                        if (h == 0) "" else "%02d:00".format(h),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = labelColor,
+                        modifier = Modifier.width(HOUR_LABEL_WIDTH).offset(y = (-7).dp),
+                    )
+                    Box(Modifier.weight(1f).height(1.dp).background(lineColor))
+                }
+            }
+
+            // Frei/belegt im Zeitfenster der Band
+            segments.forEach { seg ->
+                if (REHEARSAL in seg.blocked) return@forEach
+                val past = seg.end <= model.now
+                val top = y(seg.start)
+                val height = y(seg.end) - top
+                Box(
+                    Modifier
+                        .padding(start = HOUR_LABEL_WIDTH + 4.dp, end = 2.dp)
+                        .offset(y = top + 1.dp)
+                        .fillMaxWidth()
+                        .height(height - 2.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(segmentColor(seg, model, day).copy(alpha = if (past) 0.5f else 0.7f))
+                        .clickable(enabled = !past && model.hasData(day)) {
+                            onPropose(maxOf(seg.start, model.now - model.now % (15 * 60_000)), seg.end)
+                        }
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
-                    Column {
+                    if (height >= 22.dp && !past) {
                         Text(
                             when {
-                                event != null -> "♪ " + event.second.title
                                 !model.hasData(day) -> "noch keine Kalenderdaten"
                                 seg.free -> "alle frei"
-                                else -> seg.blocked.filter { it != REHEARSAL }.joinToString(", ") +
-                                    (if (seg.blocked.count { it != REHEARSAL } == 1) " kann nicht" else " können nicht")
+                                else -> seg.blocked.joinToString(", ") +
+                                    (if (seg.blocked.size == 1) " kann nicht" else " können nicht")
                             },
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (rehearsal) FontWeight.SemiBold else FontWeight.Normal,
-                            color = onColor,
-                            maxLines = 2,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = if (height >= 40.dp) 2 else 1,
                             overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            "${timeText(seg.start)}–${timeText(seg.end, isEnd = true)}" +
-                                (event?.second?.place?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = onColor.copy(alpha = 0.75f),
                         )
                     }
                 }
             }
-        }
-        // Offene Vorschläge an diesem Tag
-        events.filter { it.first.status == ProposalStatus.OPEN }.forEach { (v, occ) ->
-            EventChip(v, occ, Modifier.padding(start = DAY_LABEL_WIDTH, top = 4.dp)) { onOpen(v, occ.index) }
+
+            // Proben und Vorschläge als Karten darüber
+            events.forEach { (v, occ) ->
+                val accepted = v.status == ProposalStatus.ACCEPTED
+                val top = y(maxOf(occ.s, dayStartMs))
+                val height = (y(minOf(occ.e, day.plusDays(1).startMs())) - top).coerceAtLeast(24.dp)
+                Surface(
+                    color = if (accepted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    contentColor = if (accepted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier
+                        .padding(start = HOUR_LABEL_WIDTH + if (accepted) 4.dp else 40.dp, end = 2.dp)
+                        .offset(y = top + 1.dp)
+                        .fillMaxWidth()
+                        .height(height - 2.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .then(
+                            if (accepted) Modifier
+                            else Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)),
+                        )
+                        .clickable { onOpen(v, occ.index) },
+                ) {
+                    Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        Text(
+                            (if (accepted) "♪ " else "Vorschlag · ") + occ.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (height >= 40.dp) {
+                            Text(
+                                "${timeText(occ.s)}–${timeText(occ.e, isEnd = true)}" +
+                                    if (occ.place.isNotBlank()) " · ${occ.place}" else "",
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Jetzt-Linie
+            if (day == LocalDate.now()) {
+                Row(
+                    Modifier.padding(start = HOUR_LABEL_WIDTH - 4.dp).offset(y = y(model.now) - 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.error))
+                }
+            }
         }
     }
 }
