@@ -3,6 +3,10 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Änderungen in Spotify/Tidal kommen jetzt nach höchstens 5 Sekunden in der App
+  an (vorher 30). Dafür fragt die App bei geöffneter App alle 5 s kurz nach, ob
+  sich eine Playlist geändert hat, und lädt sie nur dann ganz. Änderungen von
+  Bandmitgliedern kommen wie bisher sofort.
 - Tidal-Suche repariert: Tidal hat im August 2026 die Art der Suchanfrage
   geändert („invalid resource id“). BandPlan fragt jetzt auf die neue Art.
 - Doppeltes Tippen auf „Mit Spotify/Tidal verbinden“ legt keine zweite

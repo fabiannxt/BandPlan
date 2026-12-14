@@ -332,8 +332,20 @@ class BandPlanApp : Application(), UiActions {
         d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myLinks = it.myLinks - linkKey(listId, service)) else it })
     }
 
-    /** Nur die Playlists abgleichen (häufiger als der übrige Abgleich, solange die App offen ist). */
-    fun syncMusicNow() = worker.execute { syncMusic() }
+    private val musicQueued = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Nach „zu viele Anfragen“ (429) kurz Pause machen. */
+    @Volatile private var musicPauseUntil = 0L
+
+    /** Nur die Playlists abgleichen (alle 5 s, solange die App offen ist). Nie mehrfach in der Warteschlange. */
+    fun syncMusicNow() {
+        if (System.currentTimeMillis() < musicPauseUntil) return
+        if (store.data.value.bands.all { it.myLinks.isEmpty() }) return
+        if (!musicQueued.compareAndSet(false, true)) return
+        worker.execute {
+            musicQueued.set(false)
+            syncMusic()
+        }
+    }
 
     override fun dismissSetlistQuestion(band: Band, listId: String) = store.update { d ->
         d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(linkAsked = it.linkAsked + listId) else it })
@@ -375,6 +387,7 @@ class BandPlanApp : Application(), UiActions {
                     }
                     val fresh = store.data.value.bands.firstOrNull { it.id == b.id }?.myLinks?.get(key) ?: continue
                     if (runCatching { syncOne(b.id, listId, key, fresh, svc, me) }.getOrDefault(false)) changed = true
+                    if (svc.lastError == 429) musicPauseUntil = System.currentTimeMillis() + 60_000
                 }
             }
             if (!changed || pass == 1) return

@@ -364,7 +364,13 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
         http.call("DELETE_BODY", "$base/playlists/$playlistId/relationships/items", body, apiJsonType) != null
     }
 
-    /** Tidal: Reihenfolge herstellen, indem alle Songs entfernt und geordnet neu eingefügt werden. */
+    /** Änderungsstand der Playlist (Zeitpunkt + Anzahl), damit nur bei Änderungen alles geladen wird. */
+    override fun snapshot(playlistId: String): String? =
+        http.call("GET", "$base/playlists/$playlistId?countryCode=$cc")?.path("data", "attributes")?.obj()?.let { a ->
+            val at = a["lastModifiedAt"].str() ?: return@let null
+            "$at/${a["numberOfItems"].str()}"
+        }
+
     override fun exists(playlistId: String): Boolean? {
         http.text("$base/playlists/$playlistId?countryCode=$cc")
         return when (http.lastCode) {
@@ -374,6 +380,7 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
         }
     }
 
+    /** Tidal: Reihenfolge herstellen, indem alle Songs entfernt und geordnet neu eingefügt werden. */
     override fun reorder(playlistId: String, ids: List<String>): Boolean {
         val current = items(playlistId) ?: return false
         if (current.isNotEmpty() && !remove(playlistId, current)) return false
