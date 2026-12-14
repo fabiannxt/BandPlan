@@ -7,6 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +88,18 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.IsoFields
 import java.util.Locale
 
+/**
+ * Zustand des gemeinsamen Kalenders, der das Verlassen der Seite überlebt
+ * (Ansicht, angezeigtes Datum, Zoom, Scroll-Position). Lebt in [AppRoot].
+ */
+class CalendarUiState(initialView: String) {
+    var view by mutableStateOf(initialView)
+    var date by mutableStateOf(LocalDate.now())
+    var zoom by mutableFloatStateOf(1f)
+    /** Senkrechte Position aller Tages-/Wochenseiten in Pixeln, -1 = noch nicht gesetzt. */
+    var scrollY by mutableIntStateOf(-1)
+}
+
 private enum class CalView(val label: String, val pages: Int) {
     DAY("Tag", 400), WEEK("Woche", 60), MONTH("Monat", 14),
 }
@@ -137,29 +153,24 @@ private fun pageOf(view: CalView, date: LocalDate, today: LocalDate): Int = when
 fun SharedCalendarScreen(
     band: Band,
     me: Profile,
-    initialView: String,
+    state: CalendarUiState,
     onViewChange: (String) -> Unit,
     onBack: () -> Unit,
     onOpen: (ProposalView, Int) -> Unit,
     onPropose: (start: Long, end: Long) -> Unit,
 ) {
-    var view by rememberSaveable {
-        mutableStateOf(runCatching { CalView.valueOf(initialView) }.getOrDefault(CalView.WEEK))
-    }
-    var dateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
-    /** Gemeinsame senkrechte Position aller Tages-/Wochenseiten (in Pixeln), -1 = noch nicht gesetzt. */
-    var scrollY by rememberSaveable { mutableIntStateOf(-1) }
+    val view = runCatching { CalView.valueOf(state.view) }.getOrDefault(CalView.WEEK)
     var todayRequest by remember { mutableIntStateOf(0) }
     var onFirstPage by remember { mutableStateOf(true) }
-    val date = LocalDate.parse(dateText)
     val today = LocalDate.now()
+    if (state.date.isBefore(today)) state.date = today
+    val date = state.date
     val now = System.currentTimeMillis()
     val scope = rememberCoroutineScope()
 
     fun switchTo(v: CalView, d: LocalDate = date) {
-        dateText = d.toString()
-        view = v
+        state.date = d
+        state.view = v.name
         onViewChange(v.name)
     }
 
@@ -222,7 +233,9 @@ fun SharedCalendarScreen(
             val pager = rememberPagerState(initialPage = pageOf(view, date, today)) { view.pages }
             LaunchedEffect(pager) {
                 snapshotFlow { pager.currentPage }.collect { page ->
-                    dateText = dateOf(view, page, today).toString()
+                    // In Woche/Monat den genauen Tag behalten, solange er auf der Seite liegt
+                    val pageDate = dateOf(view, page, today)
+                    if (pageOf(view, state.date, today) != page) state.date = pageDate
                     onFirstPage = page == 0
                 }
             }
@@ -232,7 +245,7 @@ fun SharedCalendarScreen(
                 scope.launch { pager.animateScrollToPage(target) }
             }
 
-            val currentZoom by rememberUpdatedState(zoom)
+            val currentZoom by rememberUpdatedState(state.zoom)
             HorizontalPager(
                 state = pager,
                 beyondViewportPageCount = 1,
@@ -250,8 +263,8 @@ fun SharedCalendarScreen(
                                     if (factor != 1f) {
                                         val newZoom = (currentZoom * factor).coerceIn(0.5f, 3f)
                                         // Ausschnitt mitskalieren, damit man an der gleichen Stelle bleibt
-                                        if (scrollY > 0) scrollY = (scrollY * newZoom / currentZoom).toInt()
-                                        zoom = newZoom
+                                        if (state.scrollY > 0) state.scrollY = (state.scrollY * newZoom / currentZoom).toInt()
+                                        state.zoom = newZoom
                                         event.changes.forEach { it.consume() }
                                     }
                                 }
@@ -262,11 +275,11 @@ fun SharedCalendarScreen(
                 val pageDate = dateOf(view, page, today)
                 when (view) {
                     CalView.DAY -> TimeGrid(
-                        model, listOf(pageDate), zoom, scrollY, { scrollY = it }, onOpen, onPropose,
+                        model, listOf(pageDate), state.zoom, state.scrollY, { state.scrollY = it }, onOpen, onPropose,
                     ) { }
                     CalView.WEEK -> TimeGrid(
-                        model, (0..6).map { pageDate.plusDays(it.toLong()) }, zoom, scrollY, { scrollY = it },
-                        onOpen, onPropose,
+                        model, (0..6).map { pageDate.plusDays(it.toLong()) }, state.zoom, state.scrollY,
+                        { state.scrollY = it }, onOpen, onPropose,
                     ) { switchTo(CalView.DAY, it) }
                     CalView.MONTH -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         MonthView(model, pageDate) { switchTo(CalView.DAY, it) }
@@ -371,6 +384,8 @@ private fun TimeGrid(
 
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    /** Angetippter Rahmen (Beginn, Ende), rastet auf 15 Minuten ein. */
+    var selection by remember { mutableStateOf<Pair<Long, Long>?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         if (compact) {
@@ -425,8 +440,28 @@ private fun TimeGrid(
                 Row(Modifier.padding(start = HOUR_LABEL_WIDTH).fillMaxSize()) {
                     days.forEachIndexed { i, d ->
                         if (compact && i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(lineColor))
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
-                            DayColumn(model, d, hour, compact, onOpen, onPropose)
+                        val dayStartMs = d.startMs()
+                        val dayEndMs = d.plusDays(1).startMs()
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .pointerInput(d, hour) {
+                                    detectTapGestures { offset ->
+                                        val ms = dayStartMs + (offset.y / hour.toPx() * HOUR).toLong()
+                                        val start = (ms - (ms - dayStartMs) % QUARTER).coerceAtMost(dayEndMs - QUARTER)
+                                        val end = minOf(start + HOUR, dayEndMs)
+                                        selection = if (end <= model.now) null else start to end
+                                    }
+                                },
+                        ) {
+                            DayColumn(model, d, hour, compact, onOpen)
+                            selection?.takeIf { it.first >= dayStartMs && it.first < dayEndMs }?.let { (s, e) ->
+                                SelectionBox(s, e, dayStartMs, dayEndMs, hour, compact, { ns, ne -> selection = ns to ne }) {
+                                    selection = null
+                                    onPropose(s, e)
+                                }
+                            }
                         }
                     }
                 }
@@ -443,7 +478,6 @@ private fun DayColumn(
     hour: Dp,
     compact: Boolean,
     onOpen: (ProposalView, Int) -> Unit,
-    onPropose: (Long, Long) -> Unit,
 ) {
     val dayStartMs = day.startMs()
     fun y(ms: Long) = hour * ((ms - dayStartMs) / HOUR.toFloat())
@@ -462,9 +496,6 @@ private fun DayColumn(
                 .height(height - 2.dp)
                 .clip(RoundedCornerShape(if (compact) 4.dp else 6.dp))
                 .background(segmentColor(seg, model, day).copy(alpha = if (past) 0.5f else 0.75f))
-                .clickable(enabled = !past && model.hasData(day)) {
-                    onPropose(maxOf(seg.start, model.now - model.now % (15 * 60_000)), seg.end)
-                }
                 .padding(horizontal = if (compact) 2.dp else 8.dp, vertical = 2.dp),
         ) {
             if (!compact && height >= 22.dp && !past) {
@@ -528,6 +559,107 @@ private fun DayColumn(
             Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
             Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.error))
         }
+    }
+}
+
+private const val QUARTER = 15 * 60 * 1000L
+
+/**
+ * Rahmen um die angetippte Zeit (wie bei Google): Griffe oben und unten verschieben
+ * Beginn und Ende in 15-Minuten-Schritten, der Haken übernimmt die Zeit.
+ */
+@Composable
+private fun SelectionBox(
+    start: Long,
+    end: Long,
+    dayStartMs: Long,
+    dayEndMs: Long,
+    hour: Dp,
+    compact: Boolean,
+    onChange: (Long, Long) -> Unit,
+    onConfirm: () -> Unit,
+) {
+    fun y(ms: Long) = hour * ((ms - dayStartMs) / HOUR.toFloat())
+    val primary = MaterialTheme.colorScheme.primary
+    val top = y(start)
+    val height = y(end) - top
+    Box(Modifier.fillMaxWidth().offset(y = top).height(height)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 1.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(primary.copy(alpha = 0.15f))
+                .border(2.dp, primary, RoundedCornerShape(6.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+        ) {
+            if (!compact) {
+                Text(
+                    "${timeText(start)}–${timeText(end, isEnd = true)}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = primary,
+                )
+            }
+        }
+        SelectionHandle(true, start, end, dayStartMs, dayEndMs, hour, onChange, Modifier.align(Alignment.TopCenter).offset(y = (-12).dp))
+        SelectionHandle(false, start, end, dayStartMs, dayEndMs, hour, onChange, Modifier.align(Alignment.BottomCenter).offset(y = 12.dp))
+        FilledIconButton(
+            onClick = onConfirm,
+            modifier = Modifier
+                .align(if (compact) Alignment.Center else Alignment.TopEnd)
+                .padding(if (compact) 0.dp else 4.dp)
+                .size(if (compact) 28.dp else 36.dp),
+        ) {
+            Icon(Icons.Default.Check, contentDescription = "Diese Zeit vorschlagen")
+        }
+    }
+}
+
+/** Griff zum Ziehen; Pixel werden in Viertelstunden umgerechnet. */
+@Composable
+private fun SelectionHandle(
+    isTop: Boolean,
+    start: Long,
+    end: Long,
+    dayStartMs: Long,
+    dayEndMs: Long,
+    hour: Dp,
+    onChange: (Long, Long) -> Unit,
+    modifier: Modifier,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val latestStart by rememberUpdatedState(start)
+    val latestEnd by rememberUpdatedState(end)
+    val latestChange by rememberUpdatedState(onChange)
+    Box(
+        modifier
+            .size(width = 40.dp, height = 24.dp)
+            .pointerInput(isTop, hour) {
+                var dragged = 0f
+                var base = 0L
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        dragged = 0f
+                        base = if (isTop) latestStart else latestEnd
+                    },
+                ) { change, dy ->
+                    change.consume()
+                    dragged += dy
+                    val quarters = Math.round(dragged / (hour.toPx() / 4))
+                    val t = base + quarters * QUARTER
+                    if (isTop) {
+                        val ns = t.coerceIn(dayStartMs, latestEnd - QUARTER)
+                        if (ns != latestStart) latestChange(ns, latestEnd)
+                    } else {
+                        val ne = t.coerceIn(latestStart + QUARTER, dayEndMs)
+                        if (ne != latestEnd) latestChange(latestStart, ne)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(primary).border(2.dp, Color.White, CircleShape))
     }
 }
 

@@ -45,6 +45,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     val reachable by app.sync.reachable.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val stack = remember { mutableStateListOf<Screen>(Screen.Home) }
+    // Kalender-Zustand bleibt erhalten, egal wohin man von dort aus geht
+    val calendarState = remember { CalendarUiState(app.store.data.value.calendarView) }
 
     fun go(screen: Screen) {
         stack.add(screen)
@@ -209,7 +211,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
             }
             SharedCalendarScreen(
                 band, me,
-                initialView = data.calendarView,
+                state = calendarState,
                 onViewChange = { v -> app.store.update { it.copy(calendarView = v) } },
                 onBack = ::back,
                 onOpen = { v, i -> openProposal(band, v, i) },

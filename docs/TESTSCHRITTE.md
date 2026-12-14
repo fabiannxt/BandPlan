@@ -117,3 +117,10 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     wieder öffnen → Monatsansicht ist gewählt (auch nach App-Neustart).
 37. **Kopfzeile:** „Heute“ oben rechts nur aktiv, wenn nicht auf heute; die
     Datumszeile verschiebt sich beim Blättern nicht.
+38. **Rahmen ziehen:** Tagesansicht → in eine Stunde tippen → Rahmen mit Uhrzeit
+    erscheint (1 Std., auf Viertelstunde gerundet). Oberen/unteren Griff ziehen →
+    springt in 15-Minuten-Schritten. Haken → „Probe vorschlagen“ mit genau
+    dieser Zeit. Gleiches in der Wochenansicht (Haken in der Mitte des Rahmens).
+39. **Zustand bleibt:** Woche 3 vorblättern, zoomen, scrollen → Probe vorschlagen
+    → zurück → gleiche Woche, gleicher Zoom, gleiche Position. Ebenso über
+    Startseite → Kalender.

@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Kalender: Rahmen ziehen, Ansicht bleibt)
+- Antippen im Stundenraster (Tag oder Woche) setzt einen Rahmen um diese Zeit
+  (eine Stunde, rastet auf 15 Minuten ein). Mit den Griffen oben und unten
+  lassen sich Beginn und Ende verschieben, der Haken öffnet „Probe vorschlagen“
+  mit genau diesem Tag und dieser Zeit.
+- Der Kalender sieht beim Zurückkommen immer genauso aus wie beim Verlassen
+  (Ansicht, Tag/Woche/Monat, Zoom und Scroll-Position) – egal ob man über die
+  Startseite, einen Probenvorschlag oder anders wieder hinkommt.
+
 ### 14.12.2026 (Kalender: echtes Wischen, Wochenraster)
 - Wischen fühlt sich jetzt echt an: Der nächste Tag bzw. die nächste Woche
   oder der nächste Monat gleitet mit dem Finger herein. Die Uhrzeit bleibt
