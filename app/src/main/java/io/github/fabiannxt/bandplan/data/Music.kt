@@ -277,12 +277,10 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
     override fun search(query: String): List<SongInfo>? {
         val q = enc(query)
         // Mehrere Schreibweisen der Tidal-Suche probieren
+        // Seit Aug. 2026: Suchtext als filter[query] statt im Pfad
         val attempts = listOf(
-            "$base/searchResults/$q/relationships/tracks?countryCode=$cc",
-            "$base/searchResults/$q/relationships/tracks?countryCode=$cc&include=tracks",
-            "$base/searchResults/$q?countryCode=$cc&include=tracks",
-            "$base/searchResults/$q/relationships/tracks?countryCode=$cc&explicitFilter=INCLUDE",
-            "$base/searchResults/$q/relationships/tracks",
+            "$base/searchResults?filter%5Bquery%5D=$q&countryCode=$cc&include=tracks",
+            "$base/searchResults?filter%5Bquery%5D=$q&include=tracks",
         )
         var error = 0
         var detail: String? = null
@@ -295,7 +293,9 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
                 }
                 continue
             }
-            val refs = (res["data"].arr() ?: res.path("data", "relationships", "tracks", "data").arr()).orEmpty()
+            // „data“ ist jetzt eine Liste mit dem Suchergebnis darin
+            val result = res["data"].arr()?.firstOrNull()?.obj() ?: res["data"].obj()
+            val refs = result?.path("relationships", "tracks", "data").arr().orEmpty()
             val ids = refs.mapNotNull { it.obj()?.takeIf { o -> o["type"].str() == "tracks" }?.get("id").str() }.take(10)
             val info = tracks(ids)
             return ids.mapNotNull { info[it] }

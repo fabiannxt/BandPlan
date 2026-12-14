@@ -3,6 +3,10 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Tidal-Suche repariert: Tidal hat im August 2026 die Art der Suchanfrage
+  geändert („invalid resource id“). BandPlan fragt jetzt auf die neue Art.
+- Doppeltes Tippen auf „Mit Spotify/Tidal verbinden“ legt keine zweite
+  Playlist mehr an.
 - Wenn du in Spotify oder Tidal Songs aus einer verknüpften Playlist löschst oder
   sie umsortierst, übernimmt BandPlan das jetzt zuverlässig in die Band-Liste.
   Songs werden dafür über ihre Spotify-/Tidal-ID wiedererkannt. Wird die ganze

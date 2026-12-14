@@ -307,6 +307,8 @@ class BandPlanApp : Application(), UiActions {
         val me = store.data.value.profile ?: return
         val svc = service(serviceId) ?: return
         val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return
+        // Schon verknüpft (z. B. doppelt getippt)? Dann keine zweite Playlist anlegen
+        if (linkKey(listId, serviceId) in fresh.myLinks) return
         val view = Setlists.merge(fresh, me).firstOrNull { it.id == listId } ?: return
         val pid = svc.createPlaylist(view.title)
         if (pid == null) {
