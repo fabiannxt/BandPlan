@@ -10,11 +10,13 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 5. **Beitreten:** Hauptmenü → „Band beitreten“ → Unsinn einfügen → Fehlermeldung;
    echten Link einfügen → Bandname erscheint → „Beitreten“.
    Gleicher Link nochmal → „Du bist schon in …“.
-6. **Mein Kalender:** Zugriff freigeben → Testtermine der Woche erscheinen;
-   Wochen vor/zurück blättern.
+6. **Kalender laden:** Vor dem ersten Tippen darf die App nicht nach dem
+   Kalender fragen. „Meinen Kalender laden und teilen“ → Zugriff erlauben
+   → „Zuletzt geladen: …“ erscheint. „Mein Kalender“ zeigt die Testtermine;
+   Wochen vor/zurück blättern. Zugriff verweigern → Hinweistext erscheint.
 7. **Gemeinsamer Kalender:** Testtermin erscheint rot mit Namen,
    freie Zeiten grün. Zweites Testgerät tritt bei → dessen Zeiten erscheinen.
-8. **Einstellungen:** Kalender abwählen → Termine verschwinden aus dem
-   gemeinsamen Kalender. Sicherung speichern, Band verlassen,
+8. **Einstellungen:** „Kalender-Liste anzeigen“ → Kalender abwählen →
+   Kalender neu laden → Termine verschwinden aus dem gemeinsamen Kalender. Sicherung speichern, Band verlassen,
    Sicherung laden → Band ist wieder da.
 9. **Band verlassen:** Bestätigen → Band verschwindet aus dem Hauptmenü.

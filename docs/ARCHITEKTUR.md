@@ -20,8 +20,11 @@ Handy A ──┐                         ┌── Handy B
   (`bandplan://beitreten?...`). Er wird über das normale Teilen-Menü
   verschickt (Messenger, E-Mail). Wer den Link öffnet, ist in der Band.
   Eine Person kann in mehreren Bands sein und selbst Bands gründen.
-- **Kalender lesen:** über den Android-Kalenderspeicher (`CalendarContract`),
-  nur Lesen. Dort landen Google-, Samsung- und DAVx⁵-Kalender.
+- **Kalender lesen:** nur wenn das Mitglied auf „Meinen Kalender laden und
+  teilen“ tippt. Dann wird über den Android-Kalenderspeicher
+  (`CalendarContract`) gelesen, nur Lesen. Die Termine (mit Titel) bleiben auf
+  dem Handy, die belegten Zeiten (ohne Titel) gehen an die Bands. Den Stand
+  der anderen sieht jedes Mitglied jederzeit. Dort landen Google-, Samsung- und DAVx⁵-Kalender.
   Jede Person wählt, welche Kalender zählen (z. B. ohne „Geburtstage“).
   Termine mit Status „frei“ blockieren nicht.
 - **Geteilt wird nur:** Name, Profilbild und Liste „belegt von–bis“

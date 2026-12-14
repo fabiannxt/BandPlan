@@ -21,8 +21,21 @@ data class MemberState(
     val id: String,
     val name: String,
     val photo: String? = null,
+    /** Zeitpunkt der Nachricht (zum Sortieren). */
     val updated: Long = 0,
+    /** Wann dieses Mitglied zuletzt seinen Kalender geladen hat. 0 = noch nie. */
+    val synced: Long = 0,
     val busy: List<Busy> = emptyList(),
+)
+
+/** Eigener Termin mit Titel. Bleibt nur auf diesem Handy. */
+@Serializable
+data class OwnEvent(
+    val s: Long,
+    val e: Long,
+    val title: String,
+    val allDay: Boolean,
+    val busy: Boolean,
 )
 
 @Serializable
@@ -44,8 +57,12 @@ data class AppData(
     val bands: List<Band> = emptyList(),
     /** Ausgewählte Kalender. null = alle sichtbaren. */
     val calendars: Set<Long>? = null,
-    /** Meine belegten Zeiten der nächsten Wochen. */
+    /** Meine belegten Zeiten (wird geteilt). */
     val ownBusy: List<Busy> = emptyList(),
+    /** Meine Termine mit Titel (wird nie geteilt). */
+    val ownEvents: List<OwnEvent> = emptyList(),
+    /** Wann ich zuletzt meinen Kalender geladen habe. 0 = noch nie. */
+    val ownSynced: Long = 0,
 )
 
 /** Nachricht zwischen App und Server. */

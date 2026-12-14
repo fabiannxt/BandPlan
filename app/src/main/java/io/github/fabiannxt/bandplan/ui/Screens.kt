@@ -42,6 +42,7 @@ import io.github.fabiannxt.bandplan.BuildConfig
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Busy
+import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.Invite
@@ -102,7 +103,7 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
 // ───────────────────────── Hauptmenü ─────────────────────────
 
 @Composable
-fun HomeScreen(data: AppData, online: Set<String>, go: (Screen) -> Unit) {
+fun HomeScreen(app: BandPlanApp, data: AppData, online: Set<String>, go: (Screen) -> Unit) {
     val me = data.profile ?: return
     Page("BandPlan", null) {
         Card(Modifier.fillMaxWidth().clickable { go(Screen.Profile) }) {
@@ -148,6 +149,9 @@ fun HomeScreen(data: AppData, online: Set<String>, go: (Screen) -> Unit) {
         }
 
         HorizontalDivider()
+        if (data.bands.isNotEmpty()) {
+            LoadCalendarButton(app, data.ownSynced)
+        }
         OutlinedButton(onClick = { go(Screen.MyCalendar) }, modifier = Modifier.fillMaxWidth()) {
             Text("Mein Kalender")
         }
@@ -271,7 +275,9 @@ fun BandScreen(
         Text("Mitglieder", style = MaterialTheme.typography.titleLarge)
         MemberRow(me.name + " (du)", me.photo, null)
         band.members.values.sortedBy { it.name.lowercase() }.forEach {
-            MemberRow(it.name, it.photo, "Stand: ${dateTimeText(it.updated)}")
+            val info = if (it.synced > 0) "Kalender vom ${dateTimeText(it.synced)}"
+            else "hat noch keinen Kalender geladen"
+            MemberRow(it.name, it.photo, info)
         }
         if (band.members.isEmpty()) {
             Text("Noch niemand sonst da. Lade deine Bandmitglieder ein!")
@@ -339,8 +345,8 @@ fun SharedCalendarScreen(
         }
         if (!hasCalendar) {
             Text(
-                "Dein Kalender ist noch nicht freigegeben. " +
-                    "Geh im Hauptmenü auf „Mein Kalender“.",
+                "Du hast deinen Kalender noch nicht geladen. " +
+                    "Tippe im Hauptmenü auf „Meinen Kalender laden und teilen“.",
                 color = MaterialTheme.colorScheme.error,
             )
         }
@@ -400,32 +406,55 @@ private fun LegendItem(color: androidx.compose.ui.graphics.Color, label: String)
 
 // ───────────────────────── Mein Kalender ─────────────────────────
 
+/**
+ * Der einzige Weg, auf den Kalender zuzugreifen: Nur wenn du hier tippst,
+ * liest die App deinen Kalender und teilt deine belegten Zeiten.
+ */
 @Composable
-fun MyCalendarScreen(app: BandPlanApp, calendars: Set<Long>?, onBack: () -> Unit) {
-    var granted by remember { mutableStateOf(app.calendar.hasPermission()) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        granted = ok
-        if (ok) app.refreshAndPublish()
+fun LoadCalendarButton(app: BandPlanApp, synced: Long) {
+    var loading by remember { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    fun load() {
+        loading = true
+        app.loadCalendarAndShare { loading = false }
     }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        denied = !ok
+        if (ok) load()
+    }
+    Button(
+        onClick = {
+            if (app.calendar.hasPermission()) load()
+            else ask.launch(Manifest.permission.READ_CALENDAR)
+        },
+        enabled = !loading,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(if (loading) "Wird geladen …" else "Meinen Kalender laden und teilen") }
+    Text(
+        if (synced > 0) "Zuletzt geladen: ${dateTimeText(synced)}. " +
+            "Deine Band sieht nur „belegt“, nie den Grund."
+        else "Die App liest deinen Kalender nur, wenn du hier tippst. " +
+            "Deine Band sieht nur „belegt“, nie den Grund.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    if (denied) {
+        Text(
+            "Ohne Zugriff auf deinen Kalender geht das leider nicht. " +
+                "Du kannst ihn in den Android-Einstellungen bei BandPlan erlauben.",
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+@Composable
+fun MyCalendarScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
     var week by rememberSaveable { mutableIntStateOf(0) }
 
     Page("Mein Kalender", onBack) {
-        if (!granted) {
-            Text(
-                "BandPlan braucht Lesezugriff auf deinen Kalender, um zu wissen, " +
-                    "wann du belegt bist. Deine Bandmitglieder sehen nur „belegt“, " +
-                    "nie den Grund oder den Titel.",
-            )
-            Button(
-                onClick = { ask.launch(Manifest.permission.READ_CALENDAR) },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Kalender freigeben") }
-        } else {
+        LoadCalendarButton(app, data.ownSynced)
+        if (data.ownSynced > 0) {
             val monday = mondayOf(week)
             WeekSwitcher(monday, week, MAX_WEEK) { week = it }
-            val events = remember(monday, calendars) {
-                app.calendar.events(monday.startMs(), monday.plusDays(7).startMs(), calendars)
-            }
             for (i in 0..6) {
                 val day = monday.plusDays(i.toLong())
                 val from = day.startMs()
@@ -435,7 +464,7 @@ fun MyCalendarScreen(app: BandPlanApp, calendars: Set<Long>?, onBack: () -> Unit
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                val today = events.filter { it.start < to && it.end > from }
+                val today = data.ownEvents.filter { it.s < to && it.e > from }
                 if (today.isEmpty()) {
                     Text("Keine Termine", style = MaterialTheme.typography.bodySmall)
                 }
@@ -443,7 +472,7 @@ fun MyCalendarScreen(app: BandPlanApp, calendars: Set<Long>?, onBack: () -> Unit
                     Row {
                         Text(
                             if (e.allDay) "ganztägig"
-                            else "${timeText(e.start)}–${timeText(e.end, isEnd = true)}",
+                            else "${timeText(e.s)}–${timeText(e.e, isEnd = true)}",
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(110.dp),
                         )
@@ -481,24 +510,30 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
 
     Page("Einstellungen", onBack) {
         Text("Welche Kalender zählen?", style = MaterialTheme.typography.titleLarge)
+        var all by remember { mutableStateOf<List<CalendarInfo>?>(null) }
+        val list = all
         if (!app.calendar.hasPermission()) {
-            Text("Gib zuerst unter „Mein Kalender“ den Zugriff frei.")
+            Text("Lade zuerst einmal deinen Kalender (Hauptmenü).")
+        } else if (list == null) {
+            OutlinedButton(
+                onClick = { all = app.calendar.calendars() },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Kalender-Liste anzeigen") }
         } else {
-            val all = remember { app.calendar.calendars() }
             Text(
                 "Nimm z. B. Geburtstags- oder Feiertagskalender raus, " +
-                    "sonst bist du dort den ganzen Tag „belegt“.",
+                    "sonst bist du dort den ganzen Tag „belegt“. Die Auswahl " +
+                    "gilt ab dem nächsten Laden deines Kalenders.",
                 style = MaterialTheme.typography.bodySmall,
             )
-            all.forEach { cal ->
+            list.forEach { cal ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
                         checked = data.calendars?.contains(cal.id) ?: true,
                         onCheckedChange = { on ->
-                            val current = data.calendars ?: all.map { it.id }.toSet()
+                            val current = data.calendars ?: list.map { it.id }.toSet()
                             val updated = if (on) current + cal.id else current - cal.id
                             app.store.update { it.copy(calendars = updated) }
-                            app.refreshAndPublish()
                         },
                     )
                     Column {
@@ -548,7 +583,7 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
                     }.getOrNull()
                     val ok = text != null && app.store.import(text)
                     message = if (ok) "Sicherung geladen." else "Diese Datei ist keine BandPlan-Sicherung."
-                    if (ok) app.refreshAndConnect()
+                    if (ok) app.connectAll()
                 }) { Text("Laden") }
             },
             dismissButton = {

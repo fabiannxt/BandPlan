@@ -63,7 +63,14 @@ class Sync(private val store: Store) {
     private fun putMessage(band: Band): String? {
         val data = store.data.value
         val me = data.profile ?: return null
-        val state = MemberState(me.id, me.name, me.photo, System.currentTimeMillis(), data.ownBusy)
+        val state = MemberState(
+            id = me.id,
+            name = me.name,
+            photo = me.photo,
+            updated = System.currentTimeMillis(),
+            synced = data.ownSynced,
+            busy = data.ownBusy,
+        )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
         return json.encodeToString(Msg.serializer(), Msg("put", data = secret))
     }

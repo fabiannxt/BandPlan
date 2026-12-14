@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (abends)
+- Die App liest deinen Kalender jetzt nur noch, wenn du auf
+  „Meinen Kalender laden und teilen“ tippst. Vorher passiert gar nichts.
+- „Mein Kalender“ zeigt den zuletzt geladenen Stand.
+- Bei jedem Mitglied steht, wann es seinen Kalender zuletzt geladen hat.
+- Die Kalender-Liste in den Einstellungen erscheint erst auf Knopfdruck.
+
 ### 14.12.2026
 - Erste Version der App:
   - Eigenes Profil mit Name und Bild

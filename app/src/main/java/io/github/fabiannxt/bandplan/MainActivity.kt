@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        app.refreshAndConnect()
+        app.connectAll()
     }
 
     override fun onStop() {

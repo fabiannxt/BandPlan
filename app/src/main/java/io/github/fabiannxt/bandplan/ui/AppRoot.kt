@@ -54,7 +54,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     if (me == null) {
         ProfileScreen(initial = null, onBack = null) { profile ->
             app.store.update { it.copy(profile = profile) }
-            app.refreshAndConnect()
+            app.connectAll()
         }
         return
     }
@@ -62,11 +62,11 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     BackHandler(enabled = stack.size > 1) { back() }
 
     when (val screen = stack.last()) {
-        Screen.Home -> HomeScreen(data, online, ::go)
+        Screen.Home -> HomeScreen(app, data, online, ::go)
 
         Screen.Profile -> ProfileScreen(me, ::back) { profile ->
             app.store.update { it.copy(profile = profile) }
-            app.refreshAndPublish()
+            app.publish()
             back()
         }
 
@@ -123,10 +123,10 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { back() }
                 return
             }
-            SharedCalendarScreen(band, me, data.ownBusy, app.calendar.hasPermission(), ::back)
+            SharedCalendarScreen(band, me, data.ownBusy, data.ownSynced > 0, ::back)
         }
 
-        Screen.MyCalendar -> MyCalendarScreen(app, data.calendars, ::back)
+        Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)
 
         Screen.Settings -> SettingsScreen(app, data, ::back)
     }
