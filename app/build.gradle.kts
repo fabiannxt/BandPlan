@@ -23,6 +23,12 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"https://gyalqpcdlpnljnyfgyoq.supabase.co\"")
         val supabaseKey = providers.gradleProperty("bandplan.supabaseKey").getOrElse("")
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
+
+        // Öffentliche Client-IDs für Spotify/Tidal (nicht geheim; Anmeldung mit PKCE, ohne Secret)
+        val spotifyId = providers.gradleProperty("bandplan.spotifyClientId").getOrElse("")
+        val tidalId = providers.gradleProperty("bandplan.tidalClientId").getOrElse("")
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyId\"")
+        buildConfigField("String", "TIDAL_CLIENT_ID", "\"$tidalId\"")
     }
 
     buildTypes {

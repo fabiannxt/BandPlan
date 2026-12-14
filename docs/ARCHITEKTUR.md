@@ -99,6 +99,18 @@ Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
   und merkt sich die Termin-IDs (`AppData.written`). Nur diese Termine werden
   geändert oder gelöscht; sie zählen beim Teilen nicht als „belegt“.
 
+## Setlists
+
+- Jedes Mitglied speichert nur seine eigenen Änderungen an Listen mit Zeitstempel
+  (`MemberState.setlists`); alle Handys führen sie gleich zusammen (neuester
+  Titel gewinnt; ein Song ist drin, wenn sein letztes Hinzufügen nach dem letzten
+  Entfernen liegt). Löschen zählt nur von Ersteller, Gründer oder Co-Gründer.
+- Spotify/Tidal: Anmeldung im Browser (OAuth mit PKCE, Rücksprung
+  `bandplan://auth/…`), Zugangsdaten nur lokal. Jede verknüpfte Liste hat eine
+  eigene Playlist im Konto des Mitglieds; beim Abgleich merkt sich die App, welche
+  Songs zuletzt in beiden waren, und erkennt so Änderungen auf beiden Seiten.
+- Gleiche Songs über ISRC (`isrc:…`), sonst `spotify:…`/`tidal:…`.
+
 ## Später möglich
 
 - Probentermin direkt in den Kalender eintragen (Schreibrecht)

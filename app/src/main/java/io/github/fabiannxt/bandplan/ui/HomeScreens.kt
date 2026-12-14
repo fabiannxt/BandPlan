@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
@@ -227,7 +228,8 @@ fun HomeScreen(
                         }
                         val now = System.currentTimeMillis()
                         val open = data.bands.sumOf { b ->
-                            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, now) }
+                            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, now) } +
+                                newSetlists(b, me).size
                         }
                         IconButton(onClick = { go(Screen.News) }) {
                             BadgedBox(badge = { if (open > 0) Badge { Text("$open") } }) {
@@ -343,6 +345,7 @@ private fun BandContent(
 
     NextRehearsalCard(band, me) { go(Screen.News) }
     CalendarCard { go(Screen.Shared(band.id)) }
+    SetlistCard(io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size) { go(Screen.Setlists(band.id)) }
     MyShareCard(app, band)
 
     val admins = band.admins
@@ -501,6 +504,38 @@ private fun NextRehearsalCard(band: Band, me: Profile, onOpen: () -> Unit) {
         }
     }
 }
+
+/** Karte: führt zu den Setlists. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SetlistCard(count: Int, onOpen: () -> Unit) {
+    Card(
+        onClick = onOpen,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.List, contentDescription = null, modifier = Modifier.size(32.dp))
+            Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Setlists", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (count == 0) "Songs und Setlists planen" else "$count ${if (count == 1) "Liste" else "Listen"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen")
+        }
+    }
+}
+
+/** Neue Listen anderer, bei denen ich noch nicht gefragt wurde, ob ich sie übernehmen will. */
+fun newSetlists(band: Band, me: Profile) =
+    io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).filter {
+        it.id !in band.linkAsked && it.id !in band.myLinks && it.creatorId != me.id
+    }
 
 /** Große Karte: führt zum gemeinsamen Kalender. */
 @OptIn(ExperimentalMaterial3Api::class)

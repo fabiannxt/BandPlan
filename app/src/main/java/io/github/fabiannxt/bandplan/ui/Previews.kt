@@ -51,6 +51,20 @@ private object FakeActions : UiActions {
     override fun canWriteCalendar() = true
     override fun setWriteCalendar(on: Boolean, calendarId: Long?) = Unit
     override fun eventColors() = FallbackColors
+    override fun createSetlist(band: Band, title: String) = "x"
+    override fun renameSetlist(band: Band, listId: String, title: String) = Unit
+    override fun deleteSetlist(band: Band, listId: String) = Unit
+    override fun addSong(band: Band, listId: String, song: io.github.fabiannxt.bandplan.data.SongInfo) = Unit
+    override fun removeSong(band: Band, listId: String, song: io.github.fabiannxt.bandplan.data.SongInfo) = Unit
+    override fun moveSong(band: Band, listId: String, song: io.github.fabiannxt.bandplan.data.SongInfo, order: Double) = Unit
+    override fun musicConfigured(service: String) = true
+    override fun musicConnected(service: String) = service == "spotify"
+    override fun musicLoginUrl(service: String, thenLink: String?): String? = null
+    override fun disconnectMusic(service: String) = Unit
+    override fun searchSongs(service: String, query: String, done: (List<io.github.fabiannxt.bandplan.data.SongInfo>?) -> Unit) = done(emptyList())
+    override fun linkSetlist(band: Band, listId: String, service: String) = Unit
+    override fun unlinkSetlist(band: Band, listId: String) = Unit
+    override fun dismissSetlistQuestion(band: Band, listId: String) = Unit
     override fun setBandColor(band: Band, color: io.github.fabiannxt.bandplan.data.EventColor?) = Unit
 
     override fun setCoFounder(band: Band, memberPub: String, on: Boolean) = true

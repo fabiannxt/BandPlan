@@ -35,6 +35,9 @@ sealed interface Screen {
     data object News : Screen
     data class Propose(val id: String, val start: Long, val end: Long) : Screen
     data class EditProposal(val id: String, val proposalId: String, val index: Int) : Screen
+    data class Setlists(val id: String) : Screen
+    data class Setlist(val id: String, val listId: String) : Screen
+    data class SongSearch(val id: String, val listId: String) : Screen
     data object MyCalendar : Screen
     data object Settings : Screen
 }
@@ -290,6 +293,41 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 stack.removeAt(stack.lastIndex)
                 go(Screen.News)
             }
+        }
+
+        is Screen.Setlists -> {
+            val band = data.bands.firstOrNull { it.id == screen.id }
+            if (band == null) {
+                LaunchedEffect(Unit) { home() }
+                return
+            }
+            SetlistsScreen(app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me), ::back) { listId ->
+                go(Screen.Setlist(band.id, listId))
+            }
+        }
+
+        is Screen.Setlist -> {
+            val band = data.bands.firstOrNull { it.id == screen.id }
+            val list = band?.let { io.github.fabiannxt.bandplan.data.Setlists.merge(it, me).firstOrNull { l -> l.id == screen.listId } }
+            if (band == null || list == null) {
+                LaunchedEffect(Unit) { back() }
+                return
+            }
+            SetlistScreen(
+                app, band, list, band.myLinks[list.id],
+                canDelete = list.creatorId == me.id || me.pub in band.admins,
+                onBack = ::back,
+            ) { go(Screen.SongSearch(band.id, list.id)) }
+        }
+
+        is Screen.SongSearch -> {
+            val band = data.bands.firstOrNull { it.id == screen.id }
+            val list = band?.let { io.github.fabiannxt.bandplan.data.Setlists.merge(it, me).firstOrNull { l -> l.id == screen.listId } }
+            if (band == null || list == null) {
+                LaunchedEffect(Unit) { back() }
+                return
+            }
+            SongSearchScreen(app, band, list, ::back)
         }
 
         Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)

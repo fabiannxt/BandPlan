@@ -6,6 +6,7 @@ import io.github.fabiannxt.bandplan.data.Draft
 import io.github.fabiannxt.bandplan.data.EventColor
 import io.github.fabiannxt.bandplan.data.Proposal
 import io.github.fabiannxt.bandplan.data.Scope
+import io.github.fabiannxt.bandplan.data.SongInfo
 
 /**
  * Alles, was die Bildschirme von der App brauchen.
@@ -40,6 +41,27 @@ interface UiActions {
     // Feste Proben in den eigenen Kalender schreiben:
     fun canWriteCalendar(): Boolean
     fun setWriteCalendar(on: Boolean, calendarId: Long?)
+    // Setlists (alle Mitglieder; löschen nur Ersteller/Gründer/Co-Gründer – prüft die Oberfläche):
+    fun createSetlist(band: Band, title: String): String
+    fun renameSetlist(band: Band, listId: String, title: String)
+    fun deleteSetlist(band: Band, listId: String)
+    fun addSong(band: Band, listId: String, song: SongInfo)
+    fun removeSong(band: Band, listId: String, song: SongInfo)
+    fun moveSong(band: Band, listId: String, song: SongInfo, order: Double)
+
+    // Spotify/Tidal:
+    fun musicConfigured(service: String): Boolean
+    fun musicConnected(service: String): Boolean
+    /** Adresse für die Anmeldung im Browser; [thenLink] = danach „bandId/listId“ verknüpfen. */
+    fun musicLoginUrl(service: String, thenLink: String?): String?
+    fun disconnectMusic(service: String)
+    fun searchSongs(service: String, query: String, done: (List<SongInfo>?) -> Unit)
+    /** Liste mit neuer Playlist im eigenen Konto verknüpfen (nur wenn verbunden). */
+    fun linkSetlist(band: Band, listId: String, service: String)
+    fun unlinkSetlist(band: Band, listId: String)
+    /** Frage „übernehmen?“ mit „Nein danke“ beantworten. */
+    fun dismissSetlistQuestion(band: Band, listId: String)
+
     /** Farben, die im gewählten eigenen Kalender möglich sind. */
     fun eventColors(): List<EventColor>
     /** Eigene Farbe für die Proben dieser Band (null = Standardfarbe des Kalenders). */

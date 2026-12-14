@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) invite = intent?.dataString
+        if (savedInstanceState == null) handle(intent)
         setContent {
             val data by app.store.data.collectAsStateWithLifecycle()
             BandPlanTheme(mode = data.theme, accent = data.accent, slotColors = data.slotColors) {
@@ -52,7 +52,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.dataString?.let { invite = it }
+        handle(intent)
+    }
+
+    /** Einladungslink oder Rücksprung aus der Spotify-/Tidal-Anmeldung. */
+    private fun handle(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.host == "auth") app.finishMusicAuth(data) else invite = intent.dataString
     }
 
 }

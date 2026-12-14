@@ -477,6 +477,49 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
         }
         if (chooseWrite) WriteCalendarChooser(app) { chooseWrite = false }
 
+        SectionTitle("Musikdienste") {
+            InfoButton(
+                "Spotify und Tidal",
+                "Verbinde dein Konto, um Songs zu suchen und Setlists als eigene Playlists zu " +
+                    "übernehmen. Die Anmeldung läuft im Browser bei Spotify bzw. Tidal; die " +
+                    "Zugangsdaten bleiben nur auf diesem Handy. Spotify verlangt alle 6 Monate eine " +
+                    "neue Anmeldung.",
+            )
+        }
+        val context = LocalContext.current
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            MusicServices.forEach { (id, name) ->
+                val configured = app.musicConfigured(id)
+                val connected = app.musicConnected(id)
+                ListItem(
+                    headlineContent = { Text(name) },
+                    supportingContent = {
+                        Text(
+                            when {
+                                !configured -> "In dieser Version noch nicht eingerichtet"
+                                connected -> "Verbunden"
+                                else -> "Nicht verbunden"
+                            },
+                        )
+                    },
+                    trailingContent = {
+                        if (configured) {
+                            TextButton(onClick = {
+                                if (connected) {
+                                    app.disconnectMusic(id)
+                                } else {
+                                    app.musicLoginUrl(id, null)?.let {
+                                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(it)))
+                                    }
+                                }
+                            }) { Text(if (connected) "Trennen" else "Verbinden") }
+                        }
+                    },
+                    colors = transparentItem(),
+                )
+            }
+        }
+
         SectionTitle("Sicherung") {
             InfoButton(
                 "Sicherung",

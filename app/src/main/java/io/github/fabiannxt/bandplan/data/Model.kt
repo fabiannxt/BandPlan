@@ -36,6 +36,8 @@ data class MemberState(
     val proposals: List<Proposal> = emptyList(),
     /** Antworten dieses Mitglieds auf Vorschläge: Vorschlags-ID → ja/nein. */
     val answers: Map<String, Boolean> = emptyMap(),
+    /** Beiträge dieses Mitglieds zu den Setlists der Band. */
+    val setlists: List<SetlistPart> = emptyList(),
 )
 
 /** Ein Probenvorschlag. Gilt als Probe, sobald alle [invitees] zugestimmt haben. */
@@ -90,6 +92,20 @@ data class Occurrence(
     val title: String,
     val place: String,
     val notes: String,
+)
+
+/** Zugang zu Spotify oder Tidal (nur auf diesem Handy, wird nie geteilt). */
+@Serializable
+data class MusicToken(val access: String, val refresh: String, val expiresAt: Long)
+
+/** Begonnene Anmeldung: wird beim Rücksprung aus dem Browser abgeschlossen. */
+@Serializable
+data class PendingAuth(
+    val service: String,
+    val verifier: String,
+    val state: String,
+    /** Nach der Anmeldung diese Liste verknüpfen („bandId/listId“), optional. */
+    val thenLink: String? = null,
 )
 
 /** Ein von BandPlan in den eigenen Kalender geschriebener Termin. */
@@ -155,6 +171,12 @@ data class Band(
     val myProposals: List<Proposal> = emptyList(),
     /** Meine Antworten auf Vorschläge. */
     val myAnswers: Map<String, Boolean> = emptyMap(),
+    /** Meine Beiträge zu den Setlists (werden geteilt). */
+    val mySetlists: List<SetlistPart> = emptyList(),
+    /** Nur für mich: Verknüpfung von Listen mit meinen Spotify-/Tidal-Playlists. */
+    val myLinks: Map<String, PlaylistLink> = emptyMap(),
+    /** Nur für mich: Listen, bei denen ich die Frage „übernehmen?“ schon beantwortet habe. */
+    val linkAsked: Set<String> = emptySet(),
     /** Nur für mich: Farbe der Proben dieser Band im eigenen Kalender (wird nie geteilt). */
     val myColorKey: String? = null,
     val myColor: Int? = null,
@@ -184,6 +206,10 @@ data class AppData(
     val ownSynced: Long = 0,
     /** Einmalige Meldung, z. B. „Band wurde aufgelöst“. */
     val notice: String? = null,
+    /** Verbundene Musikdienste ("spotify"/"tidal") mit Zugangsdaten. Nur auf diesem Handy. */
+    val music: Map<String, MusicToken> = emptyMap(),
+    /** Laufende Anmeldung bei einem Musikdienst (Browser ist offen). */
+    val pendingAuth: PendingAuth? = null,
     /** Zuletzt benutzte Ansicht des gemeinsamen Kalenders: "DAY", "WEEK" oder "MONTH". */
     val calendarView: String = "WEEK",
     /** Hell/Dunkel: "system", "light" oder "dark". */

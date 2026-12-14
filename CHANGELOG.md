@@ -2,6 +2,24 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Setlists mit Spotify und Tidal)
+- Neue Kachel **Setlists** auf der Startseite: Listen mit Titel anlegen,
+  umbenennen, löschen; Songs suchen (Spotify/Tidal) oder von Hand eintragen,
+  entfernen und mit Pfeilen umsortieren; Anzahl und Gesamtdauer.
+- Alle Mitglieder können Listen anlegen und Songs ändern; löschen dürfen nur,
+  wer die Liste angelegt hat, Gründer und Co-Gründer. Gleichzeitige Änderungen
+  mehrerer Mitglieder überschreiben sich nicht.
+- Neue Listen erscheinen bei allen unter Neuigkeiten mit der Frage, ob man sie
+  als eigene Playlist in Spotify oder Tidal übernehmen will. Spotify: privat;
+  Tidal: „nicht gelistet“ (ein „privat“ gibt es dort nicht).
+- Abgleich in beide Richtungen, solange BandPlan offen ist: Änderungen in der
+  App landen in den Playlists aller, und in Spotify/Tidal hinzugefügte oder
+  entfernte Songs landen in der Band-Liste und bei den anderen. Gleiche Songs
+  werden über ihre internationale Songnummer (ISRC) zwischen Spotify und Tidal
+  zugeordnet.
+- Einstellungen: Spotify und Tidal verbinden und trennen. Zugangsdaten bleiben
+  nur auf dem Handy und kommen nicht in die Sicherungsdatei.
+
 ### 14.12.2026 (Kalender: Rahmen ziehen, Ansicht bleibt)
 - Antippen im Stundenraster (Tag oder Woche) setzt einen Rahmen um diese Zeit
   (eine Stunde, rastet auf 15 Minuten ein). Mit den Griffen oben und unten

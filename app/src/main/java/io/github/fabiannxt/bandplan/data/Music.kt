@@ -1,0 +1,370 @@
+package io.github.fabiannxt.bandplan.data
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.Locale
+
+/** Ein Song in einer Playlist bei Spotify/Tidal. [handle] wird zum Entfernen gebraucht. */
+data class RemoteTrack(val song: SongInfo, val serviceId: String, val handle: String)
+
+/** Gemeinsame Schnittstelle für Spotify und Tidal. Alle Aufrufe im Hintergrund-Thread. */
+interface MusicService {
+    val id: String
+    fun search(query: String): List<SongInfo>
+    /** ID des Songs bei diesem Dienst (über ISRC gesucht), sonst null. */
+    fun findByIsrc(isrc: String): String?
+    fun createPlaylist(name: String): String?
+    /** null = Fehler (z. B. Playlist gelöscht). */
+    fun items(playlistId: String): List<RemoteTrack>?
+    fun add(playlistId: String, ids: List<String>): Boolean
+    fun remove(playlistId: String, tracks: List<RemoteTrack>): Boolean
+    /** Reihenfolge setzen; false, wenn der Dienst das nicht kann. */
+    fun reorder(playlistId: String, ids: List<String>): Boolean
+    fun rename(playlistId: String, name: String): Boolean
+    fun delete(playlistId: String)
+}
+
+fun songKey(isrc: String?, service: String, id: String) =
+    isrc?.takeIf { it.isNotBlank() }?.let { "isrc:${it.uppercase(Locale.ROOT)}" } ?: "$service:$id"
+
+private val jsonType = "application/json".toMediaType()
+private val apiJsonType = "application/vnd.api+json".toMediaType()
+private val json = Json { ignoreUnknownKeys = true }
+
+private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+private fun JsonElement?.obj() = this as? JsonObject
+private fun JsonElement?.arr() = this as? JsonArray
+private fun JsonElement?.str() = (this as? JsonPrimitive)?.contentOrNull
+private fun JsonObject.path(vararg keys: String): JsonElement? {
+    var cur: JsonElement? = this
+    for (k in keys) cur = cur.obj()?.get(k)
+    return cur
+}
+
+/** Kleiner HTTP-Helfer; bewusst ohne Logging. */
+private class Http(private val client: OkHttpClient, private val token: String, private val accept: String) {
+    var lastCode = 0
+
+    fun call(method: String, url: String, body: String? = null, type: okhttp3.MediaType = jsonType): JsonObject? {
+        val builder = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", accept)
+        when (method) {
+            "GET" -> builder.get()
+            "DELETE" -> builder.delete()
+            "DELETE_BODY" -> builder.delete((body ?: "").toRequestBody(type))
+            else -> builder.method(method, (body ?: "").toRequestBody(type))
+        }
+        val request = builder.build()
+        return try {
+            client.newCall(request).execute().use { r ->
+                lastCode = r.code
+                if (!r.isSuccessful) return null
+                val text = r.body?.string().orEmpty()
+                if (text.isBlank()) JsonObject(emptyMap())
+                else runCatching { json.parseToJsonElement(text).jsonObject }.getOrDefault(JsonObject(emptyMap()))
+            }
+        } catch (e: Exception) {
+            lastCode = 0
+            null
+        }
+    }
+}
+
+// ───────────────────────── Spotify ─────────────────────────
+
+class SpotifyService(client: OkHttpClient, token: String) : MusicService {
+    override val id = "spotify"
+    private val http = Http(client, token, "application/json")
+    private val base = "https://api.spotify.com/v1"
+
+    private fun song(t: JsonObject): SongInfo? {
+        val id = t["id"].str() ?: return null
+        val isrc = t.path("external_ids", "isrc").str()
+        return SongInfo(
+            key = songKey(isrc, "spotify", id),
+            title = t["name"].str() ?: "?",
+            artist = t["artists"].arr()?.mapNotNull { it.obj()?.get("name").str() }?.joinToString(", ").orEmpty(),
+            durationMs = (t["duration_ms"] as? JsonPrimitive)?.longOrNull ?: 0,
+            isrc = isrc,
+            spotifyId = id,
+        )
+    }
+
+    override fun search(query: String): List<SongInfo> =
+        http.call("GET", "$base/search?q=${enc(query)}&type=track&limit=10")
+            ?.path("tracks", "items").arr()?.mapNotNull { it.obj()?.let(::song) }.orEmpty()
+
+    override fun findByIsrc(isrc: String): String? =
+        http.call("GET", "$base/search?q=${enc("isrc:$isrc")}&type=track&limit=1")
+            ?.path("tracks", "items").arr()?.firstOrNull()?.obj()?.get("id").str()
+
+    override fun createPlaylist(name: String): String? {
+        val body = buildJsonObject {
+            put("name", name)
+            put("public", false)
+            put("description", "Setlist aus BandPlan")
+        }.toString()
+        return http.call("POST", "$base/me/playlists", body)?.get("id").str()
+    }
+
+    override fun items(playlistId: String): List<RemoteTrack>? {
+        val out = mutableListOf<RemoteTrack>()
+        var url: String? = "$base/playlists/$playlistId/items?limit=50"
+        while (url != null) {
+            val page = http.call("GET", url) ?: return null
+            page["items"].arr()?.forEach { entry ->
+                // Seit 2026 heißt das Feld „item“, früher „track“
+                val t = (entry.obj()?.get("item") ?: entry.obj()?.get("track")).obj() ?: return@forEach
+                if (t["type"].str().let { it != null && it != "track" }) return@forEach
+                val s = song(t) ?: return@forEach
+                out += RemoteTrack(s, s.spotifyId!!, t["uri"].str() ?: "spotify:track:${s.spotifyId}")
+            }
+            url = page["next"].str()
+        }
+        return out
+    }
+
+    override fun add(playlistId: String, ids: List<String>): Boolean = ids.chunked(100).all { chunk ->
+        val body = buildJsonObject { putJsonArray("uris") { chunk.forEach { add("spotify:track:$it") } } }.toString()
+        http.call("POST", "$base/playlists/$playlistId/items", body) != null
+    }
+
+    override fun remove(playlistId: String, tracks: List<RemoteTrack>): Boolean = tracks.chunked(100).all { chunk ->
+        fun body(field: String) = buildJsonObject {
+            putJsonArray(field) { chunk.forEach { addJsonObject { put("uri", it.handle) } } }
+        }.toString()
+        http.call("DELETE_BODY", "$base/playlists/$playlistId/items", body("items")) != null ||
+            http.call("DELETE_BODY", "$base/playlists/$playlistId/items", body("tracks")) != null
+    }
+
+    override fun reorder(playlistId: String, ids: List<String>): Boolean {
+        if (ids.size > 100) return false
+        val body = buildJsonObject { putJsonArray("uris") { ids.forEach { add("spotify:track:$it") } } }.toString()
+        return http.call("PUT", "$base/playlists/$playlistId/items", body) != null
+    }
+
+    override fun rename(playlistId: String, name: String): Boolean =
+        http.call("PUT", "$base/playlists/$playlistId", buildJsonObject { put("name", name) }.toString()) != null
+
+    override fun delete(playlistId: String) {
+        http.call("DELETE", "$base/me/library?uris=${enc("spotify:playlist:$playlistId")}")
+    }
+}
+
+// ───────────────────────── Tidal ─────────────────────────
+
+class TidalService(client: OkHttpClient, token: String) : MusicService {
+    override val id = "tidal"
+    private val http = Http(client, token, "application/vnd.api+json")
+    private val base = "https://openapi.tidal.com/v2"
+    private val cc = Locale.getDefault().country.ifBlank { "DE" }
+
+    /** Volle Angaben (inkl. Interpret und ISRC) zu Tidal-Track-IDs. */
+    private fun tracks(ids: List<String>): Map<String, SongInfo> = ids.chunked(20).flatMap { chunk ->
+        val res = http.call(
+            "GET",
+            "$base/tracks?countryCode=$cc&filter%5Bid%5D=${chunk.joinToString(",")}&include=artists",
+        ) ?: return@flatMap emptyList()
+        val artists = res["included"].arr().orEmpty().mapNotNull { it.obj() }
+            .filter { it["type"].str() == "artists" }
+            .associate { it["id"].str() to it.path("attributes", "name").str() }
+        res["data"].arr().orEmpty().mapNotNull { it.obj() }.mapNotNull { t ->
+            val id = t["id"].str() ?: return@mapNotNull null
+            val a = t["attributes"].obj()
+            val isrc = a?.get("isrc").str()
+            val names = t.path("relationships", "artists", "data").arr().orEmpty()
+                .mapNotNull { artists[it.obj()?.get("id").str()] }
+            id to SongInfo(
+                key = songKey(isrc, "tidal", id),
+                title = a?.get("title").str() ?: "?",
+                artist = names.joinToString(", "),
+                durationMs = a?.get("duration").str()?.let { runCatching { java.time.Duration.parse(it).toMillis() }.getOrNull() } ?: 0,
+                isrc = isrc,
+                tidalId = id,
+            )
+        }
+    }.toMap()
+
+    override fun search(query: String): List<SongInfo> {
+        val ids = http.call("GET", "$base/searchResults/${enc(query)}/relationships/tracks?countryCode=$cc")
+            ?.get("data").arr().orEmpty().mapNotNull { it.obj()?.get("id").str() }.take(10)
+        val info = tracks(ids)
+        return ids.mapNotNull { info[it] }
+    }
+
+    override fun findByIsrc(isrc: String): String? =
+        http.call("GET", "$base/tracks?countryCode=$cc&filter%5Bisrc%5D=${enc(isrc)}")
+            ?.get("data").arr()?.firstOrNull()?.obj()?.get("id").str()
+
+    override fun createPlaylist(name: String): String? {
+        val body = buildJsonObject {
+            putJsonObject("data") {
+                put("type", "playlists")
+                putJsonObject("attributes") {
+                    put("name", name)
+                    put("description", "Setlist aus BandPlan")
+                    // Tidal kennt kein „privat“; „nicht gelistet“ erscheint nicht im Profil
+                    put("accessType", "UNLISTED")
+                }
+            }
+        }.toString()
+        return http.call("POST", "$base/playlists?countryCode=$cc", body, apiJsonType)?.path("data", "id").str()
+    }
+
+    override fun items(playlistId: String): List<RemoteTrack>? {
+        val refs = mutableListOf<Pair<String, String>>() // Track-ID, itemId
+        var url: String? = "$base/playlists/$playlistId/relationships/items?countryCode=$cc"
+        while (url != null) {
+            val page = http.call("GET", url) ?: return null
+            page["data"].arr().orEmpty().mapNotNull { it.obj() }.forEach { d ->
+                if (d["type"].str() != "tracks") return@forEach
+                val id = d["id"].str() ?: return@forEach
+                refs += id to (d.path("meta", "itemId").str() ?: id)
+            }
+            url = page.path("links", "next").str()?.let { if (it.startsWith("http")) it else base + it }
+        }
+        val info = tracks(refs.map { it.first }.distinct())
+        return refs.map { (id, item) ->
+            RemoteTrack(info[id] ?: SongInfo(songKey(null, "tidal", id), "?", tidalId = id), id, item)
+        }
+    }
+
+    override fun add(playlistId: String, ids: List<String>): Boolean = ids.chunked(20).all { chunk ->
+        val body = buildJsonObject {
+            putJsonArray("data") { chunk.forEach { addJsonObject { put("id", it); put("type", "tracks") } } }
+        }.toString()
+        http.call("POST", "$base/playlists/$playlistId/relationships/items?countryCode=$cc", body, apiJsonType) != null
+    }
+
+    override fun remove(playlistId: String, tracks: List<RemoteTrack>): Boolean = tracks.chunked(20).all { chunk ->
+        val body = buildJsonObject {
+            putJsonArray("data") {
+                chunk.forEach {
+                    addJsonObject {
+                        put("id", it.serviceId)
+                        put("type", "tracks")
+                        putJsonObject("meta") { put("itemId", it.handle) }
+                    }
+                }
+            }
+        }.toString()
+        http.call("DELETE_BODY", "$base/playlists/$playlistId/relationships/items", body, apiJsonType) != null
+    }
+
+    override fun reorder(playlistId: String, ids: List<String>) = false
+
+    override fun rename(playlistId: String, name: String): Boolean {
+        val body = buildJsonObject {
+            putJsonObject("data") {
+                put("id", playlistId)
+                put("type", "playlists")
+                putJsonObject("attributes") { put("name", name) }
+            }
+        }.toString()
+        return http.call("PATCH", "$base/playlists/$playlistId?countryCode=$cc", body, apiJsonType) != null
+    }
+
+    override fun delete(playlistId: String) {
+        http.call("DELETE", "$base/playlists/$playlistId")
+    }
+}
+
+// ───────────────────────── Anmeldung (OAuth mit PKCE, ohne Bibliothek) ─────────────────────────
+
+object MusicAuth {
+    const val SPOTIFY = "spotify"
+    const val TIDAL = "tidal"
+
+    fun redirect(service: String) = "bandplan://auth/$service"
+
+    private val random = SecureRandom()
+    private fun b64(b: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(b)
+
+    fun newVerifier(): String = b64(ByteArray(48).also(random::nextBytes))
+    fun newState(): String = b64(ByteArray(16).also(random::nextBytes))
+    fun challenge(verifier: String): String =
+        b64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+
+    fun authorizeUrl(service: String, clientId: String, verifier: String, state: String): String {
+        val common = "response_type=code&client_id=${enc(clientId)}&redirect_uri=${enc(redirect(service))}" +
+            "&code_challenge_method=S256&code_challenge=${challenge(verifier)}&state=${enc(state)}"
+        return when (service) {
+            SPOTIFY -> "https://accounts.spotify.com/authorize?$common&scope=" +
+                enc("playlist-read-private playlist-modify-private playlist-modify-public")
+            else -> "https://login.tidal.com/authorize?$common&scope=" +
+                enc("playlists.read playlists.write search.read user.read")
+        }
+    }
+
+    private fun tokenUrl(service: String) =
+        if (service == SPOTIFY) "https://accounts.spotify.com/api/token" else "https://auth.tidal.com/v1/oauth2/token"
+
+    /** Ergebnis einer Token-Anfrage: Token, oder [invalid] = neu anmelden nötig. */
+    class Result(val token: MusicToken?, val invalid: Boolean)
+
+    private fun request(client: OkHttpClient, service: String, form: FormBody, oldRefresh: String?): Result {
+        val req = Request.Builder().url(tokenUrl(service)).post(form).build()
+        return try {
+            client.newCall(req).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                if (!r.isSuccessful) return Result(null, invalid = r.code in 400..401)
+                val o = json.parseToJsonElement(text).jsonObject
+                val access = o["access_token"].str() ?: return Result(null, false)
+                val refresh = o["refresh_token"].str() ?: oldRefresh ?: ""
+                val expires = (o["expires_in"] as? JsonPrimitive)?.longOrNull ?: 3600
+                Result(MusicToken(access, refresh, System.currentTimeMillis() + (expires - 60) * 1000), false)
+            }
+        } catch (e: Exception) {
+            Result(null, false)
+        }
+    }
+
+    fun exchange(client: OkHttpClient, service: String, clientId: String, code: String, verifier: String): Result =
+        request(
+            client, service,
+            FormBody.Builder()
+                .add("grant_type", "authorization_code")
+                .add("client_id", clientId)
+                .add("code", code)
+                .add("redirect_uri", redirect(service))
+                .add("code_verifier", verifier)
+                .build(),
+            null,
+        )
+
+    fun refresh(client: OkHttpClient, service: String, clientId: String, token: MusicToken): Result =
+        request(
+            client, service,
+            FormBody.Builder()
+                .add("grant_type", "refresh_token")
+                .add("client_id", clientId)
+                .add("refresh_token", token.refresh)
+                .build(),
+            token.refresh,
+        )
+}

@@ -105,8 +105,31 @@ fun NewsScreen(
         val perBand = data.bands.map { band ->
             band to Proposals.views(band, me).filter { Proposals.isCurrent(it.proposal, now) }
         }.filter { it.second.isNotEmpty() }
+        val linker = rememberLinker(app)
+        val newLists = data.bands.flatMap { b -> newSetlists(b, me).map { b to it } }
 
-        if (perBand.isEmpty()) {
+        newLists.forEach { (band, list) ->
+            Card(
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Neue Liste von ${list.creatorName}" + if (data.bands.size > 1) " · ${band.title}" else "",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(list.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Als eigene Playlist übernehmen?", style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f)) { LinkButtons(app) { service -> linker(band, list.id, service) } }
+                        TextButton(onClick = { app.dismissSetlistQuestion(band, list.id) }) { Text("Nein danke") }
+                    }
+                }
+            }
+        }
+
+        if (perBand.isEmpty() && newLists.isEmpty()) {
             Text(
                 "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
                 textAlign = TextAlign.Center,

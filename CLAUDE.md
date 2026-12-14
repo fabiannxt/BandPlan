@@ -21,6 +21,10 @@ Bauplan: `docs/ARCHITEKTUR.md`.
   **Zusätzlich abgesprochen (14.12.2026):** Supabase Realtime (Broadcast) nur für
   das inhaltslose Signal „in Raum X hat sich etwas geändert“. Keine weiteren
   Supabase-Dienste.
+  **Zusätzlich abgesprochen (14.12.2026):** Spotify Web API und TIDAL API
+  (nur nach Anmeldung des Mitglieds, OAuth mit PKCE ohne Secret, ohne SDK)
+  für Setlists ↔ Playlists. Zugangsdaten bleiben nur auf dem Handy und kommen
+  nicht in die Sicherungsdatei.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

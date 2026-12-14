@@ -124,3 +124,13 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 39. **Zustand bleibt:** Woche 3 vorblättern, zoomen, scrollen → Probe vorschlagen
     → zurück → gleiche Woche, gleicher Zoom, gleiche Position. Ebenso über
     Startseite → Kalender.
+40. **Setlists ohne Musikdienst:** Startseite → Setlists → Plus → Titel → Liste
+    öffnet sich. Song von Hand eintragen, zweiten Song, Pfeile hoch/runter,
+    X entfernt. Umbenennen. Als normales Mitglied: kein Papierkorb bei fremden
+    Listen. Zweites Gerät: neue Liste erscheint unter Neuigkeiten.
+41. **Spotify/Tidal (mit echten Client-IDs):** Einstellungen → Verbinden →
+    Browser-Anmeldung → zurück → „Verbunden“. Liste → „In Spotify“ → Playlist
+    erscheint privat in Spotify. Song in BandPlan hinzufügen → erscheint in
+    der Playlist (bei allen Verknüpften). Song in Spotify hinzufügen → nach
+    App-Öffnen in BandPlan und bei den anderen. Liste umbenennen/löschen →
+    Playlist folgt. Gleiches mit Tidal.

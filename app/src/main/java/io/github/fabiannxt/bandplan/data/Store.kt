@@ -19,7 +19,9 @@ class Store(private val file: File) {
         save(new)
     }
 
-    fun export(): String = json.encodeToString(AppData.serializer(), state.value)
+    /** Sicherung ohne Zugangsdaten zu Spotify/Tidal (die sollen nicht in Dateien landen). */
+    fun export(): String =
+        json.encodeToString(AppData.serializer(), state.value.copy(music = emptyMap(), pendingAuth = null))
 
     /** Ersetzt alle Daten durch eine Sicherung. false, wenn die Datei nicht passt. */
     fun import(text: String): Boolean {
