@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -34,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -403,13 +405,17 @@ fun SongSearchScreen(
     var manualTitle by rememberSaveable { mutableStateOf("") }
     var manualArtist by rememberSaveable { mutableStateOf("") }
     val inList = list.songs.map { it.key }.toSet()
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    /** Nur die Antwort auf die jeweils neueste Suche zählt. */
+    var searchNo by remember { mutableStateOf(0) }
 
     fun search() {
         val s = service ?: return
         if (query.isBlank()) return
+        val no = ++searchNo
         loading = true
-        failed = null
         app.searchSongs(s, query.trim()) { found, code, detail ->
+            if (no != searchNo) return@searchSongs
             loading = false
             failed = if (found != null) null else when (code) {
                 401 -> "Die Anmeldung bei ${serviceName(s)} ist abgelaufen. Bitte in den Einstellungen trennen und neu verbinden."
@@ -420,6 +426,19 @@ fun SongSearchScreen(
             }?.let { msg -> if (detail != null && code !in listOf(0, 401)) "$msg\n${serviceName(s)} meldet: $detail" else msg }
             results = found.orEmpty()
         }
+    }
+
+    // Vorschläge während des Tippens: kurz nach der letzten Eingabe suchen
+    LaunchedEffect(query, service) {
+        if (query.isBlank()) {
+            searchNo++
+            results = null
+            failed = null
+            loading = false
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.delay(300)
+        search()
     }
 
     Page("Song hinzufügen", onBack) {
@@ -436,23 +455,36 @@ fun SongSearchScreen(
                 onValueChange = { query = it },
                 label = { Text("Suche in ${serviceName(service ?: "")}") },
                 singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
-                    IconButton(onClick = { search() }) { Icon(Icons.Default.Search, contentDescription = "Suchen") }
+                    if (loading) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, contentDescription = "Leeren") }
+                    }
                 },
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { search() }),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     imeAction = androidx.compose.ui.text.input.ImeAction.Search,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (loading) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             results?.let { found ->
-                if (found.isEmpty() && failed == null) Text("Nichts gefunden.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                if (found.isEmpty() && failed == null && !loading) {
+                    Text("Nichts gefunden.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                // Song wählen → hinzufügen, Vorschläge schließen, Suchfeld leeren
+                fun pick(song: SongInfo) {
+                    if (song.key !in inList) app.addSong(band, list.id, song)
+                    query = ""
+                    keyboard?.hide()
+                }
+                if (found.isNotEmpty()) Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                     found.forEach { song ->
                         val added = song.key in inList
                         ListItem(
+                            modifier = Modifier.clickable(enabled = !added) { pick(song) },
                             leadingContent = { Cover(song.coverUrl) },
                             headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
@@ -464,7 +496,7 @@ fun SongSearchScreen(
                                 )
                             },
                             trailingContent = {
-                                IconButton(onClick = { if (!added) app.addSong(band, list.id, song) }, enabled = !added) {
+                                IconButton(onClick = { pick(song) }, enabled = !added) {
                                     Icon(if (added) Icons.Default.Check else Icons.Default.Add, contentDescription = "Hinzufügen")
                                 }
                             },

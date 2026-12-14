@@ -3,6 +3,8 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Song-Suche: Vorschläge erscheinen schon beim Tippen und passen sich bei jeder
+  Änderung an. Ein Tipp auf einen Song fügt ihn hinzu und schließt die Vorschläge.
 - Spotify: Änderungen kommen jetzt wirklich nach etwa 5 Sekunden an. Spotify
   meldet „Playlist geändert“ oft erst bis zu einer Minute später; die App liest
   deshalb direkt die Songliste.

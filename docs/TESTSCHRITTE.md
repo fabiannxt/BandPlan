@@ -140,3 +140,6 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 43. **Playlist → App:** Verknüpfte Liste mit 3 Songs. In Spotify/Tidal einen Song
     löschen und zwei umsortieren → spätestens nach 30 s zeigt BandPlan (und die
     andere verknüpfte Playlist) dieselbe Änderung.
+44. **Live-Suche:** Song hinzufügen → tippen → nach kurzer Pause Vorschläge,
+    die sich beim Weitertippen ändern. Tipp auf einen Song → hinzugefügt,
+    Suchfeld leer, Vorschläge zu. X leert das Feld.
