@@ -46,6 +46,25 @@ object Crypto {
         null
     }
 
+    /** Datei verschlüsseln: 12 Byte IV + verschlüsselte Daten + 16 Byte Prüfwert. */
+    fun encryptBytes(key: String, plain: ByteArray): ByteArray {
+        val iv = ByteArray(12).also(random::nextBytes)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(unb64(key), "AES"), GCMParameterSpec(128, iv))
+        return iv + cipher.doFinal(plain)
+    }
+
+    fun decryptBytes(key: String, data: ByteArray): ByteArray? = try {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(unb64(key), "AES"), GCMParameterSpec(128, data, 0, 12))
+        cipher.doFinal(data, 12, data.size - 12)
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Zufällige Kennung aus 32 Hex-Zeichen. */
+    fun randomHex(): String = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+
     private fun b64(b: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(b)
     private fun unb64(s: String): ByteArray = Base64.getUrlDecoder().decode(s)
 }

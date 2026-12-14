@@ -1,0 +1,191 @@
+package io.github.fabiannxt.bandplan.data
+
+import kotlinx.serialization.Serializable
+
+/*
+ * Demos mit Tonspuren und Versionsverlauf.
+ *
+ * Wie bei den Setlists schreibt jedes Mitglied nur seinen eigenen Beitrag ([DemoPart]);
+ * die App setzt daraus den gemeinsamen Stand zusammen. Hochgeladene Versionen werden nie
+ * überschrieben, nur ergänzt – so geht nichts verloren. „Wiederherstellen“ legt eine neue
+ * Version an, die auf dieselbe Datei zeigt.
+ *
+ * Die Audiodateien selbst liegen verschlüsselt im Dateispeicher (siehe [FileStore]);
+ * hier stehen nur ihre Kennungen.
+ */
+
+/** Eine verschlüsselt abgelegte Audiodatei. */
+@Serializable
+data class DemoFile(
+    /** Zufällige Kennung (32 Hex-Zeichen), zugleich Dateiname im Speicher. */
+    val id: String,
+    /** Größe der verschlüsselten Datei in Bytes. */
+    val size: Long,
+    /** Dateiendung zum Abspielen, z. B. "m4a" oder "mp3". */
+    val ext: String,
+    val durationMs: Long = 0,
+)
+
+/** Eine Tonspur (z. B. Bass). Gleiche ID bei allen; neueste Änderung gewinnt. */
+@Serializable
+data class TrackDef(
+    val id: String,
+    val name: String,
+    /** Symbol-Kennung, siehe ui/Instruments.kt */
+    val icon: String,
+    val order: Double,
+    val at: Long,
+    val deletedAt: Long = 0,
+)
+
+/** Eine hochgeladene Version einer Tonspur. */
+@Serializable
+data class TrackUpload(
+    val id: String,
+    val trackId: String,
+    val file: DemoFile,
+    val at: Long,
+    /** Mitglieds-ID */
+    val by: String,
+    val note: String = "",
+    /** Bei „Wiederherstellen“: die ursprüngliche Version. */
+    val restoredFrom: String? = null,
+)
+
+/** Ein benannter Stand: welche Version jeder Spur damals aktuell war. */
+@Serializable
+data class DemoSnapshot(
+    val id: String,
+    val name: String,
+    val at: Long,
+    val by: String,
+    /** Spur-ID → Upload-ID */
+    val picks: Map<String, String>,
+)
+
+/** Beitrag eines Mitglieds zu einem Demo. */
+@Serializable
+data class DemoPart(
+    val id: String,
+    val created: Long = 0,
+    val title: String = "",
+    val titleAt: Long = 0,
+    val deletedAt: Long = 0,
+    val tracks: Map<String, TrackDef> = emptyMap(),
+    val uploads: List<TrackUpload> = emptyList(),
+    val snapshots: List<DemoSnapshot> = emptyList(),
+    /** Gelöschte Stände: ID → Zeitpunkt */
+    val removedSnapshots: Map<String, Long> = emptyMap(),
+)
+
+/** Zusammengesetzte Ansicht eines Demos. */
+data class DemoView(
+    val id: String,
+    val title: String,
+    val creatorId: String?,
+    val created: Long,
+    /** Sichtbare Spuren, sortiert; „Gesamt“ zuerst. */
+    val tracks: List<TrackDef>,
+    /** Alle Versionen, neueste zuerst. */
+    val uploads: List<TrackUpload>,
+    /** Gespeicherte Stände, neueste zuerst. */
+    val snapshots: List<DemoSnapshot>,
+) {
+    /** Aktuelle Version je Spur. */
+    val current: Map<String, TrackUpload> =
+        uploads.groupBy { it.trackId }.mapValues { (_, list) -> list.maxBy { it.at } }
+
+    fun historyOf(trackId: String) = uploads.filter { it.trackId == trackId }
+
+    fun upload(id: String) = uploads.firstOrNull { it.id == id }
+
+    /** Speicherbedarf aller Dateien (jede Datei nur einmal gezählt). */
+    val bytes: Long get() = uploads.map { it.file }.distinctBy { it.id }.sumOf { it.size }
+}
+
+object Demos {
+    const val MIX = "mix"
+
+    /** Spuren, die jedes neue Demo hat (feste IDs, damit alle Mitglieder dieselben meinen). */
+    fun defaultTracks(now: Long) = listOf(
+        TrackDef(MIX, "Gesamt", "mix", 0.0, now),
+        TrackDef("bass", "Bass", "bass", 1.0, now),
+        TrackDef("guitar", "Gitarre", "guitar", 2.0, now),
+        TrackDef("drums", "Schlagzeug", "drums", 3.0, now),
+        TrackDef("vocals", "Gesang", "vocals", 4.0, now),
+    )
+
+    private fun parts(band: Band, me: Profile): List<Triple<String, String, DemoPart>> =
+        band.myDemos.map { Triple(me.id, me.pub, it) } +
+            band.members.values.flatMap { m -> m.demos.map { Triple(m.id, m.pub, it) } }
+
+    fun merge(band: Band, me: Profile): List<DemoView> =
+        parts(band, me).groupBy { it.third.id }.mapNotNull { (id, all) ->
+            val creator = all.filter { it.third.created > 0 }.minByOrNull { it.third.created }
+            val creatorId = creator?.first
+            // Löschen zählt nur von Ersteller, Gründer oder Co-Gründer
+            if (all.any { (who, pub, p) -> p.deletedAt > 0 && (who == creatorId || band.roleOf(pub) != Role.MEMBER) }) {
+                return@mapNotNull null
+            }
+            val ps = all.map { it.third }
+            val title = ps.filter { it.titleAt > 0 }.maxByOrNull { it.titleAt }?.title ?: "?"
+            val tracks = ps.flatMap { it.tracks.values }.groupBy { it.id }
+                .map { (_, defs) -> defs.maxBy { it.at } }
+                .filter { it.deletedAt == 0L }
+                .sortedWith(compareBy({ it.order }, { it.name }))
+            val removed = ps.flatMap { it.removedSnapshots.keys }.toSet()
+            DemoView(
+                id = id,
+                title = title,
+                creatorId = creatorId,
+                created = creator?.third?.created ?: 0,
+                tracks = tracks,
+                uploads = ps.flatMap { it.uploads }.distinctBy { it.id }.sortedByDescending { it.at },
+                snapshots = ps.flatMap { it.snapshots }.distinctBy { it.id }
+                    .filter { it.id !in removed }.sortedByDescending { it.at },
+            )
+        }.sortedByDescending { it.created }
+
+    // ── Eigene Änderungen ──
+
+    private fun upsert(mine: List<DemoPart>, id: String, change: (DemoPart) -> DemoPart): List<DemoPart> =
+        if (mine.any { it.id == id }) mine.map { if (it.id == id) change(it) else it }
+        else mine + change(DemoPart(id))
+
+    fun create(mine: List<DemoPart>, id: String, title: String, now: Long) = upsert(mine, id) {
+        it.copy(created = now, title = title, titleAt = now, tracks = defaultTracks(now).associateBy { t -> t.id })
+    }
+
+    fun rename(mine: List<DemoPart>, id: String, title: String, now: Long) =
+        upsert(mine, id) { it.copy(title = title, titleAt = now) }
+
+    fun delete(mine: List<DemoPart>, id: String, now: Long) = upsert(mine, id) { it.copy(deletedAt = now) }
+
+    /** Spur anlegen oder ändern (Name, Symbol). */
+    fun setTrack(mine: List<DemoPart>, id: String, track: TrackDef) =
+        upsert(mine, id) { it.copy(tracks = it.tracks + (track.id to track)) }
+
+    fun deleteTrack(mine: List<DemoPart>, id: String, track: TrackDef, now: Long) =
+        setTrack(mine, id, track.copy(at = now, deletedAt = now))
+
+    fun addUpload(mine: List<DemoPart>, id: String, upload: TrackUpload) =
+        upsert(mine, id) { it.copy(uploads = it.uploads + upload) }
+
+    fun addSnapshot(mine: List<DemoPart>, id: String, snapshot: DemoSnapshot) =
+        upsert(mine, id) { it.copy(snapshots = it.snapshots + snapshot) }
+
+    fun removeSnapshot(mine: List<DemoPart>, id: String, snapshotId: String, now: Long) =
+        upsert(mine, id) { it.copy(removedSnapshots = it.removedSnapshots + (snapshotId to now)) }
+
+    /** Version erneut zur aktuellen machen (neuer Eintrag, alte bleiben erhalten). */
+    fun restore(old: TrackUpload, newId: String, me: String, now: Long) =
+        TrackUpload(newId, old.trackId, old.file, now, me, restoredFrom = old.id)
+
+    /** Neue Versionen, mit denen alle Spuren wieder so klingen wie im Stand [snap]. */
+    fun restoreSnapshot(view: DemoView, snap: DemoSnapshot, me: String, now: Long, newId: () -> String) =
+        snap.picks.mapNotNull { (trackId, uploadId) ->
+            val old = view.upload(uploadId) ?: return@mapNotNull null
+            if (view.current[trackId]?.file?.id == old.file.id) return@mapNotNull null
+            restore(old, newId(), me, now)
+        }
+}

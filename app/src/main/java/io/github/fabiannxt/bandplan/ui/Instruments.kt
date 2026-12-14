@@ -1,0 +1,145 @@
+package io.github.fabiannxt.bandplan.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/*
+ * Eigene, schlichte Symbole für Instrumente und den Demo-Bereich (24×24, wie Material-Symbole).
+ * Selbst gezeichnet, da Android keine Symbole für Bass, Gitarre oder Schlagzeug mitbringt.
+ */
+
+private fun circle(cx: Float, cy: Float, r: Float) =
+    "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0 Z "
+
+private fun rect(x1: Float, y1: Float, x2: Float, y2: Float) = "M$x1,$y1 H$x2 V$y2 H$x1 Z "
+
+private class Shape(val d: String, val stroke: Float = 0f, val evenOdd: Boolean = false)
+
+private fun icon(name: String, rotate: Float = 0f, vararg shapes: Shape): ImageVector {
+    val b = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+    b.addGroup(rotate = rotate, pivotX = 12f, pivotY = 12f)
+    for (s in shapes) {
+        val nodes = PathParser().parsePathString(s.d).toNodes()
+        if (s.stroke > 0) {
+            b.addPath(nodes, stroke = SolidColor(Color.Black), strokeLineWidth = s.stroke, strokeLineCap = StrokeCap.Round)
+        } else {
+            b.addPath(
+                nodes,
+                fill = SolidColor(Color.Black),
+                pathFillType = if (s.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+            )
+        }
+    }
+    b.clearGroup()
+    return b.build()
+}
+
+object Instruments {
+    /** Gitarre: Korpus mit Schallloch, Hals, Kopf – schräg gestellt. */
+    val Guitar = icon(
+        "Gitarre", 40f,
+        Shape(circle(12f, 17.2f, 4.8f) + circle(12f, 11.8f, 3.4f) + circle(12f, 15.4f, 1.4f), evenOdd = true),
+        Shape(rect(11.1f, 2.5f, 12.9f, 9f)),
+        Shape(rect(10.4f, 0.8f, 13.6f, 3.2f)),
+    )
+
+    /** Bass: schmalerer Korpus, langer Hals. */
+    val Bass = icon(
+        "Bass", 40f,
+        Shape(circle(12f, 19f, 3.8f) + circle(12f, 15f, 2.7f)),
+        Shape(rect(11.25f, 1.8f, 12.75f, 13f)),
+        Shape(rect(10.6f, 0.4f, 13.4f, 2.4f)),
+        Shape(rect(10f, 18f, 14f, 18.8f)),
+    )
+
+    /** Schlagzeug: Trommel mit zwei gekreuzten Sticks. */
+    val Drums = icon(
+        "Schlagzeug", 0f,
+        Shape("M4,12 a8,2.6 0 1,0 16,0 a8,2.6 0 1,0 -16,0 Z", stroke = 1.5f),
+        Shape("M4,12 V18 a8,2.6 0 0,0 16,0 V12 a8,2.6 0 0,1 -16,0 Z"),
+        Shape("M5,3 L13,10.5", stroke = 1.8f),
+        Shape("M19,3 L11,10.5", stroke = 1.8f),
+    )
+
+    /** Gesang: Mikrofon mit Bügel und Fuß. */
+    val Vocals = icon(
+        "Gesang", 0f,
+        Shape("M9,5 a3,3 0 0,1 6,0 V11 a3,3 0 0,1 -6,0 Z"),
+        Shape("M6,11 a6,6 0 0,0 12,0", stroke = 1.8f),
+        Shape("M12,17 V21 M8.5,21 H15.5", stroke = 1.8f),
+    )
+
+    /** Tasten: Keyboard. */
+    val Keys = icon(
+        "Keys", 0f,
+        Shape(
+            rect(2.5f, 6f, 21.5f, 18f) + rect(4f, 7.5f, 20f, 16.5f) +
+                rect(6.5f, 7.5f, 8f, 13f) + rect(10f, 7.5f, 11.5f, 13f) +
+                rect(12.5f, 7.5f, 14f, 13f) + rect(16f, 7.5f, 17.5f, 13f),
+            evenOdd = true,
+        ),
+        Shape("M9,13 V16.5 M12,13 V16.5 M15,13 V16.5", stroke = 1f),
+    )
+
+    /** Bläser: Trompete. */
+    val Horns = icon(
+        "Bläser", 0f,
+        Shape("M2.5,10.5 H14 L20,6 V18 L14,13.5 H2.5 Z"),
+        Shape(rect(6f, 13.5f, 7.5f, 17f) + rect(9f, 13.5f, 10.5f, 17f)),
+    )
+
+    /** Gesamt: Pegel-Balken. */
+    val Mix = icon(
+        "Gesamt", 0f,
+        Shape(
+            rect(3f, 10f, 5f, 14f) + rect(7f, 6f, 9f, 18f) + rect(11f, 3f, 13f, 21f) +
+                rect(15f, 7f, 17f, 17f) + rect(19f, 10f, 21f, 14f),
+        ),
+    )
+
+    /** Sonstiges: Note. */
+    val Note = icon(
+        "Note", 0f,
+        Shape(circle(8.5f, 17.5f, 3.2f)),
+        Shape(rect(10.2f, 3f, 11.7f, 17.5f)),
+        Shape("M11.7,3 C14,4 17,4.5 18,7.5 C16.5,6.5 14,6.5 11.7,7 Z"),
+    )
+
+    val Pause = icon("Pause", 0f, Shape(rect(6f, 5f, 10f, 19f) + rect(14f, 5f, 18f, 19f)))
+
+    /** Verlauf: Uhr. */
+    val History = icon(
+        "Verlauf", 0f,
+        Shape(circle(12f, 12f, 8.5f), stroke = 1.8f),
+        Shape("M12,7 V12 L15.5,14", stroke = 1.8f),
+    )
+
+    /** Hochladen: Pfeil nach oben über einer Schale. */
+    val Upload = icon(
+        "Hochladen", 0f,
+        Shape("M12,15 V4 M7.5,8.5 L12,4 L16.5,8.5", stroke = 2f),
+        Shape("M4,15 V19 H20 V15", stroke = 2f),
+    )
+
+    /** Stand speichern: Lesezeichen. */
+    val Bookmark = icon("Stand", 0f, Shape("M6,3 H18 V21 L12,17 L6,21 Z"))
+
+    /** Auswählbare Symbole für Spuren: Kennung → (Name, Symbol). */
+    val all: List<Pair<String, Pair<String, ImageVector>>> = listOf(
+        "mix" to ("Gesamt" to Mix),
+        "bass" to ("Bass" to Bass),
+        "guitar" to ("Gitarre" to Guitar),
+        "drums" to ("Schlagzeug" to Drums),
+        "vocals" to ("Gesang" to Vocals),
+        "keys" to ("Keys" to Keys),
+        "horns" to ("Bläser" to Horns),
+        "note" to ("Sonstiges" to Note),
+    )
+
+    fun of(id: String): ImageVector = all.firstOrNull { it.first == id }?.second?.second ?: Note
+}

@@ -2,6 +2,20 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Demos)
+- Neue Kachel „Demos“: eigene Songs anlegen, für alle in der Band sichtbar.
+- Jeder Song hat Tonspuren: „Gesamt“ sowie Bass, Gitarre, Schlagzeug und Gesang.
+  Weitere Spuren mit eigenem Namen und Symbol (z. B. Keys, Bläser) lassen sich
+  hinzufügen. Lange drücken auf eine Spur → umbenennen, Symbol ändern, löschen.
+- Aufnahmen hochladen (MP3, M4A, WAV, FLAC, OGG, OPUS …) und in der App abspielen.
+  WAV, FLAC und Dateien über 20 MB werden vorher automatisch in M4A umgewandelt.
+- Versionen: Jede neue Aufnahme ergänzt den Verlauf einer Spur (Uhr-Symbol), alte
+  lassen sich anhören und zurücksetzen. Mit dem Lesezeichen speichert ihr einen
+  benannten Stand aller Spuren, der sich später wiederherstellen lässt.
+  „Was ist passiert?“ zeigt, wer wann was hochgeladen hat.
+- Datenschutz: Die Dateien werden auf dem Handy verschlüsselt und erst dann im
+  Supabase-Dateispeicher abgelegt; Supabase kann sie nicht anhören.
+
 ### 14.12.2026 (Setlists verbessert)
 - Tidal: Tipp aufs Cover öffnet jetzt die zur Liste gehörende Playlist in Tidal
   (statt des einzelnen Songs, der oft als Single oder EP aufging).

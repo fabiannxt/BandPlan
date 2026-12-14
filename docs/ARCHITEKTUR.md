@@ -111,6 +111,19 @@ Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
   Songs zuletzt in beiden waren, und erkennt so Änderungen auf beiden Seiten.
 - Gleiche Songs über ISRC (`isrc:…`), sonst `spotify:…`/`tidal:…`.
 
+## Demos
+
+- Metadaten wie bei den Setlists: jedes Mitglied speichert nur eigene Beiträge
+  (`MemberState.demos`, `data/Demos.kt`). Versionen werden nur ergänzt, nie
+  überschrieben; aktuell ist je Spur die neueste. „Zurücksetzen“ legt eine neue
+  Version mit derselben Datei an. Stände = Spur → Version.
+- Dateien: `data/Audio.kt` prüft das Format und wandelt WAV/FLAC/große Dateien mit
+  MediaCodec in M4A (AAC) um. `data/FileStore.kt` verschlüsselt mit dem
+  Bandschlüssel (AES-GCM) und lädt nach Supabase Storage (`bp-files`,
+  Pfad Raum-Kennung/zufällige ID; nicht auflistbar, nur Hinzufügen).
+  Heruntergeladene Dateien liegen entschlüsselt im privaten App-Speicher.
+- Abspielen mit dem eingebauten `MediaPlayer`.
+
 ## Später möglich
 
 - Probentermin direkt in den Kalender eintragen (Schreibrecht)

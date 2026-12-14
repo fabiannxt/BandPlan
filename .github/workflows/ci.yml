@@ -39,6 +39,21 @@ jobs:
           if curl "${H[@]}" "$URL/member_state?select=member" >/dev/null 2>&1; then
             echo "FEHLER: Tabelle ist direkt lesbar"; exit 1
           fi
+          # Dateispeicher: Hochladen (feste Testdatei, Wiederholung = „gibt es schon“),
+          # Lesen über genauen Pfad, Auflisten muss leer bleiben, falsche Namen abgelehnt
+          S=https://gyalqpcdlpnljnyfgyoq.supabase.co/storage/v1
+          P=$(printf '0%.0s' {1..64})/$(printf '0%.0s' {1..32})
+          C=$(curl -s -o /tmp/up -w '%{http_code}' -H "apikey: $KEY" -H "Content-Type: application/octet-stream" \
+            --data-binary 'ci-test' $S/object/bp-files/$P)
+          if [ "$C" != 200 ] && ! grep -qi 'exist\|duplicate' /tmp/up; then
+            echo "FEHLER: Hochladen klappt nicht ($C)"; cat /tmp/up; exit 1
+          fi
+          curl -fsS $S/object/public/bp-files/$P | grep -q ci-test
+          L=$(curl -s -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"prefix":""}' $S/object/list/bp-files)
+          if echo "$L" | grep -q '"name"'; then echo "FEHLER: Dateien sind auflistbar"; exit 1; fi
+          C=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" -H "Content-Type: application/octet-stream" \
+            --data-binary x $S/object/bp-files/nicht-erlaubt.txt)
+          if [ "$C" = 200 ]; then echo "FEHLER: falscher Dateiname angenommen"; exit 1; fi
           echo "Datenbank in Ordnung"
       - name: Bauen und Unit-Tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug

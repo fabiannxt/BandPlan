@@ -49,6 +49,23 @@ interface UiActions {
     fun removeSong(band: Band, listId: String, song: SongInfo)
     fun moveSong(band: Band, listId: String, song: SongInfo, order: Double)
 
+    // Demos (alle Mitglieder; Demo löschen nur Ersteller/Gründer/Co-Gründer – prüft die Oberfläche):
+    fun createDemo(band: Band, title: String): String
+    fun renameDemo(band: Band, demoId: String, title: String)
+    fun deleteDemo(band: Band, demoId: String)
+    /** Spur anlegen oder ändern. */
+    fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef)
+    fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef)
+    /** Datei hochladen; [done] bekommt null bei Erfolg, sonst eine Fehlermeldung. */
+    fun uploadTrack(band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit)
+    fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload)
+    fun saveSnapshot(band: Band, demoId: String, name: String)
+    fun deleteSnapshot(band: Band, demoId: String, snapshotId: String)
+    fun restoreSnapshot(band: Band, demoId: String, snapshotId: String)
+    /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */
+    fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit)
+    fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile): Boolean
+
     // Spotify/Tidal:
     fun musicConfigured(service: String): Boolean
     fun musicConnected(service: String): Boolean

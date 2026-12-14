@@ -38,6 +38,8 @@ sealed interface Screen {
     data class EditProposal(val id: String, val proposalId: String, val index: Int) : Screen
     data class Setlists(val id: String) : Screen
     data class Setlist(val id: String, val listId: String) : Screen
+    data class Demos(val id: String) : Screen
+    data class Demo(val id: String, val demoId: String) : Screen
     data class SongSearch(val id: String, val listId: String) : Screen
     data object MyCalendar : Screen
     data object Settings : Screen
@@ -335,6 +337,29 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 return
             }
             SongSearchScreen(app, band, list, ::back)
+        }
+
+        is Screen.Demos -> {
+            val band = data.bands.firstOrNull { it.id == screen.id }
+            if (band == null) {
+                LaunchedEffect(Unit) { home() }
+                return
+            }
+            DemosScreen(
+                app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me),
+                canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
+                onBack = ::back,
+            ) { demoId -> go(Screen.Demo(band.id, demoId)) }
+        }
+
+        is Screen.Demo -> {
+            val band = data.bands.firstOrNull { it.id == screen.id }
+            val demo = band?.let { io.github.fabiannxt.bandplan.data.Demos.merge(it, me).firstOrNull { d -> d.id == screen.demoId } }
+            if (band == null || demo == null) {
+                LaunchedEffect(Unit) { back() }
+                return
+            }
+            DemoScreen(app, band, me, demo, ::back)
         }
 
         Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)

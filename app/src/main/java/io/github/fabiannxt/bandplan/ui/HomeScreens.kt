@@ -347,6 +347,7 @@ private fun BandContent(
     NextRehearsalCard(band, me) { go(Screen.News) }
     CalendarCard { go(Screen.Shared(band.id)) }
     SetlistCard(io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size) { go(Screen.Setlists(band.id)) }
+    DemoCard(io.github.fabiannxt.bandplan.data.Demos.merge(band, me).size) { go(Screen.Demos(band.id)) }
     MyShareCard(app, band)
 
     val admins = band.admins
@@ -524,6 +525,32 @@ private fun SetlistCard(count: Int, onOpen: () -> Unit) {
                 Text("Setlists", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Text(
                     if (count == 0) "Songs und Setlists planen" else "$count ${if (count == 1) "Liste" else "Listen"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen")
+        }
+    }
+}
+
+/** Karte: führt zu den Demos (eigene Songs mit Tonspuren). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DemoCard(count: Int, onOpen: () -> Unit) {
+    Card(
+        onClick = onOpen,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Instruments.Guitar, contentDescription = null, modifier = Modifier.size(32.dp))
+            Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Demos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (count == 0) "Eigene Songs mit Tonspuren" else "$count ${if (count == 1) "Song" else "Songs"}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

@@ -38,6 +38,8 @@ data class MemberState(
     val answers: Map<String, Boolean> = emptyMap(),
     /** Beiträge dieses Mitglieds zu den Setlists der Band. */
     val setlists: List<SetlistPart> = emptyList(),
+    /** Beiträge dieses Mitglieds zu den Demos der Band. */
+    val demos: List<DemoPart> = emptyList(),
 )
 
 /** Ein Probenvorschlag. Gilt als Probe, sobald alle [invitees] zugestimmt haben. */
@@ -173,6 +175,8 @@ data class Band(
     val myAnswers: Map<String, Boolean> = emptyMap(),
     /** Meine Beiträge zu den Setlists (werden geteilt). */
     val mySetlists: List<SetlistPart> = emptyList(),
+    /** Meine Beiträge zu den Demos (werden geteilt). */
+    val myDemos: List<DemoPart> = emptyList(),
     /** Nur für mich: Verknüpfung von Listen mit meinen Spotify-/Tidal-Playlists. */
     val myLinks: Map<String, PlaylistLink> = emptyMap(),
     /** Nur für mich: Listen, bei denen ich die Frage „übernehmen?“ schon beantwortet habe. */

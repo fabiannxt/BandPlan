@@ -38,6 +38,9 @@ import java.util.concurrent.Executors
 class BandPlanApp : Application(), UiActions {
     lateinit var store: Store
     lateinit var sync: Sync
+    private lateinit var files: io.github.fabiannxt.bandplan.data.FileStore
+    /** Hoch-/Herunterladen großer Dateien, getrennt vom übrigen Abgleich. */
+    private val fileWorker = Executors.newFixedThreadPool(2)
     lateinit var calendar: CalendarReader
     private lateinit var realtime: Realtime
 
@@ -49,6 +52,7 @@ class BandPlanApp : Application(), UiActions {
         store = Store(File(filesDir, "daten.json"))
         calendar = CalendarReader(this)
         sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
+        files = io.github.fabiannxt.bandplan.data.FileStore(sync.client, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, filesDir)
         realtime = Realtime(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, sync.client) { id ->
             store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
         }
@@ -220,6 +224,100 @@ class BandPlanApp : Application(), UiActions {
 
     override fun moveSong(band: Band, listId: String, song: SongInfo, order: Double) =
         updateSetlists(band) { Setlists.moveSong(it, listId, song, order, System.currentTimeMillis()) }
+
+    // ───────── Demos ─────────
+
+    private fun updateDemos(band: Band, change: (List<io.github.fabiannxt.bandplan.data.DemoPart>) -> List<io.github.fabiannxt.bandplan.data.DemoPart>) {
+        store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myDemos = change(it.myDemos)) else it }) }
+        worker.execute { sync.publish(band) }
+    }
+
+    private fun myId() = store.data.value.profile?.id.orEmpty()
+    private fun newId() = java.util.UUID.randomUUID().toString()
+
+    private fun demoView(band: Band, demoId: String): io.github.fabiannxt.bandplan.data.DemoView? {
+        val me = store.data.value.profile ?: return null
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return null
+        return io.github.fabiannxt.bandplan.data.Demos.merge(fresh, me).firstOrNull { it.id == demoId }
+    }
+
+    override fun createDemo(band: Band, title: String): String {
+        val id = newId()
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.create(it, id, title, System.currentTimeMillis()) }
+        return id
+    }
+
+    override fun renameDemo(band: Band, demoId: String, title: String) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.rename(it, demoId, title, System.currentTimeMillis()) }
+
+    override fun deleteDemo(band: Band, demoId: String) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.delete(it, demoId, System.currentTimeMillis()) }
+
+    override fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setTrack(it, demoId, track.copy(at = System.currentTimeMillis())) }
+
+    override fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.deleteTrack(it, demoId, track, System.currentTimeMillis()) }
+
+    override fun uploadTrack(
+        band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit,
+    ) = fileWorker.execute {
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+        when (val r = io.github.fabiannxt.bandplan.data.Audio.prepare(this, uri, name)) {
+            io.github.fabiannxt.bandplan.data.Audio.Result.Unsupported -> done(
+                "Dieses Format kann Android nicht abspielen. Bitte vorher z. B. in MP3, M4A oder WAV umwandeln.",
+            )
+            io.github.fabiannxt.bandplan.data.Audio.Result.TooLarge -> done(
+                "Die Datei ist auch umgewandelt noch größer als 50 MB. Bitte kürzen oder teilen.",
+            )
+            io.github.fabiannxt.bandplan.data.Audio.Result.Failed -> done("Die Datei konnte nicht gelesen werden.")
+            is io.github.fabiannxt.bandplan.data.Audio.Result.Ok -> {
+                val file = files.upload(band, r.bytes, r.ext, r.durationMs)
+                if (file == null) {
+                    done("Hochladen hat nicht geklappt. Bitte Internetverbindung prüfen und nochmal versuchen.")
+                    return@execute
+                }
+                val upload = io.github.fabiannxt.bandplan.data.TrackUpload(
+                    newId(), trackId, file, System.currentTimeMillis(), myId(), note.trim().take(200),
+                )
+                updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addUpload(it, demoId, upload) }
+                done(null)
+            }
+        }
+    }
+
+    override fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
+        val restored = io.github.fabiannxt.bandplan.data.Demos.restore(upload, newId(), myId(), System.currentTimeMillis())
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addUpload(it, demoId, restored) }
+    }
+
+    override fun saveSnapshot(band: Band, demoId: String, name: String) {
+        val view = demoView(band, demoId) ?: return
+        val picks = view.tracks.mapNotNull { t -> view.current[t.id]?.let { t.id to it.id } }.toMap()
+        val snap = io.github.fabiannxt.bandplan.data.DemoSnapshot(newId(), name, System.currentTimeMillis(), myId(), picks)
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addSnapshot(it, demoId, snap) }
+    }
+
+    override fun deleteSnapshot(band: Band, demoId: String, snapshotId: String) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeSnapshot(it, demoId, snapshotId, System.currentTimeMillis()) }
+
+    override fun restoreSnapshot(band: Band, demoId: String, snapshotId: String) {
+        val view = demoView(band, demoId) ?: return
+        val snap = view.snapshots.firstOrNull { it.id == snapshotId } ?: return
+        val now = System.currentTimeMillis()
+        val ups = io.github.fabiannxt.bandplan.data.Demos.restoreSnapshot(view, snap, myId(), now, ::newId)
+        if (ups.isEmpty()) return
+        updateDemos(band) { mine -> ups.fold(mine) { acc, u -> io.github.fabiannxt.bandplan.data.Demos.addUpload(acc, demoId, u) } }
+    }
+
+    override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) =
+        fileWorker.execute { done(files.get(band, file)) }
+
+    override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = files.isLocal(file)
 
     // ───────── Spotify/Tidal ─────────
 

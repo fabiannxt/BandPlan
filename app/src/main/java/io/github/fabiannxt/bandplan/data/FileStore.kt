@@ -1,0 +1,81 @@
+package io.github.fabiannxt.bandplan.data
+
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Verschlüsselte Audiodateien im Supabase-Dateispeicher (Bucket „bp-files“).
+ *
+ * - Jede Datei wird vor dem Hochladen auf dem Handy mit dem Bandschlüssel verschlüsselt.
+ * - Pfad: Raum-Kennung/zufällige Datei-ID. Der Speicher ist nicht auflistbar; wer den Pfad
+ *   nicht kennt, findet die Datei nicht. Lesen kann sie ohnehin nur, wer den Bandschlüssel hat.
+ * - Dateien werden nie überschrieben. Heruntergeladene Dateien bleiben im App-Speicher
+ *   (nur einmal laden, spart Datenvolumen).
+ */
+class FileStore(
+    client: OkHttpClient,
+    private val url: String,
+    private val key: String,
+    private val cacheDir: File,
+) {
+    // Große Dateien: längere Wartezeiten als bei den kleinen Abfragen
+    private val client = client.newBuilder()
+        .writeTimeout(5, TimeUnit.MINUTES)
+        .readTimeout(5, TimeUnit.MINUTES)
+        .build()
+
+    private val bucket = "bp-files"
+
+    /** Hochladen. Gibt die Datei-Beschreibung zurück oder null bei Fehler. */
+    fun upload(band: Band, plain: ByteArray, ext: String, durationMs: Long): DemoFile? {
+        val id = Crypto.randomHex()
+        val secret = Crypto.encryptBytes(band.key, plain)
+        if (secret.size > MAX_BYTES) return null
+        val request = Request.Builder()
+            .url("$url/storage/v1/object/$bucket/${band.id}/$id")
+            .header("apikey", key)
+            .apply { if (key.startsWith("eyJ")) header("Authorization", "Bearer $key") }
+            .post(secret.toRequestBody("application/octet-stream".toMediaType()))
+            .build()
+        val ok = runCatching { client.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+        if (!ok) return null
+        // Eigene Datei gleich im Zwischenspeicher ablegen, dann muss sie nie geladen werden
+        runCatching { local(id, ext).writeBytes(plain) }
+        return DemoFile(id, secret.size.toLong(), ext, durationMs)
+    }
+
+    /** Datei zum Abspielen: aus dem Zwischenspeicher oder herunterladen und entschlüsseln. */
+    fun get(band: Band, file: DemoFile): File? {
+        val target = local(file.id, file.ext)
+        if (target.exists() && target.length() > 0) return target
+        val request = Request.Builder()
+            .url("$url/storage/v1/object/public/$bucket/${band.id}/${file.id}")
+            .header("apikey", key)
+            .get()
+            .build()
+        val secret = runCatching {
+            client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.bytes() else null }
+        }.getOrNull() ?: return null
+        val plain = Crypto.decryptBytes(band.key, secret) ?: return null
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        tmp.writeBytes(plain)
+        tmp.renameTo(target)
+        return target
+    }
+
+    fun isLocal(file: DemoFile) = local(file.id, file.ext).exists()
+
+    private fun local(id: String, ext: String): File {
+        val dir = File(cacheDir, "demos").apply { mkdirs() }
+        return File(dir, "$id.${ext.filter { it.isLetterOrDigit() }.take(5)}")
+    }
+
+    companion object {
+        /** Grenze des kostenlosen Supabase-Tarifs pro Datei. */
+        const val MAX_BYTES = 50L * 1024 * 1024
+    }
+}

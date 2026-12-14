@@ -146,3 +146,17 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 45. **Abspielen:** In einer Liste aufs Cover tippen. Nur Spotify verbunden →
     Song startet (Premium) bzw. öffnet sich in Spotify. Beide verbunden →
     Auswahl „Spotify / Tidal“. Tidal → Song öffnet sich in der Tidal-App.
+46. **Demos – Song anlegen:** Startseite → Demos → + → Titel. Song erscheint mit
+    5 Spuren (Gesamt, Bass, Gitarre, Schlagzeug, Gesang) und eigenen Symbolen.
+    Auf dem zweiten Handy erscheint der Song ebenfalls.
+47. **Demos – Hochladen und Abspielen:** Bei „Bass“ Hochladen-Symbol → MP3 wählen →
+    Notiz → Hochladen. Danach Play: Song spielt, Schieberegler läuft und lässt
+    sich verschieben. Eine WAV-Datei wird als M4A hochgeladen. Eine AIFF-Datei
+    wird mit Hinweis abgelehnt. Zweites Handy kann die Aufnahme abspielen.
+48. **Demos – Versionen:** Zweite Aufnahme bei „Bass“ → Uhr-Symbol zeigt v1 und v2;
+    v1 abspielen, „Zurücksetzen“ → v3 (wie v1) ist aktuell. Lesezeichen → Stand
+    „Test“ speichern → erscheint unter „Gespeicherte Stände“; antippen,
+    „Wiederherstellen“. „Was ist passiert?“ listet alles.
+49. **Demos – Spuren bearbeiten:** + Spur → Name, Symbol „Keys“. Lange drücken auf
+    eine Spur → Stift (Name/Symbol ändern) und Papierkorb. „Gesamt“ hat keinen
+    Papierkorb. Lange drücken auf einen Song in der Übersicht → umbenennen/löschen.

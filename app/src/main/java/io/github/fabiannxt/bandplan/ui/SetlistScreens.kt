@@ -64,7 +64,7 @@ val MusicServices = listOf("spotify" to "Spotify", "tidal" to "Tidal")
 
 fun serviceName(id: String) = MusicServices.firstOrNull { it.first == id }?.second ?: id
 
-private fun duration(ms: Long): String {
+internal fun duration(ms: Long): String {
     val s = ms / 1000
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
@@ -247,7 +247,7 @@ fun SetlistsScreen(
 }
 
 @Composable
-private fun TitleDialog(heading: String, initial: String, onDone: (String?) -> Unit) {
+internal fun TitleDialog(heading: String, initial: String, onDone: (String?) -> Unit) {
     var title by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = { onDone(null) },

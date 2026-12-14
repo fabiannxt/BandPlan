@@ -1,0 +1,71 @@
+package io.github.fabiannxt.bandplan
+
+import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.DemoFile
+import io.github.fabiannxt.bandplan.data.DemoPart
+import io.github.fabiannxt.bandplan.data.DemoSnapshot
+import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.MemberState
+import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.TrackUpload
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Künstliche Testdaten. */
+class DemosTest {
+    private val me = Profile("a", "Testperson A")
+
+    private fun band(mine: List<DemoPart>, other: List<DemoPart> = emptyList()) =
+        Band(id = "x", name = "Testband", key = "", myDemos = mine,
+            members = mapOf("b" to MemberState("b", "Testperson B", demos = other)))
+
+    private fun up(id: String, track: String, file: String, at: Long, by: String = "a") =
+        TrackUpload(id, track, DemoFile(file, 100, "m4a"), at, by)
+
+    @Test
+    fun newDemoHasDefaultTracks() {
+        val view = Demos.merge(band(Demos.create(emptyList(), "d1", "Testsong", 1)), me).single()
+        assertEquals(listOf("Gesamt", "Bass", "Gitarre", "Schlagzeug", "Gesang"), view.tracks.map { it.name })
+    }
+
+    @Test
+    fun newestUploadIsCurrentAndHistoryKept() {
+        var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
+        mine = Demos.addUpload(mine, "d1", up("u1", "bass", "f1", 10))
+        val other = Demos.addUpload(emptyList(), "d1", up("u2", "bass", "f2", 20, "b"))
+        val view = Demos.merge(band(mine, other), me).single()
+        assertEquals("u2", view.current["bass"]?.id)
+        assertEquals(2, view.historyOf("bass").size)
+        assertEquals(200L, view.bytes)
+    }
+
+    @Test
+    fun restoreAndSnapshot() {
+        var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
+        mine = Demos.addUpload(mine, "d1", up("u1", "bass", "f1", 10))
+        mine = Demos.addSnapshot(mine, "d1", DemoSnapshot("s1", "Probe", 11, "a", mapOf("bass" to "u1")))
+        mine = Demos.addUpload(mine, "d1", up("u2", "bass", "f2", 20))
+        var view = Demos.merge(band(mine), me).single()
+        val ups = Demos.restoreSnapshot(view, view.snapshots.single(), "a", 30) { "u3" }
+        assertEquals(listOf("f1"), ups.map { it.file.id })
+        mine = Demos.addUpload(mine, "d1", ups.single())
+        view = Demos.merge(band(mine), me).single()
+        assertEquals("f1", view.current["bass"]?.file?.id)
+        assertEquals(3, view.historyOf("bass").size)
+        // Schon wiederhergestellt → nichts mehr zu tun
+        assertTrue(Demos.restoreSnapshot(view, view.snapshots.single(), "a", 40) { "u4" }.isEmpty())
+    }
+
+    @Test
+    fun deletedTrackAndSnapshotDisappear() {
+        var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
+        mine = Demos.addSnapshot(mine, "d1", DemoSnapshot("s1", "Probe", 11, "a", emptyMap()))
+        val bass = Demos.merge(band(mine), me).single().tracks.first { it.id == "bass" }
+        mine = Demos.deleteTrack(mine, "d1", bass, 20)
+        val other = Demos.removeSnapshot(emptyList(), "d1", "s1", 21)
+        val view = Demos.merge(band(mine, other), me).single()
+        assertTrue(view.tracks.none { it.id == "bass" })
+        assertTrue(view.snapshots.isEmpty())
+    }
+}
