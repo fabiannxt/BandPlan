@@ -3,6 +3,9 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Spotify: Änderungen kommen jetzt wirklich nach etwa 5 Sekunden an. Spotify
+  meldet „Playlist geändert“ oft erst bis zu einer Minute später; die App liest
+  deshalb direkt die Songliste.
 - Änderungen in Spotify/Tidal kommen jetzt nach höchstens 5 Sekunden in der App
   an (vorher 30). Dafür fragt die App bei geöffneter App alle 5 s kurz nach, ob
   sich eine Playlist geändert hat, und lädt sie nur dann ganz. Änderungen von

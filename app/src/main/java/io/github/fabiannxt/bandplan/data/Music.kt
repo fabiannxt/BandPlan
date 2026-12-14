@@ -160,8 +160,9 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
         }
     }
 
-    override fun snapshot(playlistId: String): String? =
-        http.call("GET", "$base/playlists/$playlistId?fields=snapshot_id")?.get("snapshot_id").str()
+    // Kein snapshot(): Spotify aktualisiert die snapshot_id oft erst 10–60 s nach einer Änderung,
+    // die Songliste selbst aber sofort. Darum wird bei jedem Abgleich direkt die Songliste gelesen
+    // (bei normalen Setlists bis 50 Songs ist das genau eine Abfrage).
 
     override fun search(query: String): List<SongInfo>? =
         http.call("GET", "$base/search?q=${enc(query)}&type=track&limit=10")
