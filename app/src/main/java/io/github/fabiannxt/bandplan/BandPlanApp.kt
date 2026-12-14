@@ -3,15 +3,17 @@ package io.github.fabiannxt.bandplan
 import android.app.Application
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Busy
+import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.CalendarReader
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.OwnEvent
 import io.github.fabiannxt.bandplan.data.Store
 import io.github.fabiannxt.bandplan.data.Sync
+import io.github.fabiannxt.bandplan.ui.UiActions
 import java.io.File
 import java.util.concurrent.Executors
 
-class BandPlanApp : Application() {
+class BandPlanApp : Application(), UiActions {
     lateinit var store: Store
     lateinit var sync: Sync
     lateinit var calendar: CalendarReader
@@ -29,7 +31,20 @@ class BandPlanApp : Application() {
     /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
     fun refreshAll() = worker.execute { sync.refreshAll() }
 
-    fun refresh(band: Band) = worker.execute { sync.refresh(band) }
+    override fun refresh(band: Band) = worker.execute { sync.refresh(band) }
+
+    override val configured: Boolean get() = sync.configured
+
+    override fun hasCalendarPermission() = calendar.hasPermission()
+
+    override fun calendars() = calendar.calendars()
+
+    override fun setCalendars(ids: Set<Long>) = store.update { it.copy(calendars = ids) }
+
+    override fun exportBackup() = store.export()
+
+    override fun importBackup(text: String): Boolean =
+        store.import(text).also { if (it) refreshAll() }
 
     /** Nach Gründen/Beitreten: eigenen Stand schicken, Stand der anderen holen. */
     fun joined(band: Band) = worker.execute {
@@ -43,7 +58,7 @@ class BandPlanApp : Application() {
     fun publish() = worker.execute { sync.publishAll() }
 
     /** Nur auf Knopfdruck: Kalender lesen und nur auf dem Handy speichern. */
-    fun loadCalendar(done: () -> Unit) = worker.execute {
+    override fun loadCalendar(done: () -> Unit) = worker.execute {
         readCalendar()
         done()
     }
@@ -52,7 +67,7 @@ class BandPlanApp : Application() {
      * Nur auf Knopfdruck: Kalender lesen und die belegten Zeiten
      * (ohne Titel) mit genau dieser einen Band teilen.
      */
-    fun shareCalendar(band: Band, done: () -> Unit) = worker.execute {
+    override fun shareCalendar(band: Band, done: () -> Unit) = worker.execute {
         val busy = readCalendar()
         if (busy != null) {
             val now = System.currentTimeMillis()

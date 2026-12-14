@@ -240,7 +240,7 @@ private fun LegendItem(color: androidx.compose.ui.graphics.Color, label: String)
  * fragt die App nach dem Zugriff und liest den Kalender.
  */
 @Composable
-fun CalendarButton(app: BandPlanApp, label: String, run: (done: () -> Unit) -> Unit) {
+fun CalendarButton(app: UiActions, label: String, run: (done: () -> Unit) -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
     fun start() {
@@ -253,7 +253,7 @@ fun CalendarButton(app: BandPlanApp, label: String, run: (done: () -> Unit) -> U
     }
     Button(
         onClick = {
-            if (app.calendar.hasPermission()) start()
+            if (app.hasCalendarPermission()) start()
             else ask.launch(Manifest.permission.READ_CALENDAR)
         },
         enabled = !loading,
@@ -269,7 +269,7 @@ fun CalendarButton(app: BandPlanApp, label: String, run: (done: () -> Unit) -> U
 }
 
 @Composable
-fun MyCalendarScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
+fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     var week by rememberSaveable { mutableIntStateOf(0) }
 
     Page("Mein Kalender", onBack) {
@@ -316,7 +316,7 @@ fun MyCalendarScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
 // ───────────────────────── Einstellungen ─────────────────────────
 
 @Composable
-fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
+fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     val context = LocalContext.current
     var message by remember { mutableStateOf<String?>(null) }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
@@ -327,7 +327,7 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
         if (uri != null) {
             val ok = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(app.store.export().toByteArray())
+                    it.write(app.exportBackup().toByteArray())
                 } ?: error("kein Zugriff")
             }.isSuccess
             message = if (ok) "Sicherung gespeichert." else "Speichern hat nicht geklappt."
@@ -341,11 +341,11 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
         Text("Welche Kalender zählen?", style = MaterialTheme.typography.titleLarge)
         var all by remember { mutableStateOf<List<CalendarInfo>?>(null) }
         val list = all
-        if (!app.calendar.hasPermission()) {
+        if (!app.hasCalendarPermission()) {
             Text("Lade zuerst einmal deinen Kalender (Menü → Mein Kalender).")
         } else if (list == null) {
             OutlinedButton(
-                onClick = { all = app.calendar.calendars() },
+                onClick = { all = app.calendars() },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Kalender-Liste anzeigen") }
         } else {
@@ -362,7 +362,7 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
                         onCheckedChange = { on ->
                             val current = data.calendars ?: list.map { it.id }.toSet()
                             val updated = if (on) current + cal.id else current - cal.id
-                            app.store.update { it.copy(calendars = updated) }
+                            app.setCalendars(updated)
                         },
                     )
                     Column {
@@ -410,9 +410,8 @@ fun SettingsScreen(app: BandPlanApp, data: AppData, onBack: () -> Unit) {
                     val text = runCatching {
                         context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
                     }.getOrNull()
-                    val ok = text != null && app.store.import(text)
+                    val ok = text != null && app.importBackup(text)
                     message = if (ok) "Sicherung geladen." else "Diese Datei ist keine BandPlan-Sicherung."
-                    if (ok) app.refreshAll()
                 }) { Text("Laden") }
             },
             dismissButton = {

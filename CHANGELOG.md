@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Vorschauen)
+- Vorschauen für Android Studio: Alle Bildschirme lassen sich mit erfundenen
+  Beispieldaten ansehen, ohne die App zu starten
+  (Datei `app/src/main/java/io/github/fabiannxt/bandplan/ui/Previews.kt`).
+
 ### 14.12.2026 (neue Oberfläche)
 - Die App öffnet sich direkt in deiner Band.
 - Oben rechts ist dein Profilbild: Darüber kommst du zu deinem Profil.

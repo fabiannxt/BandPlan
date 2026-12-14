@@ -1,0 +1,136 @@
+package io.github.fabiannxt.bandplan.ui
+
+import android.content.res.Configuration
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.fabiannxt.bandplan.data.AppData
+import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.Busy
+import io.github.fabiannxt.bandplan.data.CalendarInfo
+import io.github.fabiannxt.bandplan.data.MemberState
+import io.github.fabiannxt.bandplan.data.OwnEvent
+import io.github.fabiannxt.bandplan.data.Profile
+
+/*
+ * Vorschauen für Android Studio: Datei öffnen, oben rechts auf „Split“
+ * oder „Design“ klicken. Alle Daten hier sind erfunden.
+ */
+
+private object FakeActions : UiActions {
+    override val configured = true
+    override fun hasCalendarPermission() = true
+    override fun calendars() = listOf(
+        CalendarInfo(1, "Privat", "beispiel@example.org"),
+        CalendarInfo(2, "Arbeit", "beispiel@example.org"),
+        CalendarInfo(3, "Geburtstage", "beispiel@example.org"),
+    )
+    override fun setCalendars(ids: Set<Long>) = Unit
+    override fun refresh(band: Band) = Unit
+    override fun loadCalendar(done: () -> Unit) = done()
+    override fun shareCalendar(band: Band, done: () -> Unit) = done()
+    override fun exportBackup() = ""
+    override fun importBackup(text: String) = false
+}
+
+private object Sample {
+    private val monday = mondayOf(0)
+    private fun at(day: Long, hour: Int) = monday.plusDays(day).atMs(hour)
+    private fun busy(day: Long, from: Int, to: Int) = Busy(at(day, from), at(day, to))
+
+    val me = Profile("me", "Testperson A")
+    private val now = System.currentTimeMillis()
+
+    val band = Band(
+        id = "a".repeat(64),
+        name = "Die Probeband",
+        key = "",
+        myBusy = listOf(busy(1, 10, 14), busy(3, 18, 21)),
+        mySynced = now - 3_600_000,
+        members = mapOf(
+            "b" to MemberState(
+                id = "b", name = "Testperson B", synced = now - 86_400_000,
+                busy = listOf(busy(0, 8, 17), busy(2, 18, 20)),
+            ),
+            "c" to MemberState(
+                id = "c", name = "Testperson C", synced = now - 7_200_000,
+                busy = listOf(busy(0, 19, 22), busy(3, 8, 24), busy(5, 12, 18)),
+            ),
+            "d" to MemberState(id = "d", name = "Testperson D"),
+        ),
+    )
+    private val band2 = Band(id = "b".repeat(64), name = "Jazz-Projekt", key = "")
+
+    val data = AppData(
+        profile = me,
+        bands = listOf(band, band2),
+        ownSynced = now - 3_600_000,
+        ownEvents = listOf(
+            OwnEvent(at(1, 10), at(1, 14), "Zahnarzt", allDay = false, busy = true),
+            OwnEvent(at(3, 18), at(3, 21), "Kino", allDay = false, busy = true),
+            OwnEvent(at(4, 0), at(5, 0), "Urlaub", allDay = true, busy = true),
+            OwnEvent(at(4, 9), at(4, 10), "Erinnerung", allDay = false, busy = false),
+        ),
+    )
+}
+
+@Composable
+private fun Frame(content: @Composable () -> Unit) = BandPlanTheme(content)
+
+@Preview(name = "1 Startseite (Band)", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun HomePreview() = Frame {
+    HomeScreen(FakeActions, Sample.data, Sample.band, true, {}, {}, {})
+}
+
+@Preview(
+    name = "1b Startseite dunkel", showBackground = true, widthDp = 360, heightDp = 800,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun HomeDarkPreview() = Frame {
+    HomeScreen(FakeActions, Sample.data, Sample.band, true, {}, {}, {})
+}
+
+@Preview(name = "2 Seitenmenü", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun DrawerPreview() = Frame {
+    HomeScreen(FakeActions, Sample.data, Sample.band, true, {}, {}, {}, drawerOpen = true)
+}
+
+@Preview(name = "3 Startseite ohne Band", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun NoBandPreview() = Frame {
+    HomeScreen(FakeActions, Sample.data.copy(bands = emptyList()), null, true, {}, {}, {})
+}
+
+@Preview(name = "4 Gemeinsamer Kalender", showBackground = true, widthDp = 360, heightDp = 1600)
+@Composable
+private fun SharedPreview() = Frame { SharedCalendarScreen(Sample.band, Sample.me) {} }
+
+@Preview(name = "5 Bands verwalten", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun BandsPreview() = Frame { BandsScreen(Sample.data.bands, {}, {}, { _, _ -> }, {}) }
+
+@Preview(name = "6 Mein Kalender", showBackground = true, widthDp = 360, heightDp = 1200)
+@Composable
+private fun MyCalendarPreview() = Frame { MyCalendarScreen(FakeActions, Sample.data) {} }
+
+@Preview(name = "7 Profil", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun ProfilePreview() = Frame { ProfileScreen(Sample.me, {}) {} }
+
+@Preview(name = "8 Erster Start", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun FirstStartPreview() = Frame { ProfileScreen(null, null) {} }
+
+@Preview(name = "9 Band gründen", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun CreatePreview() = Frame { CreateBandScreen({}) {} }
+
+@Preview(name = "10 Band beitreten", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun JoinPreview() = Frame { JoinScreen("", Sample.data.bands, {}) {} }
+
+@Preview(name = "11 Einstellungen", showBackground = true, widthDp = 360, heightDp = 1000)
+@Composable
+private fun SettingsPreview() = Frame { SettingsScreen(FakeActions, Sample.data) {} }

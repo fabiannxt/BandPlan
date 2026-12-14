@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.fabiannxt.bandplan.BandPlanApp
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Profile
@@ -58,16 +57,17 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    app: BandPlanApp,
+    app: UiActions,
     data: AppData,
     band: Band?,
     reachable: Boolean,
     go: (Screen) -> Unit,
     onSelectBand: (String) -> Unit,
     onInvite: (Band) -> Unit,
+    drawerOpen: Boolean = false,
 ) {
     val me = data.profile ?: return
-    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val drawer = rememberDrawerState(if (drawerOpen) DrawerValue.Open else DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     fun closeAnd(action: () -> Unit) {
         scope.launch { drawer.close() }
@@ -139,7 +139,7 @@ fun HomeScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!app.sync.configured) {
+                if (!app.configured) {
                     Text(
                         "Diese Test-Version ist noch nicht mit dem Server verbunden.",
                         color = MaterialTheme.colorScheme.error,
@@ -169,7 +169,7 @@ private fun NoBand(go: (Screen) -> Unit) {
 
 @Composable
 private fun BandContent(
-    app: BandPlanApp,
+    app: UiActions,
     band: Band,
     me: Profile,
     reachable: Boolean,
