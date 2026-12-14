@@ -3,6 +3,10 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Listen in der Übersicht lange drücken → oben erscheinen Umbenennen und
+  Löschen (Löschen nur für Ersteller, Gründer, Co-Gründer). In der
+  geöffneten Liste sind diese Symbole weg.
+- Schlägt eine Suche fehl, zeigt die App die genaue Begründung von Spotify/Tidal.
 - Tidal-Suche überarbeitet; bei Fehlern sagt die App jetzt, woran es liegt.
 - Album-Cover bei den Songs, in der Suche und als Vorschaubild der Listen.
 - Song entfernen fragt jetzt erst nach.

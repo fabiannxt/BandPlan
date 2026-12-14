@@ -294,11 +294,12 @@ class BandPlanApp : Application(), UiActions {
         return if (id == MusicAuth.SPOTIFY) SpotifyService(sync.client, token.access) else TidalService(sync.client, token.access)
     }
 
-    override fun searchSongs(service: String, query: String, done: (List<SongInfo>?, Int) -> Unit) = worker.execute {
-        val svc = service(service)
-        val found = svc?.search(query)
-        done(found, svc?.lastError ?: 0)
-    }
+    override fun searchSongs(service: String, query: String, done: (List<SongInfo>?, Int, String?) -> Unit) =
+        worker.execute {
+            val svc = service(service)
+            val found = svc?.search(query)
+            done(found, svc?.lastError ?: 0, svc?.lastDetail)
+        }
 
     override fun linkSetlist(band: Band, listId: String, service: String) = worker.execute { doLink(band, listId, service) }
 

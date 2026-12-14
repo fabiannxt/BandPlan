@@ -134,3 +134,6 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     der Playlist (bei allen Verknüpften). Song in Spotify hinzufügen → nach
     App-Öffnen in BandPlan und bei den anderen. Liste umbenennen/löschen →
     Playlist folgt. Gleiches mit Tidal.
+42. **Lange drücken:** Setlists → Liste lange drücken → hervorgehoben, Titel oben
+    = Listenname, Stift und Papierkorb erscheinen; Zurück hebt die Auswahl auf.
+    Umbenennen und Löschen funktionieren. Geöffnete Liste hat keine Symbole oben.

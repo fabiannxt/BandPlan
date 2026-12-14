@@ -33,9 +33,10 @@ data class RemoteTrack(val song: SongInfo, val serviceId: String, val handle: St
 /** Gemeinsame Schnittstelle für Spotify und Tidal. Alle Aufrufe im Hintergrund-Thread. */
 interface MusicService {
     val id: String
-    /** null = Fehler; dann steht der HTTP-Code in [lastError]. */
+    /** null = Fehler; dann steht der HTTP-Code in [lastError], die Begründung in [lastDetail]. */
     fun search(query: String): List<SongInfo>?
     val lastError: Int
+    val lastDetail: String?
     /** ID des Songs bei diesem Dienst (über ISRC gesucht), sonst null. */
     fun findByIsrc(isrc: String): String?
     fun createPlaylist(name: String): String?
@@ -73,6 +74,8 @@ private fun JsonObject.path(vararg keys: String): JsonElement? {
 /** Kleiner HTTP-Helfer; bewusst ohne Logging. */
 private class Http(private val client: OkHttpClient, private val token: String, private val accept: String) {
     var lastCode = 0
+    /** Fehlerbeschreibung des Dienstes (z. B. JSON:API „detail“), nur zur Anzeige. */
+    var lastDetail: String? = null
 
     /** Antwort als Text (für Antworten, die kein JSON-Objekt sind). */
     fun text(url: String): String? {
@@ -104,8 +107,15 @@ private class Http(private val client: OkHttpClient, private val token: String, 
         return try {
             client.newCall(request).execute().use { r ->
                 lastCode = r.code
-                if (!r.isSuccessful) return null
                 val text = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    lastDetail = runCatching {
+                        val o = json.parseToJsonElement(text).jsonObject
+                        o["errors"].arr()?.firstOrNull()?.obj()?.let { e -> e["detail"].str() ?: e["code"].str() }
+                            ?: o.path("error", "message").str()
+                    }.getOrNull() ?: text.take(200).ifBlank { null }
+                    return null
+                }
                 if (text.isBlank()) JsonObject(emptyMap())
                 else runCatching { json.parseToJsonElement(text).jsonObject }.getOrDefault(JsonObject(emptyMap()))
             }
@@ -122,6 +132,7 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
     override val id = "spotify"
     private val http = Http(client, token, "application/json")
     override val lastError: Int get() = http.lastCode
+    override val lastDetail: String? get() = http.lastDetail
     private val base = "https://api.spotify.com/v1"
 
     private fun song(t: JsonObject): SongInfo? {
@@ -219,6 +230,7 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
     override val id = "tidal"
     private val http = Http(client, token, "application/vnd.api+json")
     override val lastError: Int get() = http.lastCode
+    override val lastDetail: String? get() = http.lastDetail
     private val base = "https://openapi.tidal.com/v2"
     private val cc = Locale.getDefault().country.ifBlank { "DE" }
 
@@ -269,12 +281,18 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
             "$base/searchResults/$q/relationships/tracks?countryCode=$cc",
             "$base/searchResults/$q/relationships/tracks?countryCode=$cc&include=tracks",
             "$base/searchResults/$q?countryCode=$cc&include=tracks",
+            "$base/searchResults/$q/relationships/tracks?countryCode=$cc&explicitFilter=INCLUDE",
+            "$base/searchResults/$q/relationships/tracks",
         )
         var error = 0
+        var detail: String? = null
         for (url in attempts) {
             val res = http.call("GET", url)
             if (res == null) {
-                if (error == 0 || http.lastCode in 400..499) error = http.lastCode
+                if (error == 0 || http.lastCode in 400..499) {
+                    error = http.lastCode
+                    detail = http.lastDetail
+                }
                 continue
             }
             val refs = (res["data"].arr() ?: res.path("data", "relationships", "tracks", "data").arr()).orEmpty()
@@ -283,6 +301,7 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
             return ids.mapNotNull { info[it] }
         }
         http.lastCode = error
+        http.lastDetail = detail
         return null
     }
 

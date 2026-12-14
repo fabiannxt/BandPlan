@@ -3,6 +3,7 @@ package io.github.fabiannxt.bandplan.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -118,23 +119,44 @@ fun LinkButtons(app: UiActions, linked: Set<String>, onSettings: () -> Unit, onL
 
 // ───────────────────────── Übersicht ─────────────────────────
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SetlistsScreen(
     app: UiActions,
     band: Band,
     lists: List<SetlistView>,
+    canDelete: (SetlistView) -> Boolean,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
+    /** Lang gedrückte Liste: oben erscheinen Umbenennen/Löschen. */
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    val selected = lists.firstOrNull { it.id == selectedId }
+    var renaming by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = selected != null) { selectedId = null }
+
     Page(
-        title = "Setlists",
-        onBack = onBack,
+        title = selected?.title ?: "Setlists",
+        onBack = if (selected != null) ({ selectedId = null }) else onBack,
         actions = {
+            if (selected != null) {
+                IconButton(onClick = { renaming = true }) {
+                    Icon(Icons.Default.Edit, contentDescription = "Umbenennen")
+                }
+                if (canDelete(selected)) {
+                    IconButton(onClick = { confirmDelete = true }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+                return@Page
+            }
             IconButton(onClick = { creating = true }) { Icon(Icons.Default.Add, contentDescription = "Neue Liste") }
             InfoButton(
                 "Setlists",
-                "Hier plant ihr Setlists und Songs, die ihr spielen könntet. Alle Mitglieder können " +
+                "Hier plant ihr Setlists und Songs, die ihr spielen könntet. Lange auf eine Liste " +
+                    "drücken zum Umbenennen oder Löschen. Alle Mitglieder können " +
                     "Listen anlegen und Songs hinzufügen, entfernen oder umsortieren. Löschen dürfen " +
                     "nur, wer die Liste angelegt hat, Gründer und Co-Gründer. Jede Liste kann jedes " +
                     "Mitglied als eigene Playlist in Spotify oder Tidal übernehmen – Änderungen " +
@@ -163,6 +185,7 @@ fun SetlistsScreen(
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 lists.forEach { l ->
                     val links = band.linksFor(l.id).keys
+                    val isSelected = l.id == selectedId
                     ListItem(
                         leadingContent = { Cover(l.songs.firstOrNull { it.coverUrl != null }?.coverUrl, 48.dp) },
                         headlineContent = { Text(l.title) },
@@ -172,8 +195,17 @@ fun SetlistsScreen(
                                     (if (links.isNotEmpty()) " · in " + links.joinToString(", ") { serviceName(it) } else ""),
                             )
                         },
-                        modifier = Modifier.clickable { onOpen(l.id) },
-                        colors = transparentItem(),
+                        modifier = Modifier.combinedClickable(
+                            onClick = { if (selectedId != null) selectedId = if (isSelected) null else l.id else onOpen(l.id) },
+                            onLongClick = { selectedId = l.id },
+                        ),
+                        colors = if (isSelected) {
+                            androidx.compose.material3.ListItemDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            )
+                        } else {
+                            transparentItem()
+                        },
                     )
                 }
             }
@@ -184,6 +216,28 @@ fun SetlistsScreen(
             creating = false
             if (title != null) onOpen(app.createSetlist(band, title))
         }
+    }
+    if (renaming && selected != null) {
+        TitleDialog("Umbenennen", selected.title) { title ->
+            renaming = false
+            if (title != null && title != selected.title) app.renameSetlist(band, selected.id, title)
+            selectedId = null
+        }
+    }
+    if (confirmDelete && selected != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("„${selected.title}“ löschen?") },
+            text = { Text("Die Liste verschwindet für alle – auch die verknüpften Playlists werden gelöscht.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    app.deleteSetlist(band, selected.id)
+                    selectedId = null
+                }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+        )
     }
 }
 
@@ -217,28 +271,14 @@ fun SetlistScreen(
     band: Band,
     list: SetlistView,
     links: Map<String, PlaylistLink>,
-    canDelete: Boolean,
     onBack: () -> Unit,
     onSettings: () -> Unit,
     onAddSong: () -> Unit,
 ) {
-    var renaming by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<SongInfo?>(null) }
     val linker = rememberLinker(app)
 
-    Page(
-        title = list.title,
-        onBack = onBack,
-        actions = {
-            IconButton(onClick = { renaming = true }) { Icon(Icons.Default.Edit, contentDescription = "Umbenennen") }
-            if (canDelete) {
-                IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Liste löschen", tint = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-    ) {
+    Page(title = list.title, onBack = onBack) {
         Card(
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
             modifier = Modifier.fillMaxWidth(),
@@ -343,25 +383,6 @@ fun SetlistScreen(
             dismissButton = { TextButton(onClick = { removing = null }) { Text("Abbrechen") } },
         )
     }
-    if (renaming) {
-        TitleDialog("Umbenennen", list.title) { title ->
-            renaming = false
-            if (title != null && title != list.title) app.renameSetlist(band, list.id, title)
-        }
-    }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("„${list.title}“ löschen?") },
-            text = { Text("Die Liste verschwindet für alle – auch die verknüpften Playlists werden gelöscht.") },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; app.deleteSetlist(band, list.id); onBack() }) {
-                    Text("Löschen", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
-        )
-    }
 }
 
 // ───────────────────────── Song hinzufügen ─────────────────────────
@@ -388,7 +409,7 @@ fun SongSearchScreen(
         if (query.isBlank()) return
         loading = true
         failed = null
-        app.searchSongs(s, query.trim()) { found, code ->
+        app.searchSongs(s, query.trim()) { found, code, detail ->
             loading = false
             failed = if (found != null) null else when (code) {
                 401 -> "Die Anmeldung bei ${serviceName(s)} ist abgelaufen. Bitte in den Einstellungen trennen und neu verbinden."
@@ -396,7 +417,7 @@ fun SongSearchScreen(
                     "von ${serviceName(s)}, ob die Berechtigung für die Suche aktiviert ist, und verbinde dann neu."
                 0 -> "Keine Verbindung. Bitte später nochmal versuchen."
                 else -> "Die Suche hat nicht geklappt (Fehler $code)."
-            }
+            }?.let { msg -> if (detail != null && code !in listOf(0, 401)) "$msg\n${serviceName(s)} meldet: $detail" else msg }
             results = found.orEmpty()
         }
     }

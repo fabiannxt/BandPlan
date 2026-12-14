@@ -304,7 +304,11 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { home() }
                 return
             }
-            SetlistsScreen(app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me), ::back) { listId ->
+            SetlistsScreen(
+                app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me),
+                canDelete = { l -> l.creatorId == me.id || me.pub in band.admins },
+                onBack = ::back,
+            ) { listId ->
                 go(Screen.Setlist(band.id, listId))
             }
         }
@@ -318,7 +322,6 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
             }
             SetlistScreen(
                 app, band, list, band.linksFor(list.id),
-                canDelete = list.creatorId == me.id || me.pub in band.admins,
                 onBack = ::back,
                 onSettings = { go(Screen.Settings) },
             ) { go(Screen.SongSearch(band.id, list.id)) }
