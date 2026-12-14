@@ -39,11 +39,11 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.liveStart()
                 try {
-                    // Beim Öffnen: alles aktualisieren. Danach alle 10 s (nur solange die App offen ist;
+                    // Beim Öffnen: alles aktualisieren. Danach alle 30 s (nur solange die App offen ist;
                     // bei geschlossener App passiert nichts).
                     while (true) {
                         app.poll()
-                        delay(10_000)
+                        delay(30_000)
                     }
                 } finally {
                     app.liveStop()

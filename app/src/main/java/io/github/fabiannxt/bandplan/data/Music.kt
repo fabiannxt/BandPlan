@@ -33,7 +33,9 @@ data class RemoteTrack(val song: SongInfo, val serviceId: String, val handle: St
 /** Gemeinsame Schnittstelle für Spotify und Tidal. Alle Aufrufe im Hintergrund-Thread. */
 interface MusicService {
     val id: String
-    fun search(query: String): List<SongInfo>
+    /** null = Fehler; dann steht der HTTP-Code in [lastError]. */
+    fun search(query: String): List<SongInfo>?
+    val lastError: Int
     /** ID des Songs bei diesem Dienst (über ISRC gesucht), sonst null. */
     fun findByIsrc(isrc: String): String?
     fun createPlaylist(name: String): String?
@@ -119,6 +121,7 @@ private class Http(private val client: OkHttpClient, private val token: String, 
 class SpotifyService(client: OkHttpClient, token: String) : MusicService {
     override val id = "spotify"
     private val http = Http(client, token, "application/json")
+    override val lastError: Int get() = http.lastCode
     private val base = "https://api.spotify.com/v1"
 
     private fun song(t: JsonObject): SongInfo? {
@@ -149,9 +152,9 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
     override fun snapshot(playlistId: String): String? =
         http.call("GET", "$base/playlists/$playlistId?fields=snapshot_id")?.get("snapshot_id").str()
 
-    override fun search(query: String): List<SongInfo> =
+    override fun search(query: String): List<SongInfo>? =
         http.call("GET", "$base/search?q=${enc(query)}&type=track&limit=10")
-            ?.path("tracks", "items").arr()?.mapNotNull { it.obj()?.let(::song) }.orEmpty()
+            ?.let { r -> r.path("tracks", "items").arr()?.mapNotNull { it.obj()?.let(::song) }.orEmpty() }
 
     override fun findByIsrc(isrc: String): String? =
         http.call("GET", "$base/search?q=${enc("isrc:$isrc")}&type=track&limit=1")
@@ -215,6 +218,7 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
 class TidalService(client: OkHttpClient, token: String) : MusicService {
     override val id = "tidal"
     private val http = Http(client, token, "application/vnd.api+json")
+    override val lastError: Int get() = http.lastCode
     private val base = "https://openapi.tidal.com/v2"
     private val cc = Locale.getDefault().country.ifBlank { "DE" }
 
@@ -258,11 +262,28 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
         }
     }.toMap()
 
-    override fun search(query: String): List<SongInfo> {
-        val ids = http.call("GET", "$base/searchResults/${enc(query)}/relationships/tracks?countryCode=$cc")
-            ?.get("data").arr().orEmpty().mapNotNull { it.obj()?.get("id").str() }.take(10)
-        val info = tracks(ids)
-        return ids.mapNotNull { info[it] }
+    override fun search(query: String): List<SongInfo>? {
+        val q = enc(query)
+        // Mehrere Schreibweisen der Tidal-Suche probieren
+        val attempts = listOf(
+            "$base/searchResults/$q/relationships/tracks?countryCode=$cc",
+            "$base/searchResults/$q/relationships/tracks?countryCode=$cc&include=tracks",
+            "$base/searchResults/$q?countryCode=$cc&include=tracks",
+        )
+        var error = 0
+        for (url in attempts) {
+            val res = http.call("GET", url)
+            if (res == null) {
+                if (error == 0 || http.lastCode in 400..499) error = http.lastCode
+                continue
+            }
+            val refs = (res["data"].arr() ?: res.path("data", "relationships", "tracks", "data").arr()).orEmpty()
+            val ids = refs.mapNotNull { it.obj()?.takeIf { o -> o["type"].str() == "tracks" }?.get("id").str() }.take(10)
+            val info = tracks(ids)
+            return ids.mapNotNull { info[it] }
+        }
+        http.lastCode = error
+        return null
     }
 
     override fun findByIsrc(isrc: String): String? =

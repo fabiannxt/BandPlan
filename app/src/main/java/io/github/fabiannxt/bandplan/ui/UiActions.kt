@@ -55,7 +55,8 @@ interface UiActions {
     /** Adresse für die Anmeldung im Browser; [thenLink] = danach „bandId/listId“ verknüpfen. */
     fun musicLoginUrl(service: String, thenLink: String?): String?
     fun disconnectMusic(service: String)
-    fun searchSongs(service: String, query: String, done: (List<SongInfo>?) -> Unit)
+    /** [done]: Treffer oder null bei Fehler, dazu der Fehlercode (0 = kein Netz/nicht verbunden). */
+    fun searchSongs(service: String, query: String, done: (List<SongInfo>?, Int) -> Unit)
     /** Liste mit neuer Playlist im eigenen Konto verknüpfen (nur wenn verbunden). */
     fun linkSetlist(band: Band, listId: String, service: String)
     fun unlinkSetlist(band: Band, listId: String, service: String)

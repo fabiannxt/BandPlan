@@ -3,13 +3,14 @@
 ## Unveröffentlicht
 
 ### 14.12.2026 (Setlists verbessert)
+- Tidal-Suche überarbeitet; bei Fehlern sagt die App jetzt, woran es liegt.
 - Album-Cover bei den Songs, in der Suche und als Vorschaubild der Listen.
 - Song entfernen fragt jetzt erst nach.
 - Eine Liste kann gleichzeitig mit Spotify **und** Tidal verknüpft sein.
 - Knöpfe „In Spotify/Tidal“ erscheinen nur für verbundene Dienste; ist nichts
   verbunden, führt ein Hinweis direkt zu den Einstellungen.
 - Der Kasten „Als eigene Playlist“ ist jetzt so breit wie der Bildschirm.
-- Solange BandPlan offen ist, wird alle 10 Sekunden abgeglichen (Playlists bei
+- Solange BandPlan offen ist, wird alle 30 Sekunden abgeglichen (Playlists bei
   Spotify nur, wenn sich dort wirklich etwas geändert hat). Beim Öffnen wird
   alles aktualisiert. Bei geschlossener App passiert bewusst nichts.
 - Tidal übernimmt jetzt auch die Reihenfolge der Songs.

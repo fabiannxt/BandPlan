@@ -378,7 +378,7 @@ fun SongSearchScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SongInfo>?>(null) }
     var loading by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
     var manualTitle by rememberSaveable { mutableStateOf("") }
     var manualArtist by rememberSaveable { mutableStateOf("") }
     val inList = list.songs.map { it.key }.toSet()
@@ -387,10 +387,16 @@ fun SongSearchScreen(
         val s = service ?: return
         if (query.isBlank()) return
         loading = true
-        failed = false
-        app.searchSongs(s, query.trim()) { found ->
+        failed = null
+        app.searchSongs(s, query.trim()) { found, code ->
             loading = false
-            failed = found == null
+            failed = if (found != null) null else when (code) {
+                401 -> "Die Anmeldung bei ${serviceName(s)} ist abgelaufen. Bitte in den Einstellungen trennen und neu verbinden."
+                403 -> "${serviceName(s)} erlaubt BandPlan die Suche nicht (Fehler 403). Prüfe im Entwicklerbereich " +
+                    "von ${serviceName(s)}, ob die Berechtigung für die Suche aktiviert ist, und verbinde dann neu."
+                0 -> "Keine Verbindung. Bitte später nochmal versuchen."
+                else -> "Die Suche hat nicht geklappt (Fehler $code)."
+            }
             results = found.orEmpty()
         }
     }
@@ -419,9 +425,9 @@ fun SongSearchScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (loading) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-            if (failed) Text("Die Suche hat nicht geklappt.", color = MaterialTheme.colorScheme.error)
+            failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             results?.let { found ->
-                if (found.isEmpty() && !failed) Text("Nichts gefunden.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (found.isEmpty() && failed == null) Text("Nichts gefunden.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                     found.forEach { song ->
                         val added = song.key in inList

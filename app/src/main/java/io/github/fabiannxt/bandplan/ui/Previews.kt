@@ -61,7 +61,7 @@ private object FakeActions : UiActions {
     override fun musicConnected(service: String) = service == "spotify"
     override fun musicLoginUrl(service: String, thenLink: String?): String? = null
     override fun disconnectMusic(service: String) = Unit
-    override fun searchSongs(service: String, query: String, done: (List<io.github.fabiannxt.bandplan.data.SongInfo>?) -> Unit) = done(emptyList())
+    override fun searchSongs(service: String, query: String, done: (List<io.github.fabiannxt.bandplan.data.SongInfo>?, Int) -> Unit) = done(emptyList(), 0)
     override fun linkSetlist(band: Band, listId: String, service: String) = Unit
     override fun unlinkSetlist(band: Band, listId: String, service: String) = Unit
     override fun dismissSetlistQuestion(band: Band, listId: String) = Unit
