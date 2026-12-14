@@ -19,7 +19,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
    Kalender fragen. „Meinen Kalender teilen“ → Zugriff erlauben →
    „Zuletzt geteilt: …“ erscheint nur bei dieser Band, nicht bei der anderen.
    Zugriff verweigern → Hinweistext erscheint.
-8. **Gemeinsamer Kalender:** Startseite zeigt „Nächste freie Zeit für alle“.
+8. **Gemeinsamer Kalender (alt, siehe 30):** Startseite zeigt „Nächste freie Zeit für alle“.
    Karte antippen → Balken pro Tag; Testtermin rot, Rest grün, Vergangenes grau.
    Tag antippen → Zeiten mit Namen. In der Band ohne geteilten Kalender
    erscheint der Hinweis. ⓘ-Symbole öffnen Erklärungen.
@@ -91,3 +91,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 29. **Ab hier verschieben:** In einer bestätigten Serie den 3. Termin antippen →
     Uhrzeit ändern → „Diese und alle folgenden“ → Termine 1–2 bleiben
     unverändert und bestätigt, ab Termin 3 neue Uhrzeit als neuer Vorschlag.
+30. **Kalender-Ansichten:** Gemeinsamer Kalender → Umschalter Tag/Woche/Monat.
+    Woche: Balken pro Tag, Tag antippen → Tagesansicht dieses Tages.
+    Tag: Blöcke mit „alle frei“/Namen/♪ Probe; freien Block antippen →
+    „Probe vorschlagen“ mit dieser Zeit; Probe antippen → bearbeiten.
+    Monat: Punkte bei Proben, Mini-Balken; Tag antippen → Tagesansicht.
+    Pfeile blättern, „Heute“ springt zurück; über 8 Wochen hinaus grau.

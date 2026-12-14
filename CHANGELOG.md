@@ -2,6 +2,18 @@
 
 ## Unveröffentlicht
 
+### 14.12.2026 (Kalender-Ansichten)
+- Der gemeinsame Kalender hat jetzt drei Ansichten, oben umschaltbar:
+  - **Tag:** Zeitleiste mit Blöcken (Höhe passend zur Dauer), darin „alle frei“,
+    wer nicht kann oder die Probe. Antippen schlägt die Zeit als Probe vor bzw.
+    öffnet die Probe.
+  - **Woche:** pro Tag ein ruhiger Balken, Proben als Kärtchen darunter.
+    Antippen eines Tages öffnet die Tagesansicht.
+  - **Monat:** Raster mit Datum, Punkten für Proben (gefüllt = fest,
+    Ring = Vorschlag) und Mini-Balken für frei/belegt.
+- Blättern mit Pfeilen, „Heute“ springt zurück. Zeiten weiter als 8 Wochen
+  voraus erscheinen grau („noch keine Kalenderdaten“).
+
 ### 14.12.2026 (Warnungen, Fehlerbehebungen)
 - **Warnung beim Vorschlagen:** Kann laut geteilten Kalendern jemand zu der
   Zeit nicht, zeigt die App, wer (bei Serien: an welchen Tagen), und fragt,
