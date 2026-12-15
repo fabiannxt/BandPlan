@@ -307,3 +307,10 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     erstellen und auf zweitem Handy einfügen; Demo-Spur hochladen und auf anderem Handy
     abspielen; Spur in Ordner speichern; Spotify/Tidal-Liste abgleichen und Song suchen;
     Sicherung speichern und laden; App neu starten → alles noch da.
+100. **Nach dem Oberflächen-Umzug:** Kalender (Tag/Woche/Monat, Datum oben, KW), Probe
+     vorschlagen mit Datum- und Uhrzeitwahl, Wiederholung „bis“; Neuigkeiten-Texte
+     („jeden Montag“); Profil- und Bandbild wählen; Demo-Spur hochladen, abspielen
+     (Pause, Spulen), in Ordner speichern; Songtext ansehen (Bildschirm bleibt an);
+     Sicherung speichern/laden; Einladung teilen; Spotify verbinden (Browser öffnet);
+     Kalender-Berechtigung neu erteilen (App-Daten löschen) → Abfrage erscheint;
+     Zurück-Taste überall.

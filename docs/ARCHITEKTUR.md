@@ -61,7 +61,10 @@ Sofort-Signal (`Realtime`), Tonspuren-Speicher (`FileStore`) und Spotify/Tidal (
 Gerätespezifisches steckt hinter `expect`/`actual`: `Platform` (Zufall, SHA-256, AES-GCM),
 `Sign` (ECDSA), `Net` (HTTP und WebSocket; Android: OkHttp), `LocalFiles` (Dateien),
 `sleepMs`, `countryCode`. Sperren über `kotlinx.atomicfu`, Zeitgeber über Coroutinen.
-Noch in der App: Orchestrierung (`BandPlanApp`), Oberfläche, Kalender, Audio.
+Oberfläche: alle Bildschirme in `shared/…/ui` (Compose Multiplatform). Gerätefunktionen
+für die Oberfläche in `PlatformUi` (Dateiauswahl, Fotos, Berechtigung, Zurück, Bildschirm an,
+Abspielen, Bilder) und `Dates` (Datum/Uhrzeit auf Deutsch, kotlinx-datetime).
+Noch in der App: Steuerung (`BandPlanApp`), Kalender lesen/schreiben, Audio umwandeln, Vorschauen.
 Formate sind auf allen Systemen gleich; `CompatTest` prüft das gegen die alte Android-Umsetzung.
 Die CI prüft mit `compileCommonMainKotlinMetadata`, dass im gemeinsamen Teil
 keine reinen Java-/Android-Funktionen landen.

@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (iPhone-Umbau: Oberfläche)
+- Intern: Alle Bildschirme liegen jetzt im gemeinsamen Teil (Compose Multiplatform).
+  Datum/Uhrzeit, Datei- und Fotoauswahl, Berechtigungen, Abspielen, Teilen und
+  Bilder laden laufen über einheitliche Bausteine, die Android und iPhone je selbst
+  umsetzen. Aussehen und Bedienung bleiben gleich.
+
 ### 15.12.2026 (Datenschutz gegen Verlust, schneller, Hochladen im Hintergrund)
 - **Songs gehen nicht mehr verloren, wenn ein Handy ausfällt:** Wer bei einem Song etwas
   hochlädt oder ändert, speichert jetzt auch Titel und Spuren mit. Fehlt der Stand
