@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -187,16 +188,23 @@ fun BandPlanTheme(
     }
     val chosen = Accents.firstOrNull { it.id == accent } ?: Accents.first()
     val set = SlotColorSets.firstOrNull { it.id == slotColors } ?: SlotColorSets.first()
-    val new = design == "neu"
-    val colors = if (new) newScheme(Signals.firstOrNull { it.id == signal } ?: Signals.first(), dark)
-    else scheme(chosen, dark)
+    val te = design == "te"
+    val new = design == "neu" || te
+    val sig = Signals.firstOrNull { it.id == signal } ?: Signals.first()
+    val colors = when {
+        te -> teScheme(sig, dark)
+        new -> newScheme(sig, dark)
+        else -> scheme(chosen, dark)
+    }
     // Leicht zur Akzentfarbe hin mischen, damit alles zusammenpasst
     val slots = ResolvedSlots(
         free = lerp(if (dark) set.freeDark else set.free, colors.primary, if (new) 0f else 0.12f),
         busy = lerp(if (dark) set.busyDark else set.busy, colors.primary, if (new) 0f else 0.12f),
     )
-    CompositionLocalProvider(LocalSlotColors provides slots, LocalNewDesign provides new) {
-        if (new) {
+    CompositionLocalProvider(LocalSlotColors provides slots, LocalNewDesign provides new, LocalTeDesign provides te) {
+        if (te) {
+            MaterialTheme(colorScheme = colors, typography = TeTypography, shapes = TeShapes, content = content)
+        } else if (new) {
             MaterialTheme(colorScheme = colors, typography = NewTypography, shapes = NewShapes, content = content)
         } else {
             MaterialTheme(colorScheme = colors, content = content)
@@ -306,7 +314,22 @@ fun SectionTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) {
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isNewDesign) {
+        if (isTeDesign) {
+            SignalDot()
+            Text(
+                text.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 10.dp)
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outline),
+            )
+        } else if (isNewDesign) {
             SignalDot()
             Text(
                 text.uppercase(),

@@ -260,3 +260,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     ansehen; Texte überall lesbar.
 80. **Design zurückschalten:** Einstellungen → Design „Klassisch“ → App sieht aus wie
     vorher, keine Leiste unten. Wieder auf „Neu“ → Leiste erscheint.
+81. **TE-Design:** Einstellungen → Design „TE“. Hintergrund grau mit kleinen Kreuzen,
+    nichts grell Weißes. Start zeigt drei Tasten (Kalender mit KW, Setlists, Demos) →
+    jede öffnet die richtige Seite. Knöpfe eckig. Hell und dunkel, Text gut lesbar.
+    Zwischen TE, Nothing und Klassisch hin und her schalten → alles funktioniert.

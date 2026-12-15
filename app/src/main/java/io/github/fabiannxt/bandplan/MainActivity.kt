@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
                 accent = data.accent,
                 slotColors = data.slotColors,
                 design = data.design,
-                signal = data.signal,
+                signal = if (data.design == "te") data.teSignal else data.signal,
             ) {
                 AppRoot(app, invite, onInviteHandled = { invite = null })
             }

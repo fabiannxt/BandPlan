@@ -37,7 +37,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,8 +53,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -64,6 +61,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.IconButtonDefaults
@@ -247,7 +246,14 @@ fun HomeScreen(
             containerColor = if (new) Color.Transparent else MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text(band?.title ?: "BandPlan", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = {
+                        Text(
+                            band?.title ?: "BandPlan",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = if (new) 12.dp else 0.dp),
+                        )
+                    },
                     colors = if (new) {
                         TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                     } else {
@@ -258,6 +264,7 @@ fun HomeScreen(
                             FilledIconButton(
                                 onClick = { scope.launch { drawer.open() } },
                                 modifier = Modifier.padding(start = 4.dp).size(44.dp),
+                                shape = if (isTeDesign) RoundedCornerShape(10.dp) else CircleShape,
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.inverseSurface,
                                     contentColor = MaterialTheme.colorScheme.inverseOnSurface,
@@ -400,9 +407,33 @@ private fun BandContent(
     }
 
     NextRehearsalCard(app, band, me) { go(Screen.News) }
-    CalendarCard { go(Screen.Shared(band.id)) }
-    SetlistCard(io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size) { go(Screen.Setlists(band.id)) }
-    DemoCard(io.github.fabiannxt.bandplan.data.Demos.merge(band, me).size) { go(Screen.Demos(band.id)) }
+    val setlistCount = io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size
+    val demoCount = io.github.fabiannxt.bandplan.data.Demos.merge(band, me).size
+    if (isTeDesign) {
+        // TE: drei Tasten nebeneinander wie auf einem Gerät
+        val c = MaterialTheme.colorScheme
+        val week = java.time.LocalDate.now().get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            KeyTile(
+                "01", "Kalender", Icons.Default.DateRange, "$week", "KW",
+                c.primary, c.onPrimary, Modifier.weight(1f),
+            ) { go(Screen.Shared(band.id)) }
+            KeyTile(
+                "02", "Setlists", Icons.AutoMirrored.Filled.List, "$setlistCount",
+                if (setlistCount == 1) "LISTE" else "LISTEN",
+                c.secondaryContainer, c.onSecondaryContainer, Modifier.weight(1f),
+            ) { go(Screen.Setlists(band.id)) }
+            KeyTile(
+                "03", "Demos", Instruments.Guitar, "$demoCount",
+                if (demoCount == 1) "SONG" else "SONGS",
+                c.tertiary, c.onTertiary, Modifier.weight(1f),
+            ) { go(Screen.Demos(band.id)) }
+        }
+    } else {
+        CalendarCard { go(Screen.Shared(band.id)) }
+        SetlistCard(setlistCount) { go(Screen.Setlists(band.id)) }
+        DemoCard(demoCount) { go(Screen.Demos(band.id)) }
+    }
 
     val admins = band.admins
     val iAmAdmin = me.pub in admins

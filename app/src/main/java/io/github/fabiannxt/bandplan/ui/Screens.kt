@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -349,7 +348,7 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Design", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("neu" to "Neu", "klassisch" to "Klassisch").forEach { (id, label) ->
+                    listOf("te" to "TE", "neu" to "Nothing", "klassisch" to "Klassisch").forEach { (id, label) ->
                         FilterChip(
                             selected = data.design == id,
                             onClick = { app.setDesign(id) },
@@ -383,19 +382,25 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                         )
                     }
                 }
-                Text(if (data.design == "neu") "Signalfarbe" else "Akzentfarbe", style = MaterialTheme.typography.labelLarge)
-                if (data.design == "neu") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val newDesign = data.design == "neu" || data.design == "te"
+                val chosenSignal = if (data.design == "te") data.teSignal else data.signal
+                Text(if (newDesign) "Signalfarbe" else "Akzentfarbe", style = MaterialTheme.typography.labelLarge)
+                if (newDesign) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Signals.forEach { sig ->
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(CircleShape)
+                                .clip(if (data.design == "te") RoundedCornerShape(8.dp) else CircleShape)
                                 .background(sig.color)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outline,
+                                    if (data.design == "te") RoundedCornerShape(8.dp) else CircleShape,
+                                )
                                 .clickable { app.setSignal(sig.id) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (data.signal == sig.id) {
+                            if (chosenSignal == sig.id) {
                                 Icon(Icons.Default.Check, contentDescription = sig.label, tint = sig.on)
                             }
                         }

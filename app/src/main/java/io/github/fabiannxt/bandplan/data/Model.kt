@@ -235,10 +235,12 @@ data class AppData(
     val theme: String = "system",
     /** Akzentfarbe (siehe ui/Common.kt). */
     val accent: String = "lila",
-    /** Aussehen der App: "neu" (Nothing/Teenage-Engineering-Stil) oder "klassisch". */
-    val design: String = "neu",
-    /** Signalfarbe im neuen Design (siehe ui/Design.kt). */
+    /** Aussehen der App: "te" (Teenage-Engineering-Stil), "neu" (Nothing-Stil) oder "klassisch". */
+    val design: String = "te",
+    /** Signalfarbe im Nothing-Design (siehe ui/Design.kt). */
     val signal: String = "rot",
+    /** Signalfarbe im TE-Design. */
+    val teSignal: String = "orange",
     /** Farben für frei/belegt: "gruenrot" oder "blauorange". */
     val slotColors: String = "gruenrot",
     /** Feste Proben in den eigenen Kalender schreiben? null = noch nicht gefragt. */

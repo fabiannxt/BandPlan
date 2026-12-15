@@ -1,6 +1,14 @@
 package io.github.fabiannxt.bandplan.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,10 +57,14 @@ import io.github.fabiannxt.bandplan.R
  * und lässt sich in den Einstellungen jederzeit wieder einschalten.
  */
 
-/** true = neues Design, false = klassisches Design. */
+/** true = eines der neuen Designs (Nothing oder TE), false = klassisch. */
 val LocalNewDesign = staticCompositionLocalOf { false }
 
+/** true = Teenage-Engineering-Design. */
+val LocalTeDesign = staticCompositionLocalOf { false }
+
 val isNewDesign: Boolean @Composable get() = LocalNewDesign.current
+val isTeDesign: Boolean @Composable get() = LocalTeDesign.current
 
 /** Eine Signalfarbe für das neue Design. [on]: Schrift auf der Farbe. */
 class Signal(
@@ -65,7 +77,7 @@ class Signal(
 )
 
 private val Ink = Color(0xFF111111)
-private val Paper = Color(0xFFEDEDE8)
+private val Paper = Color(0xFFEAEAE5)
 
 val Signals = listOf(
     Signal("rot", "Rot", Color(0xFFD71921), Color.White, Color(0xFFFF3B3B), Color.Black),
@@ -94,6 +106,8 @@ internal fun newScheme(signal: Signal, dark: Boolean) = if (dark) {
         onSurface = Color(0xFFF2F2F2),
         onSurfaceVariant = Color(0xFF9C9C9C),
         surfaceVariant = Color(0xFF1C1C1C),
+        tertiaryContainer = Color(0xFF2A2A2A),
+        onTertiaryContainer = Color(0xFFF2F2F2),
         surfaceContainerLowest = Color(0xFF050505),
         surfaceContainerLow = Color(0xFF151515),
         surfaceContainer = Color(0xFF191919),
@@ -120,13 +134,15 @@ internal fun newScheme(signal: Signal, dark: Boolean) = if (dark) {
         onBackground = Ink,
         surface = Paper,
         onSurface = Ink,
-        onSurfaceVariant = Color(0xFF66665F),
-        surfaceVariant = Color(0xFFE2E2DC),
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color(0xFFF7F7F4),
-        surfaceContainer = Color(0xFFFAFAF8),
-        surfaceContainerHigh = Color(0xFFFCFCFA),
-        surfaceContainerHighest = Color.White,
+        onSurfaceVariant = Color(0xFF4E4E48),
+        surfaceVariant = Color(0xFFDCDCD5),
+        tertiaryContainer = Color(0xFFDCDCD5),
+        onTertiaryContainer = Ink,
+        surfaceContainerLowest = Color(0xFFF4F4F0),
+        surfaceContainerLow = Color(0xFFE3E3DD),
+        surfaceContainer = Color(0xFFE6E6E0),
+        surfaceContainerHigh = Color(0xFFE9E9E3),
+        surfaceContainerHighest = Color(0xFFF2F2EE),
         outline = Color(0xFFBDBDB5),
         outlineVariant = Color(0xFFD9D9D2),
         inverseSurface = Ink,
@@ -182,10 +198,234 @@ internal val NewShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp),
 )
 
+// ───────────────────────── Design „TE“ ─────────────────────────
+// Angelehnt an Teenage Engineering (OP-1, EP-133, TP-7): Aluminium-Grau statt Weiß,
+// Graphit-Tasten, Orange als Signal, Blau als zweite Tastenfarbe, kleine Ecken,
+// technische Mono-Beschriftungen, Haarlinien und Passkreuze im Hintergrund.
+
+private val Graphite = Color(0xFF2B2B2A)
+private val Alu = Color(0xFFDCDCD6)
+private val AluLight = Color(0xFFE9E9E4)
+private val TeBlue = Color(0xFF2E6BE6)
+
+internal fun teScheme(signal: Signal, dark: Boolean) = if (dark) {
+    darkColorScheme(
+        primary = signal.dark,
+        onPrimary = signal.darkOn,
+        primaryContainer = Color(0xFFE6E6E0),
+        onPrimaryContainer = Color.Black,
+        secondary = Color(0xFFE6E6E0),
+        onSecondary = Color.Black,
+        secondaryContainer = Color(0xFFE6E6E0),
+        onSecondaryContainer = Color.Black,
+        tertiary = Color(0xFF6B98F2),
+        onTertiary = Color.Black,
+        tertiaryContainer = Color(0xFF6B98F2),
+        onTertiaryContainer = Color.Black,
+        background = Color(0xFF121212),
+        onBackground = Color(0xFFE6E6E0),
+        surface = Color(0xFF121212),
+        onSurface = Color(0xFFE6E6E0),
+        onSurfaceVariant = Color(0xFFA3A39C),
+        surfaceVariant = Color(0xFF262624),
+        surfaceContainerLowest = Color(0xFF191918),
+        surfaceContainerLow = Color(0xFF1E1E1C),
+        surfaceContainer = Color(0xFF21211F),
+        surfaceContainerHigh = Color(0xFF242422),
+        surfaceContainerHighest = Color(0xFF282826),
+        outline = Color(0xFF4A4A46),
+        outlineVariant = Color(0xFF30302D),
+        inverseSurface = Color(0xFFE6E6E0),
+        inverseOnSurface = Color.Black,
+    )
+} else {
+    lightColorScheme(
+        primary = signal.color,
+        onPrimary = signal.on,
+        primaryContainer = Graphite,
+        onPrimaryContainer = AluLight,
+        secondary = Graphite,
+        onSecondary = AluLight,
+        secondaryContainer = Graphite,
+        onSecondaryContainer = AluLight,
+        tertiary = TeBlue,
+        onTertiary = Color.White,
+        tertiaryContainer = TeBlue,
+        onTertiaryContainer = Color.White,
+        background = Alu,
+        onBackground = Color(0xFF1B1B1B),
+        surface = Alu,
+        onSurface = Color(0xFF1B1B1B),
+        onSurfaceVariant = Color(0xFF52524C),
+        surfaceVariant = Color(0xFFCFCFC8),
+        surfaceContainerLowest = Color(0xFFEFEFEA),
+        surfaceContainerLow = AluLight,
+        surfaceContainer = AluLight,
+        surfaceContainerHigh = Color(0xFFECECE7),
+        surfaceContainerHighest = Color(0xFFEDEDE8),
+        outline = Color(0xFF9B9B94),
+        outlineVariant = Color(0xFFC2C2BB),
+        inverseSurface = Graphite,
+        inverseOnSurface = AluLight,
+    )
+}
+
+internal val TeTypography: Typography = NewTypography.let { t ->
+    fun TextStyle.g() = copy(fontFamily = GroteskFont, fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
+    t.copy(
+        headlineLarge = t.headlineLarge.g(),
+        headlineMedium = t.headlineMedium.g(),
+        titleLarge = t.titleLarge.g().copy(fontSize = 22.sp),
+        labelLarge = t.labelLarge.copy(fontFamily = MonoFont, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
+    )
+}
+
+internal val TeShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
+)
+
+/** Form der Tasten: TE eckig mit kleinen Rundungen, sonst Pille. */
+val buttonShape: Shape @Composable get() = if (isTeDesign) RoundedCornerShape(8.dp) else CircleShape
+
+// Eigene Knöpfe: gleiche Bedienung wie Material, aber mit der Form des gewählten Designs.
+
+@Composable
+fun Button(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = buttonShape,
+    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) = androidx.compose.material3.Button(
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    shape = shape,
+    colors = colors,
+    contentPadding = contentPadding,
+    content = content,
+)
+
+@Composable
+fun OutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = buttonShape,
+    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) = androidx.compose.material3.OutlinedButton(
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    shape = shape,
+    colors = colors,
+    border = if (isTeDesign) {
+        BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.8f else 0.25f))
+    } else {
+        ButtonDefaults.outlinedButtonBorder(enabled)
+    },
+    contentPadding = contentPadding,
+    content = content,
+)
+
+@Composable
+fun FilledTonalButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = buttonShape,
+    colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(),
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) = androidx.compose.material3.FilledTonalButton(
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    shape = shape,
+    colors = colors,
+    contentPadding = contentPadding,
+    content = content,
+)
+
+/**
+ * Große Taste wie auf einem TE-Gerät: Nummer oben links, Symbol oben rechts,
+ * groß eine Zahl in Punktmatrix-Schrift, darunter der Name.
+ */
+@Composable
+fun KeyTile(
+    index: String,
+    label: String,
+    icon: ImageVector,
+    value: String,
+    unit: String,
+    color: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        color = color,
+        contentColor = contentColor,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.aspectRatio(0.82f),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(index, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            Column {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(value, style = MaterialTheme.typography.displaySmall, maxLines = 1)
+                    Text(
+                        " $unit",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                        maxLines = 1,
+                    )
+                }
+                Text(
+                    label.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
 /** Feines Punktraster im Hintergrund (nur im neuen Design). */
 @Composable
 fun Modifier.dotGrid(): Modifier {
     if (!isNewDesign) return this
+    if (isTeDesign) {
+        val mark = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f)
+        return drawBehind {
+            val step = 32.dp.toPx()
+            val arm = 3.dp.toPx()
+            val w = 1.dp.toPx()
+            var y = step / 2
+            while (y < size.height) {
+                var x = step / 2
+                while (x < size.width) {
+                    drawLine(mark, Offset(x - arm, y), Offset(x + arm, y), w)
+                    drawLine(mark, Offset(x, y - arm), Offset(x, y + arm), w)
+                    x += step
+                }
+                y += step
+            }
+        }
+    }
     val dot = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
     return drawBehind {
         val step = 18.dp.toPx()
@@ -206,11 +446,18 @@ fun Modifier.dotGrid(): Modifier {
 @Composable
 fun Modifier.roundOutline(): Modifier =
     if (!isNewDesign) this
-    else this
-        .size(44.dp)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+    else {
+        val shape = if (isTeDesign) RoundedCornerShape(10.dp) else CircleShape
+        this
+            .size(44.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(
+                if (isTeDesign) 1.5.dp else 1.dp,
+                if (isTeDesign) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
+                shape,
+            )
+    }
 
 /** Ein Eintrag der unteren Leiste. */
 class NavTab(val label: String, val icon: ImageVector, val badge: Int = 0)
@@ -222,8 +469,10 @@ class NavTab(val label: String, val icon: ImageVector, val badge: Int = 0)
 @Composable
 fun BottomNav(tabs: List<NavTab>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val c = MaterialTheme.colorScheme
+    val outer = if (isTeDesign) RoundedCornerShape(14.dp) else CircleShape
+    val inner = if (isTeDesign) RoundedCornerShape(9.dp) else CircleShape
     Box(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Surface(color = c.inverseSurface, contentColor = c.inverseOnSurface, shape = CircleShape) {
+        Surface(color = c.inverseSurface, contentColor = c.inverseOnSurface, shape = outer) {
             Row(
                 modifier = Modifier.padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -234,7 +483,7 @@ fun BottomNav(tabs: List<NavTab>, selected: Int, modifier: Modifier = Modifier, 
                     Row(
                         modifier = Modifier
                             .height(48.dp)
-                            .clip(CircleShape)
+                            .clip(inner)
                             .background(if (on) c.primary else Color.Transparent)
                             .clickable { onSelect(i) }
                             .padding(horizontal = if (on) 16.dp else 12.dp),
@@ -272,7 +521,7 @@ fun SignalDot() {
         Modifier
             .padding(end = 8.dp)
             .size(7.dp)
-            .clip(CircleShape)
+            .clip(if (isTeDesign) RoundedCornerShape(1.dp) else CircleShape)
             .background(MaterialTheme.colorScheme.primary),
     )
 }

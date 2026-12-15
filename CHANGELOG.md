@@ -2,6 +2,18 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Design „TE“)
+- **Drittes Design im Stil von Teenage Engineering** (jetzt Standard): Aluminium-Grau
+  statt Weiß, Graphit- und blaue Tasten, Orange als Signal, kleine Ecken statt Pillen,
+  Passkreuze im Hintergrund, Abschnittstitel mit Haarlinie.
+- Startseite: Kalender, Setlists und Demos als drei große Tasten mit Nummer
+  (Kalenderwoche, Anzahl Listen, Anzahl Songs).
+- Alle Knöpfe passen ihre Form dem Design an (TE eckig, sonst rund).
+- Nothing-Design: weniger Weiß, dunklere Zweittexte – besser lesbar, blendet nicht.
+- Mehr Abstand zwischen Menüknopf und Bandname.
+- Umschalten: Einstellungen → Anzeige → Design: „TE“, „Nothing“ oder „Klassisch“.
+  Jedes Design merkt sich seine eigene Signalfarbe.
+
 ### 15.12.2026 (Neues Design)
 - **Neues Aussehen** im Stil von Nothing und Teenage Engineering: hellgrauer Hintergrund
   mit feinem Punktraster (dunkel: echtes Schwarz), weiße Karten mit großen Rundungen,

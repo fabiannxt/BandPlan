@@ -180,7 +180,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
         Screen.News -> 4
         else -> -1
     }
-    val showNav = data.design == "neu" && current != null && tabIndex >= 0
+    val showNav = data.design != "klassisch" && current != null && tabIndex >= 0
     val openCount = if (!showNav) 0 else {
         val t = System.currentTimeMillis()
         data.bands.sumOf { b ->
