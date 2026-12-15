@@ -47,7 +47,6 @@ import io.github.fabiannxt.bandplan.data.Roles
 import io.github.fabiannxt.bandplan.data.Sign
 import io.github.fabiannxt.bandplan.data.Store
 import io.github.fabiannxt.bandplan.data.Sync
-import io.github.fabiannxt.bandplan.ui.UiActions
 
 /**
  * Steuerung der App (für Android und iPhone gleich): Abgleich, Proben, Setlists,
