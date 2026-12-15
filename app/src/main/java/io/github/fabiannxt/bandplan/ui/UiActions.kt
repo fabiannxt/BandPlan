@@ -82,6 +82,12 @@ interface UiActions {
     fun searchSongs(service: String, query: String, done: (List<SongInfo>?, Int, String?) -> Unit)
     /** Liste mit neuer Playlist im eigenen Konto verknüpfen (nur wenn verbunden). */
     fun linkSetlist(band: Band, listId: String, service: String)
+    /** Eigene Playlists bei Spotify/Tidal (ID, Name); null = Fehler. */
+    fun musicPlaylists(service: String, done: (List<Pair<String, String>>?) -> Unit)
+    /** Bestehende Playlist als neue Band-Liste übernehmen und verbinden; liefert die Listen-ID oder null. */
+    fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit)
+    /** Verbundene Playlists einer Liste sofort gründlich abgleichen; liefert eine Meldung. */
+    fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit)
     fun unlinkSetlist(band: Band, listId: String, service: String)
     /** Frage „übernehmen?“ mit „Nein danke“ beantworten. */
     fun dismissSetlistQuestion(band: Band, listId: String)

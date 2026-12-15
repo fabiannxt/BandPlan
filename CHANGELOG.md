@@ -1,5 +1,15 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 15.12.2026 (Playlists)
+- **Playlist übernehmen:** Beim Anlegen einer neuen Liste kannst du eine bestehende
+  eigene Playlist aus Spotify oder Tidal auswählen. Ihre Songs kommen in eine neue
+  Band-Liste, die mit der Playlist verbunden bleibt.
+- **Playlists aktualisieren:** Knopf in jeder verbundenen Liste – gleicht sofort und
+  gründlich ab (fehlende Songs, überzählige, Reihenfolge) und meldet, was geändert
+  wurde. Ist die Playlist dort gelöscht, sagt die App das und du kannst sie neu anlegen.
+
 ## 0.2.0 – 15.12.2026
 
 - **Proben aktualisieren:** In den Band-Einstellungen gleicht ein Knopf deinen eigenen

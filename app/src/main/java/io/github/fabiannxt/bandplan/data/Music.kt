@@ -52,6 +52,8 @@ interface MusicService {
     fun snapshot(playlistId: String): String? = null
     /** Gibt es die Playlist noch in meinem Konto? null = unbekannt (z. B. kein Netz). */
     fun exists(playlistId: String): Boolean?
+    /** Eigene Playlists (ID, Name) zum Übernehmen in BandPlan. null = Fehler. */
+    fun myPlaylists(): List<Pair<String, String>>?
 }
 
 fun songKey(isrc: String?, service: String, id: String) =
@@ -148,6 +150,23 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
             // kleinstes Bild (meist 64 px) reicht für die Liste
             coverUrl = t.path("album", "images").arr()?.lastOrNull()?.obj()?.get("url").str(),
         )
+    }
+
+    override fun myPlaylists(): List<Pair<String, String>>? {
+        val me = http.call("GET", "$base/me")?.get("id").str() ?: return null
+        val out = mutableListOf<Pair<String, String>>()
+        var url: String? = "$base/me/playlists?limit=50"
+        while (url != null) {
+            val page = http.call("GET", url) ?: return null
+            page["items"].arr().orEmpty().mapNotNull { it.obj() }.forEach { p ->
+                // Nur eigene Playlists: fremde (nur gefolgte) lassen sich nicht bearbeiten
+                if (p.path("owner", "id").str() != me) return@forEach
+                val id = p["id"].str() ?: return@forEach
+                out += id to (p["name"].str() ?: "?")
+            }
+            url = page["next"].str()
+        }
+        return out
     }
 
     /** Spotify löscht Playlists nicht wirklich, sondern nimmt sie aus der Bibliothek. */
@@ -394,6 +413,20 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
             }
         }.toString()
         http.call("DELETE_BODY", "$base/playlists/$playlistId/relationships/items", body, apiJsonType) != null
+    }
+
+    override fun myPlaylists(): List<Pair<String, String>>? {
+        val out = mutableListOf<Pair<String, String>>()
+        var url: String? = "$base/playlists?countryCode=$cc&filter%5Bowners.id%5D=me"
+        while (url != null) {
+            val page = http.call("GET", url) ?: return null
+            page["data"].arr().orEmpty().mapNotNull { it.obj() }.forEach { p ->
+                val id = p["id"].str() ?: return@forEach
+                out += id to (p.path("attributes", "name").str() ?: "?")
+            }
+            url = page.path("links", "next").str()?.let { if (it.startsWith("http")) it else base + it }
+        }
+        return out
     }
 
     /** Änderungsstand der Playlist (Zeitpunkt + Anzahl), damit nur bei Änderungen alles geladen wird. */

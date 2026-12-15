@@ -74,6 +74,9 @@ private object FakeActions : UiActions {
     override fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit) = done(false)
     override fun musicConfigured(service: String) = true
     override fun musicConnected(service: String) = service == "spotify"
+    override fun musicPlaylists(service: String, done: (List<Pair<String, String>>?) -> Unit) = done(emptyList())
+    override fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit) = done(null)
+    override fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit) = done("")
     override fun playSong(band: Band, listId: String, song: io.github.fabiannxt.bandplan.data.SongInfo, service: String) = Unit
     override fun musicLoginUrl(service: String, thenLink: String?): String? = null
     override fun disconnectMusic(service: String) = Unit

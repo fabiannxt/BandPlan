@@ -503,6 +503,80 @@ class BandPlanApp : Application(), UiActions {
         syncMusic()
     }
 
+    override fun musicPlaylists(service: String, done: (List<Pair<String, String>>?) -> Unit) =
+        worker.execute { done(service(service)?.myPlaylists()) }
+
+    override fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit) =
+        worker.execute {
+            val svc = service(service) ?: return@execute done(null)
+            val items = svc.items(playlistId)?.distinctBy { it.song.key } ?: return@execute done(null)
+            // Songs ohne lesbare Angaben würden beim Abgleich wieder aus der Playlist fliegen
+            if (items.any { it.song.title == "?" }) return@execute done(null)
+            val listId = java.util.UUID.randomUUID().toString()
+            val now = System.currentTimeMillis()
+            val keys = items.map { it.song.key }
+            val link = PlaylistLink(
+                service, playlistId, keys.toSet(), name,
+                order = keys, ids = items.associate { it.serviceId to it.song.key },
+            )
+            store.update { d ->
+                d.copy(bands = d.bands.map { b ->
+                    if (b.id != band.id) return@map b
+                    var mine = Setlists.create(b.mySetlists, listId, name, now)
+                    items.forEachIndexed { i, t -> mine = Setlists.addSong(mine, listId, t.song, i + 1.0, now) }
+                    b.copy(
+                        mySetlists = mine,
+                        myLinks = b.myLinks + (linkKey(listId, service) to link),
+                        linkAsked = b.linkAsked + listId,
+                    )
+                })
+            }
+            store.data.value.bands.firstOrNull { it.id == band.id }?.let(sync::publish)
+            done(listId)
+        }
+
+    override fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit) = worker.execute {
+        val me = store.data.value.profile ?: return@execute done("")
+        val lines = mutableListOf<String>()
+        val links = store.data.value.bands.firstOrNull { it.id == band.id }?.linksFor(listId).orEmpty()
+        for ((serviceId, link) in links) {
+            val name = if (serviceId == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            val key = linkKey(listId, serviceId)
+            val svc = service(serviceId)
+            if (svc == null) { lines += "$name: nicht verbunden."; continue }
+            when (svc.exists(link.playlistId)) {
+                false -> {
+                    store.update { d ->
+                        d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myLinks = it.myLinks - key) else it })
+                    }
+                    lines += "$name: Die Playlist wurde dort gelöscht. Tippe auf „$name“, um sie neu anzulegen."
+                    continue
+                }
+                null -> { lines += "$name: gerade nicht erreichbar."; continue }
+                true -> Unit
+            }
+            lastExistsCheck[key] = System.currentTimeMillis()
+            val before = svc.items(link.playlistId)?.map { it.serviceId }
+            // Gründlich: gemerkten Stand verwerfen, damit wirklich alles verglichen wird
+            val forced = link.copy(snapshot = null, bandHash = 0)
+            val bandChanged = runCatching { syncOne(band.id, listId, key, forced, svc, me) }.getOrDefault(false)
+            val after = svc.items(link.playlistId)?.map { it.serviceId }
+            if (before == null || after == null) { lines += "$name: gerade nicht erreichbar."; continue }
+            val added = after.count { it !in before }
+            val removed = before.count { it !in after }
+            val common = after.filter { it in before }
+            val moved = common != before.filter { it in after }
+            val parts = listOfNotNull(
+                added.takeIf { it > 0 }?.let { "$it Songs ergänzt" },
+                removed.takeIf { it > 0 }?.let { "$it entfernt" },
+                if (moved) "Reihenfolge korrigiert" else null,
+                if (bandChanged) "Band-Liste aus $name ergänzt" else null,
+            )
+            lines += if (parts.isEmpty()) "$name: Alles stimmt." else "$name: ${parts.joinToString(", ")}."
+        }
+        done(lines.joinToString("\n").ifEmpty { "Keine Playlist verbunden." })
+    }
+
     override fun unlinkSetlist(band: Band, listId: String, service: String) = store.update { d ->
         d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myLinks = it.myLinks - linkKey(listId, service)) else it })
     }

@@ -3,6 +3,10 @@ package io.github.fabiannxt.bandplan.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -217,10 +221,7 @@ fun SetlistsScreen(
         }
     }
     if (creating) {
-        TitleDialog("Neue Liste", "") { title ->
-            creating = false
-            if (title != null) onOpen(app.createSetlist(band, title))
-        }
+        NewListDialog(app, band, onDone = { creating = false }, onOpen = onOpen)
     }
     if (renaming && selected != null) {
         TitleDialog("Umbenennen", selected.title) { title ->
@@ -244,6 +245,102 @@ fun SetlistsScreen(
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
         )
     }
+}
+
+/** Neue Liste: Titel eingeben – oder eine bestehende Playlist aus Spotify/Tidal übernehmen. */
+@Composable
+private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen: (String) -> Unit) {
+    var title by remember { mutableStateOf("") }
+    val connected = MusicServices.filter { app.musicConnected(it.first) }
+    /** Gewählter Dienst zum Übernehmen; null = Titel eingeben. */
+    var service by remember { mutableStateOf<String?>(null) }
+    var playlists by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    LaunchedEffect(service) {
+        val s = service ?: return@LaunchedEffect
+        playlists = null
+        error = null
+        app.musicPlaylists(s) { list ->
+            main.post {
+                if (list == null) error = "Die Playlists konnten nicht geladen werden."
+                playlists = list.orEmpty()
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(if (service == null) "Neue Liste" else "Aus ${serviceName(service!!)} übernehmen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val s = service
+                if (s == null) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it.take(80) },
+                        label = { Text("Titel") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    connected.forEach { (id, name) ->
+                        OutlinedButton(onClick = { service = id }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Playlist aus $name übernehmen")
+                        }
+                    }
+                } else {
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    val list = playlists
+                    when {
+                        list == null || busy -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                        list.isEmpty() && error == null -> Text("Keine eigenen Playlists gefunden.")
+                        else -> Column(
+                            Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                        ) {
+                            list.forEach { (id, name) ->
+                                ListItem(
+                                    headlineContent = { Text(name) },
+                                    modifier = Modifier.clickable {
+                                        busy = true
+                                        app.importPlaylist(band, s, id, name) { listId ->
+                                            main.post {
+                                                busy = false
+                                                if (listId == null) {
+                                                    error = "Die Playlist konnte nicht übernommen werden."
+                                                } else {
+                                                    onDone()
+                                                    onOpen(listId)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    colors = transparentItem(),
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "Die Songs kommen in eine neue Band-Liste, die mit dieser Playlist verbunden bleibt.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (service == null) {
+                TextButton(
+                    onClick = { onDone(); onOpen(app.createSetlist(band, title.trim())) },
+                    enabled = title.isNotBlank(),
+                ) { Text("Anlegen") }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { if (service != null) service = null else onDone() }) {
+                Text(if (service != null) "Zurück" else "Abbrechen")
+            }
+        },
+    )
 }
 
 @Composable
@@ -283,6 +380,8 @@ fun SetlistScreen(
     var removing by remember { mutableStateOf<SongInfo?>(null) }
     /** Cover angetippt und beide Dienste verbunden → fragen, wo abgespielt wird. */
     var choosing by remember { mutableStateOf<SongInfo?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    var checkResult by remember { mutableStateOf<String?>(null) }
     val linker = rememberLinker(app)
     val playable = MusicServices.filter { app.musicConnected(it.first) }
     fun play(song: SongInfo) {
@@ -312,6 +411,29 @@ fun SetlistScreen(
                     }
                 }
                 LinkButtons(app, links.keys, onSettings) { service -> linker(band, list.id, service) }
+                if (links.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = {
+                            checking = true
+                            checkResult = null
+                            app.checkPlaylists(band, list.id) { msg ->
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    checking = false
+                                    checkResult = msg
+                                }
+                            }
+                        },
+                        enabled = !checking,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text("  Playlists aktualisieren")
+                    }
+                    checkResult?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
         }
 

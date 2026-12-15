@@ -179,3 +179,11 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Eigene, fremde Termine bleiben unberührt. Bei ausgeschaltetem Eintragen führt der
     Knopf zu den Einstellungen.
 55. **Test-App-Symbol:** „BandPlan Test“ hat das Symbol in Schwarz, die echte App lila.
+56. **Playlist übernehmen:** Setlists → + → „Playlist aus Spotify übernehmen“ →
+    eigene Playlist wählen → neue Liste mit allen Songs in gleicher Reihenfolge,
+    als „In Spotify – wird abgeglichen“ verbunden; in Spotify ändert sich nichts.
+    Fremde (nur gefolgte) Playlists erscheinen nicht. Dasselbe mit Tidal.
+57. **Playlists aktualisieren:** Verbundene Liste → in Spotify einen Song löschen und
+    umsortieren → „Playlists aktualisieren“ → Meldung, was abgeglichen wurde; danach
+    „Alles stimmt.“ Playlist in Spotify löschen → Knopf → Hinweis, Spotify-Knopf
+    legt sie neu an.
