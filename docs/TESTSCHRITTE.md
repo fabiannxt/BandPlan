@@ -287,3 +287,11 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     ändern → „Akkorde an dieses Anschlagmuster anpassen“ → Tab folgt dem neuen Muster.
 91. **Erzeugen-Fenster:** Bei Bass nur Bass-Möglichkeiten, bei Rhythmus nur Rhythmus.
 92. **Kurzer Songtext öffnen:** Keine Scroll-Leiste blitzt auf.
+93. **Einstellungen:** Zahnrad auf Start → Einstellungen mit „Band | App“. Auf „App“
+    wechseln, zurück, Seitenmenü → Einstellungen → öffnet wieder „App“. Zurück führt
+    immer zur vorherigen Seite (kein Hin und Her durch die Reiter). Alle früheren
+    Einstellungen (beide Seiten) sind vorhanden.
+94. **Seitenmenü:** Kopf-Taste, Bands wechseln (LED wandert), Bands verwalten, Mein
+    Kalender, Einstellungen, Name antippen → Profil.
+95. **Startbildschirm:** App kalt starten → kein Weiß, BP-Punkte auf Graphit-Kreis
+    (hell: graues Umfeld, dunkel: schwarzes).

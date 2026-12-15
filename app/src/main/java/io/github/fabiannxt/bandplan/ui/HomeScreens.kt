@@ -61,6 +61,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -177,6 +178,8 @@ fun HomeScreen(
     onSelectBand: (String) -> Unit,
     onInvite: (Band) -> Unit,
     drawerOpen: Boolean = false,
+    /** Einstellungen öffnen (Zahnrad und Seitenmenü führen auf dieselbe Seite) */
+    openSettings: () -> Unit = {},
 ) {
     val me = data.profile ?: return
     val drawer = rememberDrawerState(if (drawerOpen) DrawerValue.Open else DrawerValue.Closed)
@@ -189,74 +192,21 @@ fun HomeScreen(
     ModalNavigationDrawer(
         drawerState = drawer,
         drawerContent = {
-            val te = isTeDesign
-            val itemShape = if (te) RoundedCornerShape(8.dp) else CircleShape
             ModalDrawerSheet(
-                drawerShape = if (te) RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp)
-                else androidx.compose.material3.DrawerDefaults.shape,
+                drawerShape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
+                drawerContainerColor = MaterialTheme.colorScheme.background,
             ) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { scope.launch { drawer.close() } }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menü schließen")
-                        }
-                        if (te) {
-                            SignalDot()
-                            Text("BANDPLAN", style = MaterialTheme.typography.labelLarge)
-                        } else Text(
-                            "BandPlan",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    if (te) {
-                        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { SectionTitle("Bands") }
-                    } else Text(
-                        "Bands",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    data.bands.forEachIndexed { i, b ->
-                        NavigationDrawerItem(
-                            label = { Text(b.title) },
-                            icon = { Avatar(b.title, b.photo, 28.dp) },
-                            selected = b.id == band?.id,
-                            onClick = { closeAnd { onSelectBand(b.id) } },
-                            badge = if (te) {
-                                { Text("%02d".format(i + 1), style = MaterialTheme.typography.labelSmall) }
-                            } else null,
-                            shape = itemShape,
-                        )
-                    }
-                    NavigationDrawerItem(
-                        label = { Text("Bands verwalten") },
-                        icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                        selected = false,
-                        onClick = { closeAnd { go(Screen.Bands) } },
-                        shape = itemShape,
-                    )
-                    if (te) {
-                        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { SectionTitle("Mehr") }
-                    } else HorizontalDivider(Modifier.padding(16.dp))
-                    NavigationDrawerItem(
-                        label = { Text("Mein Kalender") },
-                        icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-                        selected = false,
-                        onClick = { closeAnd { go(Screen.MyCalendar) } },
-                        shape = itemShape,
-                    )
-                    NavigationDrawerItem(
-                        label = { Text("Einstellungen") },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        selected = false,
-                        onClick = { closeAnd { go(Screen.Settings) } },
-                        shape = itemShape,
-                    )
-                }
+                MenuPanel(
+                    me = me,
+                    bands = data.bands,
+                    current = band?.id,
+                    onClose = { scope.launch { drawer.close() } },
+                    onSelectBand = { id -> closeAnd { onSelectBand(id) } },
+                    onBands = { closeAnd { go(Screen.Bands) } },
+                    onCalendar = { closeAnd { go(Screen.MyCalendar) } },
+                    onSettings = { closeAnd(openSettings) },
+                    onProfile = { closeAnd { go(Screen.Profile) } },
+                )
             }
         },
     ) {
@@ -300,10 +250,10 @@ fun HomeScreen(
                     actions = {
                         if (band != null) {
                             IconButton(
-                                onClick = { go(Screen.BandSettings(band.id)) },
+                                onClick = openSettings,
                                 modifier = Modifier.roundOutline(),
                             ) {
-                                Icon(Icons.Default.Settings, contentDescription = "Band-Einstellungen")
+                                Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                             }
                         }
                         val now = System.currentTimeMillis()
@@ -937,7 +887,7 @@ fun BandsScreen(
                 Text(
                     "Deine geteilten Zeiten werden gelöscht. Zurück nur mit neuer Einladung." +
                         if (founder) " Die Band bleibt für die anderen bestehen. Zum Auflösen " +
-                            "nutze die Band-Einstellungen." else "",
+                            "nutze Einstellungen → Band." else "",
                 )
             },
             confirmButton = {
@@ -967,6 +917,8 @@ fun BandSettingsScreen(
     onSave: (name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String) -> Unit,
     onDelete: () -> Unit,
     onSettings: () -> Unit = {},
+    /** Oben: Wahlschalter Band / App */
+    header: @Composable () -> Unit = {},
 ) {
     var hours by remember(band.id) {
         mutableStateOf(band.dayStart.toFloat()..band.dayEnd.toFloat())
@@ -981,7 +933,8 @@ fun BandSettingsScreen(
     }
 
     val isAdmin = band.roleOf(myPub) != Role.MEMBER
-    Page("Band-Einstellungen", onBack) {
+    Page("Einstellungen", onBack) {
+        header()
         SectionTitle("Nur für dich") {
             InfoButton(
                 "Farbe im eigenen Kalender",
@@ -1145,5 +1098,116 @@ private fun ColorDot(color: Color?, selected: Boolean, onClick: () -> Unit) {
             )
             color == null -> Text("–", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * Seitenmenü im TE-Stil – wie das Bedienfeld eines Geräts:
+ * orangene Kopf-Taste mit Punktschrift, Bands als nummerierte Tasten mit „LED“,
+ * darunter große farbige Tasten für Kalender, Einstellungen und Profil.
+ */
+@Composable
+private fun MenuPanel(
+    me: Profile,
+    bands: List<Band>,
+    current: String?,
+    onClose: () -> Unit,
+    onSelectBand: (String) -> Unit,
+    onBands: () -> Unit,
+    onCalendar: () -> Unit,
+    onSettings: () -> Unit,
+    onProfile: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxSize()
+            .dotGrid()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Kopf: orangene Taste mit Logo, Name und Schließen
+        Surface(color = c.primary, contentColor = c.onPrimary, shape = MaterialTheme.shapes.large) {
+            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("BP-1", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menü schließen")
+                    }
+                }
+                Text("BANDPLAN", style = MaterialTheme.typography.displaySmall, maxLines = 1)
+                Row(
+                    Modifier
+                        .padding(top = 10.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(onClick = onProfile)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Avatar(me.name, me.photo, 28.dp)
+                    Text(
+                        "  HALLO, ${me.name.uppercase()}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        SectionTitle("Bands")
+        bands.forEachIndexed { i, b ->
+            val on = b.id == current
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(if (on) c.secondaryContainer else c.surfaceContainerLow)
+                    .clickable { onSelectBand(b.id) }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "%02d".format(i + 1),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = DotFont),
+                    color = if (on) c.primary else c.onSurfaceVariant,
+                    modifier = Modifier.width(36.dp),
+                )
+                Avatar(b.title, b.photo, 32.dp)
+                Text(
+                    b.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (on) c.onSecondaryContainer else c.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 10.dp),
+                )
+                // „LED“: leuchtet bei der gewählten Band
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (on) c.primary else c.outline),
+                )
+            }
+        }
+        OutlinedButton(onClick = onBands, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(" Bands verwalten")
+        }
+
+        SectionTitle("Mehr")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            KeyTile("A", "Mein Kalender", Icons.Default.DateRange, "", "", c.tertiary, c.onTertiary, Modifier.weight(1f), onCalendar)
+            KeyTile("B", "Einstellungen", Icons.Default.Settings, "", "", c.secondaryContainer, c.onSecondaryContainer, Modifier.weight(1f), onSettings)
+        }
+        Text(
+            "BANDPLAN · VERSION ${io.github.fabiannxt.bandplan.BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.labelSmall,
+            color = c.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }

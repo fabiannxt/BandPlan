@@ -1,4 +1,9 @@
 <resources>
-    <style name="Theme.BandPlan" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Fenster: gleiche Grundfarbe wie die App, damit beim Start nichts Weiß aufblitzt -->
+    <style name="Theme.BandPlan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/start_bg</item>
+    </style>
     <color name="ic_bg">#2B2B2A</color>
+    <!-- Startbildschirm hell: Aluminium-Grau wie in der App -->
+    <color name="start_bg">#DCDCD6</color>
 </resources>

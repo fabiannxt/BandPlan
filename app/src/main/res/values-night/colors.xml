@@ -1,0 +1,4 @@
+<resources>
+    <!-- Startbildschirm im Dunkelmodus: fast Schwarz wie in der App -->
+    <color name="start_bg">#121212</color>
+</resources>

@@ -320,7 +320,13 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
+fun SettingsScreen(
+    app: UiActions,
+    data: AppData,
+    onBack: () -> Unit,
+    /** Oben: Wahlschalter Band / App */
+    header: @Composable () -> Unit = {},
+) {
     val context = LocalContext.current
     var message by remember { mutableStateOf<String?>(null) }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
@@ -343,6 +349,7 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     }
 
     Page("Einstellungen", onBack) {
+        header()
         SectionTitle("Anzeige")
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

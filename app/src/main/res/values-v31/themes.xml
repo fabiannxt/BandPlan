@@ -1,0 +1,9 @@
+<resources>
+    <!-- Android 12+: Startbildschirm mit „BP“-Punkten auf Graphit-Kreis, Hintergrund wie die App -->
+    <style name="Theme.BandPlan" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/start_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/start_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/ic_bg</item>
+    </style>
+</resources>

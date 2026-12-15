@@ -2,6 +2,18 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Einstellungen an einem Ort, Seitenmenü, Startbildschirm)
+- **Einstellungen zusammengelegt:** Eine Seite „Einstellungen“ mit Wahlschalter oben –
+  „Band“ (Name, Bild, Probenzeiten, Proberaum, dein Kalender für diese Band, Auflösen)
+  und „App“ (Anzeige, Kalender, Proben in meinen Kalender, Musikdienste, Sicherung).
+  Zahnrad auf der Startseite und Seitenmenü öffnen dieselbe Seite – mit dem zuletzt
+  benutzten Reiter. Alle Einstellungen sind weiterhin da.
+- **Seitenmenü neu:** orangene Kopf-Taste „BANDPLAN“ mit deinem Namen (führt zum Profil),
+  Bands als nummerierte Tasten mit „LED“, große Tasten für „Mein Kalender“ und
+  „Einstellungen“, unten die Versionsnummer.
+- **Startbildschirm:** nicht mehr weiß, sondern in den Farben der App (hell oder dunkel),
+  das BP-Symbol sitzt auf einem Graphit-Kreis.
+
 ### 15.12.2026 (Neues App-Symbol, Tabs)
 - **Neues App-Symbol „BP Punkte“:** „BP“ als Punktmatrix auf Graphit, ein Punkt leuchtet
   orange (Test-App auf Schwarz). Auch als einfarbiges Designsymbol von Android.

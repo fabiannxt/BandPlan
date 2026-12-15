@@ -78,6 +78,17 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     fun back() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
+    /** Einstellungen: zuletzt benutzter Reiter (Band oder App) */
+    fun openSettings() {
+        val d = app.store.data.value
+        val band = d.bands.firstOrNull { it.id == d.currentBand } ?: d.bands.firstOrNull()
+        go(if (band == null || app.fold("settings.app") == true) Screen.Settings else Screen.BandSettings(band.id))
+    }
+    /** Reiter wechseln, ohne einen weiteren Schritt fürs Zurück anzulegen */
+    fun switchSettings(toApp: Boolean, bandId: String) {
+        app.setFold("settings.app", toApp)
+        stack[stack.lastIndex] = if (toApp) Screen.Settings else Screen.BandSettings(bandId)
+    }
     fun home() {
         stack.clear()
         stack.add(Screen.Home)
@@ -213,7 +224,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                     app.store.update { it.copy(currentBand = id) }
                     data.bands.firstOrNull { it.id == id }?.let(app::refresh)
                 },
-                onInvite = { band ->
+                openSettings = ::openSettings,
+            onInvite = { band ->
                     val link = InviteLink.create(Invite(band.title, band.key, band.founderKey))
                     val text = "Komm in meine Band „${band.title}“ bei BandPlan!\n\n" +
                         "Öffne BandPlan, tippe auf „Band beitreten“ " +
@@ -295,7 +307,10 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                         app.deleteBand(band)
                         home()
                     },
-                    onSettings = { go(Screen.Settings) },
+                    onSettings = { switchSettings(true, band.id) },
+                    header = {
+                        ModeSwitch(listOf("Band", "App"), 0) { if (it == 1) switchSettings(true, band.id) }
+                    },
                 )
             }
 
@@ -424,7 +439,11 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
 
             Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)
 
-            Screen.Settings -> SettingsScreen(app, data, ::back)
+            Screen.Settings -> SettingsScreen(app, data, ::back) {
+                current?.let { band ->
+                    ModeSwitch(listOf("Band", "App"), 1) { if (it == 0) switchSettings(false, band.id) }
+                }
+            }
         }
     }
 
