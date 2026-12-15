@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -426,15 +429,37 @@ private fun SheetView(
     // Tabs: nur eine Spur anzeigen (z. B. nur Bass); null = alle
     var only by remember { mutableStateOf<String?>(null) }
     val present = sections.flatMap { it.allParts.map { p -> p.instrument } }.toSet()
+    // Automatisch scrollen (nur wenn der Inhalt länger als der Bildschirm ist)
+    val scrollState = rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var playing by remember { mutableStateOf(false) }
+    /** Geschwindigkeit in dp pro Sekunde */
+    var speed by remember { androidx.compose.runtime.mutableFloatStateOf(25f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.LaunchedEffect(playing) {
+        var last = 0L
+        while (playing) {
+            androidx.compose.runtime.withFrameNanos { now ->
+                if (last != 0L) {
+                    val px = with(density) { speed.dp.toPx() } * (now - last) / 1_000_000_000f
+                    scrollState.dispatchRawDelta(px)
+                }
+                last = now
+            }
+            if (scrollState.value >= scrollState.maxValue) playing = false
+        }
+    }
     Page(
         title = "$name · ${demo.title}",
         onBack = onBack,
+        scroll = false,
         actions = {
             TextButton(onClick = { onScale((scale - 0.15f).coerceAtLeast(0.7f)) }) { Text("A−") }
             TextButton(onClick = { onScale((scale + 0.15f).coerceAtMost(2.2f)) }) { Text("A+") }
             IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Bearbeiten") }
         },
     ) {
+      Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (sheet == "tabs" && present.size > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = only == null, onClick = { only = null }, label = { Text("Alle") })
@@ -497,6 +522,37 @@ private fun SheetView(
                             }
                         }
                     }
+                }
+            }
+        }
+      }
+        if (scrollState.maxValue > 0) {
+            // Leiste unten: automatisch scrollen mit einstellbarer Geschwindigkeit
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        if (!playing && scrollState.value >= scrollState.maxValue) {
+                            // Am Ende: von vorne beginnen
+                            scope.launch { scrollState.scrollTo(0) }
+                        }
+                        playing = !playing
+                    }) {
+                        Icon(
+                            if (playing) Instruments.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (playing) "Scrollen anhalten" else "Automatisch scrollen",
+                        )
+                    }
+                    Text("Tempo", style = MaterialTheme.typography.labelMedium)
+                    androidx.compose.material3.Slider(
+                        value = speed,
+                        onValueChange = { speed = it },
+                        valueRange = 5f..120f,
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    )
                 }
             }
         }

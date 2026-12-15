@@ -7,6 +7,11 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Automatisch scrollen)
+- Songtext, Akkorde und Tabs: Ist der Inhalt länger als der Bildschirm, erscheint unten
+  eine Leiste mit ▶ zum automatischen Scrollen und einem Schieberegler fürs Tempo.
+  Am Ende stoppt es; ▶ beginnt dann wieder von vorne.
+
 ### 15.12.2026 (Akkord-Progressionen, Tab-Spuren)
 - **Akkorde:** Jeder Teil (z. B. Verse 1) kann jetzt mehrere Progressionen haben, jede mit
   eigener Wiederholung (− ×2 +). Progressionen lassen sich hinzufügen und entfernen.

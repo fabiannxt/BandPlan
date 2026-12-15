@@ -211,3 +211,6 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 63. **Tab-Spuren:** Tabs bearbeiten → „+ Lead“, „+ Rhythm.“, „+ Bass“ → Bass mit 4 Saiten,
     Gitarren mit 6; Instrument über den Namen änderbar, ✕ entfernt. Ansicht: oben
     „Alle / Lead-Gitarre / Rhythmus-Gitarre / Bass“ filtert.
+64. **Automatisch scrollen:** Langen Songtext in der Ansicht öffnen → unten Leiste mit ▶
+    und Tempo-Regler → ▶ scrollt gleichmäßig, Regler ändert das Tempo sofort, Pause hält
+    an, am Ende stoppt es, ▶ beginnt von vorne. Kurzer Text: keine Leiste.
