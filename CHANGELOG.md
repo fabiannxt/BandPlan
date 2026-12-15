@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Test-App: Abgleich-Schalter)
+- Nur in „BandPlan Test“: Schalter oben in den Setlists, der den automatischen Abgleich
+  mit Spotify/Tidal abschaltet (schont das gemeinsame Kontingent). Suche, Übernehmen und
+  „Playlists aktualisieren“ funktionieren weiter. In der echten App gibt es ihn nicht.
+
 ### 15.12.2026 (Songtext, Akkorde, Tabs)
 - Jedes Demo hat jetzt drei Blätter: **Songtext**, **Akkorde** und **Tabs** (Knöpfe unter
   den Tonspuren).

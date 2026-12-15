@@ -740,7 +740,17 @@ class BandPlanApp : Application(), UiActions {
      * Abgleich aller verknüpften Playlists in beide Richtungen:
      * Änderungen in Spotify/Tidal → in die Band-Liste, Band-Liste → in die Playlist.
      */
+    override fun musicAutoSync() = !(BuildConfig.DEBUG && store.data.value.musicAutoSyncOff)
+
+    override fun setMusicAutoSync(on: Boolean) {
+        if (!BuildConfig.DEBUG) return
+        store.update { it.copy(musicAutoSyncOff = !on) }
+        if (on) syncMusicNow()
+    }
+
     private fun syncMusic(only: String? = null) {
+        // Test-App: automatischer Abgleich ausgeschaltet (in der echten App gibt es den Schalter nicht)
+        if (!musicAutoSync()) return
         if (only == null) lastFullMusic = System.currentTimeMillis()
         // Zwei Durchgänge: Was in Spotify geändert wurde, kommt so im selben Abgleich auch nach Tidal
         repeat(2) { pass ->

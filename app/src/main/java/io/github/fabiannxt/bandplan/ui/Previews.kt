@@ -86,6 +86,8 @@ private object FakeActions : UiActions {
     override fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit) = done(null)
     override fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit) = done("")
     override fun setOpenList(listId: String?) = Unit
+    override fun musicAutoSync() = true
+    override fun setMusicAutoSync(on: Boolean) = Unit
     override fun playSong(band: Band, listId: String, song: io.github.fabiannxt.bandplan.data.SongInfo, service: String) = Unit
     override fun musicLoginUrl(service: String, thenLink: String?): String? = null
     override fun disconnectMusic(service: String) = Unit

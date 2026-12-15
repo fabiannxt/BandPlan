@@ -103,6 +103,9 @@ interface UiActions {
     fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit)
     /** Welche Liste gerade offen ist (wird häufiger abgeglichen); null = keine. */
     fun setOpenList(listId: String?)
+    /** Nur Test-App: automatischer Abgleich mit Spotify/Tidal an/aus. */
+    fun musicAutoSync(): Boolean
+    fun setMusicAutoSync(on: Boolean)
     fun unlinkSetlist(band: Band, listId: String, service: String)
     /** Frage „übernehmen?“ mit „Nein danke“ beantworten. */
     fun dismissSetlistQuestion(band: Band, listId: String)

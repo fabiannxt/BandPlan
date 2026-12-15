@@ -173,6 +173,28 @@ fun SetlistsScreen(
             )
         },
     ) {
+        // Nur in der Test-App: automatischen Abgleich mit Spotify/Tidal abschalten
+        if (io.github.fabiannxt.bandplan.BuildConfig.DEBUG) {
+            var auto by remember { mutableStateOf(app.musicAutoSync()) }
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)) {
+                ListItem(
+                    headlineContent = { Text("Abgleich mit Spotify/Tidal") },
+                    supportingContent = {
+                        Text(
+                            if (auto) "Automatisch (nur in der Test-App abschaltbar)"
+                            else "Aus – nur Suche, Übernehmen und „Playlists aktualisieren“ fragen an",
+                        )
+                    },
+                    trailingContent = {
+                        androidx.compose.material3.Switch(checked = auto, onCheckedChange = {
+                            auto = it
+                            app.setMusicAutoSync(it)
+                        })
+                    },
+                    colors = transparentItem(),
+                )
+            }
+        }
         if (lists.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 48.dp),

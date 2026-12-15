@@ -209,6 +209,8 @@ data class AppData(
     val calendars: Set<Long>? = null,
     /** Termine mit Status „frei“ nicht als belegt zählen. */
     val respectFree: Boolean = false,
+    /** Nur Test-App: automatischen Abgleich mit Spotify/Tidal ausschalten (schont das Kontingent). */
+    val musicAutoSyncOff: Boolean = false,
     /** Die Band, die gerade angezeigt wird. null = die erste. */
     val currentBand: String? = null,
     /** Meine Termine mit Titel (wird nie geteilt). */
