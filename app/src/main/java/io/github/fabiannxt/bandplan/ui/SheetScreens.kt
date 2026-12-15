@@ -736,10 +736,10 @@ private fun TabParts(
     }
 }
 
-private val ROW_H = 36.dp
+private val ROW_H = 30.dp
 
 /** Breite eines Bundes – wird zum Korpus hin schmaler, wie auf einer echten Gitarre. */
-private fun fretWidth(fret: Int) = if (fret == 0) 44f else (64f * Math.pow(0.97, fret.toDouble())).toFloat().coerceAtLeast(40f)
+private fun fretWidth(fret: Int) = if (fret == 0) 34f else (48f * Math.pow(0.97, fret.toDouble())).toFloat().coerceAtLeast(32f)
 
 /**
  * Gezeichnetes Griffbrett: Holz, Sattel, Bundstäbchen, Saiten (unten dicker), Punkte bei
@@ -749,6 +749,8 @@ private fun fretWidth(fret: Int) = if (fret == 0) 44f else (64f * Math.pow(0.97,
 private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onTap: (string: Int, fret: Int) -> Unit) {
     val widths = (0..frets).map { fretWidth(it) }
     val total = widths.sum()
+    // Immer die aktuelle Aktion verwenden (sonst würde ein alter Stand des Tabs überschrieben)
+    val tap by androidx.compose.runtime.rememberUpdatedState(onTap)
     val height = ROW_H * strings
     val wood = androidx.compose.ui.graphics.Color(0xFF5D4037)
     val head = androidx.compose.ui.graphics.Color(0xFF3E2723)
@@ -773,7 +775,7 @@ private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onT
                             x += w.dp.toPx()
                             if (pos.x < x) { fret = f; break }
                         }
-                        onTap(string, fret)
+                        tap(string, fret)
                     }
                 },
         ) {
@@ -810,7 +812,7 @@ private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onT
             last?.let { (s, f) ->
                 if (f in 0..frets) {
                     val c = androidx.compose.ui.geometry.Offset((starts[f] + starts[f + 1]) / 2, rowH * s + rowH / 2)
-                    drawCircle(mark, radius = 12.dp.toPx(), center = c)
+                    drawCircle(mark, radius = 10.dp.toPx(), center = c)
                     val t = measurer.measure(f.toString(), androidx.compose.ui.text.TextStyle(
                         color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold))
                     drawText(t, topLeft = androidx.compose.ui.geometry.Offset(c.x - t.size.width / 2f, c.y - t.size.height / 2f))
@@ -905,10 +907,10 @@ private fun Fretboard(instrument: String, text: String, onText: (String) -> Unit
             Row {
                 Column {
                     names.forEachIndexed { string, n ->
-                        Row(Modifier.size(width = 58.dp, height = ROW_H), verticalAlignment = Alignment.CenterVertically) {
-                            Text(n, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.size(width = 18.dp, height = 20.dp))
+                        Row(Modifier.size(width = 48.dp, height = ROW_H), verticalAlignment = Alignment.CenterVertically) {
+                            Text(n, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.size(width = 16.dp, height = 20.dp))
                             Box(
-                                Modifier.size(32.dp).background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.small)
+                                Modifier.size(26.dp).background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.small)
                                     .clickable { note(string, "x") },
                                 contentAlignment = Alignment.Center,
                             ) { Text("x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer) }

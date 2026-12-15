@@ -1035,6 +1035,25 @@ class BandPlanApp : Application(), UiActions {
 
     /** Nur auf Knopfdruck: Kalender lesen und nur auf dem Handy speichern. */
     override fun calendarDiagnosis() = calendar.diagnosis()
+
+    /**
+     * Beim Öffnen der App bzw. Zurückkehren: eigenen Kalender einmal lesen. Hochgeladen wird
+     * nur an Bands, mit denen man schon einmal geteilt hat, und nur wenn sich die belegten
+     * Zeiten geändert haben (keine unnötigen Anfragen). Ohne Berechtigung passiert nichts.
+     */
+    fun autoShare() = worker.execute {
+        if (!calendar.hasPermission()) return@execute
+        val targets = store.data.value.bands.filter { it.mySynced > 0 }.map { it.id }
+        val busy = readCalendar() ?: return@execute
+        val now = System.currentTimeMillis()
+        targets.forEach { id ->
+            val band = store.data.value.bands.firstOrNull { it.id == id } ?: return@forEach
+            val changed = band.myBusy != busy
+            store.update { d -> d.copy(bands = d.bands.map { if (it.id == id) it.copy(myBusy = busy, mySynced = now) else it }) }
+            // Nur bei Änderungen hochladen; die anderen erfahren es sofort über das Echtzeit-Signal
+            if (changed) sync.publish(band)
+        }
+    }
     override fun serverProblem(): String? = sync.lastProblem
 
     /** Erklärung, wenn Android BandPlan keinen Kalender zeigt (mit Diagnose). */

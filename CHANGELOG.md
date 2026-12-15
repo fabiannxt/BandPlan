@@ -7,6 +7,16 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Kalender automatisch, Griffbrett-Fehler)
+- **Kalender automatisch aktuell:** Beim Öffnen der App und beim Zurückkehren aus einer
+  anderen App liest BandPlan den eigenen Kalender einmal (wenn die Berechtigung da ist)
+  und gibt geänderte belegte Zeiten an alle Bands, mit denen man schon geteilt hat.
+  Unveränderte Zeiten werden nicht erneut hochgeladen. Bei den anderen erscheinen
+  Änderungen sofort über das Echtzeit-Signal (sonst spätestens nach 30 Sekunden).
+- **Fehler behoben:** Auf dem Griffbrett wurde immer nur der erste Ton ersetzt statt neue
+  Töne anzuhängen.
+- Griffbrett etwas kompakter – mehr Bünde auf einen Blick.
+
 ### 15.12.2026 (Griffbrett-Optik)
 - Das Griffbrett sieht jetzt aus wie ein echtes: Holz, heller Sattel, Bundstäbchen
   (zum Korpus hin enger), Saiten unten dicker, Punkte bei 3, 5, 7, 9, 15, 17 und

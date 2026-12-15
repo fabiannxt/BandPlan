@@ -248,3 +248,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     mit e B G D A E, Bundzahlen ganz, Pfeile über den passenden Schlägen. A+ → mehr Umbrüche.
 75. **Songtext-Editor:** Kästen mit Überschrift, ↑ ↓ und ✕ je Teil, ✕ fragt nach.
 76. **Tabs aus Akkorden:** Im Bass-Fenster → nur „Bass“ angehakt; Rhythmus zuschaltbar.
+77. **Griffbrett anhängen:** Mehrere Töne nacheinander tippen → alle stehen hintereinander
+    im Tab (nicht nur der erste). Bis etwa Bund 7–8 ohne Wischen sichtbar.
+78. **Kalender automatisch:** Mit Handy A schon einmal Zeiten hochgeladen. In Googles
+    Kalender einen Termin anlegen → BandPlan öffnen (oder aus dem Hintergrund holen) →
+    Handy B zeigt die neue belegte Zeit nach wenigen Sekunden. Ohne Änderung erneut
+    öffnen → kein Hochladen. Band, mit der noch nie geteilt wurde → bekommt nichts.

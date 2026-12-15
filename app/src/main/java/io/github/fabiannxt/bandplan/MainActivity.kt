@@ -38,6 +38,9 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.liveStart()
+                // Beim Öffnen und beim Zurückkehren aus einer anderen App: eigenen Kalender einmal
+                // lesen und geänderte Zeiten an die Bands geben (vor dem ersten Abgleich)
+                app.autoShare()
                 // Spotify/Tidal melden Änderungen nicht von sich aus: alle 15 s nachfragen (offene Liste)
                 // (pro Playlist nur eine kleine Abfrage, alles laden nur bei Änderungen)
                 launch {
