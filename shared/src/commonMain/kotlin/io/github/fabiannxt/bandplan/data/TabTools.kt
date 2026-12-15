@@ -84,7 +84,7 @@ object TabTools {
             val closed = line.endsWith("|") && line.length > head.length
             val body = StringBuilder(body(line))
             while (body.length < need) body.append('-')
-            tokens[stringIdx]?.let { tok -> body.replace(col, col + tok.length, tok) }
+            tokens[stringIdx]?.let { tok -> body.setRange(col, col + tok.length, tok) }
             lines[li] = head + body + if (closed) "|" else ""
         }
         return lines.joinToString("\n")
