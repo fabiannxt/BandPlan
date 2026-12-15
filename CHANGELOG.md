@@ -7,6 +7,14 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Akkord-Progressionen, Tab-Spuren)
+- **Akkorde:** Jeder Teil (z. B. Verse 1) kann jetzt mehrere Progressionen haben, jede mit
+  eigener Wiederholung (− ×2 +). Progressionen lassen sich hinzufügen und entfernen.
+- **Tabs:** Jeder Teil hat Spuren für Lead-Gitarre, Rhythmus-Gitarre (6 Saiten) oder Bass
+  (4 Saiten: G D A E). In der Ansicht kann man oben wählen: alle Spuren oder nur Lead,
+  nur Rhythmus oder nur Bass.
+- Bereits angelegte Akkorde und Tabs werden automatisch übernommen.
+
 ### 15.12.2026 (Test-App: Abgleich-Schalter)
 - Nur in „BandPlan Test“: Schalter oben in den Setlists, der den automatischen Abgleich
   mit Spotify/Tidal abschaltet (schont das gemeinsame Kontingent). Suche, Übernehmen und

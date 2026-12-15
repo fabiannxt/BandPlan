@@ -205,3 +205,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Überschriften, kein Kartenrahmen; A−/A+ ändert die Schrift; Bildschirm geht nicht
     aus. Stift → Bearbeiten, Speichern → zurück zur Ansicht. Akkorde als Taktzeile mit
     „×2“ an der Überschrift, Tabs seitlich wischbar.
+62. **Progressionen:** Akkorde bearbeiten → in einem Teil „+ Progression“ → zwei
+    Progressionen mit eigenen Takten, Wiederholung mit −/+ (×1…×16), ✕ entfernt eine.
+    Ansicht: je Progression eine Zeile mit „×n“.
+63. **Tab-Spuren:** Tabs bearbeiten → „+ Lead“, „+ Rhythm.“, „+ Bass“ → Bass mit 4 Saiten,
+    Gitarren mit 6; Instrument über den Namen änderbar, ✕ entfernt. Ansicht: oben
+    „Alle / Lead-Gitarre / Rhythmus-Gitarre / Bass“ filtert.

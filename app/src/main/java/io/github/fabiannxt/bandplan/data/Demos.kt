@@ -64,6 +64,19 @@ data class DemoSnapshot(
 )
 
 /**
+ * Teil eines Abschnitts: bei Akkorden eine Progression (Takte + Wiederholungen),
+ * bei Tabs eine Spur für ein Instrument ("lead", "rhythm", "bass").
+ */
+@Serializable
+data class SheetPart(
+    val id: String,
+    val instrument: String = "",
+    val text: String = "",
+    val bars: List<List<String>> = emptyList(),
+    val repeat: Int = 1,
+)
+
+/**
  * Ein Abschnitt auf einem Notenblatt eines Demos: Songtext, Akkorde oder Tabs.
  * Jede Änderung ersetzt den Abschnitt (neuestes [at] gewinnt, auch über Mitglieder hinweg).
  */
@@ -85,7 +98,18 @@ data class SheetSection(
     val repeat: Int = 1,
     val at: Long = 0,
     val deleted: Boolean = false,
-)
+    /** Akkord-Progressionen bzw. Tab-Spuren (neu; ältere Abschnitte nutzen bars/text) */
+    val parts: List<SheetPart> = emptyList(),
+) {
+    /** Teile, auch für ältere Abschnitte ohne [parts] (aus bars/text übernommen). */
+    val allParts: List<SheetPart>
+        get() = when {
+            parts.isNotEmpty() -> parts
+            sheet == "chords" && bars.isNotEmpty() -> listOf(SheetPart("p0", bars = bars, repeat = repeat))
+            sheet == "tabs" && text.isNotBlank() -> listOf(SheetPart("p0", instrument = "lead", text = text))
+            else -> emptyList()
+        }
+}
 
 /** Beitrag eines Mitglieds zu einem Demo. */
 @Serializable
@@ -237,6 +261,17 @@ object Demos {
         val single = s.kind in setOf("intro", "outro") && same.size == 1
         return if (single) name else "$name ${same.indexOfFirst { it.id == s.id } + 1}"
     }
+
+    /** Tab-Spuren: Kennung → (Name, leere Saiten) */
+    val TAB_PARTS = listOf(
+        "lead" to "Lead-Gitarre",
+        "rhythm" to "Rhythmus-Gitarre",
+        "bass" to "Bass",
+    )
+
+    fun tabTemplate(instrument: String): String =
+        (if (instrument == "bass") listOf("G", "D", "A", "E") else listOf("e", "B", "G", "D", "A", "E"))
+            .joinToString("\n") { "$it|----------------|" }
 
     val KINDS = listOf(
         "verse" to "Verse", "chorus" to "Chorus", "bridge" to "Bridge", "interlude" to "Interlude",

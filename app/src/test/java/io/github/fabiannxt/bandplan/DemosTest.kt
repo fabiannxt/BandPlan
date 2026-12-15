@@ -76,6 +76,16 @@ class DemosTest {
     }
 
     @Test
+    fun olderSectionsBecomeParts() {
+        val chords = io.github.fabiannxt.bandplan.data.SheetSection("x", "chords", "verse", order = 0.0, bars = listOf(listOf("Am")), repeat = 2)
+        assertEquals(2, chords.allParts.single().repeat)
+        val tabs = io.github.fabiannxt.bandplan.data.SheetSection("y", "tabs", "verse", order = 0.0, text = "e|--|")
+        assertEquals("lead", tabs.allParts.single().instrument)
+        assertEquals(4, Demos.tabTemplate("bass").lines().size)
+        assertEquals(6, Demos.tabTemplate("rhythm").lines().size)
+    }
+
+    @Test
     fun deletedTrackAndSnapshotDisappear() {
         var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
         mine = Demos.addSnapshot(mine, "d1", DemoSnapshot("s1", "Probe", 11, "a", emptyMap()))

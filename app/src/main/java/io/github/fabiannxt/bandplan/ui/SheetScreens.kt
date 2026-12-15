@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.DemoView
 import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.SheetPart
 import io.github.fabiannxt.bandplan.data.SheetSection
 import java.util.UUID
 
@@ -64,8 +66,6 @@ val Sheets = listOf(
     Triple("chords", "Akkorde", Instruments.Chords),
     Triple("tabs", "Tabs", Instruments.Tabs),
 )
-
-private val TAB_TEMPLATE = listOf("e", "B", "G", "D", "A", "E").joinToString("\n") { "$it|----------------|" }
 
 /** Knöpfe auf der Demo-Seite: Songtext, Akkorde, Tabs. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -129,7 +129,8 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
         return
     }
     var adding by remember { mutableStateOf(false) }
-    var editingBar by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    /** Takt in Bearbeitung: Abschnitt, Progression, Takt-Nummer */
+    var editingBar by remember { mutableStateOf<Triple<String, String, Int>?>(null) }
 
     fun leave() {
         when {
@@ -143,11 +144,15 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
         val i = draft.indexOfFirst { it.id == id }
         if (i >= 0) draft[i] = change(draft[i])
     }
+    /** Progressionen bzw. Tab-Spuren setzen (ältere Felder dabei leeren). */
+    fun setParts(id: String, parts: List<SheetPart>) =
+        update(id) { it.copy(parts = parts, bars = emptyList(), text = if (sheet == "tabs") "" else it.text, repeat = 1) }
     fun add(kind: String) {
         draft += SheetSection(
             id = UUID.randomUUID().toString(), sheet = sheet, kind = kind,
             label = if (kind == "custom") "Eigener Teil" else "", order = draft.size.toDouble(),
-            text = if (sheet == "tabs") TAB_TEMPLATE else "",
+            // Akkorde: gleich eine leere Progression; Tabs: Instrument wählt man selbst
+            parts = if (sheet == "chords") listOf(SheetPart(UUID.randomUUID().toString())) else emptyList(),
         )
     }
 
@@ -161,10 +166,11 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                     "lyrics" -> "Lege Teile an (Verse, Chorus …) und trage den Text ein. Gleiche Teile werden " +
                         "automatisch nummeriert. „Speichern“ übernimmt alles für die ganze Band und " +
                         "zeigt die Ansicht zum Singen."
-                    "chords" -> "Lege Teile an und tippe auf „+ Takt“. Tippe auf einen Takt, um Akkorde zu wählen; " +
-                        "lange drücken entfernt ihn. „×2“ usw. sagt, wie oft der Teil gespielt wird."
-                    else -> "Lege Teile an; jeder beginnt mit sechs leeren Saiten (hohe e oben). Ersetze die " +
-                        "Striche durch Bundzahlen. „+ Zeile“ hängt weitere Saiten an."
+                    "chords" -> "Jeder Teil kann mehrere Progressionen haben, jede mit eigener Wiederholung " +
+                        "(− / +). Tippe auf einen Takt, um Akkorde zu wählen; lange drücken entfernt ihn."
+                    else -> "Füge in jedem Teil Spuren hinzu: Lead-Gitarre, Rhythmus-Gitarre (6 Saiten, hohe e " +
+                        "oben) oder Bass (4 Saiten, G oben). Ersetze die Striche durch Bundzahlen. In der " +
+                        "Ansicht kann jeder nur seine Spur anzeigen lassen."
                 },
             )
         },
@@ -175,8 +181,9 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             OutlinedButton(onClick = {
                 lyrics.forEach { l ->
                     draft += l.copy(
-                        id = UUID.randomUUID().toString(), sheet = sheet, text = if (sheet == "tabs") TAB_TEMPLATE else "",
+                        id = UUID.randomUUID().toString(), sheet = sheet, text = "",
                         bars = emptyList(), repeat = 1, at = 0,
+                        parts = if (sheet == "chords") listOf(SheetPart(UUID.randomUUID().toString())) else emptyList(),
                     )
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Aufbau vom Songtext übernehmen") }
@@ -220,14 +227,11 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    "tabs" -> TabEditor(s.text) { t -> update(s.id) { it.copy(text = t) } }
-                    else -> ChordBars(
-                        section = s,
-                        onAddBar = { update(s.id) { it.copy(bars = it.bars + listOf(emptyList())) } },
-                        onRepeatLast = { update(s.id) { it.copy(bars = it.bars + listOf(it.bars.lastOrNull().orEmpty())) } },
-                        onEditBar = { i -> editingBar = s.id to i },
-                        onRemoveBar = { i -> update(s.id) { it.copy(bars = it.bars.filterIndexed { j, _ -> j != i }) } },
-                        onRepeat = { r -> update(s.id) { it.copy(repeat = r) } },
+                    "tabs" -> TabParts(s.allParts) { parts -> setParts(s.id, parts) }
+                    else -> Progressions(
+                        parts = s.allParts,
+                        onParts = { parts -> setParts(s.id, parts) },
+                        onEditBar = { partId, i -> editingBar = Triple(s.id, partId, i) },
                     )
                 }
             }
@@ -251,16 +255,21 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
         ) { Text("Speichern") }
     }
 
-    editingBar?.let { (id, i) ->
+    editingBar?.let { (id, partId, i) ->
         val s = draft.firstOrNull { it.id == id }
-        if (s == null || i !in s.bars.indices) {
+        val part = s?.allParts?.firstOrNull { it.id == partId }
+        if (s == null || part == null || i !in part.bars.indices) {
             editingBar = null
         } else {
             ChordPicker(
-                initial = s.bars[i],
+                initial = part.bars[i],
                 onDone = { chords ->
                     editingBar = null
-                    if (chords != null) update(id) { it.copy(bars = it.bars.mapIndexed { j, b -> if (j == i) chords else b }) }
+                    if (chords != null) {
+                        setParts(id, s.allParts.map { p ->
+                            if (p.id == partId) p.copy(bars = p.bars.mapIndexed { j, b -> if (j == i) chords else b }) else p
+                        })
+                    }
                 },
             )
         }
@@ -414,6 +423,9 @@ private fun SheetView(
         onDispose { view.keepScreenOn = false }
     }
     val body = (if (sheet == "lyrics") 18f else 16f) * scale
+    // Tabs: nur eine Spur anzeigen (z. B. nur Bass); null = alle
+    var only by remember { mutableStateOf<String?>(null) }
+    val present = sections.flatMap { it.allParts.map { p -> p.instrument } }.toSet()
     Page(
         title = "$name · ${demo.title}",
         onBack = onBack,
@@ -423,10 +435,18 @@ private fun SheetView(
             IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Bearbeiten") }
         },
     ) {
+        if (sheet == "tabs" && present.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = only == null, onClick = { only = null }, label = { Text("Alle") })
+                Demos.TAB_PARTS.filter { it.first in present }.forEach { (id, label) ->
+                    FilterChip(selected = only == id, onClick = { only = id }, label = { Text(label) })
+                }
+            }
+        }
         Column(Modifier.fillMaxWidth()) {
             sections.forEachIndexed { i, s ->
                 Text(
-                    Demos.title(sections, s) + if (sheet == "chords" && s.repeat > 1) "  ×${s.repeat}" else "",
+                    Demos.title(sections, s),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -439,22 +459,43 @@ private fun SheetView(
                         fontSize = body.sp,
                         lineHeight = (body * 1.35f).sp,
                     )
-                    "chords" -> Text(
-                        if (s.bars.isEmpty()) "…"
-                        else s.bars.joinToString("  |  ", prefix = "|  ", postfix = "  |") { b -> b.joinToString("  ").ifEmpty { "–" } },
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = body.sp,
-                        lineHeight = (body * 1.6f).sp,
-                    )
-                    else -> Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                        Text(
-                            s.text,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = (body * 0.9f).sp,
-                            lineHeight = (body * 1.15f).sp,
-                            softWrap = false,
-                        )
+                    "chords" -> {
+                        val parts = s.allParts.filter { it.bars.isNotEmpty() }
+                        if (parts.isEmpty()) Text("…", fontSize = body.sp)
+                        parts.forEach { p ->
+                            Text(
+                                p.bars.joinToString("  |  ", prefix = "|  ", postfix = "  |") { b -> b.joinToString("  ").ifEmpty { "–" } } +
+                                    if (p.repeat > 1) "   ×${p.repeat}" else "",
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = body.sp,
+                                lineHeight = (body * 1.6f).sp,
+                            )
+                        }
+                    }
+                    else -> {
+                        val parts = s.allParts.filter { only == null || it.instrument == only }
+                        if (parts.isEmpty()) Text("–", fontSize = body.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        parts.forEach { p ->
+                            if (only == null && present.size > 1) {
+                                Text(
+                                    Demos.TAB_PARTS.firstOrNull { it.first == p.instrument }?.second ?: "Gitarre",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = (11f * scale).sp,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                                Text(
+                                    p.text,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = (body * 0.9f).sp,
+                                    lineHeight = (body * 1.15f).sp,
+                                    softWrap = false,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -513,75 +554,132 @@ private fun SectionCard(
     }
 }
 
-/** Tabs: Festbreiten-Schrift, keine Zeilenumbrüche (seitlich wischen), „+ Zeile“ hängt Saiten an. */
+/** Tabs: Spuren je Instrument, Festbreiten-Schrift ohne Zeilenumbruch (seitlich wischen). */
 @Composable
-private fun TabEditor(text: String, onChange: (String) -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Box(Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
-            BasicTextField(
-                value = text,
-                onValueChange = onChange,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 15.sp,
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.widthIn(min = 280.dp),
-            )
+private fun TabParts(parts: List<SheetPart>, onParts: (List<SheetPart>) -> Unit) {
+    fun change(id: String, f: (SheetPart) -> SheetPart) = onParts(parts.map { if (it.id == id) f(it) else it })
+    parts.forEach { p ->
+        var menu by remember(p.id) { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                TextButton(onClick = { menu = true }) {
+                    Text(Demos.TAB_PARTS.firstOrNull { it.first == p.instrument }?.second ?: "Gitarre")
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Instrument ändern")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    Demos.TAB_PARTS.forEach { (id, label) ->
+                        DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; change(p.id) { it.copy(instrument = id) } })
+                    }
+                }
+            }
+            IconButton(onClick = { onParts(parts.filter { it.id != p.id }) }) {
+                Icon(Icons.Default.Close, contentDescription = "Spur entfernen")
+            }
         }
-    }
-    TextButton(onClick = { onChange(text.trimEnd() + "\n\n" + TAB_TEMPLATE) }) {
-        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(" Zeile")
-    }
-}
-
-/** Akkorde eines Abschnitts als Takte: | Am F | C G | … */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
-@Composable
-private fun ChordBars(
-    section: SheetSection,
-    onAddBar: () -> Unit,
-    onRepeatLast: () -> Unit,
-    onEditBar: (Int) -> Unit,
-    onRemoveBar: (Int) -> Unit,
-    onRepeat: (Int) -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        section.bars.forEachIndexed { i, chords ->
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.combinedClickable(onClick = { onEditBar(i) }, onLongClick = { onRemoveBar(i) }),
-            ) {
-                Text(
-                    if (chords.isEmpty()) "  –  " else chords.joinToString("  "),
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).widthIn(min = 36.dp),
+        Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
+                BasicTextField(
+                    value = p.text,
+                    onValueChange = { t -> change(p.id) { it.copy(text = t) } },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 15.sp,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.widthIn(min = 280.dp),
                 )
             }
         }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onAddBar) {
+        TextButton(onClick = { change(p.id) { it.copy(text = it.text.trimEnd() + "\n\n" + Demos.tabTemplate(it.instrument)) } }) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(" Takt")
+            Text(" Zeile")
         }
-        if (section.bars.isNotEmpty()) TextButton(onClick = onRepeatLast) { Text("Takt wiederholen") }
     }
+    // Neue Spur: Lead, Rhythmus oder Bass
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Spielen:", style = MaterialTheme.typography.labelMedium)
-        listOf(1, 2, 3, 4).forEach { r ->
-            FilterChip(selected = section.repeat == r, onClick = { onRepeat(r) }, label = { Text("×$r") })
+        Text("Spur:", style = MaterialTheme.typography.labelMedium)
+        Demos.TAB_PARTS.forEach { (id, label) ->
+            AssistChip(
+                onClick = { onParts(parts + SheetPart(UUID.randomUUID().toString(), instrument = id, text = Demos.tabTemplate(id))) },
+                label = { Text("+ " + label.substringBefore('-').replace("Rhythmus", "Rhythm.")) },
+            )
         }
+    }
+}
+
+/** Akkorde: mehrere Progressionen je Teil, jede mit Takten und eigener Wiederholung. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@Composable
+private fun Progressions(
+    parts: List<SheetPart>,
+    onParts: (List<SheetPart>) -> Unit,
+    onEditBar: (partId: String, index: Int) -> Unit,
+) {
+    fun change(id: String, f: (SheetPart) -> SheetPart) = onParts(parts.map { if (it.id == id) f(it) else it })
+    parts.forEachIndexed { n, p ->
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (parts.size > 1) "Progression ${n + 1}" else "Progression",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // Wiederholung: − ×n +
+                    IconButton(onClick = { change(p.id) { it.copy(repeat = (it.repeat - 1).coerceAtLeast(1)) } }, enabled = p.repeat > 1) {
+                        Text("−", style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text("×${p.repeat}", fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { change(p.id) { it.copy(repeat = (it.repeat + 1).coerceAtMost(16)) } }) {
+                        Text("+", style = MaterialTheme.typography.titleLarge)
+                    }
+                    IconButton(onClick = { onParts(parts.filter { it.id != p.id }) }) {
+                        Icon(Icons.Default.Close, contentDescription = "Progression entfernen")
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    p.bars.forEachIndexed { i, chords ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.combinedClickable(
+                                onClick = { onEditBar(p.id, i) },
+                                onLongClick = { change(p.id) { it.copy(bars = it.bars.filterIndexed { j, _ -> j != i }) } },
+                            ),
+                        ) {
+                            Text(
+                                if (chords.isEmpty()) "  –  " else chords.joinToString("  "),
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).widthIn(min = 36.dp),
+                            )
+                        }
+                    }
+                }
+                Row {
+                    TextButton(onClick = { change(p.id) { it.copy(bars = it.bars + listOf(emptyList())) } }) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(" Takt")
+                    }
+                    if (p.bars.isNotEmpty()) {
+                        TextButton(onClick = { change(p.id) { it.copy(bars = it.bars + listOf(it.bars.last())) } }) {
+                            Text("Takt wiederholen")
+                        }
+                    }
+                }
+            }
+        }
+    }
+    TextButton(onClick = { onParts(parts + SheetPart(UUID.randomUUID().toString())) }) {
+        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(" Progression")
     }
 }
 
