@@ -314,3 +314,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      Sicherung speichern/laden; Einladung teilen; Spotify verbinden (Browser öffnet);
      Kalender-Berechtigung neu erteilen (App-Daten löschen) → Abfrage erscheint;
      Zurück-Taste überall.
+101. **Playlist gelöscht:** Verknüpfte Liste, Playlist in Spotify löschen → BandPlan meldet
+     „wurde gelöscht“, Liste bleibt mit allen Songs. In Spotify einen einzelnen Song entfernen
+     → verschwindet auch in BandPlan.
+102. **Keine Doppelten:** Spotify trennen, neu verbinden → keine neue Playlist, Abgleich läuft
+     weiter. Liste mit Namen einer vorhandenen Spotify-Playlist verbinden → Hinweis, keine zweite.
+103. **Meldung:** Song hinzufügen → unten „„Titel“ hinzugefügt“ für 2 Sekunden.

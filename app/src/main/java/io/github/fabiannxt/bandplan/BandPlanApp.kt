@@ -546,10 +546,9 @@ class BandPlanApp : Application(), UiActions {
 
     override fun disconnectMusic(service: String) {
         store.update { d ->
-            d.copy(
-                music = d.music - service,
-                bands = d.bands.map { b -> b.copy(myLinks = b.myLinks.filterValues { it.service != service }) },
-            )
+            // Verknüpfungen bleiben: nach erneutem Anmelden geht es mit derselben Playlist weiter
+            // (sonst entstünde jedes Mal eine neue, doppelte Playlist)
+            d.copy(music = d.music - service)
         }
     }
 
@@ -596,6 +595,30 @@ class BandPlanApp : Application(), UiActions {
         // Schon verknüpft (z. B. doppelt getippt)? Dann keine zweite Playlist anlegen
         if (linkKey(listId, serviceId) in fresh.myLinks) return
         val view = Setlists.merge(fresh, me).firstOrNull { it.id == listId } ?: return
+        val serviceName = if (serviceId == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+        // Gibt es dort schon eine Playlist mit genau diesem Namen? Dann diese verbinden statt eine zweite anlegen
+        val taken = fresh.myLinks.filterKeys { !it.startsWith("$listId|") }.values
+            .filter { it.service == serviceId }.map { it.playlistId }.toSet()
+        val existing = svc.myPlaylists()
+            ?.firstOrNull { (id, name) -> name.trim().equals(view.title.trim(), ignoreCase = true) && id !in taken }
+        if (existing != null) {
+            store.update { d ->
+                d.copy(
+                    bands = d.bands.map {
+                        if (it.id == band.id) {
+                            it.copy(
+                                myLinks = it.myLinks + (linkKey(listId, serviceId) to PlaylistLink(serviceId, existing.first, emptySet(), "")),
+                                linkAsked = it.linkAsked + listId,
+                            )
+                        } else it
+                    },
+                    notice = "In $serviceName gibt es schon eine Playlist „${existing.second}“. BandPlan verbindet " +
+                        "sich mit ihr, statt eine zweite anzulegen. Songs, die nur dort sind, kommen in die Liste.",
+                )
+            }
+            syncMusic(only = listId)
+            return
+        }
         val pid = svc.createPlaylist(view.title)
         if (pid == null) {
             val name = if (serviceId == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
@@ -900,6 +923,31 @@ class BandPlanApp : Application(), UiActions {
             .distinctBy { it.song.key }
         val remoteByKey = remote.associateBy { it.song.key }
         val now = System.currentTimeMillis()
+
+        // Sicherung: Fehlen auf einmal viele (oder alle) bekannten Songs, erst prüfen, ob es die
+        // Playlist überhaupt noch gibt. Eine in Spotify/Tidal gelöschte Playlist darf die Liste
+        // in BandPlan nie leeren – dann wird nur die Verknüpfung gelöst.
+        val vanished = before.songs.count { it.key in link.known && it.key !in remoteByKey }
+        if (vanished > 0 && (remote.isEmpty() || vanished >= maxOf(3, link.known.size / 2))) {
+            when (svc.exists(link.playlistId)) {
+                false -> {
+                    lastExistsCheck[key] = now
+                    val name = if (svc.id == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+                    store.update { s ->
+                        s.copy(
+                            bands = s.bands.map {
+                                if (it.id == bandId) it.copy(myLinks = it.myLinks - key, linkAsked = it.linkAsked + listId) else it
+                            },
+                            notice = "Die Playlist „${before.title}“ wurde in $name gelöscht. Die Liste in BandPlan " +
+                                "bleibt unverändert; du kannst sie dort jederzeit neu mit $name verbinden.",
+                        )
+                    }
+                    return false
+                }
+                null -> return false // gerade nicht prüfbar → lieber nichts ändern
+                true -> Unit
+            }
+        }
 
         // 1. Was wurde in Spotify/Tidal geändert (Songs, Reihenfolge)? → in die Band-Liste
         val mineBefore = band().mySetlists

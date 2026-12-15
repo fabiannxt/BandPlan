@@ -354,3 +354,45 @@ fun WeekSwitcher(monday: LocalDate, week: Int, maxWeek: Int, onChange: (Int) -> 
         }
     }
 }
+
+/** Kurze Meldung ganz unten („Song hinzugefügt“), verschwindet nach 2 Sekunden. */
+class Toast {
+    var text by mutableStateOf<String?>(null)
+        private set
+    private var count by mutableStateOf(0)
+    val shown get() = count
+    fun show(message: String) {
+        text = message
+        count++
+    }
+    fun hide() { text = null }
+}
+
+@Composable
+fun ToastHost(toast: Toast, modifier: Modifier = Modifier) {
+    val text = toast.text
+    androidx.compose.runtime.LaunchedEffect(toast.shown) {
+        if (text != null) {
+            kotlinx.coroutines.delay(2_000)
+            toast.hide()
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = text != null,
+        modifier = modifier,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it },
+        exit = androidx.compose.animation.fadeOut(),
+    ) {
+        androidx.compose.material3.Surface(
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
+        ) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                SignalDot()
+                Text(text ?: "", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

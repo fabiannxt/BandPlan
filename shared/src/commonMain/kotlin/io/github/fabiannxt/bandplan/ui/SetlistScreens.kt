@@ -1,5 +1,6 @@
 package io.github.fabiannxt.bandplan.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -719,6 +720,8 @@ fun SongSearchScreen(
         search()
     }
 
+    val toast = remember { Toast() }
+    Box(Modifier.fillMaxSize()) {
     Page("Song hinzufügen", onBack) {
         // Eigene Songs aus den Demos (ohne Spotify/Tidal, passend zur Eingabe gefiltert)
         val own = demos.filter { d -> query.isBlank() || d.title.contains(query.trim(), ignoreCase = true) }
@@ -731,6 +734,7 @@ fun SongSearchScreen(
                     ListItem(
                         modifier = Modifier.clickable(enabled = !added) {
                             app.addSong(band, list.id, SongInfo(key = key, title = d.title, artist = "Eigener Song"))
+                            toast.show("„${d.title}“ hinzugefügt")
                         },
                         leadingContent = {
                             Box(
@@ -783,7 +787,10 @@ fun SongSearchScreen(
                 }
                 // Song wählen → hinzufügen, Vorschläge schließen, Suchfeld leeren
                 fun pick(song: SongInfo) {
-                    if (song.key !in inList) app.addSong(band, list.id, song)
+                    if (song.key !in inList) {
+                        app.addSong(band, list.id, song)
+                        toast.show("„${song.title}“ hinzugefügt")
+                    }
                     query = ""
                     keyboard?.hide()
                 }
@@ -844,12 +851,15 @@ fun SongSearchScreen(
         OutlinedButton(
             onClick = {
                 app.addSong(band, list.id, SongInfo("manual:${newId()}", manualTitle.trim(), manualArtist.trim()))
+                toast.show("„${manualTitle.trim()}“ hinzugefügt")
                 manualTitle = ""
                 manualArtist = ""
             },
             enabled = manualTitle.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Hinzufügen") }
+    }
+    ToastHost(toast, Modifier.align(Alignment.BottomCenter))
     }
 }
 

@@ -2,6 +2,17 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (Spotify/Tidal sicherer, Meldung beim Hinzufügen)
+- **Behoben – Liste wurde leer:** Wurde eine verknüpfte Playlist in Spotify/Tidal gelöscht,
+  konnte die Liste in BandPlan leer werden. Jetzt prüft BandPlan bei vielen fehlenden Songs
+  zuerst, ob es die Playlist noch gibt; gelöscht → nur die Verknüpfung wird gelöst, die
+  Liste bleibt unverändert. Nur einzelne Songs, die dort entfernt werden, werden übernommen.
+- **Behoben – doppelte Playlists:** Abmelden bei Spotify/Tidal löscht die Verknüpfungen
+  nicht mehr; nach dem erneuten Anmelden geht es mit derselben Playlist weiter. Gibt es
+  beim Verbinden schon eine Playlist mit gleichem Namen, verbindet BandPlan sich mit ihr
+  (mit Hinweis) statt eine zweite anzulegen.
+- Beim Hinzufügen eines Songs erscheint unten kurz „„Titel“ hinzugefügt“.
+
 ### 16.12.2026 (iPhone-Umbau: Oberfläche)
 - Intern: Alle Bildschirme liegen jetzt im gemeinsamen Teil (Compose Multiplatform).
   Datum/Uhrzeit, Datei- und Fotoauswahl, Berechtigungen, Abspielen, Teilen und
