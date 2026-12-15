@@ -192,3 +192,12 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     „Feste Proben eintragen“ → Erklärung, Diagnose-Zeile und Knopf „Konto-Einstellungen
     öffnen“. „Zeiten hochladen“ → Meldung mit Anzahl bzw. Grund. Flugmodus →
     „Zeiten hochladen“ → „Hochladen hat nicht geklappt: Keine Internetverbindung.“
+58. **Songtext:** Demo öffnen → „Songtext“ → + Teil → Verse, Chorus, Verse → Überschriften
+    „Verse 1“, „Chorus 1“, „Verse 2“. Text eintragen, Teil verschieben (Pfeile), Art über
+    die Überschrift ändern, „Eigener Name“ zeigt ein Namensfeld. Zurück ohne Speichern →
+    Abfrage. „Speichern“ → zurück zum Demo, Knopf zeigt „3 Teile“; zweites Handy sieht es.
+59. **Akkorde:** „Akkorde“ → „Aufbau vom Songtext übernehmen“ → + Takt → Takt antippen →
+    A + Moll → „Am“ hinzufügen, dazu F → Fertig → Takt zeigt „Am  F“. „Takt wiederholen“,
+    lange drücken entfernt einen Takt, ×2 wählen. Basston: C + /E → „C/E“.
+60. **Tabs:** „Tabs“ → + Teil → sechs Saiten in Festbreiten-Schrift, seitlich wischbar,
+    „+ Zeile“ hängt sechs weitere an. Speichern.

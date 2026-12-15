@@ -67,6 +67,12 @@ interface UiActions {
     fun uploadTrack(band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit)
     fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload)
     fun saveSnapshot(band: Band, demoId: String, name: String)
+    /** Notenblatt (Songtext/Akkorde/Tabs) speichern: [before] = Stand beim Öffnen, [after] = Entwurf. */
+    fun saveSheet(
+        band: Band, demoId: String,
+        before: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+        after: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+    )
     fun deleteSnapshot(band: Band, demoId: String, snapshotId: String)
     fun restoreSnapshot(band: Band, demoId: String, snapshotId: String)
     /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */

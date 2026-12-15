@@ -349,6 +349,14 @@ class BandPlanApp : Application(), UiActions {
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addSnapshot(it, demoId, snap) }
     }
 
+    override fun saveSheet(
+        band: Band, demoId: String,
+        before: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+        after: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+    ) = updateDemos(band) {
+        io.github.fabiannxt.bandplan.data.Demos.saveSheet(it, demoId, before, after, System.currentTimeMillis())
+    }
+
     override fun deleteSnapshot(band: Band, demoId: String, snapshotId: String) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeSnapshot(it, demoId, snapshotId, System.currentTimeMillis()) }
 

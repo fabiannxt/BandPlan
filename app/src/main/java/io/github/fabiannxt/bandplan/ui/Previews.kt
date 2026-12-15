@@ -69,6 +69,11 @@ private object FakeActions : UiActions {
     override fun uploadTrack(band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit) = Unit
     override fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) = Unit
     override fun saveSnapshot(band: Band, demoId: String, name: String) = Unit
+    override fun saveSheet(
+        band: Band, demoId: String,
+        before: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+        after: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+    ) = Unit
     override fun deleteSnapshot(band: Band, demoId: String, snapshotId: String) = Unit
     override fun restoreSnapshot(band: Band, demoId: String, snapshotId: String) = Unit
     override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) = done(null)

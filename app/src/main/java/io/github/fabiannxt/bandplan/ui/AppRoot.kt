@@ -40,6 +40,7 @@ sealed interface Screen {
     data class Setlist(val id: String, val listId: String) : Screen
     data class Demos(val id: String) : Screen
     data class Demo(val id: String, val demoId: String) : Screen
+    data class DemoSheet(val id: String, val demoId: String, val sheet: String) : Screen
     data class SongSearch(val id: String, val listId: String) : Screen
     data object MyCalendar : Screen
     data object Settings : Screen
@@ -360,7 +361,17 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                 LaunchedEffect(Unit) { back() }
                 return
             }
-            DemoScreen(app, band, me, demo, ::back)
+            DemoScreen(app, band, me, demo, ::back) { sheet -> go(Screen.DemoSheet(band.id, demo.id, sheet)) }
+        }
+
+        is Screen.DemoSheet -> {
+            val band = data.bands.firstOrNull { it.id == screen.id }
+            val demo = band?.let { io.github.fabiannxt.bandplan.data.Demos.merge(it, me).firstOrNull { d -> d.id == screen.demoId } }
+            if (band == null || demo == null) {
+                LaunchedEffect(Unit) { back() }
+                return
+            }
+            SheetScreen(app, band, demo, screen.sheet, ::back)
         }
 
         Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)

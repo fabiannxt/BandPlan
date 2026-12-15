@@ -140,6 +140,26 @@ object Instruments {
         Shape("M3,21.5 H21", stroke = 1.6f),
     )
 
+    /** Songtext: Zeilen. */
+    val Lyrics = icon(
+        "Songtext", 0f,
+        Shape("M4,6 H20 M4,10 H17 M4,14 H20 M4,18 H13", stroke = 2f),
+    )
+
+    /** Akkorde: Griffbild (Raster mit Punkten). */
+    val Chords = icon(
+        "Akkorde", 0f,
+        Shape("M5,3 H19 M5,3 V21 M9.7,3 V21 M14.3,3 V21 M19,3 V21 M5,8 H19 M5,13 H19 M5,18 H19", stroke = 1.3f),
+        Shape(circle(9.7f, 10.5f, 1.8f) + circle(14.3f, 15.5f, 1.8f) + circle(19f, 15.5f, 1.8f)),
+    )
+
+    /** Tabs: sechs Saiten mit Zahlen. */
+    val Tabs = icon(
+        "Tabs", 0f,
+        Shape("M3,4 H21 M3,7.2 H21 M3,10.4 H21 M3,13.6 H21 M3,16.8 H21 M3,20 H21", stroke = 1f),
+        Shape(rect(6f, 8.4f, 9f, 12.4f) + rect(13f, 11.6f, 16f, 15.6f) + rect(17f, 2f, 20f, 6f)),
+    )
+
     /** Stand speichern: Lesezeichen. */
     val Bookmark = icon("Stand", 0f, Shape("M6,3 H18 V21 L12,17 L6,21 Z"))
 

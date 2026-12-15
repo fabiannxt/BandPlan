@@ -2,6 +2,18 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Songtext, Akkorde, Tabs)
+- Jedes Demo hat jetzt drei Blätter: **Songtext**, **Akkorde** und **Tabs** (Knöpfe unter
+  den Tonspuren).
+- Auf jedem Blatt legst du Teile an – Verse, Chorus, Bridge, Interlude, Intro, Outro oder
+  mit eigenem Namen. Gleiche Teile werden automatisch nummeriert (Verse 1, Chorus 1,
+  Verse 2 …). Teile lassen sich verschieben, umbenennen und löschen.
+- **Akkorde** als Takte: Takt antippen → Grundton und Art wählen (Dur, Moll, 7, maj7,
+  sus4 … und anderer Basston wie C/E), bis zu 4 Akkorde je Takt, „×2“ für Wiederholungen.
+- **Tabs** in Festbreiten-Schrift mit sechs vorbereiteten Saiten.
+- Leere Akkord- oder Tab-Blätter können den Aufbau vom Songtext übernehmen.
+- „Speichern“ übernimmt alles für die ganze Band und führt zurück zum Demo.
+
 ### 15.12.2026 (Verständlichere Fehlermeldungen)
 - **Kalender:** Findet BandPlan keinen Kalender, erklärt die App jetzt die häufigste
   Ursache (Kalender-Synchronisierung des Google-Kontos aus) und hat einen Knopf zu den

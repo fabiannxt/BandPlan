@@ -58,6 +58,24 @@ class DemosTest {
     }
 
     @Test
+    fun sheetSaveNumberingAndDelete() {
+        fun sec(id: String, kind: String, text: String = "") =
+            io.github.fabiannxt.bandplan.data.SheetSection(id, "lyrics", kind, order = 0.0, text = text)
+        var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
+        val draft = listOf(sec("a", "verse", "x"), sec("b", "chorus"), sec("c", "verse"), sec("d", "intro"))
+        mine = Demos.saveSheet(mine, "d1", emptyList(), draft, 10)
+        var view = Demos.merge(band(mine), me).single()
+        val lyrics = view.sheet("lyrics")
+        assertEquals(listOf("Verse 1", "Chorus 1", "Verse 2", "Intro"), lyrics.map { Demos.title(lyrics, it) })
+        // Anderes Mitglied ändert einen Teil, ich lösche einen anderen
+        val other = Demos.saveSheet(emptyList(), "d1", lyrics, lyrics.map { if (it.id == "a") it.copy(text = "neu") else it }, 20)
+        mine = Demos.saveSheet(mine, "d1", lyrics, lyrics.filter { it.id != "b" }, 30)
+        view = Demos.merge(band(mine, other), me).single()
+        assertEquals(listOf("a", "c", "d"), view.sheet("lyrics").map { it.id })
+        assertEquals("neu", view.sheet("lyrics").first().text)
+    }
+
+    @Test
     fun deletedTrackAndSnapshotDisappear() {
         var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
         mine = Demos.addSnapshot(mine, "d1", DemoSnapshot("s1", "Probe", 11, "a", emptyMap()))

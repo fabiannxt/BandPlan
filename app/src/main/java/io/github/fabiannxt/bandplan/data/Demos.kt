@@ -63,6 +63,30 @@ data class DemoSnapshot(
     val picks: Map<String, String>,
 )
 
+/**
+ * Ein Abschnitt auf einem Notenblatt eines Demos: Songtext, Akkorde oder Tabs.
+ * Jede Änderung ersetzt den Abschnitt (neuestes [at] gewinnt, auch über Mitglieder hinweg).
+ */
+@Serializable
+data class SheetSection(
+    val id: String,
+    /** "lyrics", "chords" oder "tabs" */
+    val sheet: String,
+    /** "verse", "chorus", "bridge", "interlude", "intro", "outro" oder "custom" */
+    val kind: String,
+    /** Name bei „custom“ */
+    val label: String = "",
+    val order: Double,
+    /** Songtext bzw. Tabs */
+    val text: String = "",
+    /** Akkorde: Takte, je Takt eine Liste von Akkorden */
+    val bars: List<List<String>> = emptyList(),
+    /** Akkorde: wie oft der Abschnitt gespielt wird */
+    val repeat: Int = 1,
+    val at: Long = 0,
+    val deleted: Boolean = false,
+)
+
 /** Beitrag eines Mitglieds zu einem Demo. */
 @Serializable
 data class DemoPart(
@@ -76,6 +100,8 @@ data class DemoPart(
     val snapshots: List<DemoSnapshot> = emptyList(),
     /** Gelöschte Stände: ID → Zeitpunkt */
     val removedSnapshots: Map<String, Long> = emptyMap(),
+    /** Songtext, Akkorde, Tabs (eigene zuletzt gespeicherte Abschnitte) */
+    val sections: List<SheetSection> = emptyList(),
 )
 
 /** Zusammengesetzte Ansicht eines Demos. */
@@ -90,7 +116,11 @@ data class DemoView(
     val uploads: List<TrackUpload>,
     /** Gespeicherte Stände, neueste zuerst. */
     val snapshots: List<DemoSnapshot>,
+    /** Alle sichtbaren Notenblatt-Abschnitte (alle Blätter), sortiert. */
+    val sections: List<SheetSection> = emptyList(),
 ) {
+    fun sheet(name: String) = sections.filter { it.sheet == name }
+
     /** Aktuelle Version je Spur. */
     val current: Map<String, TrackUpload> =
         uploads.groupBy { it.trackId }.mapValues { (_, list) -> list.maxBy { it.at } }
@@ -143,6 +173,10 @@ object Demos {
                 uploads = ps.flatMap { it.uploads }.distinctBy { it.id }.sortedByDescending { it.at },
                 snapshots = ps.flatMap { it.snapshots }.distinctBy { it.id }
                     .filter { it.id !in removed }.sortedByDescending { it.at },
+                sections = ps.flatMap { it.sections }.groupBy { it.id }
+                    .map { (_, all) -> all.maxBy { it.at } }
+                    .filter { !it.deleted }
+                    .sortedBy { it.order },
             )
         }.sortedByDescending { it.created }
 
@@ -176,6 +210,38 @@ object Demos {
 
     fun removeSnapshot(mine: List<DemoPart>, id: String, snapshotId: String, now: Long) =
         upsert(mine, id) { it.copy(removedSnapshots = it.removedSnapshots + (snapshotId to now)) }
+
+    /**
+     * Notenblatt speichern: geänderte und neue Abschnitte übernehmen, entfernte als gelöscht
+     * markieren. [before] = Stand beim Öffnen, [after] = Entwurf beim Speichern.
+     */
+    fun saveSheet(
+        mine: List<DemoPart>, id: String, before: List<SheetSection>, after: List<SheetSection>, now: Long,
+    ) = upsert(mine, id) { part ->
+        val old = before.associateBy { it.id }
+        val changed = after.mapIndexedNotNull { i, s ->
+            val placed = s.copy(order = i.toDouble())
+            val prev = old[s.id]
+            if (prev != null && prev.copy(at = 0) == placed.copy(at = 0)) null else placed.copy(at = now)
+        }
+        val gone = before.filter { b -> after.none { it.id == b.id } }.map { it.copy(deleted = true, at = now) }
+        val updates = (changed + gone).associateBy { it.id }
+        part.copy(sections = part.sections.filter { it.id !in updates } + updates.values)
+    }
+
+    /** Überschrift eines Abschnitts: „Verse 1“, „Chorus 2“, „Intro“ … */
+    fun title(all: List<SheetSection>, s: SheetSection): String {
+        if (s.kind == "custom") return s.label.ifBlank { "Abschnitt" }
+        val name = KINDS.firstOrNull { it.first == s.kind }?.second ?: s.kind
+        val same = all.filter { it.kind == s.kind }
+        val single = s.kind in setOf("intro", "outro") && same.size == 1
+        return if (single) name else "$name ${same.indexOfFirst { it.id == s.id } + 1}"
+    }
+
+    val KINDS = listOf(
+        "verse" to "Verse", "chorus" to "Chorus", "bridge" to "Bridge", "interlude" to "Interlude",
+        "intro" to "Intro", "outro" to "Outro", "custom" to "Eigener Name",
+    )
 
     /** Version erneut zur aktuellen machen (neuer Eintrag, alte bleiben erhalten). */
     fun restore(old: TrackUpload, newId: String, me: String, now: Long) =

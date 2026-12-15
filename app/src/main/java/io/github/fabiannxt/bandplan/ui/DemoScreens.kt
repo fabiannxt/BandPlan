@@ -264,7 +264,7 @@ fun DemosScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: () -> Unit) {
+fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: () -> Unit, onSheet: (String) -> Unit) {
     val player = remember { DemoPlayer() }
     DisposableEffect(Unit) { onDispose { player.stop() } }
     LaunchedEffect(player.playing) {
@@ -429,6 +429,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             Icon(Icons.Default.Add, contentDescription = null)
             Text("  Spur")
         }
+
+        // Songtext, Akkorde, Tabs
+        SheetButtons(demo, onSheet)
 
         // Gespeicherte Stände
         if (demo.snapshots.isNotEmpty()) {

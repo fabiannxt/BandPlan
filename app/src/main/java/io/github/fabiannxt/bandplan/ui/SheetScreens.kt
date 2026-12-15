@@ -1,0 +1,442 @@
+package io.github.fabiannxt.bandplan.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.DemoView
+import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.SheetSection
+import java.util.UUID
+
+/** Die drei Notenblätter eines Demos. */
+val Sheets = listOf(
+    Triple("lyrics", "Songtext", Instruments.Lyrics),
+    Triple("chords", "Akkorde", Instruments.Chords),
+    Triple("tabs", "Tabs", Instruments.Tabs),
+)
+
+private val TAB_TEMPLATE = listOf("e", "B", "G", "D", "A", "E").joinToString("\n") { "$it|----------------|" }
+
+/** Knöpfe auf der Demo-Seite: Songtext, Akkorde, Tabs. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SheetButtons(demo: DemoView, onOpen: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Sheets.forEach { (id, name, icon) ->
+            val count = demo.sheet(id).size
+            Card(
+                onClick = { onOpen(id) },
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.weight(1f),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
+                    Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        if (count == 0) "leer" else "$count Teile",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Ein Notenblatt bearbeiten (Songtext, Akkorde oder Tabs): Abschnitte anlegen,
+ * Art wählen (Verse, Chorus …), Inhalt eintragen, mit „Speichern“ für alle übernehmen.
+ */
+@Composable
+fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBack: () -> Unit) {
+    val name = Sheets.first { it.first == sheet }.second
+    val saved = remember(demo.id, sheet) { demo.sheet(sheet) }
+    val draft = remember(demo.id, sheet) { mutableStateListOf<SheetSection>().apply { addAll(saved) } }
+    val changed = draft.toList() != saved
+    var confirmLeave by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var editingBar by remember { mutableStateOf<Pair<String, Int>?>(null) }
+
+    fun leave() {
+        if (changed) confirmLeave = true else onBack()
+    }
+    androidx.activity.compose.BackHandler { leave() }
+    fun update(id: String, change: (SheetSection) -> SheetSection) {
+        val i = draft.indexOfFirst { it.id == id }
+        if (i >= 0) draft[i] = change(draft[i])
+    }
+    fun add(kind: String) {
+        draft += SheetSection(
+            id = UUID.randomUUID().toString(), sheet = sheet, kind = kind,
+            label = if (kind == "custom") "Eigener Teil" else "", order = draft.size.toDouble(),
+            text = if (sheet == "tabs") TAB_TEMPLATE else "",
+        )
+    }
+
+    Page(
+        title = "$name · ${demo.title}",
+        onBack = ::leave,
+        actions = {
+            InfoButton(
+                name,
+                when (sheet) {
+                    "lyrics" -> "Lege Teile an (Verse, Chorus …) und trage den Text ein. Gleiche Teile werden " +
+                        "automatisch nummeriert. „Speichern“ übernimmt alles für die ganze Band."
+                    "chords" -> "Lege Teile an und tippe auf „+ Takt“. Tippe auf einen Takt, um Akkorde zu wählen; " +
+                        "lange drücken entfernt ihn. „×2“ usw. sagt, wie oft der Teil gespielt wird."
+                    else -> "Lege Teile an; jeder beginnt mit sechs leeren Saiten (hohe e oben). Ersetze die " +
+                        "Striche durch Bundzahlen. „+ Zeile“ hängt weitere Saiten an."
+                },
+            )
+        },
+    ) {
+        // Leeres Akkord- oder Tab-Blatt: Aufbau aus dem Songtext übernehmen
+        val lyrics = demo.sheet("lyrics")
+        if (draft.isEmpty() && sheet != "lyrics" && lyrics.isNotEmpty()) {
+            OutlinedButton(onClick = {
+                lyrics.forEach { l ->
+                    draft += l.copy(
+                        id = UUID.randomUUID().toString(), sheet = sheet, text = if (sheet == "tabs") TAB_TEMPLATE else "",
+                        bars = emptyList(), repeat = 1, at = 0,
+                    )
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Aufbau vom Songtext übernehmen") }
+        }
+        if (draft.isEmpty()) {
+            Text(
+                "Noch leer. Tippe unten auf „+ Teil“.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        draft.forEachIndexed { index, s ->
+            SectionCard(
+                title = Demos.title(draft, s),
+                section = s,
+                canUp = index > 0,
+                canDown = index < draft.lastIndex,
+                onUp = { draft.add(index - 1, draft.removeAt(index)) },
+                onDown = { draft.add(index + 1, draft.removeAt(index)) },
+                onDelete = { draft.removeAt(index) },
+                onKind = { kind -> update(s.id) { it.copy(kind = kind, label = if (kind == "custom") it.label.ifBlank { "Eigener Teil" } else "") } },
+                onLabel = { label -> update(s.id) { it.copy(label = label.take(40)) } },
+            ) {
+                when (sheet) {
+                    "lyrics" -> OutlinedTextField(
+                        value = s.text,
+                        onValueChange = { t -> update(s.id) { it.copy(text = t) } },
+                        placeholder = { Text("Text …") },
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    "tabs" -> TabEditor(s.text) { t -> update(s.id) { it.copy(text = t) } }
+                    else -> ChordBars(
+                        section = s,
+                        onAddBar = { update(s.id) { it.copy(bars = it.bars + listOf(emptyList())) } },
+                        onRepeatLast = { update(s.id) { it.copy(bars = it.bars + listOf(it.bars.lastOrNull().orEmpty())) } },
+                        onEditBar = { i -> editingBar = s.id to i },
+                        onRemoveBar = { i -> update(s.id) { it.copy(bars = it.bars.filterIndexed { j, _ -> j != i }) } },
+                        onRepeat = { r -> update(s.id) { it.copy(repeat = r) } },
+                    )
+                }
+            }
+        }
+
+        Box {
+            OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Text("  Teil")
+            }
+            DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
+                Demos.KINDS.forEach { (kind, label) ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { adding = false; add(kind) })
+                }
+            }
+        }
+        Button(
+            onClick = {
+                app.saveSheet(band, demo.id, saved, draft.toList())
+                onBack()
+            },
+            enabled = changed,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Speichern") }
+    }
+
+    editingBar?.let { (id, i) ->
+        val s = draft.firstOrNull { it.id == id }
+        if (s == null || i !in s.bars.indices) {
+            editingBar = null
+        } else {
+            ChordPicker(
+                initial = s.bars[i],
+                onDone = { chords ->
+                    editingBar = null
+                    if (chords != null) update(id) { it.copy(bars = it.bars.mapIndexed { j, b -> if (j == i) chords else b }) }
+                },
+            )
+        }
+    }
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text("Änderungen verwerfen?") },
+            text = { Text("Du hast noch nicht gespeichert.") },
+            confirmButton = {
+                TextButton(onClick = { confirmLeave = false; onBack() }) {
+                    Text("Verwerfen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    app.saveSheet(band, demo.id, saved, draft.toList())
+                    onBack()
+                }) { Text("Speichern") }
+            },
+        )
+    }
+}
+
+/** Rahmen eines Abschnitts: Überschrift mit Art-Auswahl, Verschieben, Löschen. */
+@Composable
+private fun SectionCard(
+    title: String,
+    section: SheetSection,
+    canUp: Boolean,
+    canDown: Boolean,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    onDelete: () -> Unit,
+    onKind: (String) -> Unit,
+    onLabel: (String) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    TextButton(onClick = { menu = true }) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Art ändern")
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        Demos.KINDS.forEach { (kind, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; onKind(kind) })
+                        }
+                    }
+                }
+                IconButton(onClick = onUp, enabled = canUp) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Nach oben") }
+                IconButton(onClick = onDown, enabled = canDown) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Nach unten") }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "Teil löschen", tint = MaterialTheme.colorScheme.error)
+                }
+            }
+            Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (section.kind == "custom") {
+                    OutlinedTextField(
+                        value = section.label,
+                        onValueChange = onLabel,
+                        label = { Text("Name des Teils") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                content()
+            }
+        }
+    }
+}
+
+/** Tabs: Festbreiten-Schrift, keine Zeilenumbrüche (seitlich wischen), „+ Zeile“ hängt Saiten an. */
+@Composable
+private fun TabEditor(text: String, onChange: (String) -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Box(Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
+            BasicTextField(
+                value = text,
+                onValueChange = onChange,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 15.sp,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.widthIn(min = 280.dp),
+            )
+        }
+    }
+    TextButton(onClick = { onChange(text.trimEnd() + "\n\n" + TAB_TEMPLATE) }) {
+        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(" Zeile")
+    }
+}
+
+/** Akkorde eines Abschnitts als Takte: | Am F | C G | … */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@Composable
+private fun ChordBars(
+    section: SheetSection,
+    onAddBar: () -> Unit,
+    onRepeatLast: () -> Unit,
+    onEditBar: (Int) -> Unit,
+    onRemoveBar: (Int) -> Unit,
+    onRepeat: (Int) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        section.bars.forEachIndexed { i, chords ->
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.combinedClickable(onClick = { onEditBar(i) }, onLongClick = { onRemoveBar(i) }),
+            ) {
+                Text(
+                    if (chords.isEmpty()) "  –  " else chords.joinToString("  "),
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp).widthIn(min = 36.dp),
+                )
+            }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = onAddBar) {
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(" Takt")
+        }
+        if (section.bars.isNotEmpty()) TextButton(onClick = onRepeatLast) { Text("Takt wiederholen") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Spielen:", style = MaterialTheme.typography.labelMedium)
+        listOf(1, 2, 3, 4).forEach { r ->
+            FilterChip(selected = section.repeat == r, onClick = { onRepeat(r) }, label = { Text("×$r") })
+        }
+    }
+}
+
+private val ROOTS = listOf("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+private val QUALITIES = listOf(
+    "" to "Dur", "m" to "Moll", "7" to "7", "maj7" to "maj7", "m7" to "m7", "sus2" to "sus2",
+    "sus4" to "sus4", "add9" to "add9", "6" to "6", "9" to "9", "dim" to "dim", "aug" to "aug",
+)
+
+/** Akkorde für einen Takt wählen: Grundton + Art (+ optional Bass), bis zu 4 je Takt. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChordPicker(initial: List<String>, onDone: (List<String>?) -> Unit) {
+    val chords = remember { mutableStateListOf<String>().apply { addAll(initial) } }
+    var root by remember { mutableStateOf<String?>(null) }
+    var quality by remember { mutableStateOf("") }
+    var bass by remember { mutableStateOf<String?>(null) }
+    var showBass by remember { mutableStateOf(false) }
+    val preview = root?.let { it + quality + (bass?.let { b -> "/$b" } ?: "") }
+
+    AlertDialog(
+        onDismissRequest = { onDone(null) },
+        title = { Text("Takt") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Akkorde im Takt (antippen = entfernen)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (chords.isEmpty()) Text("Noch kein Akkord", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    chords.forEachIndexed { i, c ->
+                        InputChip(
+                            selected = true,
+                            onClick = { chords.removeAt(i) },
+                            label = { Text(c, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) },
+                            trailingIcon = { Icon(Icons.Default.Close, contentDescription = "Entfernen", Modifier.size(16.dp)) },
+                        )
+                    }
+                }
+                Text("Grundton", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ROOTS.forEach { r ->
+                        FilterChip(selected = root == r, onClick = { root = r }, label = { Text(r) })
+                    }
+                }
+                Text("Art", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    QUALITIES.forEach { (q, label) ->
+                        FilterChip(selected = quality == q, onClick = { quality = q }, label = { Text(label) })
+                    }
+                }
+                TextButton(onClick = { showBass = !showBass }) { Text(if (showBass) "Ohne anderen Basston" else "Anderer Basston (z. B. C/E)") }
+                if (showBass) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ROOTS.forEach { r ->
+                            FilterChip(selected = bass == r, onClick = { bass = if (bass == r) null else r }, label = { Text("/$r") })
+                        }
+                    }
+                }
+                Button(
+                    onClick = {
+                        preview?.let { chords += it }
+                        root = null; quality = ""; bass = null; showBass = false
+                    },
+                    enabled = preview != null && chords.size < 4,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(preview?.let { "„$it“ hinzufügen" } ?: "Grundton wählen") }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(chords.toList()) }) { Text("Fertig") } },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Abbrechen") } },
+    )
+}
