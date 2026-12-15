@@ -346,44 +346,16 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
         SectionTitle("Anzeige")
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Design", style = MaterialTheme.typography.labelLarge)
-                val designs = listOf("te" to "TE", "neu" to "Nothing", "klassisch" to "Klassisch")
-                if (data.design != "klassisch") {
-                    ModeSwitch(designs.map { it.second }, designs.indexOfFirst { it.first == data.design }) {
-                        app.setDesign(designs[it].first)
-                    }
-                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    designs.forEach { (id, label) ->
-                        FilterChip(
-                            selected = data.design == id,
-                            onClick = { app.setDesign(id) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
                 Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
                 val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
-                if (data.design != "klassisch") {
-                    ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
-                        app.setTheme(modes[it].first)
-                    }
-                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    modes.forEach { (id, label) ->
-                        FilterChip(
-                            selected = data.theme == id,
-                            onClick = { app.setTheme(id) },
-                            label = { Text(label) },
-                        )
-                    }
+                ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
+                    app.setTheme(modes[it].first)
                 }
                 Text("Frei / belegt im Bandkalender", style = MaterialTheme.typography.labelLarge)
-                val slotNow = if (data.design == "te") data.teSlotColors else data.slotColors
-                val newLook = data.design != "klassisch"
-                val slotChips: @Composable (Modifier) -> Unit = { mod ->
-                    (if (newLook) SlotColorSets else SlotColorSets.take(2)).forEach { set ->
+                Column {
+                    SlotColorSets.forEach { set ->
                         FilterChip(
-                            modifier = mod,
-                            selected = slotNow == set.id,
+                            selected = data.teSlotColors == set.id,
                             onClick = { app.setSlotColors(set.id) },
                             label = { Text(set.label) },
                             leadingIcon = {
@@ -395,47 +367,20 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                         )
                     }
                 }
-                if (newLook) {
-                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) { slotChips(Modifier) }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { slotChips(Modifier) }
-                }
-                val newDesign = data.design == "neu" || data.design == "te"
-                val chosenSignal = if (data.design == "te") data.teSignal else data.signal
-                Text(if (newDesign) "Signalfarbe" else "Akzentfarbe", style = MaterialTheme.typography.labelLarge)
-                if (newDesign) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Signalfarbe", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Signals.forEach { sig ->
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(if (data.design == "te") RoundedCornerShape(8.dp) else CircleShape)
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(sig.color)
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outline,
-                                    if (data.design == "te") RoundedCornerShape(8.dp) else CircleShape,
-                                )
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
                                 .clickable { app.setSignal(sig.id) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (chosenSignal == sig.id) {
+                            if (data.teSignal == sig.id) {
                                 Icon(Icons.Default.Check, contentDescription = sig.label, tint = sig.on)
-                            }
-                        }
-                    }
-                } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Accents.forEach { accent ->
-                        val selected = data.accent == accent.id
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(accent.light)
-                                .clickable { app.setAccent(accent.id) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (selected) {
-                                Icon(Icons.Default.Check, contentDescription = accent.label, tint = Color.White)
                             }
                         }
                     }

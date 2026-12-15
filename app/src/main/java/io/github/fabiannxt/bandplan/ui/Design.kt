@@ -59,10 +59,10 @@ import io.github.fabiannxt.bandplan.R
  */
 
 /** true = eines der neuen Designs (Nothing oder TE), false = klassisch. */
-val LocalNewDesign = staticCompositionLocalOf { false }
+val LocalNewDesign = staticCompositionLocalOf { true }
 
 /** true = Teenage-Engineering-Design. */
-val LocalTeDesign = staticCompositionLocalOf { false }
+val LocalTeDesign = staticCompositionLocalOf { true }
 
 val isNewDesign: Boolean @Composable get() = LocalNewDesign.current
 val isTeDesign: Boolean @Composable get() = LocalTeDesign.current
@@ -88,68 +88,6 @@ val Signals = listOf(
     Signal("gruen", "Grün", Color(0xFF00A36C), Ink, Color(0xFF2ED193), Color.Black),
     Signal("mono", "Schwarz-Weiß", Ink, Color.White, Color(0xFFF2F2F2), Color.Black),
 )
-
-internal fun newScheme(signal: Signal, dark: Boolean) = if (dark) {
-    darkColorScheme(
-        primary = signal.dark,
-        onPrimary = signal.darkOn,
-        primaryContainer = Color(0xFFF2F2F2),
-        onPrimaryContainer = Color.Black,
-        secondary = Color(0xFFF2F2F2),
-        onSecondary = Color.Black,
-        secondaryContainer = Color(0xFFF2F2F2),
-        onSecondaryContainer = Color.Black,
-        tertiary = signal.dark,
-        onTertiary = signal.darkOn,
-        background = Color.Black,
-        onBackground = Color(0xFFF2F2F2),
-        surface = Color.Black,
-        onSurface = Color(0xFFF2F2F2),
-        onSurfaceVariant = Color(0xFF9C9C9C),
-        surfaceVariant = Color(0xFF1C1C1C),
-        tertiaryContainer = Color(0xFF2A2A2A),
-        onTertiaryContainer = Color(0xFFF2F2F2),
-        surfaceContainerLowest = Color(0xFF050505),
-        surfaceContainerLow = Color(0xFF151515),
-        surfaceContainer = Color(0xFF191919),
-        surfaceContainerHigh = Color(0xFF1D1D1D),
-        surfaceContainerHighest = Color(0xFF212121),
-        outline = Color(0xFF3C3C3C),
-        outlineVariant = Color(0xFF262626),
-        inverseSurface = Color(0xFFF2F2F2),
-        inverseOnSurface = Color.Black,
-    )
-} else {
-    lightColorScheme(
-        primary = signal.color,
-        onPrimary = signal.on,
-        primaryContainer = Ink,
-        onPrimaryContainer = Color.White,
-        secondary = Ink,
-        onSecondary = Color.White,
-        secondaryContainer = Ink,
-        onSecondaryContainer = Color.White,
-        tertiary = signal.color,
-        onTertiary = signal.on,
-        background = Paper,
-        onBackground = Ink,
-        surface = Paper,
-        onSurface = Ink,
-        onSurfaceVariant = Color(0xFF4E4E48),
-        surfaceVariant = Color(0xFFDCDCD5),
-        tertiaryContainer = Color(0xFFDCDCD5),
-        onTertiaryContainer = Ink,
-        surfaceContainerLowest = Color(0xFFF4F4F0),
-        surfaceContainerLow = Color(0xFFE3E3DD),
-        surfaceContainer = Color(0xFFE6E6E0),
-        surfaceContainerHigh = Color(0xFFE9E9E3),
-        surfaceContainerHighest = Color(0xFFF2F2EE),
-        outline = Color(0xFFBDBDB5),
-        outlineVariant = Color(0xFFD9D9D2),
-        inverseSurface = Ink,
-        inverseOnSurface = Color.White,
-    )
-}
 
 /** Punktmatrix-Schrift (Doto) für große Überschriften und Zahlen. */
 val DotFont = FontFamily(Font(R.font.doto_bold, FontWeight.Bold))
@@ -190,14 +128,6 @@ internal val NewTypography: Typography = Typography().let { t ->
         labelSmall = t.labelSmall.mono(),
     )
 }
-
-internal val NewShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(24.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
-)
 
 // ───────────────────────── Design „TE“ ─────────────────────────
 // Angelehnt an Teenage Engineering (OP-1, EP-133, TP-7): Aluminium-Grau statt Weiß,
@@ -292,6 +222,16 @@ internal val TeShapes = Shapes(
 /** Form der Tasten: TE eckig mit kleinen Rundungen, sonst Pille. */
 val buttonShape: Shape @Composable get() = if (isTeDesign) RoundedCornerShape(8.dp) else CircleShape
 
+/** Knopftext immer mittig – auch wenn er zweizeilig umbricht. */
+private fun centered(content: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = {
+    val scope = this
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        ),
+    ) { scope.content() }
+}
+
 // Eigene Knöpfe: gleiche Bedienung wie Material, aber mit der Form des gewählten Designs.
 
 @Composable
@@ -310,7 +250,7 @@ fun Button(
     shape = shape,
     colors = colors,
     contentPadding = contentPadding,
-    content = content,
+    content = centered(content),
 )
 
 @Composable
@@ -334,7 +274,7 @@ fun OutlinedButton(
         ButtonDefaults.outlinedButtonBorder(enabled)
     },
     contentPadding = contentPadding,
-    content = content,
+    content = centered(content),
 )
 
 @Composable
@@ -353,7 +293,7 @@ fun FilledTonalButton(
     shape = shape,
     colors = colors,
     contentPadding = contentPadding,
-    content = content,
+    content = centered(content),
 )
 
 /**

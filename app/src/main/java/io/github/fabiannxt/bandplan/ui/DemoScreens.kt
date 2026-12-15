@@ -358,7 +358,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     var showAllEvents by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = selected != null) { selectedTrack = null }
 
-    var tracksOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    var tracksOpen by rememberFold("demo.tracks", true)
     // Datei wählen → Notiz → hochladen
     var uploadFor by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<Uri?>(null) }

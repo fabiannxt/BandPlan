@@ -42,8 +42,6 @@ private object FakeActions : UiActions {
     override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String) = Unit
     override fun setRoomBooked(band: Band, key: String, booked: Boolean) = Unit
     override fun setTheme(mode: String) = Unit
-    override fun setAccent(name: String) = Unit
-    override fun setDesign(id: String) = Unit
     override fun setSignal(id: String) = Unit
     override fun setSlotColors(id: String) = Unit
     override fun propose(band: Band, draft: io.github.fabiannxt.bandplan.data.Draft) = Unit
@@ -90,6 +88,8 @@ private object FakeActions : UiActions {
     override fun setOpenList(listId: String?) = Unit
     override fun transpose(demoId: String) = 0
     override fun setTranspose(demoId: String, steps: Int) = Unit
+    override fun fold(key: String): Boolean? = null
+    override fun setFold(key: String, value: Boolean) = Unit
     override fun tabInstrument() = "rhythm"
     override fun setTabInstrument(instrument: String) = Unit
     override fun expandRepeats() = false

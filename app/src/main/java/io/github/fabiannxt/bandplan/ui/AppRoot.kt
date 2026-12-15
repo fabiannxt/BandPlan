@@ -182,7 +182,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
         Screen.News -> 4
         else -> -1
     }
-    val showNav = data.design != "klassisch" && current != null && tabIndex >= 0
+    val showNav = current != null && tabIndex >= 0
     val openCount = if (!showNav) 0 else {
         val t = System.currentTimeMillis()
         data.bands.sumOf { b ->
@@ -428,6 +428,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
         }
     }
 
+    CompositionLocalProvider(LocalFolds provides remember { Folds(app::fold, app::setFold) }) {
     if (showNav) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
@@ -451,5 +452,6 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
         }
+    }
     }
 }

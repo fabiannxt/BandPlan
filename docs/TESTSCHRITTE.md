@@ -258,12 +258,12 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Leiste unten. Jeden Reiter antippen → richtige Seite; Zurück → Start. In Unterseiten
     (z. B. eine Setlist) ist die Leiste weg. Hell, Dunkel und jede Signalfarbe einmal
     ansehen; Texte überall lesbar.
-80. **Design zurückschalten:** Einstellungen → Design „Klassisch“ → App sieht aus wie
-    vorher, keine Leiste unten. Wieder auf „Neu“ → Leiste erscheint.
+80. **Zuklappen gemerkt:** Spuren zuklappen → Seite verlassen → wiederkommen (auch nach
+    App-Neustart) → bleiben zu. Gleiches für Mitglieder und Teile beim Bearbeiten.
 81. **TE-Design:** Einstellungen → Design „TE“. Hintergrund grau mit kleinen Kreuzen,
     nichts grell Weißes. Start zeigt drei Tasten (Kalender mit KW, Setlists, Demos) →
     jede öffnet die richtige Seite. Knöpfe eckig. Hell und dunkel, Text gut lesbar.
-    Zwischen TE, Nothing und Klassisch hin und her schalten → alles funktioniert.
+    Keine Design-Auswahl mehr in den Einstellungen.
 82. **TE dunkel:** Handy auf Dunkel → jede Unterseite (Demo, Einstellungen, Mein Kalender,
     Band-Einstellungen, Tabs, Setlist) hat dunklen Hintergrund, nirgends Weiß.
 83. **TE-Kacheln:** Setlists zeigen Mosaik bzw. Nummer, Etiketten passen in eine Zeile;

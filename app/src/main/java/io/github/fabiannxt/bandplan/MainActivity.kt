@@ -31,10 +31,8 @@ class MainActivity : ComponentActivity() {
             val data by app.store.data.collectAsStateWithLifecycle()
             BandPlanTheme(
                 mode = data.theme,
-                accent = data.accent,
-                slotColors = if (data.design == "te") data.teSlotColors else data.slotColors,
-                design = data.design,
-                signal = if (data.design == "te") data.teSignal else data.signal,
+                slotColors = data.teSlotColors,
+                signal = data.teSignal,
             ) {
                 AppRoot(app, invite, onInviteHandled = { invite = null })
             }

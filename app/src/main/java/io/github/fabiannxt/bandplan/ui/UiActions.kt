@@ -32,9 +32,7 @@ interface UiActions {
     fun importBackup(text: String): Boolean
     fun setRespectFree(on: Boolean)
     fun setTheme(mode: String)
-    fun setAccent(name: String)
     fun setSlotColors(id: String)
-    fun setDesign(id: String)
     fun setSignal(id: String)
 
     // Probenvorschläge (alle Mitglieder):
@@ -108,6 +106,9 @@ interface UiActions {
     /** Transponierung eines Demos (Halbtöne) – nur Anzeige auf diesem Handy. */
     fun transpose(demoId: String): Int
     fun setTranspose(demoId: String, steps: Int)
+    /** Gemerkter Auf-/Zu-Zustand (null = noch nie geändert). */
+    fun fold(key: String): Boolean?
+    fun setFold(key: String, value: Boolean)
     fun tabInstrument(): String
     fun setTabInstrument(instrument: String)
     fun expandRepeats(): Boolean

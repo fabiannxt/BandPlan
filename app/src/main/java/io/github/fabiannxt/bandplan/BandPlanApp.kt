@@ -159,16 +159,14 @@ class BandPlanApp : Application(), UiActions {
 
     override fun setTheme(mode: String) = store.update { it.copy(theme = mode) }
 
-    override fun setAccent(name: String) = store.update { it.copy(accent = name) }
 
     override fun setSlotColors(id: String) = store.update {
-        if (it.design == "te") it.copy(teSlotColors = id) else it.copy(slotColors = id)
+        it.copy(teSlotColors = id)
     }
 
-    override fun setDesign(id: String) = store.update { it.copy(design = id) }
 
     override fun setSignal(id: String) = store.update {
-        if (it.design == "te") it.copy(teSignal = id) else it.copy(signal = id)
+        it.copy(teSignal = id)
     }
 
     private fun updateBandData(band: Band, change: (Band) -> Band) {
@@ -753,6 +751,8 @@ class BandPlanApp : Application(), UiActions {
     override fun setTranspose(demoId: String, steps: Int) =
         store.update { it.copy(transpose = if (steps == 0) it.transpose - demoId else it.transpose + (demoId to steps)) }
 
+    override fun fold(key: String) = store.data.value.folds[key]
+    override fun setFold(key: String, value: Boolean) = store.update { it.copy(folds = it.folds + (key to value)) }
     override fun tabInstrument() = store.data.value.tabInstrument
     override fun setTabInstrument(instrument: String) = store.update { it.copy(tabInstrument = instrument) }
     override fun expandRepeats() = store.data.value.expandRepeats

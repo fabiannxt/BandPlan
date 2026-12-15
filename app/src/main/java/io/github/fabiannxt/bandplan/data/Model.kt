@@ -233,18 +233,12 @@ data class AppData(
     val calendarView: String = "WEEK",
     /** Hell/Dunkel: "system", "light" oder "dark". */
     val theme: String = "system",
-    /** Akzentfarbe (siehe ui/Common.kt). */
-    val accent: String = "lila",
-    /** Aussehen der App: "te" (Teenage-Engineering-Stil), "neu" (Nothing-Stil) oder "klassisch". */
-    val design: String = "te",
-    /** Signalfarbe im Nothing-Design (siehe ui/Design.kt). */
-    val signal: String = "rot",
-    /** Signalfarbe im TE-Design. */
+    /** Signalfarbe (siehe ui/Design.kt). */
     val teSignal: String = "orange",
-    /** Farben für frei/belegt im TE-Design. */
+    /** Farben für frei/belegt im Bandkalender (siehe ui/Common.kt). */
     val teSlotColors: String = "te",
-    /** Farben für frei/belegt: "gruenrot" oder "blauorange". */
-    val slotColors: String = "gruenrot",
+    /** Gemerkte Auf-/Zu-Zustände (z. B. Spuren zugeklappt). Nur auf diesem Handy. */
+    val folds: Map<String, Boolean> = emptyMap(),
     /** Feste Proben in den eigenen Kalender schreiben? null = noch nicht gefragt. */
     val writeCalendar: Boolean? = null,
     /** Kalender, in den geschrieben wird. */

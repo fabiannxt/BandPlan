@@ -117,74 +117,12 @@ val FallbackColors = listOf(
     0xFF0B8043, 0xFF039BE5, 0xFF3F51B5, 0xFF8E24AA, 0xFF616161,
 ).map { io.github.fabiannxt.bandplan.data.EventColor(null, it.toInt()) }
 
-/** Eine Akzentfarbe mit ihren Tönen für hell und dunkel. */
-class Accent(
-    val id: String,
-    val label: String,
-    val light: Color,
-    val lightContainer: Color,
-    val lightOnContainer: Color,
-    val dark: Color,
-    val darkOn: Color,
-    val darkContainer: Color,
-    val darkOnContainer: Color,
-)
-
-val Accents = listOf(
-    Accent("lila", "Lila", Color(0xFF6B3FA0), Color(0xFFEDDCFF), Color(0xFF270058),
-        Color(0xFFD7BAFF), Color(0xFF3E0F72), Color(0xFF55288A), Color(0xFFEDDCFF)),
-    Accent("blau", "Blau", Color(0xFF2F5DA8), Color(0xFFD8E2FF), Color(0xFF001A42),
-        Color(0xFFADC6FF), Color(0xFF002E69), Color(0xFF1E4787), Color(0xFFD8E2FF)),
-    Accent("gruen", "Grün", Color(0xFF2E6A44), Color(0xFFB2F1C1), Color(0xFF00210E),
-        Color(0xFF96D5A6), Color(0xFF00391C), Color(0xFF12512E), Color(0xFFB2F1C1)),
-    Accent("orange", "Orange", Color(0xFF9A4A0C), Color(0xFFFFDBC8), Color(0xFF331200),
-        Color(0xFFFFB68B), Color(0xFF552100), Color(0xFF783300), Color(0xFFFFDBC8)),
-    Accent("rot", "Rot", Color(0xFFA8323E), Color(0xFFFFDADA), Color(0xFF40000D),
-        Color(0xFFFFB3B4), Color(0xFF680019), Color(0xFF881F2A), Color(0xFFFFDADA)),
-    Accent("petrol", "Petrol", Color(0xFF00696E), Color(0xFF9CF0F6), Color(0xFF002022),
-        Color(0xFF80D4DA), Color(0xFF003739), Color(0xFF004F53), Color(0xFF9CF0F6)),
-)
-
-private fun scheme(accent: Accent, dark: Boolean) = if (dark) {
-    darkColorScheme(
-        primary = accent.dark,
-        onPrimary = accent.darkOn,
-        primaryContainer = accent.darkContainer,
-        onPrimaryContainer = accent.darkOnContainer,
-        secondaryContainer = lerp(accent.darkContainer, Color(0xFF151218), 0.45f),
-        onSecondaryContainer = accent.darkOnContainer,
-        background = Color(0xFF151218),
-        surface = Color(0xFF151218),
-        surfaceContainerLow = Color(0xFF1D1B20),
-        surfaceContainer = Color(0xFF221F25),
-        surfaceContainerHigh = Color(0xFF2C2A30),
-    )
-} else {
-    lightColorScheme(
-        primary = accent.light,
-        onPrimary = Color.White,
-        primaryContainer = accent.lightContainer,
-        onPrimaryContainer = accent.lightOnContainer,
-        secondaryContainer = lerp(accent.lightContainer, Color.White, 0.45f),
-        onSecondaryContainer = accent.lightOnContainer,
-        background = Color(0xFFFCFAFD),
-        surface = Color(0xFFFCFAFD),
-        surfaceContainerLow = Color(0xFFF5F2F7),
-        surfaceContainer = Color(0xFFEFECF1),
-        surfaceContainerHigh = Color(0xFFE9E6EB),
-    )
-}
-
-/** [mode]: "system", "light" oder "dark"; [accent]: ID aus [Accents]. */
+/** [mode]: "system", "light" oder "dark"; [signal]: siehe [Signals]; Design: Teenage-Engineering-Stil. */
 @Composable
 fun BandPlanTheme(
     mode: String = "system",
-    accent: String = "lila",
-    slotColors: String = "gruenrot",
-    /** "neu" oder "klassisch" (siehe Design.kt). */
-    design: String = "klassisch",
-    /** Signalfarbe im neuen Design (siehe [Signals]). */
-    signal: String = "rot",
+    slotColors: String = "te",
+    signal: String = "orange",
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -192,29 +130,14 @@ fun BandPlanTheme(
         "dark" -> true
         else -> isSystemInDarkTheme()
     }
-    val chosen = Accents.firstOrNull { it.id == accent } ?: Accents.first()
-    val set = SlotColorSets.firstOrNull { it.id == slotColors } ?: SlotColorSets.first()
-    val te = design == "te"
-    val new = design == "neu" || te
-    val sig = Signals.firstOrNull { it.id == signal } ?: Signals.first()
-    val colors = when {
-        te -> teScheme(sig, dark)
-        new -> newScheme(sig, dark)
-        else -> scheme(chosen, dark)
-    }
-    // Leicht zur Akzentfarbe hin mischen, damit alles zusammenpasst
+    val set = SlotColorSets.firstOrNull { it.id == slotColors } ?: SlotColorSets.last()
+    val colors = teScheme(Signals.firstOrNull { it.id == signal } ?: Signals[1], dark)
     val slots = ResolvedSlots(
-        free = lerp(if (dark) set.freeDark else set.free, colors.primary, if (new) 0f else 0.12f),
-        busy = lerp(if (dark) set.busyDark else set.busy, colors.primary, if (new) 0f else 0.12f),
+        free = if (dark) set.freeDark else set.free,
+        busy = if (dark) set.busyDark else set.busy,
     )
-    CompositionLocalProvider(LocalSlotColors provides slots, LocalNewDesign provides new, LocalTeDesign provides te) {
-        if (te) {
-            MaterialTheme(colorScheme = colors, typography = TeTypography, shapes = TeShapes, content = content)
-        } else if (new) {
-            MaterialTheme(colorScheme = colors, typography = NewTypography, shapes = NewShapes, content = content)
-        } else {
-            MaterialTheme(colorScheme = colors, content = content)
-        }
+    CompositionLocalProvider(LocalSlotColors provides slots) {
+        MaterialTheme(colorScheme = colors, typography = TeTypography, shapes = TeShapes, content = content)
     }
 }
 
@@ -496,5 +419,32 @@ object Photos {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
     } catch (e: Exception) {
         null
+    }
+}
+
+// ───────────────────────── Zuklappen merken ─────────────────────────
+
+/** Gemerkte Auf-/Zu-Zustände (z. B. „Spuren zu“), bleiben auch nach Verlassen der Seite. */
+class Folds(val get: (String) -> Boolean?, val set: (String, Boolean) -> Unit)
+
+private val memoryFolds = mutableMapOf<String, Boolean>()
+val LocalFolds = staticCompositionLocalOf { Folds({ memoryFolds[it] }, { k, v -> memoryFolds[k] = v }) }
+
+/** Wie `remember { mutableStateOf(default) }`, aber der Wert wird dauerhaft gemerkt. */
+@Composable
+fun rememberFold(key: String, default: Boolean): androidx.compose.runtime.MutableState<Boolean> {
+    val folds = LocalFolds.current
+    val state = remember(key) { mutableStateOf(folds.get(key) ?: default) }
+    return remember(key) {
+        object : androidx.compose.runtime.MutableState<Boolean> {
+            override var value: Boolean
+                get() = state.value
+                set(v) {
+                    state.value = v
+                    folds.set(key, v)
+                }
+            override fun component1() = value
+            override fun component2(): (Boolean) -> Unit = { value = it }
+        }
     }
 }

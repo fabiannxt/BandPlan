@@ -459,7 +459,7 @@ private fun BandContent(
     val admins = band.admins
     val iAmAdmin = me.pub in admins
     var selected by remember { mutableStateOf<MemberState?>(null) }
-    var showMembers by remember { mutableStateOf(false) }
+    var showMembers by rememberFold("home.members", false)
 
     Row(
         modifier = Modifier

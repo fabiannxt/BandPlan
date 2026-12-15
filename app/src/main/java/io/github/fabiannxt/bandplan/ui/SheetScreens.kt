@@ -162,7 +162,13 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
     val confirm = rememberConfirm()
     /** Aufgeklappte Teile (gefüllte Teile starten zugeklappt, leere offen) */
     val open = remember(demo.id, sheet) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
-    fun isOpen(s: SheetSection) = open[s.id] ?: (sheet == "lyrics" || (s.allParts.isEmpty() && s.text.isBlank()))
+    val folds = LocalFolds.current
+    fun isOpen(s: SheetSection) = open[s.id] ?: folds.get("section.${s.id}")
+        ?: (sheet == "lyrics" || (s.allParts.isEmpty() && s.text.isBlank()))
+    fun setOpen(id: String, v: Boolean) {
+        open[id] = v
+        folds.set("section.$id", v)
+    }
     /** „Übernehmen aus …“: mögliche Quellen und was beim Wählen passiert */
     var copying by remember { mutableStateOf<Pair<List<SheetSection>, (SheetSection) -> Unit>?>(null) }
     /** Takt in Bearbeitung: Abschnitt, Progression, Takt-Nummer */
@@ -237,7 +243,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
 
         if (sheet != "lyrics" && draft.size > 1) {
             val allOpen = draft.all { isOpen(it) }
-            TextButton(onClick = { draft.forEach { open[it.id] = !allOpen } }) {
+            TextButton(onClick = { draft.forEach { setOpen(it.id, !allOpen) } }) {
                 Icon(
                     if (allOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
@@ -280,7 +286,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                 section = s,
                 open = isOpen(s),
                 summary = sectionSummary(sheet, s, instrument),
-                onToggle = { open[s.id] = !isOpen(s) },
+                onToggle = { setOpen(s.id, !isOpen(s)) },
                 more = more,
                 canUp = index > 0,
                 canDown = index < draft.lastIndex,
@@ -454,7 +460,7 @@ private fun SheetView(
         steps = n
         app.setTranspose(demo.id, n)
     }
-    var settingsOpen by remember { mutableStateOf(false) }
+    var settingsOpen by rememberFold("sheet.settings", false)
     var expandRepeats by remember { mutableStateOf(app.expandRepeats()) }
     // Tabs: nur eine Spur anzeigen (z. B. nur Bass); null = alle
 
@@ -806,7 +812,7 @@ private fun TabParts(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
-            Text("  $label-Tab für diesen Teil")
+            Text(" $label-Tab für diesen Teil")
         }
     }
     mine.forEach { p ->
@@ -834,14 +840,22 @@ private fun TabParts(
                 )
             }
         }
-        Row {
-            TextButton(onClick = { board = if (board == p.id) null else p.id }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(
+                onClick = { board = if (board == p.id) null else p.id },
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            ) {
                 Icon(Instruments.Tabs, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(if (board == p.id) " Griffbrett schließen" else " Griffbrett")
+                Text(if (board == p.id) " Griffbrett zu" else " Griffbrett", maxLines = 1)
             }
-            TextButton(onClick = { change(p.id) { it.copy(text = it.text.trimEnd() + "\n\n" + Demos.tabTemplate(it.instrument)) } }) {
+            OutlinedButton(
+                onClick = { change(p.id) { it.copy(text = it.text.trimEnd() + "\n\n" + Demos.tabTemplate(it.instrument)) } },
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(" Zeile")
+                Text(" Zeile", maxLines = 1)
             }
         }
         if (board == p.id) {
@@ -866,12 +880,13 @@ private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onT
     // Immer die aktuelle Aktion verwenden (sonst würde ein alter Stand des Tabs überschrieben)
     val tap by androidx.compose.runtime.rememberUpdatedState(onTap)
     val height = ROW_H * strings
-    val wood = androidx.compose.ui.graphics.Color(0xFF5D4037)
-    val head = androidx.compose.ui.graphics.Color(0xFF3E2723)
-    val fretWire = androidx.compose.ui.graphics.Color(0xFFCFD8DC)
-    val nut = androidx.compose.ui.graphics.Color(0xFFF5F5F0)
-    val stringColor = androidx.compose.ui.graphics.Color(0xFFE6DCC8)
-    val inlay = androidx.compose.ui.graphics.Color(0xFFF0EDE6)
+    // TE-Stil: Graphit statt Holz, Aluminium-Bünde, Punkte in Tastenblau
+    val wood = androidx.compose.ui.graphics.Color(0xFF2B2B2A)
+    val head = androidx.compose.ui.graphics.Color(0xFF1C1C1B)
+    val fretWire = androidx.compose.ui.graphics.Color(0xFF8E8E87)
+    val nut = androidx.compose.ui.graphics.Color(0xFFDCDCD6)
+    val stringColor = androidx.compose.ui.graphics.Color(0xFFD2D2CB)
+    val inlay = MaterialTheme.colorScheme.tertiary
     val mark = MaterialTheme.colorScheme.primary
     val numberColor = MaterialTheme.colorScheme.onSurfaceVariant
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()

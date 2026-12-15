@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Nur noch TE-Design)
+- **Nur noch das TE-Design:** Nothing und Klassisch sind entfernt, die Design-Auswahl in
+  den Einstellungen entfällt. Signalfarbe und Farben für frei/belegt bleiben einstellbar.
+- **Zuklappen wird gemerkt:** Spuren, Mitglieder, die Einstellungen beim Notenblatt und
+  einzelne Teile beim Bearbeiten bleiben zu, wenn du später wiederkommst.
+- Zweizeilige Knopftexte stehen jetzt überall mittig untereinander.
+- Tabs bearbeiten: „Griffbrett“ und „+ Zeile“ als zwei gleich breite Knöpfe.
+- Griffbrett im TE-Stil: Graphit statt Holz, Aluminium-Bünde, blaue Punkte.
+
 ### 15.12.2026 (Demos aufgeräumt)
 - **Spuren einklappen:** Titel „Spuren“ antippen klappt die Spuren zu; zugeklappt zeigt
   ein Pegel, welche Spuren eine Aufnahme haben.
