@@ -88,6 +88,8 @@ interface UiActions {
     fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit)
     /** Verbundene Playlists einer Liste sofort gründlich abgleichen; liefert eine Meldung. */
     fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit)
+    /** Welche Liste gerade offen ist (wird häufiger abgeglichen); null = keine. */
+    fun setOpenList(listId: String?)
     fun unlinkSetlist(band: Band, listId: String, service: String)
     /** Frage „übernehmen?“ mit „Nein danke“ beantworten. */
     fun dismissSetlistQuestion(band: Band, listId: String)

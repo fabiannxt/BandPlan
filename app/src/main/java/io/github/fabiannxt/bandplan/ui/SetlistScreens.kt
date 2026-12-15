@@ -382,6 +382,11 @@ fun SetlistScreen(
     var choosing by remember { mutableStateOf<SongInfo?>(null) }
     var checking by remember { mutableStateOf(false) }
     var checkResult by remember { mutableStateOf<String?>(null) }
+    // Solange diese Liste offen ist, wird sie öfter abgeglichen
+    androidx.compose.runtime.DisposableEffect(list.id) {
+        app.setOpenList(list.id)
+        onDispose { app.setOpenList(null) }
+    }
     val linker = rememberLinker(app)
     val playable = MusicServices.filter { app.musicConnected(it.first) }
     fun play(song: SongInfo) {

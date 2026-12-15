@@ -130,7 +130,7 @@ class BandPlanApp : Application(), UiActions {
         sync.poll()
         syncRehearsals()
         cleanupDemoFiles()
-        syncMusic()
+        if (System.currentTimeMillis() - lastFullMusic > 60_000) syncMusic()
     }
 
     /** App sichtbar: Sofort-Signale empfangen. */
@@ -600,14 +600,29 @@ class BandPlanApp : Application(), UiActions {
     /** Nach „zu viele Anfragen“ (429) kurz Pause machen. */
     @Volatile private var musicPauseUntil = 0L
 
-    /** Nur die Playlists abgleichen (alle 5 s, solange die App offen ist). Nie mehrfach in der Warteschlange. */
+    /** Gerade geöffnete Liste: nur sie wird alle 5 s abgeglichen (spart Anfragen bei Spotify/Tidal). */
+    @Volatile private var openListId: String? = null
+
+    override fun setOpenList(listId: String?) {
+        openListId = listId
+        if (listId != null) syncMusicNow()
+    }
+
+    /** Wann zuletzt alle Playlists abgeglichen wurden. */
+    @Volatile private var lastFullMusic = 0L
+
+    /**
+     * Alle 5 s, solange die App offen ist: die geöffnete Liste abgleichen.
+     * Alle übrigen Listen höchstens einmal pro Minute. Nie mehrfach in der Warteschlange.
+     */
     fun syncMusicNow() {
         if (System.currentTimeMillis() < musicPauseUntil) return
         if (store.data.value.bands.all { it.myLinks.isEmpty() }) return
         if (!musicQueued.compareAndSet(false, true)) return
         worker.execute {
             musicQueued.set(false)
-            syncMusic()
+            val all = System.currentTimeMillis() - lastFullMusic > 60_000
+            if (all) syncMusic() else openListId?.let { syncMusic(only = it) }
         }
     }
 
@@ -632,7 +647,8 @@ class BandPlanApp : Application(), UiActions {
      * Abgleich aller verknüpften Playlists in beide Richtungen:
      * Änderungen in Spotify/Tidal → in die Band-Liste, Band-Liste → in die Playlist.
      */
-    private fun syncMusic() {
+    private fun syncMusic(only: String? = null) {
+        if (only == null) lastFullMusic = System.currentTimeMillis()
         // Zwei Durchgänge: Was in Spotify geändert wurde, kommt so im selben Abgleich auch nach Tidal
         repeat(2) { pass ->
             var changed = false
@@ -643,6 +659,7 @@ class BandPlanApp : Application(), UiActions {
                 val deleted = Setlists.deletedIds(b, me)
                 for ((key, link) in b.myLinks) {
                     val listId = key.substringBefore('|')
+                    if (only != null && listId != only) continue
                     val svc = service(link.service) ?: continue
                     if (listId in deleted) {
                         svc.delete(link.playlistId)

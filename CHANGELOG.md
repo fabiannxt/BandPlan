@@ -3,6 +3,9 @@
 ## Unveröffentlicht
 
 ### 15.12.2026 (Playlists)
+- Weniger Anfragen an Spotify/Tidal: Nur die gerade geöffnete Liste wird alle
+  5 Sekunden abgeglichen, alle anderen einmal pro Minute. Meldet ein Dienst „zu viele
+  Anfragen“, hält die App die verlangte Pause ein, statt weiter zu fragen.
 - **Playlist übernehmen:** Beim Anlegen einer neuen Liste kannst du eine bestehende
   eigene Playlist aus Spotify oder Tidal auswählen. Ihre Songs kommen in eine neue
   Band-Liste, die mit der Playlist verbunden bleibt.

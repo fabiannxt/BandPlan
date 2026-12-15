@@ -75,17 +75,41 @@ private fun JsonObject.path(vararg keys: String): JsonElement? {
 
 /** Kleiner HTTP-Helfer; bewusst ohne Logging. */
 private class Http(private val client: OkHttpClient, private val token: String, private val accept: String) {
+    companion object {
+        /** Nach „zu viele Anfragen“ (429): bis wann je Dienst-Adresse nicht mehr gefragt wird. */
+        val pausedUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    }
+
+    private fun paused(url: String): Boolean {
+        val until = pausedUntil[hostOf(url)] ?: return false
+        if (System.currentTimeMillis() >= until) return false
+        lastCode = 429
+        lastDetail = "Zu viele Anfragen – Pause noch ${((until - System.currentTimeMillis()) / 1000) + 1} s."
+        return true
+    }
+
+    private fun hostOf(url: String) = url.substringAfter("://").substringBefore('/')
+
+    /** Bei 429 die von Spotify/Tidal genannte Wartezeit einhalten (mindestens 30 s). */
+    private fun noteLimit(url: String, r: okhttp3.Response) {
+        if (r.code != 429) return
+        val wait = r.header("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(30, 6 * 3600) ?: 60
+        pausedUntil[hostOf(url)] = System.currentTimeMillis() + wait * 1000
+    }
+
     var lastCode = 0
     /** Fehlerbeschreibung des Dienstes (z. B. JSON:API „detail“), nur zur Anzeige. */
     var lastDetail: String? = null
 
     /** Antwort als Text (für Antworten, die kein JSON-Objekt sind). */
     fun text(url: String): String? {
+        if (paused(url)) return null
         val request = Request.Builder().url(url)
             .header("Authorization", "Bearer $token").header("Accept", accept).get().build()
         return try {
             client.newCall(request).execute().use { r ->
                 lastCode = r.code
+                noteLimit(url, r)
                 if (r.isSuccessful) r.body?.string() else null
             }
         } catch (e: Exception) {
@@ -95,6 +119,7 @@ private class Http(private val client: OkHttpClient, private val token: String, 
     }
 
     fun call(method: String, url: String, body: String? = null, type: okhttp3.MediaType = jsonType): JsonObject? {
+        if (paused(url)) return null
         val builder = Request.Builder()
             .url(url)
             .header("Authorization", "Bearer $token")
@@ -109,6 +134,7 @@ private class Http(private val client: OkHttpClient, private val token: String, 
         return try {
             client.newCall(request).execute().use { r ->
                 lastCode = r.code
+                noteLimit(url, r)
                 val text = r.body?.string().orEmpty()
                 if (!r.isSuccessful) {
                     lastDetail = runCatching {
