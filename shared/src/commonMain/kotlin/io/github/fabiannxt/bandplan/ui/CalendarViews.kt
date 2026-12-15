@@ -637,7 +637,7 @@ private fun SelectionHandle(
                 ) { change, dy ->
                     change.consume()
                     dragged += dy
-                    val quarters = Math.round(dragged / (hour.toPx() / 4))
+                    val quarters = kotlin.math.round(dragged / (hour.toPx() / 4)).toInt()
                     val t = base + quarters * QUARTER
                     if (isTop) {
                         val ns = t.coerceIn(dayStartMs, latestEnd - QUARTER)

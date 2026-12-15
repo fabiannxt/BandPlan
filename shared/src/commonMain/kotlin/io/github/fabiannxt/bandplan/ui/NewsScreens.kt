@@ -582,9 +582,6 @@ fun ProposeScreen(
     }
 }
 
-private fun minuteOfDay(ms: Long): Int {
-    return minuteOfDay(ms)
-}
 
 private fun hm(minutes: Int) = "${pad2(minutes / 60)}:${pad2(minutes % 60)}"
 

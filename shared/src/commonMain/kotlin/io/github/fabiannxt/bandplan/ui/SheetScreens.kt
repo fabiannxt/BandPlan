@@ -1,5 +1,6 @@
 package io.github.fabiannxt.bandplan.ui
 
+import kotlin.math.pow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -180,7 +181,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             else -> onBack()
         }
     }
-    androidx.activity.compose.BackHandler { leave() }
+    BackHandler { leave() }
     fun update(id: String, change: (SheetSection) -> SheetSection) {
         val i = draft.indexOfFirst { it.id == id }
         if (i >= 0) draft[i] = change(draft[i])
@@ -908,7 +909,7 @@ private fun TabParts(
 private val ROW_H = 30.dp
 
 /** Breite eines Bundes – wird zum Korpus hin schmaler, wie auf einer echten Gitarre. */
-private fun fretWidth(fret: Int) = if (fret == 0) 34f else (48f * Math.pow(0.97, fret.toDouble())).toFloat().coerceAtLeast(32f)
+private fun fretWidth(fret: Int) = if (fret == 0) 34f else (48f * 0.97.pow(fret.toDouble())).toFloat().coerceAtLeast(32f)
 
 /**
  * Gezeichnetes Griffbrett: Holz, Sattel, Bundstäbchen, Saiten (unten dicker), Punkte bei
