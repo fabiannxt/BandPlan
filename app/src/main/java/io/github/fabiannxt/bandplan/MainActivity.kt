@@ -38,11 +38,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.liveStart()
-                // Spotify/Tidal melden Änderungen nicht von sich aus: alle 5 s kurz nachfragen
+                // Spotify/Tidal melden Änderungen nicht von sich aus: alle 15 s nachfragen (offene Liste)
                 // (pro Playlist nur eine kleine Abfrage, alles laden nur bei Änderungen)
                 launch {
                     while (true) {
-                        delay(5_000)
+                        delay(BandPlanApp.MUSIC_OPEN_MS)
                         app.syncMusicNow()
                     }
                 }

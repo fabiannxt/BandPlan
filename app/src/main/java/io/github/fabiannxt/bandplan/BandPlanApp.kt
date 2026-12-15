@@ -130,11 +130,15 @@ class BandPlanApp : Application(), UiActions {
         sync.poll()
         syncRehearsals()
         cleanupDemoFiles()
-        if (System.currentTimeMillis() - lastFullMusic > 60_000) syncMusic()
+        if (System.currentTimeMillis() - lastFullMusic > MUSIC_ALL_MS) syncMusic()
     }
 
     /** App sichtbar: Sofort-Signale empfangen. */
-    fun liveStart() = worker.execute { realtime.start(store.data.value.bands.map { it.id }) }
+    fun liveStart() = worker.execute {
+        // Beim Öffnen der App: alle Playlists einmal abgleichen (der erste Durchlauf von poll())
+        lastFullMusic = 0
+        realtime.start(store.data.value.bands.map { it.id })
+    }
 
     /** App nicht mehr sichtbar: Verbindung schließen. */
     fun liveStop() = worker.execute { realtime.stop() }
@@ -600,7 +604,7 @@ class BandPlanApp : Application(), UiActions {
     /** Nach „zu viele Anfragen“ (429) kurz Pause machen. */
     @Volatile private var musicPauseUntil = 0L
 
-    /** Gerade geöffnete Liste: nur sie wird alle 5 s abgeglichen (spart Anfragen bei Spotify/Tidal). */
+    /** Gerade geöffnete Liste: nur sie wird alle 15 s abgeglichen (spart Anfragen bei Spotify/Tidal). */
     @Volatile private var openListId: String? = null
 
     override fun setOpenList(listId: String?) {
@@ -612,8 +616,8 @@ class BandPlanApp : Application(), UiActions {
     @Volatile private var lastFullMusic = 0L
 
     /**
-     * Alle 5 s, solange die App offen ist: die geöffnete Liste abgleichen.
-     * Alle übrigen Listen höchstens einmal pro Minute. Nie mehrfach in der Warteschlange.
+     * Alle 15 s, solange die App offen ist: die geöffnete Liste abgleichen.
+     * Alle übrigen Listen alle 5 Minuten (und einmal beim Öffnen der App). Nie mehrfach in der Warteschlange.
      */
     fun syncMusicNow() {
         if (System.currentTimeMillis() < musicPauseUntil) return
@@ -621,7 +625,7 @@ class BandPlanApp : Application(), UiActions {
         if (!musicQueued.compareAndSet(false, true)) return
         worker.execute {
             musicQueued.set(false)
-            val all = System.currentTimeMillis() - lastFullMusic > 60_000
+            val all = System.currentTimeMillis() - lastFullMusic > MUSIC_ALL_MS
             if (all) syncMusic() else openListId?.let { syncMusic(only = it) }
         }
     }
@@ -688,7 +692,7 @@ class BandPlanApp : Application(), UiActions {
         val beforeHash = (before.title + before.songs.joinToString { it.key }).hashCode()
         // Playlist in Spotify/Tidal gelöscht? (höchstens einmal pro Minute prüfen, spart Abfragen)
         // → Verknüpfung lösen, Liste bleibt, neu verbinden möglich
-        val checkNow = System.currentTimeMillis() - (lastExistsCheck[key] ?: 0) > 60_000
+        val checkNow = System.currentTimeMillis() - (lastExistsCheck[key] ?: 0) > MUSIC_ALL_MS
         if (checkNow) lastExistsCheck[key] = System.currentTimeMillis()
         if (checkNow && svc.exists(link.playlistId) == false) {
             val name = if (svc.id == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
@@ -963,5 +967,11 @@ class BandPlanApp : Application(), UiActions {
 
         /** So weit im Voraus werden feste Proben in den eigenen Kalender geschrieben. */
         const val WRITE_DAYS = 400
+
+        /** Geöffnete Liste: so oft mit Spotify/Tidal abgleichen. */
+        const val MUSIC_OPEN_MS = 15_000L
+
+        /** Alle übrigen Listen (und Prüfung „Playlist gelöscht?“): so oft. */
+        const val MUSIC_ALL_MS = 5 * 60_000L
     }
 }
