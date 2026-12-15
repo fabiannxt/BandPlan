@@ -136,8 +136,15 @@ fun NewsScreen(
 
         perBand.forEach { (band, views) ->
             if (data.bands.size > 1) SectionTitle(band.title)
-            // Zuerst, was meine Antwort braucht
-            views.sortedBy { if (Proposals.needsMyAnswer(it, now)) 0 else 1 }.forEach { v ->
+            // Zuerst, was meine Antwort braucht; dann anstehende Proben nach Datum (nächste zuerst);
+            // zuletzt vergangene (jüngste zuerst)
+            views.sortedWith(
+                compareBy(
+                    { if (Proposals.needsMyAnswer(it, now)) 0 else 1 },
+                    { if (Proposals.next(it.proposal, now) != null) 0 else 1 },
+                    { Proposals.next(it.proposal, now)?.s ?: -it.proposal.s },
+                ),
+            ).forEach { v ->
                 val next = Proposals.next(v.proposal, now)
                 ProposalCard(app, band, me, v, next, now, isAdmin = me.pub in band.admins) {
                     onOpen(band, v, next?.index ?: 0)

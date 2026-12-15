@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (Neuigkeiten sortiert)
+- Neuigkeiten in klarer Reihenfolge: oben, was deine Antwort braucht; dann anstehende
+  Proben nach Datum (nächste zuerst); zuletzt vergangene.
+
 ### 16.12.2026 (iPhone-Umbau: Steuerung)
 - Intern: Die Steuerung der App (Abgleich-Takt, Proben, Setlists, Spotify/Tidal-Abläufe,
   Demos, Kalender-Abläufe) liegt jetzt im gemeinsamen Teil. Android liefert nur noch
