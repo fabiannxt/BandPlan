@@ -516,7 +516,7 @@ class BandPlanApp : Application(), UiActions {
             val r = MusicAuth.refresh(id, clientId(id), token)
             when {
                 r.token != null -> {
-                    token = r.token
+                    token = r.token!!
                     store.update { it.copy(music = it.music + (id to token)) }
                 }
                 r.invalid -> {
