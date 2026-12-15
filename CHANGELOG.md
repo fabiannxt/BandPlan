@@ -1,6 +1,15 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.3.0 – 15.12.2026
+
+- **Playlist übernehmen:** Beim Anlegen einer Liste eine bestehende eigene Playlist
+  aus Spotify oder Tidal auswählen – sie wird zur Band-Liste und bleibt verbunden.
+- **Playlists aktualisieren:** Knopf in jeder verbundenen Liste für einen sofortigen,
+  gründlichen Abgleich.
+- **Weniger Anfragen an Spotify/Tidal:** offene Liste alle 15 s, übrige alle 5 Minuten,
+  alles einmal beim Öffnen der App; Sperren („zu viele Anfragen“) werden eingehalten.
+
+Einzelheiten:
 
 ### 15.12.2026 (Playlists)
 - Weniger Anfragen an Spotify/Tidal: Die gerade geöffnete Liste wird alle
