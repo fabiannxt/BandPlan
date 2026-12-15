@@ -1,6 +1,19 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.6.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Spotify/Tidal sicherer:** Eine dort gelöschte Playlist leert eure Liste nie mehr;
+  keine doppelten Playlists beim Neu-Anmelden; gleichnamige Playlist wird verbunden statt doppelt angelegt.
+- **Eigene Songs in Setlists:** Demos als Songs in Listen, Master-Spur direkt abspielbar.
+- **Schutz vor Datenverlust:** Sicherheitskopie von Titel und Spuren, Warnung bei doppeltem
+  Profil, klare Meldung bei zu großem Datenstand, Hinweis beim Laden einer Sicherung.
+- **Kleinigkeiten:** Neuigkeiten nach Zeit sortiert, Meldung „hinzugefügt“, dezentere
+  Probe-Karte, Fotos nicht mehr gedreht, Hochladen läuft beim Verlassen der Seite weiter, schneller.
+- **Intern:** Die App ist für das iPhone vorbereitet – alles liegt jetzt in einem
+  gemeinsamen Teil für Android und iPhone.
+
+Einzelheiten:
 
 ### 16.12.2026 (Neuigkeiten sortiert)
 - Neuigkeiten in klarer Reihenfolge: oben, was deine Antwort braucht; dann anstehende
