@@ -41,12 +41,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.fabiannxt.bandplan.R
+import io.github.fabiannxt.bandplan.res.Res
+import io.github.fabiannxt.bandplan.res.doto_bold
+import io.github.fabiannxt.bandplan.res.space_grotesk_bold
+import io.github.fabiannxt.bandplan.res.space_grotesk_medium
+import io.github.fabiannxt.bandplan.res.space_grotesk_regular
+import io.github.fabiannxt.bandplan.res.space_mono_bold
+import io.github.fabiannxt.bandplan.res.space_mono_regular
+import org.jetbrains.compose.resources.Font
 
 /*
  * Design „Neu“ – angelehnt an Nothing und Teenage Engineering:
@@ -90,26 +96,30 @@ val Signals = listOf(
 )
 
 /** Punktmatrix-Schrift (Doto) für große Überschriften und Zahlen. */
-val DotFont = FontFamily(Font(R.font.doto_bold, FontWeight.Bold))
+val DotFont: FontFamily @Composable get() = FontFamily(Font(Res.font.doto_bold, FontWeight.Bold))
 
 /** Klare Grotesk-Schrift für Fließtext. */
-val GroteskFont = FontFamily(
-    Font(R.font.space_grotesk_regular, FontWeight.Normal),
-    Font(R.font.space_grotesk_medium, FontWeight.Medium),
-    Font(R.font.space_grotesk_medium, FontWeight.SemiBold),
-    Font(R.font.space_grotesk_bold, FontWeight.Bold),
+val GroteskFont: FontFamily @Composable get() = FontFamily(
+    Font(Res.font.space_grotesk_regular, FontWeight.Normal),
+    Font(Res.font.space_grotesk_medium, FontWeight.Medium),
+    Font(Res.font.space_grotesk_medium, FontWeight.SemiBold),
+    Font(Res.font.space_grotesk_bold, FontWeight.Bold),
 )
 
 /** Mono-Schrift für kleine Beschriftungen wie auf einem Gerät. */
-val MonoFont = FontFamily(
-    Font(R.font.space_mono_regular, FontWeight.Normal),
-    Font(R.font.space_mono_bold, FontWeight.Bold),
+val MonoFont: FontFamily @Composable get() = FontFamily(
+    Font(Res.font.space_mono_regular, FontWeight.Normal),
+    Font(Res.font.space_mono_bold, FontWeight.Bold),
 )
 
-internal val NewTypography: Typography = Typography().let { t ->
-    fun TextStyle.g() = copy(fontFamily = GroteskFont)
-    fun TextStyle.dot() = copy(fontFamily = DotFont, fontWeight = FontWeight.Bold)
-    fun TextStyle.mono() = copy(fontFamily = MonoFont, letterSpacing = 0.8.sp)
+@Composable
+internal fun newTypography(): Typography = Typography().let { t ->
+    val grotesk = GroteskFont
+    val dotFont = DotFont
+    val monoFont = MonoFont
+    fun TextStyle.g() = copy(fontFamily = grotesk)
+    fun TextStyle.dot() = copy(fontFamily = dotFont, fontWeight = FontWeight.Bold)
+    fun TextStyle.mono() = copy(fontFamily = monoFont, letterSpacing = 0.8.sp)
     t.copy(
         displayLarge = t.displayLarge.dot(),
         displayMedium = t.displayMedium.dot(),
@@ -202,13 +212,16 @@ internal fun teScheme(signal: Signal, dark: Boolean) = if (dark) {
     )
 }
 
-internal val TeTypography: Typography = NewTypography.let { t ->
-    fun TextStyle.g() = copy(fontFamily = GroteskFont, fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
+@Composable
+internal fun teTypography(): Typography = newTypography().let { t ->
+    val grotesk = GroteskFont
+    val monoFont = MonoFont
+    fun TextStyle.g() = copy(fontFamily = grotesk, fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
     t.copy(
         headlineLarge = t.headlineLarge.g(),
         headlineMedium = t.headlineMedium.g(),
         titleLarge = t.titleLarge.g().copy(fontSize = 22.sp),
-        labelLarge = t.labelLarge.copy(fontFamily = MonoFont, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
+        labelLarge = t.labelLarge.copy(fontFamily = monoFont, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
     )
 }
 

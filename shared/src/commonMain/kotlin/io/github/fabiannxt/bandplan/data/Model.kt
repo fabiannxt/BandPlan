@@ -246,3 +246,6 @@ data class AppData(
     /** Von BandPlan geschriebene Termine: "bandId/vorschlagsId" → Termin. */
     val written: Map<String, WrittenEvent> = emptyMap(),
 )
+
+/** Farbe für Termine im eigenen Kalender ([key] = Farb-Schlüssel des Kalenders, falls vorhanden). */
+data class EventColor(val key: String?, val color: Int)

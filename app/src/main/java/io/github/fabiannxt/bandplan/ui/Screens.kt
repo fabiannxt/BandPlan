@@ -86,7 +86,7 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
     var photo by rememberSaveable { mutableStateOf(initial?.photo) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) Photos.fromUri(context, uri)?.let { photo = it }
+        if (uri != null) PhotoPicker.fromUri(context, uri)?.let { photo = it }
     }
 
     Page(

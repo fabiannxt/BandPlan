@@ -949,7 +949,7 @@ fun BandSettingsScreen(
     var roomUrl by remember(band.id) { mutableStateOf(band.roomUrl) }
     var confirmDelete by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) Photos.fromUri(context, uri)?.let { photo = it }
+        if (uri != null) PhotoPicker.fromUri(context, uri)?.let { photo = it }
     }
 
     val isAdmin = band.roleOf(myPub) != Role.MEMBER
