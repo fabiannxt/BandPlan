@@ -671,11 +671,28 @@ class BandPlanApp : Application(), UiActions {
      * Feste Proben im eigenen Kalender aktuell halten: neue eintragen, geänderte anpassen,
      * abgesagte (künftige) löschen. Fasst nur Termine an, die BandPlan selbst angelegt hat.
      */
-    private fun syncRehearsals() {
+    /** Kennzeichnung der eingetragenen Proben (Test-App eigene, damit sich beide nicht stören). */
+    private val marker = "eingetragen von " + if (BuildConfig.SCHEME == "bandplan") "BandPlan" else "BandPlan Test"
+
+    /** Ergebnis eines vollständigen Abgleichs. */
+    data class CalendarCheck(val added: Int, val removed: Int, val updated: Int)
+
+    override fun checkRehearsalCalendar(done: (CalendarCheck?) -> Unit) = worker.execute {
+        done(syncRehearsals(full = true))
+    }
+
+    /**
+     * Proben in den eigenen Kalender eintragen. [full]: zusätzlich im Kalender nachsehen –
+     * fehlende wieder eintragen, doppelte/überzählige BandPlan-Termine löschen.
+     */
+    private fun syncRehearsals(full: Boolean = false): CalendarCheck? {
         val d = store.data.value
-        val me = d.profile ?: return
+        val me = d.profile ?: return null
         val calendarId = d.writeCalendarId
-        if (d.writeCalendar != true || calendarId == null || !calendar.canWrite()) return
+        if (d.writeCalendar != true || calendarId == null || !calendar.canWrite()) return null
+        var added = 0
+        var removed = 0
+        var updated = 0
         val now = System.currentTimeMillis()
         val day = 24 * 60 * 60 * 1000L
         // Jeder Termin (auch jeder einzelne einer Serie) wird ein eigener Kalendereintrag
@@ -695,15 +712,34 @@ class BandPlanApp : Application(), UiActions {
             }
         }
         val written = d.written.toMutableMap()
+        val found = if (full) calendar.markedEvents(marker, now) else emptyList()
+        if (full) {
+            // Gemerkte Einträge, die im Kalender fehlen (gelöscht) oder im falschen Kalender stehen,
+            // vergessen – sie werden unten neu eingetragen
+            val here = found.filter { it.calendarId == calendarId }.map { it.id }.toSet()
+            written.entries.removeAll { (_, w) -> w.e > now && w.eventId !in here }
+            // Nicht gemerkte, aber passende Termine übernehmen statt doppelt einzutragen
+            val tracked = written.values.map { it.eventId }.toMutableSet()
+            for ((key, want) in wanted) {
+                if (key in written) continue
+                val match = found.firstOrNull {
+                    it.calendarId == calendarId && it.id !in tracked &&
+                        it.s == want.occ.s && it.e == want.occ.e && it.title.startsWith(want.occ.title)
+                } ?: continue
+                tracked += match.id
+                written[key] = WrittenEvent(match.id, "", want.occ.e) // leere Signatur → wird aufgefrischt
+            }
+        }
         for ((key, w) in d.written) {
+            if (key !in written) continue
             if (key in wanted) continue
-            if (w.e > now) calendar.delete(w.eventId) // abgesagt → aus dem Kalender nehmen
+            if (w.e > now) { calendar.delete(w.eventId); removed++ } // abgesagt → aus dem Kalender nehmen
             written.remove(key) // vergangene einfach vergessen, der Termin bleibt
         }
         for ((key, want) in wanted) {
             val o = want.occ
             val title = o.title + if (want.confirmed) "" else " (wird neu abgestimmt)"
-            val note = "Bandprobe von „${want.band.title}“ – eingetragen von BandPlan" +
+            val note = "Bandprobe von „${want.band.title}“ – $marker" +
                 if (o.notes.isNotBlank()) "\n\n${o.notes}" else ""
             val b = want.band
             val color = if (b.myColorKey != null || b.myColor != null) EventColor(b.myColorKey, b.myColor ?: 0) else null
@@ -712,16 +748,23 @@ class BandPlanApp : Application(), UiActions {
             when {
                 existing == null -> if (o.e > now) {
                     calendar.insert(calendarId, o.s, o.e, title, o.place, note, color)
-                        ?.let { written[key] = WrittenEvent(it, sig, o.e) }
+                        ?.let { written[key] = WrittenEvent(it, sig, o.e); added++ }
                 }
                 existing.sig != sig -> {
+                    if (existing.sig.isNotEmpty()) updated++
                     val ok = calendar.update(existing.eventId, o.s, o.e, title, o.place, note, color)
                     val id = if (ok) existing.eventId else calendar.insert(calendarId, o.s, o.e, title, o.place, note, color)
                     if (id != null) written[key] = WrittenEvent(id, sig, o.e) else written.remove(key)
                 }
             }
         }
+        if (full) {
+            // Übrige BandPlan-Termine (doppelt, aus alter Installation, abgesagt) entfernen
+            val keep = written.values.map { it.eventId }.toSet()
+            found.filter { it.id !in keep }.forEach { calendar.delete(it.id); removed++ }
+        }
         if (written != d.written) store.update { it.copy(written = written) }
+        return CalendarCheck(added, removed, updated)
     }
 
 

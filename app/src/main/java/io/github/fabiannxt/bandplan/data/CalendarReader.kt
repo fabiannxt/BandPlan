@@ -101,6 +101,34 @@ class CalendarReader(private val context: Context) {
         return attempt(true) || (color != null && attempt(false))
     }
 
+    /** Von BandPlan eingetragener Termin, wie er gerade im Kalender steht. */
+    data class Marked(val id: Long, val calendarId: Long, val s: Long, val e: Long, val title: String)
+
+    /**
+     * Alle noch nicht vorbeien Termine, deren Beschreibung mit [marker] gekennzeichnet ist
+     * (Zeile „… – eingetragen von BandPlan“), in allen Kalendern.
+     */
+    fun markedEvents(marker: String, after: Long): List<Marked> {
+        if (!canWrite()) return emptyList()
+        val out = mutableListOf<Marked>()
+        runCatching {
+            context.contentResolver.query(
+                Events.CONTENT_URI,
+                arrayOf(Events._ID, Events.CALENDAR_ID, Events.DTSTART, Events.DTEND, Events.TITLE, Events.DESCRIPTION),
+                "${Events.DELETED} = 0 AND ${Events.DTEND} > ? AND ${Events.DESCRIPTION} LIKE ?",
+                arrayOf(after.toString(), "%$marker%"),
+                null,
+            )?.use { c ->
+                val exact = Regex(Regex.escape(marker) + "(\\n|$)")
+                while (c.moveToNext()) {
+                    if (!exact.containsMatchIn(c.getString(5).orEmpty())) continue
+                    out += Marked(c.getLong(0), c.getLong(1), c.getLong(2), c.getLong(3), c.getString(4).orEmpty())
+                }
+            }
+        }
+        return out
+    }
+
     fun delete(eventId: Long) {
         if (!canWrite()) return
         runCatching {

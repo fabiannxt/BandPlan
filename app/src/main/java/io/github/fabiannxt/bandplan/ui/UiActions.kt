@@ -21,6 +21,8 @@ interface UiActions {
     fun refresh(band: Band)
     fun loadCalendar(done: () -> Unit)
     fun shareCalendar(band: Band, done: () -> Unit)
+    /** Eigenen Kalender mit den Proben abgleichen; null = Eintragen ist ausgeschaltet. */
+    fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.BandPlanApp.CalendarCheck?) -> Unit)
     fun exportBackup(): String
     fun importBackup(text: String): Boolean
     fun setRespectFree(on: Boolean)

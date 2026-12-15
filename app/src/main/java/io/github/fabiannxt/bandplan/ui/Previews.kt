@@ -33,6 +33,7 @@ private object FakeActions : UiActions {
     override fun refresh(band: Band) = Unit
     override fun loadCalendar(done: () -> Unit) = done()
     override fun shareCalendar(band: Band, done: () -> Unit) = done()
+    override fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.BandPlanApp.CalendarCheck?) -> Unit) = done(null)
     override fun exportBackup() = ""
     override fun importBackup(text: String) = false
     override fun setRespectFree(on: Boolean) = Unit

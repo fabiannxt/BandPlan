@@ -55,6 +55,7 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -262,7 +263,7 @@ fun HomeScreen(
                 if (band == null) {
                     NoBand(go)
                 } else {
-                    BandContent(app, band, me, reachable, go, onInvite)
+                    BandContent(app, band, me, reachable, data.writeCalendar == true, go, onInvite)
                 }
             }
         }
@@ -305,6 +306,7 @@ private fun BandContent(
     band: Band,
     me: Profile,
     reachable: Boolean,
+    writeOn: Boolean,
     go: (Screen) -> Unit,
     onInvite: (Band) -> Unit,
 ) {
@@ -348,7 +350,7 @@ private fun BandContent(
     CalendarCard { go(Screen.Shared(band.id)) }
     SetlistCard(io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size) { go(Screen.Setlists(band.id)) }
     DemoCard(io.github.fabiannxt.bandplan.data.Demos.merge(band, me).size) { go(Screen.Demos(band.id)) }
-    MyShareCard(app, band)
+    MyShareCard(app, band, writeOn) { go(Screen.Settings) }
 
     val admins = band.admins
     val iAmAdmin = me.pub in admins
@@ -640,38 +642,89 @@ private fun CalendarCard(onOpen: () -> Unit) {
 
 /** Kleine Karte: eigenen Kalender mit dieser Band teilen. */
 @Composable
-private fun MyShareCard(app: UiActions, band: Band) {
+private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings: () -> Unit) {
     val loader = rememberCalendarLoader(app) { done -> app.shareCalendar(band, done) }
+    var checking by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
             headlineContent = { Text("Dein Kalender") },
             supportingContent = {
                 Text(
-                    if (band.mySynced > 0) "Geteilt ${relativeText(band.mySynced)}"
-                    else "Noch nicht geteilt",
+                    if (band.mySynced > 0) "Zeiten geteilt ${relativeText(band.mySynced)}"
+                    else "Zeiten noch nicht geteilt",
                 )
             },
             leadingContent = { Icon(Icons.Default.DateRange, contentDescription = null) },
             trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    InfoButton(
-                        "Kalender teilen",
-                        "Nur wenn du auf den Knopf tippst, liest BandPlan deinen Kalender " +
-                            "und teilt deine belegten Zeiten mit „${band.title}“. " +
-                            "Die Band sieht nur „belegt“, nie den Grund oder Titel. " +
-                            "Tippe erneut, wenn sich dein Kalender geändert hat.",
-                    )
-                    if (loader.loading) {
-                        CircularProgressIndicator(Modifier.size(40.dp).padding(8.dp), strokeWidth = 3.dp)
-                    } else {
-                        FilledTonalIconButton(onClick = loader.start) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Kalender jetzt teilen")
-                        }
-                    }
-                }
+                InfoButton(
+                    "Dein Kalender",
+                    "„Zeiten teilen“ (Pfeil nach oben): BandPlan liest deinen Kalender und teilt nur " +
+                        "deine belegten Zeiten mit „${band.title}“ – nie Titel oder Grund. Tippe erneut, " +
+                        "wenn sich dein Kalender geändert hat.\n\n" +
+                        "„Proben abgleichen“ (Pfeile im Kreis): BandPlan prüft deinen eigenen Kalender " +
+                        "und sorgt dafür, dass dort genau die Proben aus der App stehen – fehlende werden " +
+                        "eingetragen, doppelte oder abgesagte gelöscht. Andere Termine bleiben unberührt.",
+                )
             },
             colors = transparentItem(),
         )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilledTonalButton(onClick = loader.start, enabled = !loader.loading, modifier = Modifier.weight(1f)) {
+                if (loader.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Instruments.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  Zeiten teilen", maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = {
+                    if (!writeOn) {
+                        onSettings()
+                        return@OutlinedButton
+                    }
+                    checking = true
+                    result = null
+                    app.checkRehearsalCalendar { r ->
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            checking = false
+                            result = when {
+                                r == null -> "Proben-Eintragen ist ausgeschaltet oder die Berechtigung fehlt."
+                                r.added + r.removed + r.updated == 0 -> "Alles stimmt – dein Kalender ist auf dem neuesten Stand."
+                                else -> listOfNotNull(
+                                    r.added.takeIf { it > 0 }?.let { "$it eingetragen" },
+                                    r.updated.takeIf { it > 0 }?.let { "$it aktualisiert" },
+                                    r.removed.takeIf { it > 0 }?.let { "$it gelöscht" },
+                                ).joinToString(", ") + "."
+                            }
+                        }
+                    }
+                },
+                enabled = !checking,
+                modifier = Modifier.weight(1f),
+            ) {
+                if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  Proben abgleichen", maxLines = 1)
+            }
+        }
+        if (!writeOn) {
+            Text(
+                "Zum Abgleichen zuerst in den Einstellungen „Proben in meinen Kalender“ einschalten.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
+        }
+        result?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
+        }
         if (loader.denied) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { DeniedHint() }
         }
