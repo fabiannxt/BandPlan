@@ -572,7 +572,14 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
             title = { Text("Sicherung laden?") },
-            text = { Text("Alle aktuellen Daten auf diesem Handy werden ersetzt.") },
+            text = {
+                Text(
+                    "Alle aktuellen Daten auf diesem Handy werden ersetzt.\n\n" +
+                        "Wichtig: Eine Sicherung ist zum Umziehen auf ein neues Handy gedacht. " +
+                        "Danach BandPlan auf dem alten Handy nicht mehr benutzen (am besten löschen) – " +
+                        "sonst überschreiben sich beide Handys gegenseitig und Daten gehen verloren.",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     pendingRestore = null

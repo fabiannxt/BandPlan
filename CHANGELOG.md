@@ -8,6 +8,8 @@
   der Person, die den Song angelegt hat, sehen alle trotzdem Titel und Spuren.
 - **Warnung bei doppeltem Profil:** Läuft dein Profil auf zwei Handys (z. B. Sicherung auf
   einem zweiten Handy geladen), überschreiben sich beide – BandPlan warnt jetzt deutlich.
+- Beim Laden einer Sicherung erklärt BandPlan jetzt, dass das alte Handy danach nicht
+  mehr benutzt werden darf.
 - **Zu große Daten:** Wird dein Stand zu groß für den Server, gibt es eine klare Meldung
   statt stillem Scheitern.
 - **Schneller:** Geprüfte Unterschriften (Rollen) werden gemerkt statt bei jedem
