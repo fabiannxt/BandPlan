@@ -3,6 +3,8 @@
 ## Unveröffentlicht
 
 ### 15.12.2026 (Seitenmenü schlichter, Einstellungen sortiert)
+- **Seitenmenü schmaler:** bedeckt nur gut drei Viertel des Bildschirms, rechts bleibt
+  ein Streifen der Startseite sichtbar (antippen schließt das Menü).
 - **Seitenmenü schlichter:** kleine Kopfzeile „BANDPLAN“, dein Profil als Zeile, Bands
   als Zeilen mit Nummer und „LED“ (gewählte Band als Graphit-Taste), „Mein Kalender“
   und „Einstellungen“ mit kleinen farbigen Tasten-Symbolen.

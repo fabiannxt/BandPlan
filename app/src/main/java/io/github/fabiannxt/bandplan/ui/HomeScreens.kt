@@ -193,6 +193,8 @@ fun HomeScreen(
         drawerState = drawer,
         drawerContent = {
             ModalDrawerSheet(
+                // Nur gut drei Viertel der Breite: rechts bleibt die Startseite sichtbar
+                modifier = Modifier.fillMaxWidth(0.78f),
                 drawerShape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.background,
             ) {
