@@ -235,3 +235,11 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Einstellungen → nur Teile mit Tabs dieses Instruments, Nummerierung bleibt (Verse 2
     bleibt „Verse 2“). Bearbeiten → gleicher Umschalter; „+ Bass-Tab für diesen Teil“
     legt 4 Saiten an und öffnet das Griffbrett. Wahl bleibt nach Neustart.
+71. **Anschlag:** Akkorde bearbeiten → Progression → Anschlag ↓ · ↓ ↑ antippen bzw.
+    „Vorlage ▾ → Pop“ → Ansicht zeigt „Anschlag ↓ · ↓ ↑ · ↑ ↓ ↑“. Tabs → Rhythmus →
+    „Aus Akkorden übernehmen“ beim Anschlag.
+72. **Erzeugen je Teil:** Tabs → Rhythmus → in Verse 1 „Aus Akkorden erzeugen“ → Quelle
+    „Verse 1“, Stil offen → nur Verse 1 bekommt Tabs, mit Pfeilen über den Schlägen.
+    Nochmal → Hinweis „Ersetzt die vorhandenen …“. Bass → Grundton/Oktave.
+73. **Rückfragen:** Teil löschen, Progression ✕, Takt lange drücken, Tab ✕,
+    Anschlag ✕, Stand löschen → jeweils Rückfrage „… entfernen?“.

@@ -51,4 +51,13 @@ class TabToolsTest {
         val guitar = TabTools.fromChords(listOf(part), "rhythm", "open")
         assertTrue(guitar.lines()[1].startsWith("e|-0")) // Am: hohe e leer
     }
+
+    @Test
+    fun strumDraft() {
+        val part = SheetPart("p", bars = listOf(listOf("Em")), strum = "D-DU")
+        val lines = TabTools.fromChords(listOf(part), "rhythm", "open").lines()
+        assertTrue(lines[0].trimStart().startsWith("↓"))
+        assertEquals(7, lines.size) // Pfeile + 6 Saiten
+        assertEquals("↓ · ↓ ↑", TabTools.strumText("D-DU"))
+    }
 }

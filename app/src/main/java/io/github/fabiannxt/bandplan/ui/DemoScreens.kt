@@ -326,6 +326,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     var historyOf by remember { mutableStateOf<String?>(null) }
     var savingSnapshot by remember { mutableStateOf(false) }
     var openSnapshot by remember { mutableStateOf<DemoSnapshot?>(null) }
+    val confirmSnap = rememberConfirm()
     var showAllEvents by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = selected != null) { selectedTrack = null }
 
@@ -624,8 +625,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = {
-                            app.deleteSnapshot(band, demo.id, s.id)
-                            openSnapshot = null
+                            confirmSnap.ask("Stand „${s.name}“ löschen?") {
+                                app.deleteSnapshot(band, demo.id, s.id)
+                                openSnapshot = null
+                            }
                         }) { Text("Stand löschen", color = MaterialTheme.colorScheme.error) }
                     }
                 }

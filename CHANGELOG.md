@@ -7,6 +7,17 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Anschlagmuster, Erzeugen je Teil, Rückfragen)
+- **Anschlagmuster:** Für jede Akkord-Progression und jeden Rhythmus-Tab lässt sich ein
+  Muster aus Pfeilen ↓ ↑, Pausen · und gedämpften Schlägen ✕ zusammentippen – oder eine
+  Vorlage wählen (Pop, Rock, Ballade, Folk, Offbeat, Viertel). Die Ansicht zeigt es unter
+  den Akkorden bzw. über dem Tab. Rhythmus-Tabs können das Muster aus den Akkorden übernehmen.
+- **Aus Akkorden erzeugen** gibt es jetzt je Tab-Teil (Verse 1 …) statt für den ganzen Song;
+  man wählt, aus welchem Akkord-Teil und in welchem Stil. Mit Anschlagmuster entsteht für
+  jeden Schlag eine Spalte, Pfeile darüber.
+- **Rückfrage bei jedem Entfernen:** Teile, Progressionen, Takte, Tabs, Anschlagmuster und
+  gespeicherte Stände werden erst nach Bestätigung entfernt.
+
 ### 15.12.2026 (Tabs nach Instrument)
 - Tabs haben oben einen Umschalter **Rhythmus | Lead | Bass** (wie Tag/Woche/Monat im
   Kalender) – in der Ansicht und beim Bearbeiten. Angezeigt und bearbeitet werden nur die

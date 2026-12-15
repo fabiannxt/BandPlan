@@ -161,22 +161,51 @@ object TabTools {
      * Tab-Entwurf aus Akkord-Progressionen. [style]: Gitarre "open"/"barre", Bass "root"/"octave".
      * Jede Progression wird einmal ausgeschrieben; Wiederholungen stehen als „×n“ darüber.
      */
+    /** Pfeile für die Anzeige: „↓ · ↓↑ · ↑↓↑“ */
+    fun strumText(pattern: String) = pattern.map {
+        when (it) { 'D' -> "↓"; 'U' -> "↑"; 'x' -> "✕"; else -> "·" }
+    }.joinToString(" ")
+
+    /** Gängige Anschlagmuster (8 Achtel je Takt) */
+    val STRUM_PRESETS = listOf(
+        "Pop" to "D-DU-UDU", "Rock (Achtel ab)" to "DDDDDDDD", "Ballade" to "D-D-DUDU",
+        "Folk" to "D-DUDUDU", "Offbeat (Reggae)" to "-U-U-U-U", "Viertel" to "D-D-D-D-",
+    )
+
     fun fromChords(parts: List<SheetPart>, instrument: String, style: String): String {
         val names = strings(instrument)
         val blocks = parts.filter { it.bars.isNotEmpty() }.map { p ->
             val rows = List(names.size) { StringBuilder("-") }
+            // Zeile mit Anschlagpfeilen über dem Tab (nur bei Anschlagmuster)
+            val arrows = StringBuilder(" ")
+            val strum = p.strum.filter { it in "DU-x" }.takeIf { it.isNotEmpty() && instrument != "bass" }
             // Eine Spalte anhängen: Töne (Saite → Zeichen), danach [gap] Striche
-            fun column(tokens: Map<Int, String>, gap: Int) {
+            fun column(tokens: Map<Int, String>, gap: Int, arrow: Char = ' ') {
                 val width = tokens.values.maxOfOrNull { it.length } ?: 1
                 rows.forEachIndexed { i, r ->
                     val t = tokens[i]
                     r.append(t ?: "").append("-".repeat(width - (t?.length ?: 0)))
                     r.append("-".repeat(gap.coerceAtLeast(1)))
                 }
+                arrows.append(arrow).append(" ".repeat(width - 1 + gap.coerceAtLeast(1)))
             }
             p.bars.forEach { chords ->
-                if (chords.isEmpty()) {
+                if (strum != null && chords.isNotEmpty()) {
+                    // Je Schlag eine Spalte; mehrere Akkorde teilen sich das Muster
+                    strum.forEachIndexed { step, c ->
+                        val chord = chords[(step * chords.size / strum.length).coerceAtMost(chords.lastIndex)]
+                        val shape = voicing(chord, style == "open")
+                            ?.reversed()?.mapIndexedNotNull { i, f -> if (f < 0) null else i to f.toString() }?.toMap().orEmpty()
+                        when (c) {
+                            'D' -> column(shape, 1, '↓')
+                            'U' -> column(shape, 1, '↑')
+                            'x' -> column(names.indices.associateWith { "x" }, 1, '✕')
+                            else -> column(emptyMap(), 1, ' ')
+                        }
+                    }
+                } else if (chords.isEmpty()) {
                     rows.forEach { it.append("-".repeat(8)) }
+                    arrows.append(" ".repeat(8))
                 } else {
                     val slot = (8 / chords.size).coerceAtLeast(2)
                     chords.forEach { chord ->
@@ -198,9 +227,11 @@ object TabTools {
                     }
                 }
                 rows.forEach { it.append('|') }
+                arrows.append(' ')
             }
             val text = names.indices.joinToString("\n") { i -> names[i] + "|" + rows[i] }
-            (if (p.repeat > 1) "×${p.repeat}\n" else "") + text
+            (if (p.repeat > 1) "×${p.repeat}\n" else "") +
+                (if (strum != null) "  " + arrows.toString().trimEnd() + "\n" else "") + text
         }
         return blocks.joinToString("\n\n")
     }

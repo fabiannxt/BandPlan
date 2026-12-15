@@ -232,6 +232,33 @@ fun Page(
     }
 }
 
+/** Rückfrage vor jedem Entfernen (Mülleimer oder ✕). */
+class Confirm {
+    var pending by mutableStateOf<Pair<String, () -> Unit>?>(null)
+    /** [what] z. B. „Verse 2 löschen?“ */
+    fun ask(what: String, action: () -> Unit) {
+        pending = what to action
+    }
+}
+
+@Composable
+fun rememberConfirm(): Confirm {
+    val c = remember { Confirm() }
+    c.pending?.let { (what, action) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { c.pending = null },
+            title = { Text(what) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { c.pending = null; action() }) {
+                    Text("Entfernen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { c.pending = null }) { Text("Abbrechen") } },
+        )
+    }
+    return c
+}
+
 /** Kleines ⓘ-Symbol, das bei Tipp eine Erklärung zeigt. */
 @Composable
 fun InfoButton(title: String, text: String) {

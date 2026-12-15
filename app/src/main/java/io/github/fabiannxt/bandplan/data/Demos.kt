@@ -74,6 +74,8 @@ data class SheetPart(
     val text: String = "",
     val bars: List<List<String>> = emptyList(),
     val repeat: Int = 1,
+    /** Anschlagmuster: D = ab ↓, U = auf ↑, - = Pause, x = gedämpft */
+    val strum: String = "",
 )
 
 /**
