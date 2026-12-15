@@ -262,9 +262,9 @@ private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen
         val s = service ?: return@LaunchedEffect
         playlists = null
         error = null
-        app.musicPlaylists(s) { list ->
+        app.musicPlaylists(s) { list, why ->
             main.post {
-                if (list == null) error = "Die Playlists konnten nicht geladen werden."
+                if (list == null) error = "Die Playlists konnten nicht geladen werden." + (why?.let { "\n$it" } ?: "")
                 playlists = list.orEmpty()
             }
         }

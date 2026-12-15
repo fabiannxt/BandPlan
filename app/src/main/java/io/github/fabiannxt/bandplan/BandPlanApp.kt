@@ -503,8 +503,23 @@ class BandPlanApp : Application(), UiActions {
         syncMusic()
     }
 
-    override fun musicPlaylists(service: String, done: (List<Pair<String, String>>?) -> Unit) =
-        worker.execute { done(service(service)?.myPlaylists()) }
+    override fun musicPlaylists(service: String, done: (List<Pair<String, String>>?, String?) -> Unit) =
+        worker.execute {
+            val svc = service(service) ?: return@execute done(null, "Nicht verbunden – bitte in den Einstellungen neu verbinden.")
+            val list = svc.myPlaylists()
+            val name = if (service == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            done(
+                list,
+                if (list != null) null
+                else when (svc.lastError) {
+                    0 -> "Keine Verbindung. Bitte später nochmal versuchen."
+                    401 -> "Die Anmeldung bei $name ist abgelaufen. Bitte in den Einstellungen trennen und neu verbinden."
+                    403 -> "$name erlaubt das Lesen deiner Playlists nicht (Fehler 403). Bitte in den Einstellungen " +
+                        "trennen und neu verbinden." + (svc.lastDetail?.let { "\n$name meldet: $it" } ?: "")
+                    else -> "Fehler ${svc.lastError}" + (svc.lastDetail?.let { "\n$name meldet: $it" } ?: "")
+                },
+            )
+        }
 
     override fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit) =
         worker.execute {

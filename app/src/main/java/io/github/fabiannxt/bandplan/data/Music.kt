@@ -153,14 +153,20 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
     }
 
     override fun myPlaylists(): List<Pair<String, String>>? {
-        val me = http.call("GET", "$base/me")?.get("id").str() ?: return null
+        // Eigene Kennung (zum Aussortieren gefolgter Playlists); klappt das nicht, alle zeigen
+        val me = http.call("GET", "$base/me")?.get("id").str()
         val out = mutableListOf<Pair<String, String>>()
+        // Erst mit großer Seite versuchen, sonst mit Spotifys Standardgröße
         var url: String? = "$base/me/playlists?limit=50"
+        var first = true
         while (url != null) {
-            val page = http.call("GET", url) ?: return null
+            val page = http.call("GET", url)
+                ?: (if (first) http.call("GET", "$base/me/playlists") else null)
+                ?: return null
+            first = false
             page["items"].arr().orEmpty().mapNotNull { it.obj() }.forEach { p ->
                 // Nur eigene Playlists: fremde (nur gefolgte) lassen sich nicht bearbeiten
-                if (p.path("owner", "id").str() != me) return@forEach
+                if (me != null && p.path("owner", "id").str() != me) return@forEach
                 val id = p["id"].str() ?: return@forEach
                 out += id to (p["name"].str() ?: "?")
             }
