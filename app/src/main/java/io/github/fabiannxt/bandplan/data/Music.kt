@@ -56,9 +56,6 @@ interface MusicService {
     fun myPlaylists(): List<Pair<String, String>>?
 }
 
-fun songKey(isrc: String?, service: String, id: String) =
-    isrc?.takeIf { it.isNotBlank() }?.let { "isrc:${it.uppercase(Locale.ROOT)}" } ?: "$service:$id"
-
 private val jsonType = "application/json".toMediaType()
 private val apiJsonType = "application/vnd.api+json".toMediaType()
 private val json = Json { ignoreUnknownKeys = true }

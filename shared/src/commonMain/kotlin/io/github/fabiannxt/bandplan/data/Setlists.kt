@@ -207,3 +207,7 @@ object Setlists {
     /** Gesamtdauer einer Liste. */
     fun totalMs(list: SetlistView) = list.songs.sumOf { it.durationMs }
 }
+
+/** Schlüssel eines Songs: über ISRC (dienstübergreifend gleich), sonst Dienst + ID. */
+fun songKey(isrc: String?, service: String, id: String) =
+    isrc?.takeIf { it.isNotBlank() }?.let { "isrc:${it.uppercase()}" } ?: "$service:$id"
