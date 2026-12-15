@@ -280,7 +280,12 @@ class BandPlanApp : Application(), UiActions {
     // ───────── Demos ─────────
 
     private fun updateDemos(band: Band, change: (List<io.github.fabiannxt.bandplan.data.DemoPart>) -> List<io.github.fabiannxt.bandplan.data.DemoPart>) {
-        store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myDemos = change(it.myDemos)) else it }) }
+        val me = store.data.value.profile ?: return
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id == band.id) it.copy(myDemos = io.github.fabiannxt.bandplan.data.Demos.backup(it, me, change(it.myDemos))) else it
+            })
+        }
         worker.execute { sync.publish(band) }
     }
 
@@ -315,7 +320,22 @@ class BandPlanApp : Application(), UiActions {
 
     override fun uploadTrack(
         band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit,
-    ) = fileWorker.execute {
+    ) {
+        // Läuft in der App weiter, auch wenn man die Seite verlässt; Fehler erscheinen als Meldung
+        val key = "$demoId/$trackId"
+        uploadsRunning.value = uploadsRunning.value + key
+        fileWorker.execute {
+            uploadTrackNow(band, demoId, trackId, uri, note) { msg ->
+                uploadsRunning.value = uploadsRunning.value - key
+                if (msg != null) store.update { it.copy(notice = msg) }
+                done(msg)
+            }
+        }
+    }
+
+    private fun uploadTrackNow(
+        band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit,
+    ): Unit = run {
         val name = runCatching {
             contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
@@ -333,7 +353,7 @@ class BandPlanApp : Application(), UiActions {
                 val file = files.upload(band, r.bytes, r.ext, r.durationMs)
                 if (file == null) {
                     done("Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}")
-                    return@execute
+                    return@run
                 }
                 val upload = io.github.fabiannxt.bandplan.data.TrackUpload(
                     newId(), trackId, file, System.currentTimeMillis(), myId(), note.trim().take(200),
@@ -343,6 +363,10 @@ class BandPlanApp : Application(), UiActions {
             }
         }
     }
+
+    /** Laufende Uploads („Song/Spur“) – bleiben sichtbar, auch wenn man die Seite verlässt. */
+    private val uploadsRunning = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    override fun uploads(): kotlinx.coroutines.flow.StateFlow<Set<String>> = uploadsRunning
 
     override fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
         val restored = io.github.fabiannxt.bandplan.data.Demos.restore(upload, newId(), myId(), System.currentTimeMillis())

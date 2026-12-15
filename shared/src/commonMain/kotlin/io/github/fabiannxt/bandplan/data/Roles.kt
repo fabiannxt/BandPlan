@@ -25,6 +25,21 @@ expect object Sign {
  * von Gründer oder Co-Gründer; auflösen darf nur der Gründer.
  */
 object Roles {
+    /** Bereits geprüfte Unterschriften (Prüfen kostet Rechenzeit, Ergebnis ändert sich nie). */
+    private val checked = HashMap<String, Boolean>()
+    private val checkedLock = kotlinx.atomicfu.locks.SynchronizedObject()
+
+    private fun verified(pub: String, text: String, sig: String): Boolean {
+        val k = "$pub|$text|$sig"
+        kotlinx.atomicfu.locks.synchronized(checkedLock) { checked[k] }?.let { return it }
+        val ok = Sign.verify(pub, text, sig)
+        kotlinx.atomicfu.locks.synchronized(checkedLock) {
+            if (checked.size > 2000) checked.clear()
+            checked[k] = ok
+        }
+        return ok
+    }
+
     fun grantText(bandId: String, key: String) = "bandplan-ernennung:$bandId:$key"
     fun infoText(bandId: String, info: String) = "bandplan-info:$bandId:$info"
 
@@ -37,7 +52,7 @@ object Roles {
             changed = false
             for (g in grants) {
                 if (g.key !in accepted && g.by in accepted &&
-                    Sign.verify(g.by, grantText(bandId, g.key), g.sig)
+                    verified(g.by, grantText(bandId, g.key), g.sig)
                 ) {
                     accepted += g.key
                     changed = true

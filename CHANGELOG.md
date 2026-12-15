@@ -2,6 +2,19 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Datenschutz gegen Verlust, schneller, Hochladen im Hintergrund)
+- **Songs gehen nicht mehr verloren, wenn ein Handy ausfällt:** Wer bei einem Song etwas
+  hochlädt oder ändert, speichert jetzt auch Titel und Spuren mit. Fehlt der Stand
+  der Person, die den Song angelegt hat, sehen alle trotzdem Titel und Spuren.
+- **Warnung bei doppeltem Profil:** Läuft dein Profil auf zwei Handys (z. B. Sicherung auf
+  einem zweiten Handy geladen), überschreiben sich beide – BandPlan warnt jetzt deutlich.
+- **Zu große Daten:** Wird dein Stand zu groß für den Server, gibt es eine klare Meldung
+  statt stillem Scheitern.
+- **Schneller:** Geprüfte Unterschriften (Rollen) werden gemerkt statt bei jedem
+  Bildaufbau neu berechnet.
+- **Hochladen läuft weiter**, wenn du die Seite verlässt; beim Zurückkommen siehst du den
+  Fortschritt. Fehler erscheinen als Meldung.
+
 ### 15.12.2026 (iPhone-Umbau begonnen)
 - Intern: Datenmodell, Setlists, Demos, Proben, Rollen, Verschlüsselung und
   Einladungen liegen jetzt in einem gemeinsamen Teil für Android und iPhone.

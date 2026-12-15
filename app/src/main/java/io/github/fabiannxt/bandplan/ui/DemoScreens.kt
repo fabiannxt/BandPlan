@@ -39,6 +39,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.foundation.clickable
@@ -331,7 +332,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         folderPicker.launch(null)
     }
     /** Spuren, für die gerade hochgeladen wird. */
-    val uploading = remember { mutableStateMapOf<String, Boolean>() }
+    // Laufende Uploads kommen von der App (bleiben sichtbar, auch nach Verlassen der Seite)
+    val running by app.uploads().collectAsState()
 
     fun playOrPause(u: TrackUpload) {
         if (player.playing == u.id) { player.toggle(); return }
@@ -495,7 +497,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                 if (cur != null) {
                                     PlayButton(player, loading, cur) { playOrPause(cur) }
                                 }
-                                if (uploading[t.id] == true) {
+                                if ("${demo.id}/${t.id}" in running) {
                                     CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                                 } else {
                                     IconButton(onClick = {
@@ -625,14 +627,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     picked = null
                     uploadFor = null
                     if (trackId == null) return@TextButton
-                    uploading[trackId] = true
                     error = null
-                    app.uploadTrack(band, demo.id, trackId, uri, note) { msg ->
-                        main.post {
-                            uploading.remove(trackId)
-                            error = msg
-                        }
-                    }
+                    // Fehler zeigt die App als Meldung (auch wenn man die Seite schon verlassen hat)
+                    app.uploadTrack(band, demo.id, trackId, uri, note) { }
                 }) { Text("Hochladen") }
             },
             dismissButton = { TextButton(onClick = { picked = null; uploadFor = null }) { Text("Abbrechen") } },

@@ -64,6 +64,8 @@ interface UiActions {
     fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef)
     fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef)
     /** Datei hochladen; [done] bekommt null bei Erfolg, sonst eine Fehlermeldung. */
+    /** Laufende Uploads als „Song-ID/Spur-ID“. */
+    fun uploads(): kotlinx.coroutines.flow.StateFlow<Set<String>>
     fun uploadTrack(band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit)
     fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload)
     fun saveSnapshot(band: Band, demoId: String, name: String)

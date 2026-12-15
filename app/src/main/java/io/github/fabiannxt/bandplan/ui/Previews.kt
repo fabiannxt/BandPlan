@@ -90,6 +90,7 @@ private object FakeActions : UiActions {
     override fun setTranspose(demoId: String, steps: Int) = Unit
     override fun fold(key: String): Boolean? = null
     override fun setFold(key: String, value: Boolean) = Unit
+    override fun uploads() = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
     override fun tabInstrument() = "rhythm"
     override fun setTabInstrument(instrument: String) = Unit
     override fun expandRepeats() = false

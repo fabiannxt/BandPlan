@@ -228,6 +228,25 @@ object Demos {
     fun deleteTrack(mine: List<DemoPart>, id: String, track: TrackDef, now: Long) =
         setTrack(mine, id, track.copy(at = now, deletedAt = now))
 
+    /**
+     * Sicherheitskopie: In jedem eigenen Teil eines Songs auch Titel und Spuren mitführen
+     * (mit ihren ursprünglichen Zeitpunkten). Fehlt später der Stand des Erstellers
+     * (z. B. Handy verloren), bleiben Titel und Spuren trotzdem für alle sichtbar.
+     */
+    fun backup(band: Band, me: Profile, mine: List<DemoPart>): List<DemoPart> {
+        val others = band.members.values.flatMap { it.demos }.groupBy { it.id }
+        return mine.map { p ->
+            val all = others[p.id].orEmpty() + p
+            val best = all.filter { it.titleAt > 0 }.maxByOrNull { it.titleAt }
+            val tracks = all.flatMap { it.tracks.values }.groupBy { it.id }.mapValues { (_, d) -> d.maxBy { it.at } }
+            p.copy(
+                title = if (best != null && best.titleAt > p.titleAt) best.title else p.title,
+                titleAt = maxOf(p.titleAt, best?.titleAt ?: 0),
+                tracks = tracks,
+            )
+        }
+    }
+
     fun addUpload(mine: List<DemoPart>, id: String, upload: TrackUpload) =
         upsert(mine, id) { it.copy(uploads = it.uploads + upload) }
 

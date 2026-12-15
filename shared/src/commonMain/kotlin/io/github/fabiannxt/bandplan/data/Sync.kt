@@ -33,6 +33,8 @@ class Sync(
     companion object {
         /** Platz auf dem Server für die gemeinsamen Band-Einstellungen. */
         const val INFO_SLOT = "_band"
+        /** Größter Stand, den der Server annimmt (Zeichen, siehe Datenbank-Regel). */
+        const val MAX_STATE = 300_000
     }
 
     private val reachableState = MutableStateFlow<Set<String>>(emptySet())
@@ -43,6 +45,10 @@ class Sync(
 
     /** Letzter bekannter Änderungsstempel pro Band. */
     private val stamps = HashMap<String, String>()
+    /** Zeitpunkt meines letzten Hochladens je Band (nur im Arbeitsspeicher). */
+    private val sent = HashMap<String, Long>()
+    /** Schon gewarnt, dass mein Profil woanders benutzt wird (je Band einmal). */
+    private val warnedTwin = HashSet<String>()
     private val stampLock = SynchronizedObject()
 
     /**
@@ -99,6 +105,26 @@ class Sync(
             return
         }
 
+        // Läuft mein Profil auf einem zweiten Handy (z. B. Sicherung dort geladen)?
+        // Dann überschreiben sich beide gegenseitig – einmal deutlich warnen.
+        rows.firstOrNull { it.member == me.id }?.let { row ->
+            val mine = Crypto.decrypt(band.key, row.data)
+                ?.let { runCatching { json.decodeFromString(MemberState.serializer(), it) }.getOrNull() }
+            val last = synchronized(stampLock) { sent[band.id] }
+            if (mine != null && last != null && mine.updated > last + 2_000 &&
+                synchronized(stampLock) { warnedTwin.add(band.id) }
+            ) {
+                store.update {
+                    it.copy(
+                        notice = "Achtung: Dein Profil wird gerade auch auf einem anderen Handy benutzt " +
+                            "(z. B. weil dort eine Sicherung von dir geladen wurde). Beide Handys überschreiben " +
+                            "sich dann gegenseitig, und Daten können verschwinden. Bitte BandPlan auf dem " +
+                            "anderen Handy löschen oder dort ein eigenes Profil anlegen.",
+                    )
+                }
+            }
+        }
+
         val removed = accepted?.removed.orEmpty().toSet()
         val states = rows.mapNotNull { row ->
             if (row.member == me.id || row.member == INFO_SLOT) return@mapNotNull null
@@ -147,12 +173,22 @@ class Sync(
             rooms = band.myRooms,
         )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
+        if (secret.length > MAX_STATE) {
+            // Server nimmt höchstens 300 000 Zeichen – lieber deutlich melden als still scheitern
+            lastProblem = "Deine Daten für „${band.title}“ sind zu groß für den Server " +
+                "(${secret.length / 1000} von ${MAX_STATE / 1000} Tausend Zeichen). Änderungen kommen bei den " +
+                "anderen nicht an. Bitte Bescheid geben."
+            lastPublishOk = false
+            reachableState.update { it - band.id }
+            return
+        }
         val body = buildJsonObject {
             put("p_room", band.id)
             put("p_member", me.id)
             put("p_data", secret)
         }.toString()
         val ok = call("bp_put", body) != null
+        if (ok) synchronized(stampLock) { sent[band.id] = state.updated }
         reachableState.update { if (ok) it + band.id else it - band.id }
         if (ok) onWritten(band.id)
         lastPublishOk = ok
