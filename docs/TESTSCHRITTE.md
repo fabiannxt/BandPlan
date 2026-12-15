@@ -174,7 +174,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 53. **Proberaum-Symbol:** Mit hinterlegtem Link zeigt der gemeinsame Kalender oben
     ein Tür-Symbol → öffnet den Plan in der angezeigten Woche. Ohne Link fehlt es.
 54. **Proben abgleichen:** Proben-Eintragen an. Im Google-Kalender eine eingetragene
-    Probe löschen und eine duplizieren → Startseite „Proben abgleichen“ → Meldung
+    Probe löschen und eine duplizieren → Startseite „Aktualisieren“ → Meldung
     „1 eingetragen, 1 gelöscht“, Kalender stimmt. Nochmal tippen → „Alles stimmt“.
     Eigene, fremde Termine bleiben unberührt. Bei ausgeschaltetem Eintragen führt der
     Knopf zu den Einstellungen.

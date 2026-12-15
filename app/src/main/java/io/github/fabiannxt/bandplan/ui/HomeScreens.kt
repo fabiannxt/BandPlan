@@ -659,10 +659,10 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
             trailingContent = {
                 InfoButton(
                     "Dein Kalender",
-                    "„Zeiten teilen“ (Pfeil nach oben): BandPlan liest deinen Kalender und teilt nur " +
+                    "„Hochladen“ (Pfeil nach oben): BandPlan liest deinen Kalender und teilt nur " +
                         "deine belegten Zeiten mit „${band.title}“ – nie Titel oder Grund. Tippe erneut, " +
                         "wenn sich dein Kalender geändert hat.\n\n" +
-                        "„Proben abgleichen“ (Pfeile im Kreis): BandPlan prüft deinen eigenen Kalender " +
+                        "„Aktualisieren“ (Pfeile im Kreis): BandPlan prüft deinen eigenen Kalender " +
                         "und sorgt dafür, dass dort genau die Proben aus der App stehen – fehlende werden " +
                         "eingetragen, doppelte oder abgesagte gelöscht. Andere Termine bleiben unberührt.",
                 )
@@ -676,7 +676,7 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
             FilledTonalButton(onClick = loader.start, enabled = !loader.loading, modifier = Modifier.weight(1f)) {
                 if (loader.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Instruments.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("  Zeiten teilen", maxLines = 1)
+                Text("  Hochladen", maxLines = 1)
             }
             OutlinedButton(
                 onClick = {
@@ -706,7 +706,7 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
             ) {
                 if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("  Proben abgleichen", maxLines = 1)
+                Text("  Aktualisieren", maxLines = 1)
             }
         }
         if (!writeOn) {
