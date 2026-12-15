@@ -22,6 +22,11 @@ import io.github.fabiannxt.bandplan.data.Proposal
  */
 
 private object FakeActions : UiActions {
+    override val store = io.github.fabiannxt.bandplan.data.Store("vorschau-gibt-es-nicht.json")
+    override val sync = io.github.fabiannxt.bandplan.data.Sync(store, "", "")
+    override fun joined(band: Band) = Unit
+    override fun leave(band: Band) = Unit
+    override fun publish() = Unit
     override val configured = true
     override fun hasCalendarPermission() = true
     override fun calendars() = listOf(
@@ -35,7 +40,7 @@ private object FakeActions : UiActions {
     override fun shareCalendar(band: Band, done: (String?) -> Unit) = done(null)
     override fun calendarDiagnosis() = "Diagnose: Lesen ja · Schreiben ja · Kalender 3"
     override fun serverProblem(): String? = null
-    override fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.BandPlanApp.CalendarCheck?) -> Unit) = done(null)
+    override fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.data.CalendarCheck?) -> Unit) = done(null)
     override fun exportBackup() = ""
     override fun importBackup(text: String) = false
     override fun setRespectFree(on: Boolean) = Unit

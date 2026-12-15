@@ -249,3 +249,19 @@ data class AppData(
 
 /** Farbe für Termine im eigenen Kalender ([key] = Farb-Schlüssel des Kalenders, falls vorhanden). */
 data class EventColor(val key: String?, val color: Int)
+
+/** Ein Kalender auf dem Handy. */
+data class CalendarInfo(
+    val id: Long,
+    val name: String,
+    val account: String,
+    val writable: Boolean = false,
+    /** In der Kalender-App eingeblendet (ausgeblendete werden trotzdem angeboten). */
+    val visible: Boolean = true,
+)
+
+/** Ergebnis des Abgleichs „Proben in meinem Kalender“. */
+data class CalendarCheck(val added: Int, val removed: Int, val updated: Int)
+
+/** So viele Tage im Voraus wird der eigene Kalender geteilt. */
+const val SHARE_DAYS = 56

@@ -14,6 +14,17 @@ import io.github.fabiannxt.bandplan.data.SongInfo
  * mit erfundenen Daten funktionieren (siehe Previews.kt).
  */
 interface UiActions {
+    /** Alle Daten der App. */
+    val store: io.github.fabiannxt.bandplan.data.Store
+    /** Abgleich mit dem Server. */
+    val sync: io.github.fabiannxt.bandplan.data.Sync
+    /** Neue Band: Daten holen und eigenen Stand hochladen. */
+    fun joined(band: Band)
+    /** Band verlassen (eigenen Stand vom Server löschen). */
+    fun leave(band: Band)
+    /** Eigenen Stand an alle Bands schicken. */
+    fun publish()
+
     val configured: Boolean
     fun hasCalendarPermission(): Boolean
     fun calendars(): List<CalendarInfo>
@@ -27,7 +38,7 @@ interface UiActions {
     /** Grund, warum der Server zuletzt nicht erreichbar war (null = alles gut). */
     fun serverProblem(): String?
     /** Eigenen Kalender mit den Proben abgleichen; null = Eintragen ist ausgeschaltet. */
-    fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.BandPlanApp.CalendarCheck?) -> Unit)
+    fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.data.CalendarCheck?) -> Unit)
     fun exportBackup(): String
     fun importBackup(text: String): Boolean
     fun setRespectFree(on: Boolean)

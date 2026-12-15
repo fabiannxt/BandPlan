@@ -13,15 +13,6 @@ import java.time.ZoneOffset
 
 /** Eine Terminfarbe. [key] = Farbschlüssel des Kalenderkontos (z. B. Google), null = freie Farbe. */
 
-data class CalendarInfo(
-    val id: Long,
-    val name: String,
-    val account: String,
-    val writable: Boolean = false,
-    /** In der Kalender-App eingeblendet (ausgeblendete werden trotzdem angeboten). */
-    val visible: Boolean = true,
-)
-
 data class CalendarEvent(
     val start: Long,
     val end: Long,

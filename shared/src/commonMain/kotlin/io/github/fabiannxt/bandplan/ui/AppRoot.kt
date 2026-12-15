@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import io.github.fabiannxt.bandplan.BandPlanApp
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.Invite
@@ -62,7 +61,7 @@ sealed interface Screen {
 }
 
 @Composable
-fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
+fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     val data by app.store.data.collectAsState()
     val reachable by app.sync.reachable.collectAsState()
     val stack = remember { mutableStateListOf<Screen>(Screen.Home) }
@@ -149,7 +148,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     /** Warntext, wenn jemand zu den Terminen des Entwurfs laut Kalender nicht kann. */
     fun conflictText(band: Band, d: io.github.fabiannxt.bandplan.data.Draft): String? {
         val start = nowMs()
-        val occ = Proposals.draftOccurrences(d, start, start + BandPlanApp.SHARE_DAYS * 24L * 60 * 60 * 1000)
+        val occ = Proposals.draftOccurrences(d, start, start + io.github.fabiannxt.bandplan.data.SHARE_DAYS * 24L * 60 * 60 * 1000)
         val people = listOf("Du" to band.myBusy) + band.members.values.map { it.name to it.busy }
         val c = Proposals.conflicts(occ, people)
         if (c.isEmpty()) return null

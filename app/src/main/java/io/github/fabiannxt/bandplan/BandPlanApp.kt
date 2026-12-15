@@ -36,8 +36,8 @@ import java.io.File
 import java.util.concurrent.Executors
 
 class BandPlanApp : Application(), UiActions {
-    lateinit var store: Store
-    lateinit var sync: Sync
+    override lateinit var store: Store
+    override lateinit var sync: Sync
     private lateinit var files: io.github.fabiannxt.bandplan.data.FileStore
     /** Hoch-/Herunterladen großer Dateien, getrennt vom übrigen Abgleich. */
     private val fileWorker = Executors.newFixedThreadPool(2)
@@ -966,9 +966,7 @@ class BandPlanApp : Application(), UiActions {
     private val marker = "eingetragen von " + if (BuildConfig.SCHEME == "bandplan") "BandPlan" else "BandPlan Test"
 
     /** Ergebnis eines vollständigen Abgleichs. */
-    data class CalendarCheck(val added: Int, val removed: Int, val updated: Int)
-
-    override fun checkRehearsalCalendar(done: (CalendarCheck?) -> Unit) = worker.execute {
+    override fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.data.CalendarCheck?) -> Unit) = worker.execute {
         done(syncRehearsals(full = true))
     }
 
@@ -976,7 +974,7 @@ class BandPlanApp : Application(), UiActions {
      * Proben in den eigenen Kalender eintragen. [full]: zusätzlich im Kalender nachsehen –
      * fehlende wieder eintragen, doppelte/überzählige BandPlan-Termine löschen.
      */
-    private fun syncRehearsals(full: Boolean = false): CalendarCheck? {
+    private fun syncRehearsals(full: Boolean = false): io.github.fabiannxt.bandplan.data.CalendarCheck? {
         val d = store.data.value
         val me = d.profile ?: return null
         val calendarId = d.writeCalendarId
@@ -1055,7 +1053,7 @@ class BandPlanApp : Application(), UiActions {
             found.filter { it.id !in keep }.forEach { calendar.delete(it.id); removed++ }
         }
         if (written != d.written) store.update { it.copy(written = written) }
-        return CalendarCheck(added, removed, updated)
+        return io.github.fabiannxt.bandplan.data.CalendarCheck(added, removed, updated)
     }
 
 
@@ -1082,7 +1080,7 @@ class BandPlanApp : Application(), UiActions {
         store.import(text).also { if (it) refreshAll() }
 
     /** Nach Gründen/Beitreten: eigenen Stand schicken, Stand der anderen holen. */
-    fun joined(band: Band) = worker.execute {
+    override fun joined(band: Band) = worker.execute {
         // Als Gründer gleich die gemeinsamen Einstellungen anlegen
         if (band.founderKey == store.data.value.profile?.pub) {
             sync.publishInfo(band, BandInfo(v = System.currentTimeMillis(), name = band.name))
@@ -1092,13 +1090,13 @@ class BandPlanApp : Application(), UiActions {
         realtime.start(store.data.value.bands.map { it.id })
     }
 
-    fun leave(band: Band) = worker.execute {
+    override fun leave(band: Band) = worker.execute {
         sync.leave(band)
         cleanupDemoFiles()
     }
 
     /** Nach Profil-Änderungen: neuen Namen/Bild schicken. */
-    fun publish() = worker.execute { sync.publishAll() }
+    override fun publish() = worker.execute { sync.publishAll() }
 
     /** Nur auf Knopfdruck: Kalender lesen und nur auf dem Handy speichern. */
     override fun calendarDiagnosis() = calendar.diagnosis()
@@ -1190,7 +1188,7 @@ class BandPlanApp : Application(), UiActions {
 
     companion object {
         /** So viele Tage im Voraus werden belegte Zeiten geteilt. */
-        const val SHARE_DAYS = 56
+        const val SHARE_DAYS = io.github.fabiannxt.bandplan.data.SHARE_DAYS
 
         /** So weit im Voraus werden feste Proben in den eigenen Kalender geschrieben. */
         const val WRITE_DAYS = 400

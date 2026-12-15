@@ -72,7 +72,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.fabiannxt.bandplan.BandPlanApp
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Busy
 import io.github.fabiannxt.bandplan.data.FreeTime
@@ -173,7 +172,7 @@ fun SharedCalendarScreen(
         people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy },
         views = Proposals.views(band, me).filter { it.status != ProposalStatus.DECLINED },
         now = now,
-        lastDay = today.plusDays(BandPlanApp.SHARE_DAYS - 1L),
+        lastDay = today.plusDays(io.github.fabiannxt.bandplan.data.SHARE_DAYS - 1L),
     )
 
     Page(

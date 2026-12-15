@@ -51,7 +51,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.fabiannxt.bandplan.BandPlanApp
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Busy
@@ -67,7 +66,7 @@ import io.github.fabiannxt.bandplan.data.ProposalView
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Segment
 
-private const val MAX_WEEK = BandPlanApp.SHARE_DAYS / 7 - 1
+private const val MAX_WEEK = io.github.fabiannxt.bandplan.data.SHARE_DAYS / 7 - 1
 
 private val cardColor @Composable get() = MaterialTheme.colorScheme.surfaceContainerLow
 
