@@ -53,6 +53,7 @@ class BandPlanApp : Application(), UiActions {
         calendar = CalendarReader(this)
         sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
         files = io.github.fabiannxt.bandplan.data.FileStore(sync.client, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, filesDir)
+        loadIdCache()
         // Sperren von Spotify/Tidal über Neustarts hinweg merken (nur Zeitpunkte, keine persönlichen Daten)
         val limits = java.io.File(filesDir, "music_limits.txt")
         runCatching {
@@ -221,11 +222,29 @@ class BandPlanApp : Application(), UiActions {
     // ───────── Setlists ─────────
 
     private fun updateSetlists(band: Band, change: (List<io.github.fabiannxt.bandplan.data.SetlistPart>) -> List<io.github.fabiannxt.bandplan.data.SetlistPart>) {
+        val before = listSigs()
         store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(mySetlists = change(it.mySetlists)) else it }) }
+        // Eigene Änderung: offene Liste wieder im schnellen Takt prüfen
+        openInterval = MUSIC_OPEN_MS
         worker.execute {
             sync.publish(band)
-            syncMusic()
+            syncChanged(before)
         }
+    }
+
+    /** Fingerabdruck jeder Liste (Titel, Songs, Reihenfolge) – um nur geänderte abzugleichen. */
+    private fun listSigs(): Map<String, Int> {
+        val d = store.data.value
+        val me = d.profile ?: return emptyMap()
+        return d.bands.flatMap { b -> Setlists.merge(b, me).map { it.id to (it.title + it.songs.joinToString { s -> s.key }).hashCode() } }
+            .toMap()
+    }
+
+    /** Nur Listen mit Playlist abgleichen, die sich seit [before] geändert haben (oder gelöscht wurden). */
+    private fun syncChanged(before: Map<String, Int>) {
+        val after = listSigs()
+        val linked = store.data.value.bands.flatMap { b -> b.myLinks.keys.map { it.substringBefore('|') } }.toSet()
+        (before.keys + after.keys).filter { it in linked && before[it] != after[it] }.forEach { syncMusic(only = it) }
     }
 
     override fun createSetlist(band: Band, title: String): String {
@@ -517,7 +536,7 @@ class BandPlanApp : Application(), UiActions {
                 } else it
             })
         }
-        syncMusic()
+        syncMusic(only = listId)
     }
 
     override fun musicPlaylists(service: String, done: (List<Pair<String, String>>?, String?) -> Unit) =
@@ -622,8 +641,21 @@ class BandPlanApp : Application(), UiActions {
 
     override fun setOpenList(listId: String?) {
         openListId = listId
+        openInterval = MUSIC_OPEN_MS
+        nextOpenAt = 0
         if (listId != null) syncMusicNow()
     }
+
+    /**
+     * Abstand für die offene Liste: 15 s, solange sich etwas tut; ändert sich in Spotify/Tidal
+     * nichts, verdoppelt er sich bis auf 1 Minute. Jede Änderung setzt ihn zurück.
+     */
+    @Volatile private var openInterval = MUSIC_OPEN_MS
+    @Volatile private var nextOpenAt = 0L
+    /** Wurde beim letzten Abgleich in Spotify/Tidal oder BandPlan etwas geändert? */
+    @Volatile private var remoteActivity = false
+    /** Letzter Stand jeder Playlist (Song-IDs), um Änderungen dort zu erkennen. */
+    private val remoteSigs = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /** Wann zuletzt alle Playlists abgeglichen wurden. */
     @Volatile private var lastFullMusic = 0L
@@ -638,8 +670,16 @@ class BandPlanApp : Application(), UiActions {
         if (!musicQueued.compareAndSet(false, true)) return
         worker.execute {
             musicQueued.set(false)
-            val all = System.currentTimeMillis() - lastFullMusic > MUSIC_ALL_MS
-            if (all) syncMusic() else openListId?.let { syncMusic(only = it) }
+            val now = System.currentTimeMillis()
+            val open = openListId
+            if (now - lastFullMusic > MUSIC_ALL_MS) {
+                syncMusic()
+            } else if (open != null && now >= nextOpenAt) {
+                remoteActivity = false
+                syncMusic(only = open)
+                openInterval = if (remoteActivity) MUSIC_OPEN_MS else minOf(openInterval * 2, 60_000L)
+                nextOpenAt = now + openInterval - 1_000
+            }
         }
     }
 
@@ -650,13 +690,31 @@ class BandPlanApp : Application(), UiActions {
     /** Gefundene Song-IDs je Dienst und ISRC (auch „nicht gefunden“), damit nicht ständig gesucht wird. */
     private val idCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** Dauerhafte Song-Zuordnung (Dienst|ISRC=ID): spart bei jedem Start die erneute Suche. */
+    private val idFile by lazy { java.io.File(filesDir, "music_ids.txt") }
+
+    private fun loadIdCache() = runCatching {
+        if (!idFile.exists()) return@runCatching
+        val lines = idFile.readLines()
+        lines.forEach { line ->
+            val i = line.lastIndexOf('=')
+            if (i > 0) idCache[line.substring(0, i)] = line.substring(i + 1)
+        }
+        // Datei klein halten: doppelte Zeilen zusammenfassen
+        if (lines.size > idCache.size + 200) idFile.writeText(idCache.entries.joinToString("") { "${it.key}=${it.value}\n" })
+    }
+
     private fun idFor(svc: MusicService, s: SongInfo): String? {
         (if (svc.id == MusicAuth.SPOTIFY) s.spotifyId else s.tidalId)?.let { return it }
         val isrc = s.isrc ?: return null
         val key = "${svc.id}|$isrc"
         idCache[key]?.let { return it.ifEmpty { null } }
         val found = svc.findByIsrc(isrc)
-        idCache[key] = found.orEmpty()
+        // „Nicht gefunden“ nur merken, wenn die Suche wirklich geklappt hat (nicht bei Sperre/kein Netz)
+        if (found != null || svc.lastError in 200..299) {
+            idCache[key] = found.orEmpty()
+            runCatching { idFile.appendText("$key=${found.orEmpty()}\n") }
+        }
         return found
     }
 
@@ -684,7 +742,10 @@ class BandPlanApp : Application(), UiActions {
                         continue
                     }
                     val fresh = store.data.value.bands.firstOrNull { it.id == b.id }?.myLinks?.get(key) ?: continue
-                    if (runCatching { syncOne(b.id, listId, key, fresh, svc, me) }.getOrDefault(false)) changed = true
+                    if (runCatching { syncOne(b.id, listId, key, fresh, svc, me) }.getOrDefault(false)) {
+                        changed = true
+                        remoteActivity = true
+                    }
                     if (svc.lastError == 429) musicPauseUntil = System.currentTimeMillis() + 60_000
                 }
             }
@@ -724,6 +785,8 @@ class BandPlanApp : Application(), UiActions {
         val snap = svc.snapshot(link.playlistId)
         if (snap != null && snap == link.snapshot && beforeHash == link.bandHash) return false
         val raw = svc.items(link.playlistId) ?: return false
+        val sig = raw.joinToString(",") { it.serviceId }
+        remoteSigs.put(key, sig)?.let { old -> if (old != sig) remoteActivity = true }
         // Songs über ihre Dienst-ID wiedererkennen (sicherer als nur über ISRC)
         val byId = HashMap<String, String>()
         before.songs.forEach { s -> (if (svc.id == MusicAuth.SPOTIFY) s.spotifyId else s.tidalId)?.let { byId[it] = s.key } }
@@ -893,9 +956,11 @@ class BandPlanApp : Application(), UiActions {
 
 
     override fun refresh(band: Band) = worker.execute {
+        val before = listSigs()
         sync.refresh(band)
         syncRehearsals()
-        syncMusic()
+        // Änderung eines Bandmitglieds: nur die betroffenen Listen abgleichen
+        syncChanged(before)
     }
 
     override val configured: Boolean get() = sync.configured

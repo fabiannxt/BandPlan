@@ -587,14 +587,15 @@ fun SongSearchScreen(
 
     // Vorschläge während des Tippens: kurz nach der letzten Eingabe suchen
     LaunchedEffect(query, service) {
-        if (query.isBlank()) {
+        // Erst ab 3 Zeichen und nach kurzer Tipp-Pause suchen (spart Anfragen bei Spotify/Tidal)
+        if (query.trim().length < 3) {
             searchNo++
             results = null
             failed = null
             loading = false
             return@LaunchedEffect
         }
-        kotlinx.coroutines.delay(300)
+        kotlinx.coroutines.delay(600)
         search()
     }
 

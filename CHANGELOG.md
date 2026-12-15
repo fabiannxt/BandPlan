@@ -3,6 +3,13 @@
 ## Unveröffentlicht
 
 ### 15.12.2026 (Spotify-Sperre)
+- Noch sparsamer mit Spotify/Tidal:
+  - Die App merkt sich dauerhaft, welcher Song bei Spotify/Tidal welcher ist, statt
+    bei jedem Start erneut zu suchen.
+  - Ändert sich eine geöffnete Liste in Spotify/Tidal nicht, prüft die App seltener
+    (bis 1 Minute); bei jeder Änderung wieder alle 15 Sekunden.
+  - Song-Suche erst ab 3 Zeichen und nach einer etwas längeren Tipp-Pause.
+  - Ändert jemand eine Liste, wird nur diese Liste abgeglichen, nicht alle.
 - Sperrt Spotify oder Tidal die App wegen zu vieler Anfragen, merkt sich BandPlan
   die Pause auch über einen Neustart hinweg und fragt bis dahin gar nicht mehr nach
   (jede Anfrage während der Sperre kann sie verlängern).
