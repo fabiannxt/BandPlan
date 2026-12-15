@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.4.1** (15.12.2026)
+Aktuelle Version: **0.5.0** (15.12.2026)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -70,6 +70,7 @@ Test-App deinstallieren → Release-Version installieren → Sicherung einspiele
 - ▶ in Android Studio installiert **„BandPlan Test“** – eine eigene App neben der
   echten BandPlan (aus Obtainium). Eigene Daten, eigene Einladungslinks
   (`bandplantest://…`), keine Berührung mit der echten App.
+  Unterscheiden: Die echte App hat „BP“-Punkte auf Graphit, die Test-App auf Schwarz.
 - Zum Testen in der Test-App ein eigenes Test-Profil und eine **Test-Band** anlegen
   (zweites Handy einladen), nicht der echten Band beitreten.
 - Spotify/Tidal in der Test-App: Im jeweiligen Entwicklerbereich zusätzlich die

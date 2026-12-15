@@ -1,6 +1,22 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.5.0 – 15.12.2026
+
+**Kurz zusammengefasst:**
+- **Neues Aussehen im Stil von Teenage Engineering:** Aluminium-Grau bzw. Schwarz,
+  Tasten in Orange, Blau und Graphit, Punktmatrix-Schrift, Leiste unten zum schnellen
+  Wechseln zwischen Start, Kalender, Setlists, Demos und Neues.
+- **Neues App-Symbol** („BP“ aus Punkten) und Startbildschirm ohne Weiß.
+- **Einstellungen an einem Ort** (Band / App), nach Häufigkeit sortiert; schlankes Seitenmenü.
+- **Demos:** neue Kacheln und Kanäle, Spuren einklappbar; Akkorde und Tabs bearbeiten
+  aufgeräumt (Teile zuklappen, ⋮-Menü), Tabs ans Anschlagmuster anpassen,
+  Wiederholungen ausschreiben auch bei Tabs.
+- **Songtext, Akkorde, Tabs:** Bearbeiten und Ansehen getrennt, Transponieren,
+  automatisch scrollen, Griffbrett, Tabs aus Akkorden erzeugen.
+- **Kalender teilt sich beim Öffnen automatisch**, verständlichere Fehlermeldungen.
+- Zuklappen wird gemerkt.
+
+Einzelheiten:
 
 ### 15.12.2026 (Seitenmenü schlichter, Einstellungen sortiert)
 - **Seitenmenü schmaler:** bedeckt nur gut drei Viertel des Bildschirms, rechts bleibt
