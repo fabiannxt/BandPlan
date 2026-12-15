@@ -24,6 +24,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -592,7 +593,7 @@ fun ModeSwitch(options: List<String>, selected: Int, modifier: Modifier = Modifi
     if (!isNewDesign) {
         androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
             options.forEachIndexed { i, label ->
-                androidx.compose.material3.SegmentedButton(
+                SegmentedButton(
                     selected = i == selected,
                     onClick = { onSelect(i) },
                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, options.size),
