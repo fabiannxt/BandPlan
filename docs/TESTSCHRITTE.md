@@ -302,3 +302,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 97. **Foto:** Hochkant aufgenommenes Handyfoto als Profilbild → steht richtig herum.
 98. **Dunkelmodus Neuigkeiten / Nächste Probe:** keine grellweißen Kacheln, Probe-Karte grau
     mit orangem Streifen.
+99. **Nach dem Umbau (gemeinsamer Teil):** Band öffnen → Daten der anderen kommen;
+    etwas ändern → anderes Handy sieht es nach Sekunden (Sofort-Signal); Einladung
+    erstellen und auf zweitem Handy einfügen; Demo-Spur hochladen und auf anderem Handy
+    abspielen; Spur in Ordner speichern; Spotify/Tidal-Liste abgleichen und Song suchen;
+    Sicherung speichern und laden; App neu starten → alles noch da.

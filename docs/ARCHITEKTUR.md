@@ -56,8 +56,12 @@ Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
 Seit dem iPhone-Umbau (Dezember 2026) liegt alles ohne Gerätebezug im Modul
 `shared` (Kotlin Multiplatform, Ziele: JVM für Android, iosArm64, iosSimulatorArm64):
 Datenmodell, Setlists, Demos, Proben, Rollen, Raum, Transponieren, Tabs,
-Verschlüsselung (`Crypto`) und Einladungslinks. Gerätespezifisches steckt hinter
-`expect`/`actual` (`Platform` für Zufall/SHA-256/AES-GCM, `Sign` für ECDSA).
+Verschlüsselung (`Crypto`), Einladungslinks, Speichern (`Store`), Abgleich (`Sync`),
+Sofort-Signal (`Realtime`), Tonspuren-Speicher (`FileStore`) und Spotify/Tidal (`Music`).
+Gerätespezifisches steckt hinter `expect`/`actual`: `Platform` (Zufall, SHA-256, AES-GCM),
+`Sign` (ECDSA), `Net` (HTTP und WebSocket; Android: OkHttp), `LocalFiles` (Dateien),
+`sleepMs`, `countryCode`. Sperren über `kotlinx.atomicfu`, Zeitgeber über Coroutinen.
+Noch in der App: Orchestrierung (`BandPlanApp`), Oberfläche, Kalender, Audio.
 Formate sind auf allen Systemen gleich; `CompatTest` prüft das gegen die alte Android-Umsetzung.
 Die CI prüft mit `compileCommonMainKotlinMetadata`, dass im gemeinsamen Teil
 keine reinen Java-/Android-Funktionen landen.

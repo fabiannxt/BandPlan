@@ -7,6 +7,9 @@
   Einladungen liegen jetzt in einem gemeinsamen Teil für Android und iPhone.
   Für euch ändert sich nichts; ein Test stellt sicher, dass Verschlüsselung und
   Einladungslinks genau wie vorher funktionieren.
+- Intern: Speichern, Abgleich mit dem Server, Sofort-Signal, Tonspuren-Speicher und
+  Spotify/Tidal ebenfalls im gemeinsamen Teil – mit einer kleinen eigenen Internet-Schicht
+  (Android nutzt darunter weiter OkHttp, keine neuen Verbindungen).
 
 ### 15.12.2026 (Eigene Songs in Setlists, ruhigere Kacheln)
 - **Eigene Songs in Setlists:** Beim Hinzufügen erscheinen oben „Eigene Songs“ aus den
