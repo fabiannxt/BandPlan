@@ -249,4 +249,4 @@ private fun JoinPreview() = Frame { JoinScreen("", Sample.data.bands, {}) {} }
 
 @Preview(name = "11 Einstellungen", showBackground = true, widthDp = 360, heightDp = 1000)
 @Composable
-private fun SettingsPreview() = Frame { SettingsScreen(FakeActions, Sample.data) {} }
+private fun SettingsPreview() = Frame { SettingsScreen(FakeActions, Sample.data, {}) }
