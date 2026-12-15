@@ -160,7 +160,19 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             )
         }
 
-        draft.forEachIndexed { index, s ->
+        // Songtext: ein durchgehendes Blatt ohne Kästen, damit man beim Singen gut lesen kann
+        if (sheet == "lyrics" && draft.isNotEmpty()) {
+            LyricsSheet(
+                sections = draft,
+                onText = { id, t -> update(id) { it.copy(text = t) } },
+                onKind = { id, kind -> update(id) { it.copy(kind = kind, label = if (kind == "custom") it.label.ifBlank { "Eigener Teil" } else "") } },
+                onLabel = { id, label -> update(id) { it.copy(label = label.take(40)) } },
+                onMove = { from, to -> draft.add(to, draft.removeAt(from)) },
+                onDelete = { i -> draft.removeAt(i) },
+            )
+        }
+
+        if (sheet != "lyrics") draft.forEachIndexed { index, s ->
             SectionCard(
                 title = Demos.title(draft, s),
                 section = s,
@@ -245,6 +257,111 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                     onBack()
                 }) { Text("Speichern") }
             },
+        )
+    }
+}
+
+/**
+ * Songtext als ein durchgehendes Blatt: kleine Überschrift („Verse 1“), darunter der Text
+ * ohne Rahmen. Art ändern, verschieben, umbenennen und löschen über das ⋮-Menü.
+ */
+@Composable
+private fun LyricsSheet(
+    sections: List<SheetSection>,
+    onText: (String, String) -> Unit,
+    onKind: (String, String) -> Unit,
+    onLabel: (String, String) -> Unit,
+    onMove: (Int, Int) -> Unit,
+    onDelete: (Int) -> Unit,
+) {
+    var renaming by remember { mutableStateOf<SheetSection?>(null) }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 16.dp)) {
+            sections.forEachIndexed { i, s ->
+                var menu by remember(s.id) { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = if (i == 0) 0.dp else 10.dp)) {
+                    Text(
+                        Demos.title(sections, s),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box {
+                        IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                androidx.compose.material.icons.Icons.Default.MoreVert,
+                                contentDescription = "Teil bearbeiten",
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            Demos.KINDS.forEach { (kind, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label, fontWeight = if (kind == s.kind) FontWeight.Bold else null) },
+                                    onClick = {
+                                        menu = false
+                                        onKind(s.id, kind)
+                                        if (kind == "custom") renaming = s
+                                    },
+                                )
+                            }
+                            androidx.compose.material3.HorizontalDivider()
+                            if (s.kind == "custom") {
+                                DropdownMenuItem(text = { Text("Umbenennen") }, onClick = { menu = false; renaming = s })
+                            }
+                            if (i > 0) DropdownMenuItem(text = { Text("Nach oben") }, onClick = { menu = false; onMove(i, i - 1) })
+                            if (i < sections.lastIndex) {
+                                DropdownMenuItem(text = { Text("Nach unten") }, onClick = { menu = false; onMove(i, i + 1) })
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Löschen", color = MaterialTheme.colorScheme.error) },
+                                onClick = { menu = false; onDelete(i) },
+                            )
+                        }
+                    }
+                }
+                Box(Modifier.padding(end = 16.dp)) {
+                    if (s.text.isEmpty()) {
+                        Text(
+                            "Text …",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        )
+                    }
+                    BasicTextField(
+                        value = s.text,
+                        onValueChange = { onText(s.id, it) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            lineHeight = 26.sp,
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+    renaming?.let { s ->
+        var name by remember(s.id) { mutableStateOf(s.label.ifBlank { "Eigener Teil" }) }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Name des Teils") },
+            text = {
+                OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true)
+            },
+            confirmButton = {
+                TextButton(onClick = { onLabel(s.id, name.trim()); renaming = null }, enabled = name.isNotBlank()) {
+                    Text("OK")
+                }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
         )
     }
 }

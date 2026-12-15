@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Songtext durchgehend)
+- Der Songtext ist jetzt ein durchgehendes Blatt ohne Kästen und großen Abstände:
+  kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
+  Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
+
 ### 15.12.2026 (Test-App: Abgleich-Schalter)
 - Nur in „BandPlan Test“: Schalter oben in den Setlists, der den automatischen Abgleich
   mit Spotify/Tidal abschaltet (schont das gemeinsame Kontingent). Suche, Übernehmen und
