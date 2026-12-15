@@ -6,7 +6,8 @@
 - Sperrt Spotify oder Tidal die App wegen zu vieler Anfragen, merkt sich BandPlan
   die Pause auch über einen Neustart hinweg und fragt bis dahin gar nicht mehr nach
   (jede Anfrage während der Sperre kann sie verlängern).
-- Die Meldung nennt jetzt die Uhrzeit, bis wann gesperrt ist (z. B. „bis 16:55 Uhr“),
+- Die Meldung nennt jetzt Datum und Uhrzeit, bis wann gesperrt ist
+  (z. B. „bis 15.12.2026, 16:55 Uhr“),
   auch in den Einstellungen unter Musikdienste.
 
 ## 0.3.0 – 15.12.2026

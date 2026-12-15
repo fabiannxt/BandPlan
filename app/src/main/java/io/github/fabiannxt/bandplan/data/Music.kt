@@ -89,16 +89,10 @@ object MusicLimits {
         return until[host]?.takeIf { it > System.currentTimeMillis() }
     }
 
-    /** „bis 16:55 Uhr“ bzw. „bis morgen 09:10 Uhr“ */
+    /** „bis 15.12.2026, 16:55 Uhr“ */
     fun untilText(ms: Long): String {
         val t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
-        val today = java.time.LocalDate.now()
-        val time = "%02d:%02d Uhr".format(t.hour, t.minute)
-        return when (t.toLocalDate()) {
-            today -> "bis $time"
-            today.plusDays(1) -> "bis morgen $time"
-            else -> "bis ${t.dayOfMonth}.${t.monthValue}. $time"
-        }
+        return "bis %d.%d.%d, %02d:%02d Uhr".format(t.dayOfMonth, t.monthValue, t.year, t.hour, t.minute)
     }
 }
 
