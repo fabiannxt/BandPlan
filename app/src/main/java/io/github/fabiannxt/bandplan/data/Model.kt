@@ -241,6 +241,8 @@ data class AppData(
     val signal: String = "rot",
     /** Signalfarbe im TE-Design. */
     val teSignal: String = "orange",
+    /** Farben für frei/belegt im TE-Design. */
+    val teSlotColors: String = "te",
     /** Farben für frei/belegt: "gruenrot" oder "blauorange". */
     val slotColors: String = "gruenrot",
     /** Feste Proben in den eigenen Kalender schreiben? null = noch nicht gefragt. */

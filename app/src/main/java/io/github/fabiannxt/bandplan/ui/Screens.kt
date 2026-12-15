@@ -367,10 +367,13 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                     }
                 }
                 Text("Frei / belegt im Bandkalender", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SlotColorSets.forEach { set ->
+                val slotNow = if (data.design == "te") data.teSlotColors else data.slotColors
+                val newLook = data.design != "klassisch"
+                val slotChips: @Composable (Modifier) -> Unit = { mod ->
+                    (if (newLook) SlotColorSets else SlotColorSets.take(2)).forEach { set ->
                         FilterChip(
-                            selected = data.slotColors == set.id,
+                            modifier = mod,
+                            selected = slotNow == set.id,
                             onClick = { app.setSlotColors(set.id) },
                             label = { Text(set.label) },
                             leadingIcon = {
@@ -381,6 +384,11 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                             },
                         )
                     }
+                }
+                if (newLook) {
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) { slotChips(Modifier) }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { slotChips(Modifier) }
                 }
                 val newDesign = data.design == "neu" || data.design == "te"
                 val chosenSignal = if (data.design == "te") data.teSignal else data.signal

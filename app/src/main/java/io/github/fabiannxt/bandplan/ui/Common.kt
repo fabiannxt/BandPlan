@@ -94,6 +94,12 @@ val SlotColorSets = listOf(
         free = Color(0xFFA9C7EA), busy = Color(0xFFF1C394),
         freeDark = Color(0xFF3D6893), busyDark = Color(0xFF8F6133),
     ),
+    // Passend zum TE-Design: Tastenblau für frei, Signalorange für belegt
+    SlotColors(
+        "te", "TE Blau / Orange",
+        free = Color(0xFF8DB0F0), busy = Color(0xFFFF9C5B),
+        freeDark = Color(0xFF2F5DB5), busyDark = Color(0xFFB4531C),
+    ),
 )
 
 class ResolvedSlots(val free: Color, val busy: Color)
@@ -226,7 +232,7 @@ fun Page(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
-        modifier = Modifier.dotGrid(),
+        modifier = Modifier.background(MaterialTheme.colorScheme.background).dotGrid(),
         containerColor = if (isNewDesign) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(

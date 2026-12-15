@@ -2,6 +2,19 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (TE-Design verfeinert)
+- **Kein weißer Hintergrund mehr im Dunkelmodus:** Alle Unterseiten haben jetzt
+  durchgehend den Hintergrund des Designs (vorher schien bei manchen Seiten Weiß durch).
+- **Frei/belegt in TE-Farben:** Tastenblau für frei, Orange für belegt (umstellbar,
+  das TE-Design merkt sich seine eigene Wahl).
+- **Seitenmenü im TE-Stil:** eckige Einträge, Nummern, Abschnitte mit Haarlinie.
+- **Mitglieder auf der Startseite:** Leiste mit Gesichtern und großer Zahl, Antippen
+  klappt die Liste auf.
+- **Setlists als Kacheln:** Cover-Mosaik (oder farbige Taste mit Nummer), Titel,
+  Etiketten für Anzahl Songs, Dauer und verknüpften Dienst.
+- **Songs in einer Liste:** große farbige Nummern (Orange/Blau im Wechsel),
+  Interpret und Dauer als Mono-Beschriftung, feine Trennlinien.
+
 ### 15.12.2026 (Design „TE“)
 - **Drittes Design im Stil von Teenage Engineering** (jetzt Standard): Aluminium-Grau
   statt Weiß, Graphit- und blaue Tasten, Orange als Signal, kleine Ecken statt Pillen,

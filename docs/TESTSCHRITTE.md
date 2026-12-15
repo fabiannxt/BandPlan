@@ -264,3 +264,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     nichts grell Weißes. Start zeigt drei Tasten (Kalender mit KW, Setlists, Demos) →
     jede öffnet die richtige Seite. Knöpfe eckig. Hell und dunkel, Text gut lesbar.
     Zwischen TE, Nothing und Klassisch hin und her schalten → alles funktioniert.
+82. **TE dunkel:** Handy auf Dunkel → jede Unterseite (Demo, Einstellungen, Mein Kalender,
+    Band-Einstellungen, Tabs, Setlist) hat dunklen Hintergrund, nirgends Weiß.
+83. **TE-Kacheln:** Setlists zeigen Mosaik bzw. Nummer, Etiketten passen in eine Zeile;
+    lange drücken markiert weiterhin. In einer Liste: Nummern 01, 02 … abwechselnd farbig,
+    ↑ ↓ ✕ funktionieren. Seitenmenü und Mitglieder-Leiste ansehen, Antippen klappt auf.

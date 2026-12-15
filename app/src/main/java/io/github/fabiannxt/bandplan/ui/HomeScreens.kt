@@ -61,6 +61,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
@@ -188,7 +189,12 @@ fun HomeScreen(
     ModalNavigationDrawer(
         drawerState = drawer,
         drawerContent = {
-            ModalDrawerSheet {
+            val te = isTeDesign
+            val itemShape = if (te) RoundedCornerShape(8.dp) else CircleShape
+            ModalDrawerSheet(
+                drawerShape = if (te) RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp)
+                else androidx.compose.material3.DrawerDefaults.shape,
+            ) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
                     Row(
                         modifier = Modifier.padding(vertical = 8.dp),
@@ -197,24 +203,33 @@ fun HomeScreen(
                         IconButton(onClick = { scope.launch { drawer.close() } }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menü schließen")
                         }
-                        Text(
+                        if (te) {
+                            SignalDot()
+                            Text("BANDPLAN", style = MaterialTheme.typography.labelLarge)
+                        } else Text(
                             "BandPlan",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Text(
+                    if (te) {
+                        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { SectionTitle("Bands") }
+                    } else Text(
                         "Bands",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
-                    data.bands.forEach { b ->
+                    data.bands.forEachIndexed { i, b ->
                         NavigationDrawerItem(
                             label = { Text(b.title) },
                             icon = { Avatar(b.title, b.photo, 28.dp) },
                             selected = b.id == band?.id,
                             onClick = { closeAnd { onSelectBand(b.id) } },
+                            badge = if (te) {
+                                { Text("%02d".format(i + 1), style = MaterialTheme.typography.labelSmall) }
+                            } else null,
+                            shape = itemShape,
                         )
                     }
                     NavigationDrawerItem(
@@ -222,19 +237,24 @@ fun HomeScreen(
                         icon = { Icon(Icons.Default.Edit, contentDescription = null) },
                         selected = false,
                         onClick = { closeAnd { go(Screen.Bands) } },
+                        shape = itemShape,
                     )
-                    HorizontalDivider(Modifier.padding(16.dp))
+                    if (te) {
+                        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { SectionTitle("Mehr") }
+                    } else HorizontalDivider(Modifier.padding(16.dp))
                     NavigationDrawerItem(
                         label = { Text("Mein Kalender") },
                         icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
                         selected = false,
                         onClick = { closeAnd { go(Screen.MyCalendar) } },
+                        shape = itemShape,
                     )
                     NavigationDrawerItem(
                         label = { Text("Einstellungen") },
                         icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                         selected = false,
                         onClick = { closeAnd { go(Screen.Settings) } },
+                        shape = itemShape,
                     )
                 }
             }
@@ -242,7 +262,7 @@ fun HomeScreen(
     ) {
         val new = isNewDesign
         Scaffold(
-            modifier = Modifier.dotGrid(),
+            modifier = Modifier.background(MaterialTheme.colorScheme.background).dotGrid(),
             containerColor = if (new) Color.Transparent else MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
@@ -466,6 +486,37 @@ private fun BandContent(
             }
         }
             }
+        }
+    }
+    if (isTeDesign && !showMembers) {
+        // TE: Mitglieder als Leiste mit Gesichtern und großer Zahl
+        val people = listOf(me.name to me.photo) +
+            band.members.values.sortedBy { it.name.lowercase() }.map { it.name to it.photo }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .clickable { showMembers = true }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+                people.take(6).forEach { (n, p) ->
+                    Box(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .padding(2.dp),
+                    ) { Avatar(n, p, 36.dp) }
+                }
+            }
+            Text("${people.size}", style = MaterialTheme.typography.displaySmall)
+            Text(
+                if (people.size == 1) " PERSON" else " LEUTE",
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(top = 14.dp),
+            )
         }
     }
     if (showMembers) Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {

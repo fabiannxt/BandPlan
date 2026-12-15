@@ -443,6 +443,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
             )
         }
     } else {
-        body()
+        // Undurchsichtiger Hintergrund, damit nie das helle Fenster durchscheint
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { body() }
     }
 }

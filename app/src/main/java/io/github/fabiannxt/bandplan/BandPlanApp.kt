@@ -161,7 +161,9 @@ class BandPlanApp : Application(), UiActions {
 
     override fun setAccent(name: String) = store.update { it.copy(accent = name) }
 
-    override fun setSlotColors(id: String) = store.update { it.copy(slotColors = id) }
+    override fun setSlotColors(id: String) = store.update {
+        if (it.design == "te") it.copy(teSlotColors = id) else it.copy(slotColors = id)
+    }
 
     override fun setDesign(id: String) = store.update { it.copy(design = id) }
 

@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
             BandPlanTheme(
                 mode = data.theme,
                 accent = data.accent,
-                slotColors = data.slotColors,
+                slotColors = if (data.design == "te") data.teSlotColors else data.slotColors,
                 design = data.design,
                 signal = if (data.design == "te") data.teSignal else data.signal,
             ) {

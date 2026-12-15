@@ -40,6 +40,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -208,6 +214,22 @@ fun SetlistsScreen(
                 Button(onClick = { creating = true }) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Text("  Neue Liste")
+                }
+            }
+        } else if (isTeDesign) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                lists.forEachIndexed { i, l ->
+                    val isSelected = l.id == selectedId
+                    SetlistTile(
+                        index = i,
+                        list = l,
+                        services = band.linksFor(l.id).keys.map { serviceName(it) },
+                        selected = isSelected,
+                        modifier = Modifier.combinedClickable(
+                            onClick = { if (selectedId != null) selectedId = if (isSelected) null else l.id else onOpen(l.id) },
+                            onLongClick = { selectedId = l.id },
+                        ),
+                    )
                 }
             }
         } else {
@@ -481,10 +503,27 @@ fun SetlistScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 list.songs.forEachIndexed { i, song ->
+                    if (isTeDesign && i > 0) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
                     ListItem(
                         leadingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
+                                if (isTeDesign) {
+                                    Text(
+                                        "%02d".format(i + 1),
+                                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = DotFont),
+                                        color = if (i % 2 == 0) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.width(40.dp),
+                                    )
+                                } else Text(
                                     "${i + 1}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -497,7 +536,13 @@ fun SetlistScreen(
                         },
                         headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
-                            Text(
+                            if (isTeDesign) Text(
+                                listOf(song.artist.uppercase(), if (song.durationMs > 0) duration(song.durationMs) else "")
+                                    .filter { it.isNotBlank() }.joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            ) else Text(
                                 listOf(song.artist, if (song.durationMs > 0) duration(song.durationMs) else "")
                                     .filter { it.isNotBlank() }.joinToString(" · "),
                                 maxLines = 1,
@@ -722,4 +767,98 @@ fun SongSearchScreen(
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Hinzufügen") }
     }
+}
+
+/**
+ * TE-Kachel für eine Liste: links ein Cover-Mosaik (oder eine farbige Taste mit Nummer),
+ * daneben Titel und kleine Etiketten wie auf einem Gerät.
+ */
+@Composable
+private fun SetlistTile(
+    index: Int,
+    list: io.github.fabiannxt.bandplan.data.SetlistView,
+    services: List<String>,
+    selected: Boolean,
+    modifier: Modifier,
+) {
+    val c = MaterialTheme.colorScheme
+    val keyColors = listOf(c.primary to c.onPrimary, c.tertiary to c.onTertiary, c.secondaryContainer to c.onSecondaryContainer)
+    val (keyBg, keyFg) = keyColors[index % keyColors.size]
+    val covers = list.songs.mapNotNull { it.coverUrl }.distinct().take(4)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) c.secondaryContainer else c.surfaceContainerLow)
+            .then(modifier)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(76.dp).clip(RoundedCornerShape(8.dp)).background(keyBg),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (covers.size >= 4) {
+                Column {
+                    Row { Cover(covers[0], 38.dp); Cover(covers[1], 38.dp) }
+                    Row { Cover(covers[2], 38.dp); Cover(covers[3], 38.dp) }
+                }
+            } else if (covers.isNotEmpty()) {
+                Cover(covers[0], 76.dp)
+            } else {
+                Text("%02d".format(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = keyFg)
+            }
+        }
+        Column(
+            Modifier.weight(1f).padding(start = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val fg = if (selected) c.onSecondaryContainer else c.onSurface
+            Text(
+                "LISTE %02d · %s".format(index + 1, list.creatorName.uppercase()),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) fg else c.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                list.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Tag("${list.songs.size} ${if (list.songs.size == 1) "SONG" else "SONGS"}", fg)
+                if (list.songs.isNotEmpty()) Tag(duration(Setlists.totalMs(list)), fg)
+                if (services.isNotEmpty()) {
+                    Tag(
+                        if (services.size == 1) services[0].uppercase() else "${services.size} DIENSTE",
+                        keyBg, filled = true, onFill = keyFg,
+                    )
+                }
+            }
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "Öffnen",
+            tint = if (selected) c.onSecondaryContainer else c.onSurfaceVariant,
+        )
+    }
+}
+
+/** Kleines Etikett mit Rahmen (oder gefüllt), Mono-Schrift. */
+@Composable
+private fun Tag(text: String, color: Color, filled: Boolean = false, onFill: Color = color) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = if (filled) onFill else color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .then(if (filled) Modifier.background(color) else Modifier.border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(4.dp)))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
