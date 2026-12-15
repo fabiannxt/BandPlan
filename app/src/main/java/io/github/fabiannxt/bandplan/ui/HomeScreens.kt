@@ -935,44 +935,9 @@ fun BandSettingsScreen(
     val isAdmin = band.roleOf(myPub) != Role.MEMBER
     Page("Einstellungen", onBack) {
         header()
-        SectionTitle("Nur für dich") {
-            InfoButton(
-                "Farbe im eigenen Kalender",
-                "In dieser Farbe trägt BandPlan die Proben von „${band.title}“ in deinen " +
-                    "Kalender ein. Die anderen sehen deine Wahl nicht. Angeboten werden die " +
-                    "Farben, die dein Kalender (z. B. Google) selbst kennt – nur die kommen " +
-                    "dort auch an.",
-            )
-        }
+        // Reihenfolge nach Häufigkeit: eigener Kalender → Band → eigene Farbe → Auflösen
+        SectionTitle("Dein Kalender")
         MyShareCard(app, band, writeOn, onSettings)
-        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Farbe der Proben in deinem Kalender", style = MaterialTheme.typography.labelLarge)
-                if (!writeOn) {
-                    Text(
-                        "Schalte zuerst in den Einstellungen „Proben in meinen Kalender“ ein.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    val colors = remember { app.eventColors() }
-                    val selected = colors.firstOrNull {
-                        (band.myColorKey != null && it.key == band.myColorKey) ||
-                            (band.myColorKey == null && band.myColor != null && it.color == band.myColor)
-                    }
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        // „Standard“ = Farbe des Kalenders
-                        ColorDot(null, selected == null && band.myColor == null) { app.setBandColor(band, null) }
-                        colors.forEach { c ->
-                            ColorDot(Color(c.color), c == selected) { app.setBandColor(band, c) }
-                        }
-                    }
-                }
-            }
-        }
 
         if (isAdmin) {
         SectionTitle("Für alle in der Band")
@@ -1053,6 +1018,44 @@ fun BandSettingsScreen(
         ) { Text("Für alle speichern") }
         }
 
+        SectionTitle("Farbe der Proben") {
+            InfoButton(
+                "Farbe im eigenen Kalender",
+                "In dieser Farbe trägt BandPlan die Proben von „${band.title}“ in deinen " +
+                    "Kalender ein. Die anderen sehen deine Wahl nicht. Angeboten werden die " +
+                    "Farben, die dein Kalender (z. B. Google) selbst kennt – nur die kommen " +
+                    "dort auch an.",
+            )
+        }
+        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Farbe der Proben in deinem Kalender", style = MaterialTheme.typography.labelLarge)
+                if (!writeOn) {
+                    Text(
+                        "Schalte zuerst in den Einstellungen „Proben in meinen Kalender“ ein.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val colors = remember { app.eventColors() }
+                    val selected = colors.firstOrNull {
+                        (band.myColorKey != null && it.key == band.myColorKey) ||
+                            (band.myColorKey == null && band.myColor != null && it.color == band.myColor)
+                    }
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        // „Standard“ = Farbe des Kalenders
+                        ColorDot(null, selected == null && band.myColor == null) { app.setBandColor(band, null) }
+                        colors.forEach { c ->
+                            ColorDot(Color(c.color), c == selected) { app.setBandColor(band, c) }
+                        }
+                    }
+                }
+            }
+        }
+
         if (band.roleOf(myPub) == Role.FOUNDER) {
             SectionTitle("Gefahrenzone")
             OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
@@ -1102,9 +1105,8 @@ private fun ColorDot(color: Color?, selected: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * Seitenmenü im TE-Stil – wie das Bedienfeld eines Geräts:
- * orangene Kopf-Taste mit Punktschrift, Bands als nummerierte Tasten mit „LED“,
- * darunter große farbige Tasten für Kalender, Einstellungen und Profil.
+ * Seitenmenü im TE-Stil, bewusst schlicht: kleine Kopfzeile, Bands als Zeilen mit Nummer
+ * und „LED“, darunter Einträge mit kleinen farbigen Tasten-Symbolen.
  */
 @Composable
 private fun MenuPanel(
@@ -1122,92 +1124,92 @@ private fun MenuPanel(
     Column(
         Modifier
             .fillMaxSize()
-            .dotGrid()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        // Kopf: orangene Taste mit Logo, Name und Schließen
-        Surface(color = c.primary, contentColor = c.onPrimary, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("BP-1", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menü schließen")
-                    }
-                }
-                Text("BANDPLAN", style = MaterialTheme.typography.displaySmall, maxLines = 1)
-                Row(
-                    Modifier
-                        .padding(top = 10.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable(onClick = onProfile)
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Avatar(me.name, me.photo, 28.dp)
-                    Text(
-                        "  HALLO, ${me.name.uppercase()}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+            IconButton(onClick = onClose) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menü schließen")
             }
+            SignalDot()
+            Text("BANDPLAN", style = MaterialTheme.typography.titleLarge.copy(fontFamily = DotFont))
+        }
+        MenuRow(onClick = onProfile) {
+            Avatar(me.name, me.photo, 28.dp)
+            Text(me.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            Text("PROFIL", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
         }
 
-        SectionTitle("Bands")
+        Box(Modifier.padding(top = 8.dp)) { SectionTitle("Bands") }
         bands.forEachIndexed { i, b ->
             val on = b.id == current
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(if (on) c.secondaryContainer else c.surfaceContainerLow)
-                    .clickable { onSelectBand(b.id) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            MenuRow(selected = on, onClick = { onSelectBand(b.id) }) {
                 Text(
                     "%02d".format(i + 1),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = DotFont),
-                    color = if (on) c.primary else c.onSurfaceVariant,
-                    modifier = Modifier.width(36.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (on) c.onSecondaryContainer else c.onSurfaceVariant,
+                    modifier = Modifier.width(26.dp),
                 )
-                Avatar(b.title, b.photo, 32.dp)
+                Avatar(b.title, b.photo, 28.dp)
                 Text(
                     b.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (on) c.onSecondaryContainer else c.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 10.dp),
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
                 )
                 // „LED“: leuchtet bei der gewählten Band
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (on) c.primary else c.outline),
-                )
+                Box(Modifier.size(7.dp).clip(RoundedCornerShape(2.dp)).background(if (on) c.primary else c.outlineVariant))
             }
         }
-        OutlinedButton(onClick = onBands, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(" Bands verwalten")
+        MenuRow(onClick = onBands) {
+            MenuKey(Icons.Default.Edit, c.surfaceContainerHighest, c.onSurface)
+            Text("Bands verwalten", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
         }
 
-        SectionTitle("Mehr")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KeyTile("A", "Mein Kalender", Icons.Default.DateRange, "", "", c.tertiary, c.onTertiary, Modifier.weight(1f), onCalendar)
-            KeyTile("B", "Einstellungen", Icons.Default.Settings, "", "", c.secondaryContainer, c.onSecondaryContainer, Modifier.weight(1f), onSettings)
+        Box(Modifier.padding(top = 8.dp)) { SectionTitle("Mehr") }
+        MenuRow(onClick = onCalendar) {
+            MenuKey(Icons.Default.DateRange, c.tertiary, c.onTertiary)
+            Text("Mein Kalender", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+        }
+        MenuRow(onClick = onSettings) {
+            MenuKey(Icons.Default.Settings, c.primary, c.onPrimary)
+            Text("Einstellungen", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
         }
         Text(
-            "BANDPLAN · VERSION ${io.github.fabiannxt.bandplan.BuildConfig.VERSION_NAME}",
+            "VERSION ${io.github.fabiannxt.bandplan.BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.labelSmall,
             color = c.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(start = 12.dp, top = 16.dp),
         )
     }
+}
+
+/** Eine Zeile im Seitenmenü; gewählt = Graphit-Taste. */
+@Composable
+private fun MenuRow(selected: Boolean = false, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) c.secondaryContainer else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides if (selected) c.onSecondaryContainer else c.onSurface,
+        ) { content() }
+    }
+}
+
+/** Kleines Symbol auf einer farbigen Taste. */
+@Composable
+private fun MenuKey(icon: androidx.compose.ui.graphics.vector.ImageVector, bg: Color, fg: Color) {
+    Box(
+        Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(bg),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp)) }
 }

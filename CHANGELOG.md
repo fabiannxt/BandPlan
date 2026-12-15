@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Seitenmenü schlichter, Einstellungen sortiert)
+- **Seitenmenü schlichter:** kleine Kopfzeile „BANDPLAN“, dein Profil als Zeile, Bands
+  als Zeilen mit Nummer und „LED“ (gewählte Band als Graphit-Taste), „Mein Kalender“
+  und „Einstellungen“ mit kleinen farbigen Tasten-Symbolen.
+- **Einstellungen nach Häufigkeit sortiert:**
+  - Band: Dein Kalender → Für alle in der Band (Name, Probenzeiten, Proberaum) →
+    Farbe der Proben → Band auflösen.
+  - App: Kalender → Proben in meinen Kalender → Musikdienste → Anzeige → Sicherung → Über.
+
 ### 15.12.2026 (Einstellungen an einem Ort, Seitenmenü, Startbildschirm)
 - **Einstellungen zusammengelegt:** Eine Seite „Einstellungen“ mit Wahlschalter oben –
   „Band“ (Name, Bild, Probenzeiten, Proberaum, dein Kalender für diese Band, Auflösen)

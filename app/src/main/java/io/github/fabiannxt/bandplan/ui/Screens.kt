@@ -350,51 +350,6 @@ fun SettingsScreen(
 
     Page("Einstellungen", onBack) {
         header()
-        SectionTitle("Anzeige")
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
-                val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
-                ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
-                    app.setTheme(modes[it].first)
-                }
-                Text("Frei / belegt im Bandkalender", style = MaterialTheme.typography.labelLarge)
-                Column {
-                    SlotColorSets.forEach { set ->
-                        FilterChip(
-                            selected = data.teSlotColors == set.id,
-                            onClick = { app.setSlotColors(set.id) },
-                            label = { Text(set.label) },
-                            leadingIcon = {
-                                Row {
-                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.free))
-                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.busy))
-                                }
-                            },
-                        )
-                    }
-                }
-                Text("Signalfarbe", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Signals.forEach { sig ->
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(sig.color)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
-                                .clickable { app.setSignal(sig.id) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (data.teSignal == sig.id) {
-                                Icon(Icons.Default.Check, contentDescription = sig.label, tint = sig.on)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         SectionTitle("Kalender") {
             InfoButton(
                 "Welche Kalender zählen?",
@@ -527,6 +482,51 @@ fun SettingsScreen(
                     },
                     colors = transparentItem(),
                 )
+            }
+        }
+
+        SectionTitle("Anzeige")
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
+                val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
+                ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
+                    app.setTheme(modes[it].first)
+                }
+                Text("Frei / belegt im Bandkalender", style = MaterialTheme.typography.labelLarge)
+                Column {
+                    SlotColorSets.forEach { set ->
+                        FilterChip(
+                            selected = data.teSlotColors == set.id,
+                            onClick = { app.setSlotColors(set.id) },
+                            label = { Text(set.label) },
+                            leadingIcon = {
+                                Row {
+                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.free))
+                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.busy))
+                                }
+                            },
+                        )
+                    }
+                }
+                Text("Signalfarbe", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Signals.forEach { sig ->
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(sig.color)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                                .clickable { app.setSignal(sig.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (data.teSignal == sig.id) {
+                                Icon(Icons.Default.Check, contentDescription = sig.label, tint = sig.on)
+                            }
+                        }
+                    }
+                }
             }
         }
 
