@@ -44,6 +44,11 @@ kotlin {
             // Zurück-Taste, Dateiauswahl, Berechtigungen (AndroidX, ohne Netzwerk)
             implementation("androidx.activity:activity-compose:1.10.1")
         }
+        iosMain.dependencies {
+            // iPhone: Apple-Krypto (CryptoKit/Security) – ohne Netzwerk
+            implementation("dev.whyoleg.cryptography:cryptography-core:0.5.0")
+            implementation("dev.whyoleg.cryptography:cryptography-provider-optimal:0.5.0")
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }

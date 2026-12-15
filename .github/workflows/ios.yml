@@ -1,0 +1,32 @@
+name: iPhone
+
+# Prüft den gemeinsamen Teil auf dem iPhone-Simulator (Mac von GitHub).
+# Sparsam: nur wenn sich gemeinsamer/iPhone-Code ändert, und beim Release.
+on:
+  push:
+    branches: [main]
+    paths: ['shared/**', 'iosApp/**', '.github/workflows/ios.yml', 'build.gradle.kts', 'settings.gradle.kts', 'gradle/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'shared/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
+      - name: Tests auf dem iPhone-Simulator
+        run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
