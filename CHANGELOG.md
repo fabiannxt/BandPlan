@@ -22,7 +22,10 @@
   sus4 … und anderer Basston wie C/E), bis zu 4 Akkorde je Takt, „×2“ für Wiederholungen.
 - **Tabs** in Festbreiten-Schrift mit sechs vorbereiteten Saiten.
 - Leere Akkord- oder Tab-Blätter können den Aufbau vom Songtext übernehmen.
-- „Speichern“ übernimmt alles für die ganze Band und führt zurück zum Demo.
+- Zwei Ansichten: **Ansehen** zum Singen und Spielen – durchgehender Text mit kleinen
+  Überschriften und wenig Abstand, Akkorde als Taktzeile (| Am  F | C  G |), Schrift
+  größer/kleiner (A−/A+), Bildschirm bleibt an – und **Bearbeiten** (Stift oben).
+  „Speichern“ übernimmt alles für die ganze Band und wechselt zurück zur Ansicht.
 
 ### 15.12.2026 (Verständlichere Fehlermeldungen)
 - **Kalender:** Findet BandPlan keinen Kalender, erklärt die App jetzt die häufigste

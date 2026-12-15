@@ -201,3 +201,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     lange drücken entfernt einen Takt, ×2 wählen. Basston: C + /E → „C/E“.
 60. **Tabs:** „Tabs“ → + Teil → sechs Saiten in Festbreiten-Schrift, seitlich wischbar,
     „+ Zeile“ hängt sechs weitere an. Speichern.
+61. **Ansicht zum Singen:** Gespeicherten Songtext öffnen → durchgehender Text, kleine
+    Überschriften, kein Kartenrahmen; A−/A+ ändert die Schrift; Bildschirm geht nicht
+    aus. Stift → Bearbeiten, Speichern → zurück zur Ansicht. Akkorde als Taktzeile mit
+    „×2“ an der Überschrift, Tabs seitlich wischbar.

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
@@ -102,15 +103,40 @@ fun SheetButtons(demo: DemoView, onOpen: (String) -> Unit) {
 @Composable
 fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBack: () -> Unit) {
     val name = Sheets.first { it.first == sheet }.second
-    val saved = remember(demo.id, sheet) { demo.sheet(sheet) }
+    // Aktueller Stand der Band (aktualisiert sich live, wenn jemand anderes speichert)
+    val saved = demo.sheet(sheet)
+    // Ansehen (zum Singen/Spielen) oder Bearbeiten; leeres Blatt startet im Bearbeiten
+    var edit by remember(demo.id, sheet) { mutableStateOf(saved.isEmpty()) }
+    // Stand beim Beginn des Bearbeitens und der Entwurf
+    var base by remember(demo.id, sheet) { mutableStateOf(saved) }
     val draft = remember(demo.id, sheet) { mutableStateListOf<SheetSection>().apply { addAll(saved) } }
-    val changed = draft.toList() != saved
+    val changed = edit && draft.toList() != base
     var confirmLeave by remember { mutableStateOf(false) }
+    var scale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    fun startEdit() {
+        base = saved
+        draft.clear()
+        draft.addAll(saved)
+        edit = true
+    }
+    fun save() {
+        app.saveSheet(band, demo.id, base, draft.toList())
+        edit = false
+    }
+
+    if (!edit) {
+        SheetView(name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack)
+        return
+    }
     var adding by remember { mutableStateOf(false) }
     var editingBar by remember { mutableStateOf<Pair<String, Int>?>(null) }
 
     fun leave() {
-        if (changed) confirmLeave = true else onBack()
+        when {
+            changed -> confirmLeave = true
+            saved.isNotEmpty() -> edit = false // zurück zur Ansicht
+            else -> onBack()
+        }
     }
     androidx.activity.compose.BackHandler { leave() }
     fun update(id: String, change: (SheetSection) -> SheetSection) {
@@ -133,7 +159,8 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                 name,
                 when (sheet) {
                     "lyrics" -> "Lege Teile an (Verse, Chorus …) und trage den Text ein. Gleiche Teile werden " +
-                        "automatisch nummeriert. „Speichern“ übernimmt alles für die ganze Band."
+                        "automatisch nummeriert. „Speichern“ übernimmt alles für die ganze Band und " +
+                        "zeigt die Ansicht zum Singen."
                     "chords" -> "Lege Teile an und tippe auf „+ Takt“. Tippe auf einen Takt, um Akkorde zu wählen; " +
                         "lange drücken entfernt ihn. „×2“ usw. sagt, wie oft der Teil gespielt wird."
                     else -> "Lege Teile an; jeder beginnt mit sechs leeren Saiten (hohe e oben). Ersetze die " +
@@ -218,10 +245,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             }
         }
         Button(
-            onClick = {
-                app.saveSheet(band, demo.id, saved, draft.toList())
-                onBack()
-            },
+            onClick = ::save,
             enabled = changed,
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Speichern") }
@@ -247,15 +271,17 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             title = { Text("Änderungen verwerfen?") },
             text = { Text("Du hast noch nicht gespeichert.") },
             confirmButton = {
-                TextButton(onClick = { confirmLeave = false; onBack() }) {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    if (saved.isNotEmpty()) edit = false else onBack()
+                }) {
                     Text("Verwerfen", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = {
                     confirmLeave = false
-                    app.saveSheet(band, demo.id, saved, draft.toList())
-                    onBack()
+                    save()
                 }) { Text("Speichern") }
             },
         )
@@ -364,6 +390,75 @@ private fun LyricsSheet(
             },
             dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
         )
+    }
+}
+
+/**
+ * Ansicht zum Singen und Spielen: alles als durchgehender Text, Überschriften klein,
+ * wenig Abstand, Bildschirm bleibt an, Schrift größer/kleiner.
+ */
+@Composable
+private fun SheetView(
+    name: String,
+    demo: DemoView,
+    sheet: String,
+    sections: List<SheetSection>,
+    scale: Float,
+    onScale: (Float) -> Unit,
+    onEdit: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    val body = (if (sheet == "lyrics") 18f else 16f) * scale
+    Page(
+        title = "$name · ${demo.title}",
+        onBack = onBack,
+        actions = {
+            TextButton(onClick = { onScale((scale - 0.15f).coerceAtLeast(0.7f)) }) { Text("A−") }
+            TextButton(onClick = { onScale((scale + 0.15f).coerceAtMost(2.2f)) }) { Text("A+") }
+            IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Bearbeiten") }
+        },
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            sections.forEachIndexed { i, s ->
+                Text(
+                    Demos.title(sections, s) + if (sheet == "chords" && s.repeat > 1) "  ×${s.repeat}" else "",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = (13f * scale).sp,
+                    modifier = Modifier.padding(top = if (i == 0) 0.dp else (14f * scale).dp, bottom = 2.dp),
+                )
+                when (sheet) {
+                    "lyrics" -> Text(
+                        s.text.ifBlank { "…" },
+                        fontSize = body.sp,
+                        lineHeight = (body * 1.35f).sp,
+                    )
+                    "chords" -> Text(
+                        if (s.bars.isEmpty()) "…"
+                        else s.bars.joinToString("  |  ", prefix = "|  ", postfix = "  |") { b -> b.joinToString("  ").ifEmpty { "–" } },
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = body.sp,
+                        lineHeight = (body * 1.6f).sp,
+                    )
+                    else -> Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                        Text(
+                            s.text,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = (body * 0.9f).sp,
+                            lineHeight = (body * 1.15f).sp,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
