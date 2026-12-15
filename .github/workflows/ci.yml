@@ -56,7 +56,7 @@ jobs:
           if [ "$C" = 200 ]; then echo "FEHLER: falscher Dateiname angenommen"; exit 1; fi
           echo "Datenbank in Ordnung"
       - name: Bauen und Unit-Tests
-        run: ./gradlew --no-daemon :shared:jvmTest :shared:compileCommonMainKotlinMetadata :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :app:testDebugUnitTest :app:assembleDebug
       - name: Test-App zum Ausprobieren
         uses: actions/upload-artifact@v4
         with:

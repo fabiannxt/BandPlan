@@ -1,14 +1,17 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Gemeinsamer Teil von BandPlan: läuft auf Android (JVM) und auf dem iPhone.
-// Hier liegt alles ohne Gerätebezug: Datenmodell, Setlists, Demos, Proben, Rollen …
+// Gemeinsamer Teil von BandPlan: läuft auf Android und auf dem iPhone.
+// Daten, Abgleich, Spotify/Tidal und (nach und nach) die Oberfläche mit Compose Multiplatform.
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
+    id("com.android.library")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.compose")
 }
 
 kotlin {
-    jvm {
+    androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     // iPhone (echtes Gerät) und iPhone-Simulator auf Mac mit Apple-Chip
@@ -27,8 +30,15 @@ kotlin {
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
             // Sperren (synchronized) auch auf dem iPhone
             implementation("org.jetbrains.kotlinx:atomicfu:0.27.0")
+            // Oberfläche (ohne Netzwerk, ohne Google-Dienste)
+            api(compose.runtime)
+            api(compose.foundation)
+            api(compose.ui)
+            api(compose.material3)
+            api("org.jetbrains.compose.material:material-icons-core:1.7.3")
+            implementation(compose.components.resources)
         }
-        jvmMain.dependencies {
+        androidMain.dependencies {
             // Android: Internet über OkHttp (wie bisher)
             implementation("com.squareup.okhttp3:okhttp:4.12.0")
         }
@@ -36,4 +46,20 @@ kotlin {
             implementation(kotlin("test"))
         }
     }
+}
+
+android {
+    namespace = "io.github.fabiannxt.bandplan.shared"
+    compileSdk = 35
+    defaultConfig { minSdk = 26 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds = false }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "io.github.fabiannxt.bandplan.res"
 }

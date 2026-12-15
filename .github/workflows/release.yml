@@ -44,7 +44,7 @@ jobs:
           BANDPLAN_KEY_ALIAS: ${{ secrets.BANDPLAN_KEY_ALIAS }}
           BANDPLAN_PASSWORD: ${{ secrets.BANDPLAN_PASSWORD }}
         run: |
-          ./gradlew --no-daemon :shared:jvmTest :shared:compileCommonMainKotlinMetadata :app:testDebugUnitTest :app:assembleRelease
+          ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :app:testDebugUnitTest :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "BandPlan-${{ steps.v.outputs.version }}.apk"
           rm -f "$BANDPLAN_KEYSTORE_FILE"
 
