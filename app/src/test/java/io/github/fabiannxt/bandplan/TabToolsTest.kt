@@ -1,0 +1,54 @@
+package io.github.fabiannxt.bandplan
+
+import io.github.fabiannxt.bandplan.data.SheetPart
+import io.github.fabiannxt.bandplan.data.TabTools
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TabToolsTest {
+    @Test
+    fun fretboardAppendsAndAligns() {
+        var t = TabTools.ensureBlock("", "lead")
+        assertEquals(6, t.lines().size)
+        t = TabTools.write(t, "lead", TabTools.cursor(t, "lead"), mapOf(0 to "5"))
+        t = TabTools.write(t, "lead", TabTools.cursor(t, "lead"), mapOf(1 to "12"))
+        val lines = t.lines()
+        assertTrue(lines[0].startsWith("e|-5"))
+        assertTrue(lines[1].startsWith("B|---12"))
+        // Alle Saiten gleich lang
+        assertEquals(1, lines.map { it.length }.distinct().size)
+    }
+
+    @Test
+    fun techniqueSticksToNote() {
+        var t = TabTools.write(TabTools.ensureBlock("", "lead"), "lead", 1, mapOf(2 to "5"))
+        t = TabTools.write(t, "lead", 2, mapOf(2 to "h"))
+        t = TabTools.write(t, "lead", TabTools.cursor(t, "lead"), mapOf(2 to "7"))
+        assertTrue(t.lines()[2].startsWith("G|-5h7"))
+    }
+
+    @Test
+    fun voicings() {
+        assertEquals(listOf(-1, 0, 2, 2, 1, 0), TabTools.voicing("Am", open = true))
+        // F#m als Barré: E-Form im 2. Bund
+        assertEquals(listOf(2, 4, 4, 2, 2, 2), TabTools.voicing("F#m", open = false))
+        // Bass: E auf leerer E-Saite, C auf A-Saite 3, C/E → E
+        assertEquals(3 to 0, TabTools.bassNote("E"))
+        assertEquals(2 to 3, TabTools.bassNote("C"))
+        assertEquals(3 to 0, TabTools.bassNote("C/E"))
+    }
+
+    @Test
+    fun draftFromChords() {
+        val part = SheetPart("p", bars = listOf(listOf("Am"), listOf("C", "G")), repeat = 2)
+        val bass = TabTools.fromChords(listOf(part), "bass", "root")
+        val lines = bass.lines()
+        assertEquals("×2", lines[0])
+        assertEquals(5, lines.size)
+        assertEquals(1, lines.drop(1).map { it.length }.distinct().size)
+        assertTrue(lines[4].startsWith("E|-5")) // A auf der E-Saite, Bund 5
+        val guitar = TabTools.fromChords(listOf(part), "rhythm", "open")
+        assertTrue(guitar.lines()[1].startsWith("e|-0")) // Am: hohe e leer
+    }
+}

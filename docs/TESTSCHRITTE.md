@@ -223,3 +223,11 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Transponieren, „Wiederholungen ausschreiben“; einklappen → Zeile zeigt z. B.
     „Einstellungen · Transponiert +2“. Schalter an → Progression mit ×3 steht dreimal
     untereinander, ohne „×3“. Tabs: Spur-Auswahl in derselben Zeile.
+68. **Griffbrett:** Tabs bearbeiten → Spur „+ Lead“ → „Griffbrett“ → e/5, B/8 antippen →
+    Töne erscheinen nacheinander, Spalten gerade. „h“ nach einem Ton, dann 7 → „5h7“.
+    Akkord-Modus: drei Saiten antippen → übereinander, „Weiter →“. Pause, „| Takt“,
+    „↶ Zurück“. Bass-Spur: 4 Saiten. Bund 12 zweistellig bleibt ausgerichtet.
+69. **Tabs aus Akkorden:** Akkorde für Verse 1 und Chorus 1 eintragen → Tabs bearbeiten →
+    „Tabs aus Akkorden erzeugen“ → Rhythmus (offen) + Bass (Grundton) → Teile Verse 1 und
+    Chorus 1 mit beiden Spuren, Griffe passend (Am = x02210), Takte mit „|“, ×n darüber.
+    Nochmal erzeugen → „übersprungen (gab es schon)“.

@@ -7,6 +7,15 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Griffbrett, Tabs aus Akkorden)
+- **Griffbrett zum Antippen:** Beim Bearbeiten einer Tab-Spur „Griffbrett“ öffnen, Saite +
+  Bund antippen – der Ton wird angehängt, Striche und Spalten setzt die App selbst.
+  Akkord-Modus für Töne übereinander, Techniken (h, p, /, \, b, ~), gedämpft (x), Pause,
+  Taktstrich und „Zurück“. Gitarre mit 6 Saiten bis Bund 17, Bass mit 4 Saiten bis Bund 15.
+- **Tabs aus Akkorden erzeugen:** Aus den Akkord-Teilen entsteht ein Entwurf –
+  Rhythmus-Gitarre mit offenen oder Barré-Griffen, Bass mit Grundton oder Grundton +
+  Oktave (bei „C/E“ der Basston). Vorhandene Spuren bleiben unberührt.
+
 ### 15.12.2026 (Einstellungszeile, Wiederholungen ausschreiben)
 - Akkorde/Tabs-Ansicht: Einstellungen stecken in einer einklappbaren Zeile oben (Pfeil).
   Eingeklappt zeigt sie kurz, was aktiv ist (z. B. „Transponiert +2“).

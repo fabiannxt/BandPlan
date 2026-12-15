@@ -18,6 +18,16 @@ object Transpose {
         return NAMES[((idx + steps) % 12 + 12) % 12] + n.substring(m.value.length)
     }
 
+    /** Grundton (0 = C … 11 = B), Art (z. B. "m7") und Basston eines Akkords; null = unbekannt. */
+    fun parse(chord: String): Triple<Int, String, Int?>? {
+        val slash = chord.indexOf('/')
+        val main = if (slash >= 0) chord.substring(0, slash) else chord
+        val m = NOTE.find(main) ?: return null
+        val root = INDEX[m.value] ?: return null
+        val bass = if (slash >= 0) NOTE.find(chord.substring(slash + 1))?.value?.let { INDEX[it] } else null
+        return Triple(root, main.substring(m.value.length), bass)
+    }
+
     /** „Am7/G“ um [steps] Halbtöne: Grundton und Basston werden verschoben, die Art bleibt. */
     fun chord(chord: String, steps: Int): String {
         if (steps % 12 == 0) return chord
