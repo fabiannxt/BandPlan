@@ -163,6 +163,10 @@ class BandPlanApp : Application(), UiActions {
 
     override fun setSlotColors(id: String) = store.update { it.copy(slotColors = id) }
 
+    override fun setDesign(id: String) = store.update { it.copy(design = id) }
+
+    override fun setSignal(id: String) = store.update { it.copy(signal = id) }
+
     private fun updateBandData(band: Band, change: (Band) -> Band) {
         store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) change(it) else it }) }
         worker.execute {

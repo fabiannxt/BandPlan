@@ -64,6 +64,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -237,18 +241,40 @@ fun HomeScreen(
             }
         },
     ) {
+        val new = isNewDesign
         Scaffold(
+            modifier = Modifier.dotGrid(),
+            containerColor = if (new) Color.Transparent else MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text(band?.title ?: "BandPlan") },
+                    title = { Text(band?.title ?: "BandPlan", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = if (new) {
+                        TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                    } else {
+                        TopAppBarDefaults.topAppBarColors()
+                    },
                     navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawer.open() } }) {
+                        if (new) {
+                            FilledIconButton(
+                                onClick = { scope.launch { drawer.open() } },
+                                modifier = Modifier.padding(start = 4.dp).size(44.dp),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                                ),
+                            ) {
+                                Icon(Icons.Default.Menu, contentDescription = "Menü")
+                            }
+                        } else IconButton(onClick = { scope.launch { drawer.open() } }) {
                             Icon(Icons.Default.Menu, contentDescription = "Menü")
                         }
                     },
                     actions = {
                         if (band != null) {
-                            IconButton(onClick = { go(Screen.BandSettings(band.id)) }) {
+                            IconButton(
+                                onClick = { go(Screen.BandSettings(band.id)) },
+                                modifier = Modifier.roundOutline(),
+                            ) {
                                 Icon(Icons.Default.Settings, contentDescription = "Band-Einstellungen")
                             }
                         }
@@ -257,7 +283,7 @@ fun HomeScreen(
                             Proposals.views(b, me).count { Proposals.needsMyAnswer(it, now) } +
                                 newSetlists(b, me).size
                         }
-                        IconButton(onClick = { go(Screen.News) }) {
+                        if (!new || band == null) IconButton(onClick = { go(Screen.News) }) {
                             BadgedBox(badge = { if (open > 0) Badge { Text("$open") } }) {
                                 Icon(Icons.Default.Notifications, contentDescription = "Neuigkeiten")
                             }
@@ -521,8 +547,14 @@ private fun NextRehearsalCard(app: UiActions, band: Band, me: Profile, onOpen: (
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Nächste Probe", style = MaterialTheme.typography.labelLarge)
-            Text(p.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            if (isNewDesign) {
+                Text("NÄCHSTE PROBE", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(timeText(p.s), style = MaterialTheme.typography.displayMedium)
+                Text(p.title, style = MaterialTheme.typography.titleMedium)
+            } else {
+                Text("Nächste Probe", style = MaterialTheme.typography.labelLarge)
+                Text(p.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            }
             Text(
                 "${localDate(p.s).format(DAY_TITLE)} · ${timeText(p.s)}–${timeText(p.e, isEnd = true)}",
                 style = MaterialTheme.typography.bodyMedium,

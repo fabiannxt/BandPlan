@@ -43,6 +43,8 @@ private object FakeActions : UiActions {
     override fun setRoomBooked(band: Band, key: String, booked: Boolean) = Unit
     override fun setTheme(mode: String) = Unit
     override fun setAccent(name: String) = Unit
+    override fun setDesign(id: String) = Unit
+    override fun setSignal(id: String) = Unit
     override fun setSlotColors(id: String) = Unit
     override fun propose(band: Band, draft: io.github.fabiannxt.bandplan.data.Draft) = Unit
     override fun answer(band: Band, proposal: Proposal, yes: Boolean) = Unit

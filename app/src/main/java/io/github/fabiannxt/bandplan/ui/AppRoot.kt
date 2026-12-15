@@ -24,6 +24,21 @@ import io.github.fabiannxt.bandplan.data.ProposalView
 import io.github.fabiannxt.bandplan.data.Proposals
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 
 sealed interface Screen {
     data object Home : Screen
@@ -154,228 +169,280 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
         )
     }
 
-    when (val screen = stack.last()) {
-        Screen.Home -> HomeScreen(
-            app = app,
-            data = data,
-            band = current,
-            reachable = current != null && current.id in reachable,
-            go = ::go,
-            onSelectBand = { id ->
-                app.store.update { it.copy(currentBand = id) }
-                data.bands.firstOrNull { it.id == id }?.let(app::refresh)
-            },
-            onInvite = { band ->
-                val link = InviteLink.create(Invite(band.title, band.key, band.founderKey))
-                val text = "Komm in meine Band „${band.title}“ bei BandPlan!\n\n" +
-                    "Öffne BandPlan, tippe auf „Band beitreten“ " +
-                    "und füge diese ganze Nachricht ein:\n\n$link"
-                val send = Intent(Intent.ACTION_SEND)
-                    .setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, text)
-                context.startActivity(Intent.createChooser(send, "Einladung teilen"))
-            },
-        )
-
-        Screen.Profile -> ProfileScreen(me, ::back) { profile ->
-            app.store.update { it.copy(profile = profile) }
-            app.publish()
-            back()
+    // Untere Leiste (nur im neuen Design): schnell zwischen den Hauptbereichen wechseln
+    val tabScreens = listOf("Start", "Kalender", "Setlists", "Demos", "Neues")
+    val top = stack.last()
+    val tabIndex = when (top) {
+        Screen.Home -> 0
+        is Screen.Shared -> 1
+        is Screen.Setlists -> 2
+        is Screen.Demos -> 3
+        Screen.News -> 4
+        else -> -1
+    }
+    val showNav = data.design == "neu" && current != null && tabIndex >= 0
+    val openCount = if (!showNav) 0 else {
+        val t = System.currentTimeMillis()
+        data.bands.sumOf { b ->
+            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, t) } + newSetlists(b, me).size
         }
-
-        Screen.Bands -> BandsScreen(
-            bands = data.bands,
-            myPub = me.pub,
-            onBack = ::back,
-            go = ::go,
-            onLeave = { band ->
-                app.leave(band)
-                app.store.update { d ->
-                    d.copy(
-                        bands = d.bands.filterNot { it.id == band.id },
-                        currentBand = d.currentBand.takeIf { it != band.id },
-                    )
-                }
-            },
-        )
-
-        Screen.CreateBand -> CreateBandScreen(::back) { name ->
-            val key = Crypto.newKey()
-            addBand(Band(id = Crypto.roomId(key), name = name, key = key, founderKey = me.pub))
+    }
+    fun openTab(i: Int) {
+        val band = current ?: return
+        stack.clear()
+        stack.add(Screen.Home)
+        when (i) {
+            1 -> stack.add(Screen.Shared(band.id))
+            2 -> stack.add(Screen.Setlists(band.id))
+            3 -> stack.add(Screen.Demos(band.id))
+            4 -> stack.add(Screen.News)
         }
+    }
 
-        is Screen.Join -> JoinScreen(screen.text, data.bands, ::back) { inv ->
-            addBand(
-                Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, founderKey = inv.founderKey),
-            )
-        }
-
-        is Screen.Shared -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            if (band == null) {
-                LaunchedEffect(Unit) { back() }
-                return
-            }
-            SharedCalendarScreen(
-                band, me,
-                state = calendarState,
-                onViewChange = { v -> app.store.update { it.copy(calendarView = v) } },
-                onBack = ::back,
-                onOpen = { v, i -> openProposal(band, v, i) },
-            ) { start, end ->
-                go(Screen.Propose(band.id, start, end))
-            }
-        }
-
-        is Screen.BandSettings -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            if (band == null) {
-                LaunchedEffect(Unit) { home() }
-                return
-            }
-            BandSettingsScreen(
+    val body: @Composable () -> Unit = body@{
+        when (val screen = stack.last()) {
+            Screen.Home -> HomeScreen(
                 app = app,
-                band = band,
-                myPub = me.pub,
-                writeOn = data.writeCalendar == true && app.canWriteCalendar(),
-                onBack = ::back,
-                onSave = { name, photo, dayStart, dayEnd, roomUrl ->
-                    app.updateBand(band, name, photo, dayStart, dayEnd, roomUrl)
-                    back()
+                data = data,
+                band = current,
+                reachable = current != null && current.id in reachable,
+                go = ::go,
+                onSelectBand = { id ->
+                    app.store.update { it.copy(currentBand = id) }
+                    data.bands.firstOrNull { it.id == id }?.let(app::refresh)
                 },
-                onDelete = {
-                    app.deleteBand(band)
-                    home()
+                onInvite = { band ->
+                    val link = InviteLink.create(Invite(band.title, band.key, band.founderKey))
+                    val text = "Komm in meine Band „${band.title}“ bei BandPlan!\n\n" +
+                        "Öffne BandPlan, tippe auf „Band beitreten“ " +
+                        "und füge diese ganze Nachricht ein:\n\n$link"
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                    context.startActivity(Intent.createChooser(send, "Einladung teilen"))
                 },
-                onSettings = { go(Screen.Settings) },
             )
-        }
 
-        Screen.News -> NewsScreen(app, data, ::back, onSettings = { go(Screen.Settings) }) { band, v, i ->
-            openProposal(band, v, i)
-        }
-
-        is Screen.EditProposal -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            val proposal = band?.myProposals?.firstOrNull { it.id == screen.proposalId }
-            if (band == null || proposal == null) {
-                LaunchedEffect(Unit) { back() }
-                return
-            }
-            val (titles, places) = recentTitlesAndPlaces(data)
-            val occ = Proposals.occurrence(proposal, screen.index)
-                ?: Proposals.occurrence(proposal, 0)
-                ?: io.github.fabiannxt.bandplan.data.Occurrence(0, proposal.s, proposal.e, proposal.title, proposal.place, proposal.notes)
-            ProposeScreen(
-                band, occ.s, occ.e, titles, places, ::back,
-                initial = occ,
-                initialRepeat = proposal.repeat,
-                isSeries = proposal.repeat != null,
-                onDelete = { scope ->
-                    app.deleteProposal(band, proposal.id, occ.index, scope)
-                    back()
-                },
-                checkConflicts = { d ->
-                    // Nur warnen, wenn sich die Zeit geändert hat
-                    if (d.s == occ.s && d.e == occ.e && d.repeat == proposal.repeat) null else conflictText(band, d)
-                },
-            ) { draft, scope ->
-                app.editProposal(band, proposal.id, occ.index, draft, scope)
+            Screen.Profile -> ProfileScreen(me, ::back) { profile ->
+                app.store.update { it.copy(profile = profile) }
+                app.publish()
                 back()
             }
-        }
 
-        is Screen.Propose -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            if (band == null) {
-                LaunchedEffect(Unit) { home() }
-                return
-            }
-            val (titles, places) = recentTitlesAndPlaces(data)
-            ProposeScreen(
-                band, screen.start, screen.end, titles, places, ::back,
-                checkConflicts = { conflictText(band, it) },
-            ) { draft, _ ->
-                app.propose(band, draft)
-                stack.removeAt(stack.lastIndex)
-                go(Screen.News)
-            }
-        }
-
-        is Screen.Setlists -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            if (band == null) {
-                LaunchedEffect(Unit) { home() }
-                return
-            }
-            SetlistsScreen(
-                app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me),
-                canDelete = { l -> l.creatorId == me.id || me.pub in band.admins },
+            Screen.Bands -> BandsScreen(
+                bands = data.bands,
+                myPub = me.pub,
                 onBack = ::back,
-            ) { listId ->
-                go(Screen.Setlist(band.id, listId))
+                go = ::go,
+                onLeave = { band ->
+                    app.leave(band)
+                    app.store.update { d ->
+                        d.copy(
+                            bands = d.bands.filterNot { it.id == band.id },
+                            currentBand = d.currentBand.takeIf { it != band.id },
+                        )
+                    }
+                },
+            )
+
+            Screen.CreateBand -> CreateBandScreen(::back) { name ->
+                val key = Crypto.newKey()
+                addBand(Band(id = Crypto.roomId(key), name = name, key = key, founderKey = me.pub))
             }
-        }
 
-        is Screen.Setlist -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            val list = band?.let { io.github.fabiannxt.bandplan.data.Setlists.merge(it, me).firstOrNull { l -> l.id == screen.listId } }
-            if (band == null || list == null) {
-                LaunchedEffect(Unit) { back() }
-                return
+            is Screen.Join -> JoinScreen(screen.text, data.bands, ::back) { inv ->
+                addBand(
+                    Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, founderKey = inv.founderKey),
+                )
             }
-            SetlistScreen(
-                app, band, list, band.linksFor(list.id),
-                onBack = ::back,
-                onSettings = { go(Screen.Settings) },
-            ) { go(Screen.SongSearch(band.id, list.id)) }
-        }
 
-        is Screen.SongSearch -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            val list = band?.let { io.github.fabiannxt.bandplan.data.Setlists.merge(it, me).firstOrNull { l -> l.id == screen.listId } }
-            if (band == null || list == null) {
-                LaunchedEffect(Unit) { back() }
-                return
+            is Screen.Shared -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                SharedCalendarScreen(
+                    band, me,
+                    state = calendarState,
+                    onViewChange = { v -> app.store.update { it.copy(calendarView = v) } },
+                    onBack = ::back,
+                    onOpen = { v, i -> openProposal(band, v, i) },
+                ) { start, end ->
+                    go(Screen.Propose(band.id, start, end))
+                }
             }
-            SongSearchScreen(app, band, list, ::back)
-        }
 
-        is Screen.Demos -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            if (band == null) {
-                LaunchedEffect(Unit) { home() }
-                return
+            is Screen.BandSettings -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                BandSettingsScreen(
+                    app = app,
+                    band = band,
+                    myPub = me.pub,
+                    writeOn = data.writeCalendar == true && app.canWriteCalendar(),
+                    onBack = ::back,
+                    onSave = { name, photo, dayStart, dayEnd, roomUrl ->
+                        app.updateBand(band, name, photo, dayStart, dayEnd, roomUrl)
+                        back()
+                    },
+                    onDelete = {
+                        app.deleteBand(band)
+                        home()
+                    },
+                    onSettings = { go(Screen.Settings) },
+                )
             }
-            DemosScreen(
-                app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me),
-                canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
-                onBack = ::back,
-            ) { demoId -> go(Screen.Demo(band.id, demoId)) }
-        }
 
-        is Screen.Demo -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            val demo = band?.let { io.github.fabiannxt.bandplan.data.Demos.merge(it, me).firstOrNull { d -> d.id == screen.demoId } }
-            if (band == null || demo == null) {
-                LaunchedEffect(Unit) { back() }
-                return
+            Screen.News -> NewsScreen(app, data, ::back, onSettings = { go(Screen.Settings) }) { band, v, i ->
+                openProposal(band, v, i)
             }
-            DemoScreen(app, band, me, demo, ::back) { sheet -> go(Screen.DemoSheet(band.id, demo.id, sheet)) }
-        }
 
-        is Screen.DemoSheet -> {
-            val band = data.bands.firstOrNull { it.id == screen.id }
-            val demo = band?.let { io.github.fabiannxt.bandplan.data.Demos.merge(it, me).firstOrNull { d -> d.id == screen.demoId } }
-            if (band == null || demo == null) {
-                LaunchedEffect(Unit) { back() }
-                return
+            is Screen.EditProposal -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                val proposal = band?.myProposals?.firstOrNull { it.id == screen.proposalId }
+                if (band == null || proposal == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                val (titles, places) = recentTitlesAndPlaces(data)
+                val occ = Proposals.occurrence(proposal, screen.index)
+                    ?: Proposals.occurrence(proposal, 0)
+                    ?: io.github.fabiannxt.bandplan.data.Occurrence(0, proposal.s, proposal.e, proposal.title, proposal.place, proposal.notes)
+                ProposeScreen(
+                    band, occ.s, occ.e, titles, places, ::back,
+                    initial = occ,
+                    initialRepeat = proposal.repeat,
+                    isSeries = proposal.repeat != null,
+                    onDelete = { scope ->
+                        app.deleteProposal(band, proposal.id, occ.index, scope)
+                        back()
+                    },
+                    checkConflicts = { d ->
+                        // Nur warnen, wenn sich die Zeit geändert hat
+                        if (d.s == occ.s && d.e == occ.e && d.repeat == proposal.repeat) null else conflictText(band, d)
+                    },
+                ) { draft, scope ->
+                    app.editProposal(band, proposal.id, occ.index, draft, scope)
+                    back()
+                }
             }
-            SheetScreen(app, band, demo, screen.sheet, ::back)
+
+            is Screen.Propose -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                val (titles, places) = recentTitlesAndPlaces(data)
+                ProposeScreen(
+                    band, screen.start, screen.end, titles, places, ::back,
+                    checkConflicts = { conflictText(band, it) },
+                ) { draft, _ ->
+                    app.propose(band, draft)
+                    stack.removeAt(stack.lastIndex)
+                    go(Screen.News)
+                }
+            }
+
+            is Screen.Setlists -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                SetlistsScreen(
+                    app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me),
+                    canDelete = { l -> l.creatorId == me.id || me.pub in band.admins },
+                    onBack = ::back,
+                ) { listId ->
+                    go(Screen.Setlist(band.id, listId))
+                }
+            }
+
+            is Screen.Setlist -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                val list = band?.let { io.github.fabiannxt.bandplan.data.Setlists.merge(it, me).firstOrNull { l -> l.id == screen.listId } }
+                if (band == null || list == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                SetlistScreen(
+                    app, band, list, band.linksFor(list.id),
+                    onBack = ::back,
+                    onSettings = { go(Screen.Settings) },
+                ) { go(Screen.SongSearch(band.id, list.id)) }
+            }
+
+            is Screen.SongSearch -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                val list = band?.let { io.github.fabiannxt.bandplan.data.Setlists.merge(it, me).firstOrNull { l -> l.id == screen.listId } }
+                if (band == null || list == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                SongSearchScreen(app, band, list, ::back)
+            }
+
+            is Screen.Demos -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                DemosScreen(
+                    app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me),
+                    canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
+                    onBack = ::back,
+                ) { demoId -> go(Screen.Demo(band.id, demoId)) }
+            }
+
+            is Screen.Demo -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                val demo = band?.let { io.github.fabiannxt.bandplan.data.Demos.merge(it, me).firstOrNull { d -> d.id == screen.demoId } }
+                if (band == null || demo == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                DemoScreen(app, band, me, demo, ::back) { sheet -> go(Screen.DemoSheet(band.id, demo.id, sheet)) }
+            }
+
+            is Screen.DemoSheet -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                val demo = band?.let { io.github.fabiannxt.bandplan.data.Demos.merge(it, me).firstOrNull { d -> d.id == screen.demoId } }
+                if (band == null || demo == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                SheetScreen(app, band, demo, screen.sheet, ::back)
+            }
+
+            Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)
+
+            Screen.Settings -> SettingsScreen(app, data, ::back)
         }
+    }
 
-        Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)
-
-        Screen.Settings -> SettingsScreen(app, data, ::back)
+    if (showNav) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { body() }
+            BottomNav(
+                tabs = listOf(
+                    NavTab(tabScreens[0], Icons.Default.Home),
+                    NavTab(tabScreens[1], Icons.Default.DateRange),
+                    NavTab(tabScreens[2], Icons.AutoMirrored.Filled.List),
+                    NavTab(tabScreens[3], Instruments.Guitar),
+                    NavTab(tabScreens[4], Icons.Default.Notifications, openCount),
+                ),
+                selected = tabIndex,
+                modifier = Modifier.navigationBarsPadding(),
+                onSelect = ::openTab,
+            )
+        }
+    } else {
+        body()
     }
 }

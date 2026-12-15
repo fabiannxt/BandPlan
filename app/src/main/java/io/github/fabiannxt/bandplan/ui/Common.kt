@@ -34,6 +34,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -172,6 +174,10 @@ fun BandPlanTheme(
     mode: String = "system",
     accent: String = "lila",
     slotColors: String = "gruenrot",
+    /** "neu" oder "klassisch" (siehe Design.kt). */
+    design: String = "klassisch",
+    /** Signalfarbe im neuen Design (siehe [Signals]). */
+    signal: String = "rot",
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -181,14 +187,20 @@ fun BandPlanTheme(
     }
     val chosen = Accents.firstOrNull { it.id == accent } ?: Accents.first()
     val set = SlotColorSets.firstOrNull { it.id == slotColors } ?: SlotColorSets.first()
-    val colors = scheme(chosen, dark)
+    val new = design == "neu"
+    val colors = if (new) newScheme(Signals.firstOrNull { it.id == signal } ?: Signals.first(), dark)
+    else scheme(chosen, dark)
     // Leicht zur Akzentfarbe hin mischen, damit alles zusammenpasst
     val slots = ResolvedSlots(
-        free = lerp(if (dark) set.freeDark else set.free, colors.primary, 0.12f),
-        busy = lerp(if (dark) set.busyDark else set.busy, colors.primary, 0.12f),
+        free = lerp(if (dark) set.freeDark else set.free, colors.primary, if (new) 0f else 0.12f),
+        busy = lerp(if (dark) set.busyDark else set.busy, colors.primary, if (new) 0f else 0.12f),
     )
-    CompositionLocalProvider(LocalSlotColors provides slots) {
-        MaterialTheme(colorScheme = colors, content = content)
+    CompositionLocalProvider(LocalSlotColors provides slots, LocalNewDesign provides new) {
+        if (new) {
+            MaterialTheme(colorScheme = colors, typography = NewTypography, shapes = NewShapes, content = content)
+        } else {
+            MaterialTheme(colorScheme = colors, content = content)
+        }
     }
 }
 
@@ -206,12 +218,19 @@ fun Page(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
+        modifier = Modifier.dotGrid(),
+        containerColor = if (isNewDesign) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                colors = if (isNewDesign) {
+                    TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                } else {
+                    TopAppBarDefaults.topAppBarColors()
+                },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp).roundOutline()) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
                         }
                     }
@@ -287,7 +306,16 @@ fun SectionTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) {
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        if (isNewDesign) {
+            SignalDot()
+            Text(
+                text.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+        } else Text(
             text,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,

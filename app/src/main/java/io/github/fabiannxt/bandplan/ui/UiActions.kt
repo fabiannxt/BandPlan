@@ -34,6 +34,8 @@ interface UiActions {
     fun setTheme(mode: String)
     fun setAccent(name: String)
     fun setSlotColors(id: String)
+    fun setDesign(id: String)
+    fun setSignal(id: String)
 
     // Probenvorschläge (alle Mitglieder):
     fun propose(band: Band, draft: Draft)

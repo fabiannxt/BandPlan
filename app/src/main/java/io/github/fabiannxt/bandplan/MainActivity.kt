@@ -29,7 +29,13 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             val data by app.store.data.collectAsStateWithLifecycle()
-            BandPlanTheme(mode = data.theme, accent = data.accent, slotColors = data.slotColors) {
+            BandPlanTheme(
+                mode = data.theme,
+                accent = data.accent,
+                slotColors = data.slotColors,
+                design = data.design,
+                signal = data.signal,
+            ) {
                 AppRoot(app, invite, onInviteHandled = { invite = null })
             }
         }

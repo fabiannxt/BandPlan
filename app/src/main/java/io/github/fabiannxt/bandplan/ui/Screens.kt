@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -346,6 +347,16 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
         SectionTitle("Anzeige")
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Design", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("neu" to "Neu", "klassisch" to "Klassisch").forEach { (id, label) ->
+                        FilterChip(
+                            selected = data.design == id,
+                            onClick = { app.setDesign(id) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
                 Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel").forEach { (id, label) ->
@@ -372,8 +383,24 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                         )
                     }
                 }
-                Text("Akzentfarbe", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(if (data.design == "neu") "Signalfarbe" else "Akzentfarbe", style = MaterialTheme.typography.labelLarge)
+                if (data.design == "neu") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Signals.forEach { sig ->
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(sig.color)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                .clickable { app.setSignal(sig.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (data.signal == sig.id) {
+                                Icon(Icons.Default.Check, contentDescription = sig.label, tint = sig.on)
+                            }
+                        }
+                    }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Accents.forEach { accent ->
                         val selected = data.accent == accent.id
                         Box(
