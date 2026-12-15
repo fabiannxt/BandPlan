@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -294,7 +295,7 @@ private fun LyricsSheet(
                     Box {
                         IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
                             Icon(
-                                androidx.compose.material.icons.Icons.Default.MoreVert,
+                                Icons.Default.MoreVert,
                                 contentDescription = "Teil bearbeiten",
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
