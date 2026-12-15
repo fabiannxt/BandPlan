@@ -263,7 +263,7 @@ fun HomeScreen(
                 if (band == null) {
                     NoBand(go)
                 } else {
-                    BandContent(app, band, me, reachable, data.writeCalendar == true, go, onInvite)
+                    BandContent(app, band, me, reachable, go, onInvite)
                 }
             }
         }
@@ -306,7 +306,6 @@ private fun BandContent(
     band: Band,
     me: Profile,
     reachable: Boolean,
-    writeOn: Boolean,
     go: (Screen) -> Unit,
     onInvite: (Band) -> Unit,
 ) {
@@ -350,7 +349,6 @@ private fun BandContent(
     CalendarCard { go(Screen.Shared(band.id)) }
     SetlistCard(io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).size) { go(Screen.Setlists(band.id)) }
     DemoCard(io.github.fabiannxt.bandplan.data.Demos.merge(band, me).size) { go(Screen.Demos(band.id)) }
-    MyShareCard(app, band, writeOn) { go(Screen.Settings) }
 
     val admins = band.admins
     val iAmAdmin = me.pub in admins
@@ -822,6 +820,7 @@ fun BandSettingsScreen(
     onBack: () -> Unit,
     onSave: (name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String) -> Unit,
     onDelete: () -> Unit,
+    onSettings: () -> Unit = {},
 ) {
     var hours by remember(band.id) {
         mutableStateOf(band.dayStart.toFloat()..band.dayEnd.toFloat())
@@ -846,6 +845,7 @@ fun BandSettingsScreen(
                     "dort auch an.",
             )
         }
+        MyShareCard(app, band, writeOn, onSettings)
         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Farbe der Proben in deinem Kalender", style = MaterialTheme.typography.labelLarge)

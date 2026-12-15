@@ -228,7 +228,7 @@ fun SharedCalendarScreen(
         if (band.mySynced == 0L) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                 Text(
-                    "Deine eigenen Zeiten fehlen noch – teile deinen Kalender auf der Band-Seite.",
+                    "Deine eigenen Zeiten fehlen noch – lade sie in den Band-Einstellungen unter „Dein Kalender“ hoch.",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(12.dp),
                 )

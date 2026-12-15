@@ -3,8 +3,9 @@
 ## Unveröffentlicht
 
 ### 15.12.2026 (Proben abgleichen)
-- Kachel „Dein Kalender“ hat jetzt zwei beschriftete Knöpfe: „Hochladen“ (belegte
-  Zeiten teilen, wie bisher) und neu „Aktualisieren“ (Proben abgleichen). Der Abgleich prüft deinen eigenen Kalender:
+- „Dein Kalender“ ist von der Startseite in die Band-Einstellungen (Abschnitt „Nur für
+  dich“) umgezogen und hat zwei beschriftete Knöpfe: „Zeiten hochladen“ (belegte
+  Zeiten teilen, wie bisher) und neu „Proben aktualisieren“ (Proben abgleichen). Der Abgleich prüft deinen eigenen Kalender:
   fehlende Proben werden eingetragen, doppelte, abgesagte oder übrig gebliebene
   BandPlan-Termine gelöscht, veraltete aktualisiert. Andere Termine bleiben unberührt.
 - Die Test-App hat das gleiche Symbol in Schwarz.

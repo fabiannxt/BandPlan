@@ -246,6 +246,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                     app.deleteBand(band)
                     home()
                 },
+                onSettings = { go(Screen.Settings) },
             )
         }
 
