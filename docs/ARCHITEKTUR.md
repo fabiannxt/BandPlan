@@ -51,6 +51,17 @@ Nur quelloffen und ohne Google-Datenübertragung:
 AndroidX/Compose, kotlinx.serialization, OkHttp.
 Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
 
+## Gemeinsamer Teil für Android und iPhone (`shared/`)
+
+Seit dem iPhone-Umbau (Dezember 2026) liegt alles ohne Gerätebezug im Modul
+`shared` (Kotlin Multiplatform, Ziele: JVM für Android, iosArm64, iosSimulatorArm64):
+Datenmodell, Setlists, Demos, Proben, Rollen, Raum, Transponieren, Tabs,
+Verschlüsselung (`Crypto`) und Einladungslinks. Gerätespezifisches steckt hinter
+`expect`/`actual` (`Platform` für Zufall/SHA-256/AES-GCM, `Sign` für ECDSA).
+Formate sind auf allen Systemen gleich; `CompatTest` prüft das gegen die alte Android-Umsetzung.
+Die CI prüft mit `compileCommonMainKotlinMetadata`, dass im gemeinsamen Teil
+keine reinen Java-/Android-Funktionen landen.
+
 ## Rollen
 
 - Jedes Handy hat ein eigenes Schlüsselpaar für digitale Unterschriften

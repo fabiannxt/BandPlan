@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (iPhone-Umbau begonnen)
+- Intern: Datenmodell, Setlists, Demos, Proben, Rollen, Verschlüsselung und
+  Einladungen liegen jetzt in einem gemeinsamen Teil für Android und iPhone.
+  Für euch ändert sich nichts; ein Test stellt sicher, dass Verschlüsselung und
+  Einladungslinks genau wie vorher funktionieren.
+
 ### 15.12.2026 (Eigene Songs in Setlists, ruhigere Kacheln)
 - **Eigene Songs in Setlists:** Beim Hinzufügen erscheinen oben „Eigene Songs“ aus den
   Demos. In der Liste stehen sie wie normale Songs, mit oranger Taste, die die
