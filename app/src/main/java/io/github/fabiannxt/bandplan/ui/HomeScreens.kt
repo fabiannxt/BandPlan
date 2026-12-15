@@ -669,14 +669,15 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
             },
             colors = transparentItem(),
         )
-        Row(
+        // Untereinander, damit die Beschriftung auch auf schmalen Handys ganz zu sehen ist
+        Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilledTonalButton(onClick = loader.start, enabled = !loader.loading, modifier = Modifier.weight(1f)) {
+            FilledTonalButton(onClick = loader.start, enabled = !loader.loading, modifier = Modifier.fillMaxWidth()) {
                 if (loader.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Instruments.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("  Hochladen", maxLines = 1)
+                Text("  Zeiten hochladen")
             }
             OutlinedButton(
                 onClick = {
@@ -702,11 +703,11 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
                     }
                 },
                 enabled = !checking,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("  Aktualisieren", maxLines = 1)
+                Text("  Proben aktualisieren")
             }
         }
         if (!writeOn) {
