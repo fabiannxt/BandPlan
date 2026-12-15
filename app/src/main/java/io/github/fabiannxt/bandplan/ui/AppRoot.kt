@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 
 sealed interface Screen {
@@ -428,7 +430,9 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
 
     if (showNav) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { body() }
+            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
+            }
             BottomNav(
                 tabs = listOf(
                     NavTab(tabScreens[0], Icons.Default.Home),
@@ -444,6 +448,8 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
         }
     } else {
         // Undurchsichtiger Hintergrund, damit nie das helle Fenster durchscheint
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { body() }
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
+        }
     }
 }

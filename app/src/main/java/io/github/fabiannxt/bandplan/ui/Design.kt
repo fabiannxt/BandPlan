@@ -525,3 +525,58 @@ fun SignalDot() {
             .background(MaterialTheme.colorScheme.primary),
     )
 }
+
+/** Kleines Etikett mit Rahmen (oder gefüllt), Mono-Schrift – wie ein Aufkleber am Gerät. */
+@Composable
+fun TeTag(text: String, color: Color, filled: Boolean = false, onFill: Color = color) {
+    val shape = RoundedCornerShape(4.dp)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = if (filled) onFill else color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(shape)
+            .then(if (filled) Modifier.background(color) else Modifier.border(1.dp, color.copy(alpha = 0.6f), shape))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+/**
+ * Pegel aus einzelnen Segmenten (wie eine LED-Kette): [filled] von [total] leuchten.
+ * [colors]: Farbe je Segment, sonst die Signalfarbe.
+ */
+@Composable
+fun SegmentMeter(
+    filled: Int,
+    total: Int,
+    modifier: Modifier = Modifier,
+    colors: List<Color>? = null,
+    height: androidx.compose.ui.unit.Dp = 14.dp,
+) {
+    val c = MaterialTheme.colorScheme
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(total) { i ->
+            val on = i < filled
+            val col = colors?.getOrNull(i) ?: c.primary
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(height)
+                    .clip(RoundedCornerShape(3.dp))
+                    .then(
+                        if (on) Modifier.background(col)
+                        else Modifier.border(1.dp, c.outline, RoundedCornerShape(3.dp)),
+                    ),
+            )
+        }
+    }
+}
+
+/** Tastenfarben im TE-Stil, reihum: Orange, Blau, Graphit. */
+@Composable
+fun teKeyColors(): List<Pair<Color, Color>> {
+    val c = MaterialTheme.colorScheme
+    return listOf(c.primary to c.onPrimary, c.tertiary to c.onTertiary, c.secondaryContainer to c.onSecondaryContainer)
+}

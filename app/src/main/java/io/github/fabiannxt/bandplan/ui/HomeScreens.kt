@@ -264,6 +264,7 @@ fun HomeScreen(
         Scaffold(
             modifier = Modifier.background(MaterialTheme.colorScheme.background).dotGrid(),
             containerColor = if (new) Color.Transparent else MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 TopAppBar(
                     title = {

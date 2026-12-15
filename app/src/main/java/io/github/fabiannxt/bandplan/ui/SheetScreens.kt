@@ -80,6 +80,22 @@ val Sheets = listOf(
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SheetButtons(demo: DemoView, onOpen: (String) -> Unit) {
+    if (isTeDesign) {
+        // TE: drei Tasten wie auf der Startseite
+        val keys = teKeyColors()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Sheets.forEachIndexed { i, (id, name, icon) ->
+                val count = demo.sheet(id).size
+                val (bg, fg) = keys[i % keys.size]
+                KeyTile(
+                    "%02d".format(i + 1), name, icon, "$count",
+                    if (count == 1) "TEIL" else "TEILE",
+                    bg, fg, Modifier.weight(1f),
+                ) { onOpen(id) }
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Sheets.forEach { (id, name, icon) ->
             val count = demo.sheet(id).size

@@ -269,3 +269,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 83. **TE-Kacheln:** Setlists zeigen Mosaik bzw. Nummer, Etiketten passen in eine Zeile;
     lange drücken markiert weiterhin. In einer Liste: Nummern 01, 02 … abwechselnd farbig,
     ↑ ↓ ✕ funktionieren. Seitenmenü und Mitglieder-Leiste ansehen, Antippen klappt auf.
+84. **TE-Demos:** Liste zeigt Kacheln mit Pegel und Speicher-Anzeige; lange drücken markiert.
+    Song öffnen → Kanäle, Abspielen/Hochladen/Verlauf funktionieren, Player-Leiste
+    erscheint, lange drücken auf eine Spur markiert. Songtext/Akkorde/Tabs-Tasten öffnen
+    das Blatt. In Hell und Dunkel nirgends schwarze Schrift auf dunklem Grund.

@@ -2,6 +2,19 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (TE: Demos, lesbare Schrift)
+- **Schwarze Schrift auf dunklem Grund behoben:** Texte nehmen jetzt überall die
+  Schriftfarbe des Designs.
+- Seitentitel (Kalender, Setlists, Demos …) haben mehr Abstand zum Zurück-Knopf.
+- **Demos im TE-Stil:**
+  - Songs als Kacheln mit Nummern-Taste, Pegel (ein Segment je Spur, leuchtet bei
+    vorhandener Aufnahme) und Etiketten für Spuren und gespeicherte Stände.
+  - Speicher der Band als großer Pegel (von 1 GB kostenlosem Speicher).
+  - In einem Song: jede Spur als eigener Kanal („MASTER“, „CH 01“ …) mit farbiger
+    Kanal-Taste (gefüllt = Aufnahme vorhanden), eckiger Abspiel-Taste.
+  - Songtext, Akkorde und Tabs als drei große Tasten wie auf der Startseite.
+  - „Was ist passiert?“ als Zeitleiste mit Datum links.
+
 ### 15.12.2026 (TE-Design verfeinert)
 - **Kein weißer Hintergrund mehr im Dunkelmodus:** Alle Unterseiten haben jetzt
   durchgehend den Hintergrund des Designs (vorher schien bei manchen Seiten Weiß durch).

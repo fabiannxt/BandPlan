@@ -234,9 +234,18 @@ fun Page(
     Scaffold(
         modifier = Modifier.background(MaterialTheme.colorScheme.background).dotGrid(),
         containerColor = if (isNewDesign) Color.Transparent else MaterialTheme.colorScheme.background,
+        // Bei durchsichtigem Hintergrund würde Android sonst schwarze Schrift wählen
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    Text(
+                        title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = if (isNewDesign && onBack != null) 12.dp else 0.dp),
+                    )
+                },
                 colors = if (isNewDesign) {
                     TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 } else {

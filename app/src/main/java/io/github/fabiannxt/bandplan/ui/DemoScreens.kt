@@ -39,6 +39,15 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -195,6 +204,24 @@ fun DemosScreen(
                     Text("  Neuer Song")
                 }
             }
+        } else if (isTeDesign) {
+            val keys = teKeyColors()
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                demos.forEachIndexed { i, d ->
+                    val isSelected = d.id == selectedId
+                    DemoTile(
+                        index = i,
+                        demo = d,
+                        key = keys[i % keys.size],
+                        selected = isSelected,
+                        modifier = Modifier.combinedClickable(
+                            onClick = { if (selectedId != null) selectedId = if (isSelected) null else d.id else onOpen(d.id) },
+                            onLongClick = { selectedId = d.id },
+                        ),
+                    )
+                }
+            }
+            StorageMeter(demos.sumOf { it.bytes })
         } else {
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 demos.forEach { d ->
@@ -370,22 +397,69 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         info?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 
         // Spuren
-        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        val te = isTeDesign
+        val keys = teKeyColors()
+        if (te) {
+            SectionTitle("Spuren · ${demo.tracks.count { demo.current[it.id] != null }}/${demo.tracks.size}")
+        }
+        TrackContainer {
             demo.tracks.forEachIndexed { i, t ->
-                if (i > 0) HorizontalDivider()
+                if (i > 0 && !te) HorizontalDivider()
                 val cur = demo.current[t.id]
                 val isSelected = t.id == selectedTrack
                 Column(
-                    Modifier.combinedClickable(
+                    (
+                        if (te) {
+                            Modifier
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                                )
+                        } else Modifier
+                        ).combinedClickable(
                         onClick = { if (selectedTrack != null) selectedTrack = if (isSelected) null else t.id },
                         onLongClick = { selectedTrack = t.id },
                     ),
                 ) {
                     ListItem(
-                        leadingContent = { Icon(Instruments.of(t.icon), contentDescription = null, Modifier.size(28.dp)) },
+                        leadingContent = {
+                            if (te) {
+                                // Kanal-Taste: Gesamt in Signalfarbe, sonst Blau/Graphit im Wechsel
+                                val (bg, fg) = if (t.id == Demos.MIX) keys[0] else keys[1 + i % 2]
+                                Box(
+                                    Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (cur != null) bg else Color.Transparent)
+                                        .border(1.5.dp, bg, RoundedCornerShape(8.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Instruments.of(t.icon),
+                                        contentDescription = null,
+                                        tint = if (cur != null) fg else bg,
+                                        modifier = Modifier.size(26.dp),
+                                    )
+                                }
+                            } else {
+                                Icon(Instruments.of(t.icon), contentDescription = null, Modifier.size(28.dp))
+                            }
+                        },
+                        overlineContent = if (te) {
+                            { Text(if (t.id == Demos.MIX) "MASTER" else "CH %02d".format(i), style = MaterialTheme.typography.labelSmall) }
+                        } else null,
                         headlineContent = { Text(t.name) },
                         supportingContent = {
-                            Text(
+                            if (te) Text(
+                                cur?.let {
+                                    "V${versionOf(demo, it)} · ${nameOf(band, me, it.by).uppercase()} · ${date(it.at)}" +
+                                        (if (it.note.isNotBlank()) "\n„${it.note}“" else "")
+                                } ?: "LEER",
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            ) else Text(
                                 cur?.let {
                                     "v${versionOf(demo, it)} · ${nameOf(band, me, it.by)} · ${date(it.at)}" +
                                         (if (it.note.isNotBlank()) "\n„${it.note}“" else "")
@@ -465,7 +539,31 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             SectionTitle("Was ist passiert?")
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 (if (showAllEvents) events else events.take(5)).forEach { (at, text, note) ->
-                    Column {
+                    if (isTeDesign) Row {
+                        Text(
+                            date(at),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(84.dp).padding(top = 2.dp),
+                        )
+                        Box(
+                            Modifier
+                                .padding(top = 6.dp, end = 10.dp)
+                                .size(6.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(text, style = MaterialTheme.typography.bodyMedium)
+                            if (note.isNotBlank()) {
+                                Text(
+                                    "„$note“",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    } else Column {
                         Text(text, style = MaterialTheme.typography.bodyMedium)
                         Text(
                             date(at) + if (note.isNotBlank()) " · „$note“" else "",
@@ -649,6 +747,19 @@ private fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, onC
         return
     }
     val active = player.playing == u.id && !player.paused
+    if (isTeDesign) {
+        androidx.compose.material3.FilledIconButton(
+            onClick = onClick,
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.padding(end = 4.dp),
+        ) {
+            Icon(
+                if (active) Instruments.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (active) "Pause" else "Abspielen",
+            )
+        }
+        return
+    }
     IconButton(onClick = onClick) {
         Icon(
             if (active) Instruments.Pause else Icons.Default.PlayArrow,
@@ -713,4 +824,96 @@ private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, S
         },
         dismissButton = { TextButton(onClick = { onDone(null, icon) }) { Text("Abbrechen") } },
     )
+}
+
+/** Spuren: im TE-Design einzelne Kanäle untereinander, sonst eine gemeinsame Karte. */
+@Composable
+private fun TrackContainer(content: @Composable ColumnScope.() -> Unit) {
+    if (isTeDesign) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    } else {
+        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) { content() }
+    }
+}
+
+/** TE-Kachel für einen Demo-Song: Taste mit Nummer, Titel und ein Pegel mit einem Segment je Spur. */
+@Composable
+private fun DemoTile(index: Int, demo: DemoView, key: Pair<Color, Color>, selected: Boolean, modifier: Modifier) {
+    val c = MaterialTheme.colorScheme
+    val (bg, fg) = key
+    val filled = demo.tracks.count { demo.current[it.id] != null }
+    val fgText = if (selected) c.onSecondaryContainer else c.onSurface
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) c.secondaryContainer else c.surfaceContainerLow)
+            .then(modifier)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(76.dp).clip(RoundedCornerShape(8.dp)).background(bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("%02d".format(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = fg)
+                Icon(Instruments.Mix, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                (demo.uploads.maxOfOrNull { it.at }?.let { "ZULETZT ${date(it)}" } ?: "NOCH LEER"),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) fgText else c.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Text(demo.title, style = MaterialTheme.typography.titleMedium, color = fgText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Ein Segment je Spur: leuchtet, wenn es eine Aufnahme gibt
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                demo.tracks.forEach { t ->
+                    val on = demo.current[t.id] != null
+                    val col = if (t.id == Demos.MIX) c.primary else c.tertiary
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .then(if (on) Modifier.background(col) else Modifier.border(1.dp, c.outline, RoundedCornerShape(3.dp))),
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TeTag("$filled/${demo.tracks.size} SPUREN", fgText)
+                if (demo.snapshots.isNotEmpty()) TeTag("${demo.snapshots.size} STÄNDE", fgText)
+            }
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "Öffnen",
+            tint = if (selected) c.onSecondaryContainer else c.onSurfaceVariant,
+        )
+    }
+}
+
+/** Speicherverbrauch der Band als Pegel (kostenloser Speicher: 1 GB). */
+@Composable
+private fun StorageMeter(bytes: Long) {
+    val c = MaterialTheme.colorScheme
+    val mb = bytes / 1024.0 / 1024.0
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(c.surfaceContainerLow)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("SPEICHER DER BAND", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("%.0f".format(mb), style = MaterialTheme.typography.displaySmall)
+            Text(" / 1024 MB", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        SegmentMeter(filled = ((mb / 1024.0) * 12).toInt().coerceIn(if (bytes > 0) 1 else 0, 12), total = 12)
+    }
 }
