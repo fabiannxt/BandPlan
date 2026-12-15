@@ -1044,7 +1044,7 @@ class BandPlanApp : Application(), UiActions {
             return@execute done("Gelesen, aber Hochladen hat nicht geklappt: ${sync.lastProblem ?: "unbekannter Fehler"}")
         }
         sync.refresh(band)
-        val upcoming = busy.count { it.end > now }
+        val upcoming = busy.count { it.e > now }
         done(
             if (upcoming == 0) {
                 "Hochgeladen – aber in deinen $used ausgewählten Kalendern steht in den nächsten " +
