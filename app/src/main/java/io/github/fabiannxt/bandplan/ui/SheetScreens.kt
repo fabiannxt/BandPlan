@@ -959,7 +959,7 @@ private fun InstrumentSwitch(selected: String, onSelect: (String) -> Unit) {
 }
 
 /**
- * Anschlagmuster bearbeiten: Pfeile ab ↓ / auf ↑, Pause ·, gedämpft ✕, Vorlagen.
+ * Anschlagmuster bearbeiten: Pfeile ab ↓ / auf ↑, Pause ·, gedämpft ✕.
  * [fromChords]: Muster aus dem Akkord-Teil zum Übernehmen (bei Tabs).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -993,7 +993,6 @@ private fun StrumEditor(pattern: String, confirm: Confirm, fromChords: String? =
                 enabled = pattern.isNotEmpty(),
                 label = { Text("⌫") },
             )
-            }
             if (fromChords != null && fromChords != pattern) {
                 AssistChip(onClick = { onChange(fromChords) }, label = { Text("Aus Akkorden übernehmen") })
             }
