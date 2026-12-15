@@ -243,3 +243,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Nochmal → Hinweis „Ersetzt die vorhandenen …“. Bass → Grundton/Oktave.
 73. **Rückfragen:** Teil löschen, Progression ✕, Takt lange drücken, Tab ✕,
     Anschlag ✕, Stand löschen → jeweils Rückfrage „… entfernen?“.
+74. **Kein seitlicher Überlauf:** Progression mit 12 Takten → Ansicht bricht zwischen Takten
+    um; erzeugte Rhythmus-Tabs mit vielen Takten → mehrere Abschnitte untereinander, jeweils
+    mit e B G D A E, Bundzahlen ganz, Pfeile über den passenden Schlägen. A+ → mehr Umbrüche.
+75. **Songtext-Editor:** Kästen mit Überschrift, ↑ ↓ und ✕ je Teil, ✕ fragt nach.
+76. **Tabs aus Akkorden:** Im Bass-Fenster → nur „Bass“ angehakt; Rhythmus zuschaltbar.

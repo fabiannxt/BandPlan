@@ -60,4 +60,20 @@ class TabToolsTest {
         assertEquals(7, lines.size) // Pfeile + 6 Saiten
         assertEquals("↓ · ↓ ↑", TabTools.strumText("D-DU"))
     }
+
+    @Test
+    fun wrapNeverExceedsWidthAndCutsAtBars() {
+        val part = SheetPart("p", bars = List(8) { listOf("Am", "F") })
+        val tab = TabTools.fromChords(listOf(part), "rhythm", "open")
+        val wrapped = TabTools.wrapTab(tab, 30)
+        assertTrue(wrapped.lines().all { it.length <= 30 })
+        // Jeder Abschnitt hat wieder alle 6 Saiten mit Namen
+        val heads = wrapped.lines().filter { it.isNotBlank() }.map { it.substringBefore('|') }
+        assertEquals(0, heads.size % 6)
+        // Keine Bundzahl wird zerschnitten: Summe der Ziffern bleibt gleich
+        assertEquals(tab.count { it.isDigit() }, wrapped.count { it.isDigit() })
+        val lines = TabTools.wrapBars(List(10) { "Am  F" }, "   ×2", 24)
+        assertTrue(lines.all { it.length <= 24 })
+        assertTrue(lines.last().endsWith("×2"))
+    }
 }

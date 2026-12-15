@@ -166,12 +166,6 @@ object TabTools {
         when (it) { 'D' -> "↓"; 'U' -> "↑"; 'x' -> "✕"; else -> "·" }
     }.joinToString(" ")
 
-    /** Gängige Anschlagmuster (8 Achtel je Takt) */
-    val STRUM_PRESETS = listOf(
-        "Pop" to "D-DU-UDU", "Rock (Achtel ab)" to "DDDDDDDD", "Ballade" to "D-D-DUDU",
-        "Folk" to "D-DUDUDU", "Offbeat (Reggae)" to "-U-U-U-U", "Viertel" to "D-D-D-D-",
-    )
-
     fun fromChords(parts: List<SheetPart>, instrument: String, style: String): String {
         val names = strings(instrument)
         val blocks = parts.filter { it.bars.isNotEmpty() }.map { p ->
@@ -236,4 +230,85 @@ object TabTools {
         return blocks.joinToString("\n\n")
     }
 
+    // ───────── Zeilenumbruch für die Ansicht ─────────
+
+    /**
+     * Bricht Tabs so um, dass keine Zeile breiter als [maxChars] Zeichen ist.
+     * Geschnitten wird bevorzugt hinter einem Taktstrich, sonst an einer Stelle, an der auf
+     * allen Saiten nur Striche stehen – nie mitten in einer Bundzahl. Jeder Abschnitt bekommt
+     * wieder die Saitennamen; eine Pfeilzeile darüber wird mitgeschnitten.
+     */
+    fun wrapTab(text: String, maxChars: Int): String {
+        if (maxChars < 8) return text
+        val lines = text.lines()
+        val out = mutableListOf<String>()
+        var i = 0
+        while (i < lines.size) {
+            // Block = aufeinanderfolgende Saiten-Zeilen, evtl. mit Pfeilzeile davor
+            if (!isStringLine(lines[i])) {
+                val arrowsAhead = i + 1 < lines.size && isStringLine(lines[i + 1]) && lines[i].isNotBlank() &&
+                    lines[i].none { it == '|' } && lines[i].any { it in "↓↑✕" }
+                if (!arrowsAhead) { out += lines[i]; i++; continue }
+            }
+            val arrow = if (!isStringLine(lines[i])) lines[i++] else null
+            val block = mutableListOf<String>()
+            while (i < lines.size && isStringLine(lines[i])) block += lines[i++]
+            out += wrapBlock(arrow, block, maxChars)
+        }
+        return out.joinToString("\n")
+    }
+
+    private fun wrapBlock(arrow: String?, block: List<String>, maxChars: Int): List<String> {
+        val heads = block.map { it.substring(0, it.indexOf('|') + 1) }
+        val headLen = heads.maxOf { it.length }
+        val bodies = block.map { it.substring(it.indexOf('|') + 1) }
+        val len = bodies.maxOf { it.length }
+        if (headLen + len <= maxChars) return listOfNotNull(arrow) + block
+        val padded = bodies.map { it.padEnd(len, '-') }
+        val arrowBody = arrow?.drop(headLen)?.padEnd(len, ' ')
+        val avail = maxChars - headLen
+        fun allAt(c: Int, chars: String) = padded.all { it[c] in chars }
+        val result = mutableListOf<String>()
+        var start = 0
+        while (start < len) {
+            var end = (start + avail).coerceAtMost(len)
+            if (end < len) {
+                // Hinter dem letzten Taktstrich im Bereich schneiden …
+                val barCut = (end - 1 downTo start + avail / 3).firstOrNull { allAt(it, "|") }?.plus(1)
+                // … sonst an einer Spalte, an der überall nur Striche stehen
+                val dashCut = (end - 1 downTo start + 1).firstOrNull { allAt(it, "-") && allAt(it - 1, "-|") }
+                end = barCut ?: dashCut ?: end
+            }
+            if (result.isNotEmpty()) result += ""
+            arrowBody?.let { result += " ".repeat(headLen) + it.substring(start, end).trimEnd() }
+            padded.forEachIndexed { k, b ->
+                var piece = b.substring(start, end)
+                // Neuer Abschnitt beginnt nicht mit einem doppelten Strich
+                if (start > 0 && piece.startsWith("|")) piece = piece.drop(1).ifEmpty { "-" }
+                result += heads[k].padEnd(headLen) + piece
+            }
+            start = end
+        }
+        return result
+    }
+
+    /** Akkord-Takte auf Zeilen verteilen (nie mitten im Takt umbrechen). */
+    fun wrapBars(bars: List<String>, suffix: String, maxChars: Int): List<String> {
+        val lines = mutableListOf<String>()
+        var line = StringBuilder("|")
+        bars.forEach { b ->
+            val piece = "  $b  |"
+            if (line.length > 1 && line.length + piece.length > maxChars) {
+                lines += line.toString()
+                line = StringBuilder("|")
+            }
+            line.append(piece)
+        }
+        if (suffix.isNotEmpty() && line.length + suffix.length > maxChars && line.length > 1) {
+            lines += line.toString()
+            line = StringBuilder()
+        }
+        lines += (line.toString() + suffix).trim()
+        return lines
+    }
 }

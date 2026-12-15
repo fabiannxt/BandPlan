@@ -7,6 +7,16 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Umbruch, Songtext-Editor)
+- **Nichts verschwindet mehr am Rand:** Akkorde werden zwischen Takten umgebrochen, Tabs
+  hinter Taktstrichen bzw. an Lücken (nie mitten in einer Bundzahl), jeder Abschnitt wieder
+  mit Saitennamen. Nur nach oben/unten scrollen, nie seitlich.
+- **Songtext-Editor** sieht jetzt aus wie bei Akkorden und Tabs: ein Kasten je Teil mit
+  Überschrift, Pfeilen und ✕ zum Löschen (mit Rückfrage).
+- **Tabs aus Akkorden:** Im Fenster ist nur das gerade offene Instrument vorausgewählt;
+  das andere lässt sich dazunehmen.
+- Die Vorlagen für Anschlagmuster sind entfernt.
+
 ### 15.12.2026 (Anschlagmuster, Erzeugen je Teil, Rückfragen)
 - **Anschlagmuster:** Für jede Akkord-Progression und jeden Rhythmus-Tab lässt sich ein
   Muster aus Pfeilen ↓ ↑, Pausen · und gedämpften Schlägen ✕ zusammentippen – oder eine
