@@ -88,6 +88,8 @@ private object FakeActions : UiActions {
     override fun setOpenList(listId: String?) = Unit
     override fun transpose(demoId: String) = 0
     override fun setTranspose(demoId: String, steps: Int) = Unit
+    override fun tabInstrument() = "rhythm"
+    override fun setTabInstrument(instrument: String) = Unit
     override fun expandRepeats() = false
     override fun setExpandRepeats(on: Boolean) = Unit
     override fun musicAutoSync() = true

@@ -106,6 +106,8 @@ interface UiActions {
     /** Transponierung eines Demos (Halbtöne) – nur Anzeige auf diesem Handy. */
     fun transpose(demoId: String): Int
     fun setTranspose(demoId: String, steps: Int)
+    fun tabInstrument(): String
+    fun setTabInstrument(instrument: String)
     fun expandRepeats(): Boolean
     fun setExpandRepeats(on: Boolean)
     /** Nur Test-App: automatischer Abgleich mit Spotify/Tidal an/aus. */

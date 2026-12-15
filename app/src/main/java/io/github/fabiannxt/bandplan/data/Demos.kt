@@ -264,10 +264,13 @@ object Demos {
 
     /** Tab-Spuren: Kennung → (Name, leere Saiten) */
     val TAB_PARTS = listOf(
-        "lead" to "Lead-Gitarre",
         "rhythm" to "Rhythmus-Gitarre",
+        "lead" to "Lead-Gitarre",
         "bass" to "Bass",
     )
+
+    /** Kurze Namen für den Umschalter */
+    val TAB_SHORT = mapOf("rhythm" to "Rhythmus", "lead" to "Lead", "bass" to "Bass")
 
     fun tabTemplate(instrument: String): String =
         (if (instrument == "bass") listOf("G", "D", "A", "E") else listOf("e", "B", "G", "D", "A", "E"))

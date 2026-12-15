@@ -7,6 +7,13 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Tabs nach Instrument)
+- Tabs haben oben einen Umschalter **Rhythmus | Lead | Bass** (wie Tag/Woche/Monat im
+  Kalender) – in der Ansicht und beim Bearbeiten. Angezeigt und bearbeitet werden nur die
+  Tabs des gewählten Instruments; die App merkt sich die Wahl.
+- Beim Bearbeiten: „+ Lead-Tab für diesen Teil“ usw. legt die Tabs für das Instrument an
+  und öffnet gleich das Griffbrett. „Übernehmen aus …“ kopiert nur dieses Instrument.
+
 ### 15.12.2026 (Griffbrett, Tabs aus Akkorden)
 - **Griffbrett zum Antippen:** Beim Bearbeiten einer Tab-Spur „Griffbrett“ öffnen, Saite +
   Bund antippen – der Ton wird angehängt, Striche und Spalten setzt die App selbst.

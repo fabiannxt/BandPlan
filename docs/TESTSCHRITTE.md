@@ -231,3 +231,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     „Tabs aus Akkorden erzeugen“ → Rhythmus (offen) + Bass (Grundton) → Teile Verse 1 und
     Chorus 1 mit beiden Spuren, Griffe passend (Am = x02210), Takte mit „|“, ×n darüber.
     Nochmal erzeugen → „übersprungen (gab es schon)“.
+70. **Tabs nach Instrument:** Tabs-Ansicht → Umschalter Rhythmus/Lead/Bass unter den
+    Einstellungen → nur Teile mit Tabs dieses Instruments, Nummerierung bleibt (Verse 2
+    bleibt „Verse 2“). Bearbeiten → gleicher Umschalter; „+ Bass-Tab für diesen Teil“
+    legt 4 Saiten an und öffnet das Griffbrett. Wahl bleibt nach Neustart.

@@ -745,6 +745,8 @@ class BandPlanApp : Application(), UiActions {
     override fun setTranspose(demoId: String, steps: Int) =
         store.update { it.copy(transpose = if (steps == 0) it.transpose - demoId else it.transpose + (demoId to steps)) }
 
+    override fun tabInstrument() = store.data.value.tabInstrument
+    override fun setTabInstrument(instrument: String) = store.update { it.copy(tabInstrument = instrument) }
     override fun expandRepeats() = store.data.value.expandRepeats
     override fun setExpandRepeats(on: Boolean) = store.update { it.copy(expandRepeats = on) }
 

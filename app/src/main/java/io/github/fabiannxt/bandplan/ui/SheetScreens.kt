@@ -119,6 +119,12 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
     val changed = edit && draft.toList() != base
     var confirmLeave by remember { mutableStateOf(false) }
     var scale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    // Tabs: gewähltes Instrument, gilt für Ansicht und Bearbeiten
+    var instrument by remember { mutableStateOf(app.tabInstrument()) }
+    fun selectInstrument(i: String) {
+        instrument = i
+        app.setTabInstrument(i)
+    }
     fun startEdit() {
         base = saved
         draft.clear()
@@ -131,7 +137,10 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
     }
 
     if (!edit) {
-        SheetView(app, name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack)
+        SheetView(
+            app, name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack,
+            instrument = instrument, onInstrument = ::selectInstrument,
+        )
         return
     }
     var adding by remember { mutableStateOf(false) }
@@ -176,13 +185,15 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                         "zeigt die Ansicht zum Singen."
                     "chords" -> "Jeder Teil kann mehrere Progressionen haben, jede mit eigener Wiederholung " +
                         "(− / +). Tippe auf einen Takt, um Akkorde zu wählen; lange drücken entfernt ihn."
-                    else -> "Füge in jedem Teil Spuren hinzu: Lead-Gitarre, Rhythmus-Gitarre (6 Saiten, hohe e " +
-                        "oben) oder Bass (4 Saiten, G oben). Ersetze die Striche durch Bundzahlen. In der " +
-                        "Ansicht kann jeder nur seine Spur anzeigen lassen."
+                    else -> "Oben Rhythmus, Lead oder Bass wählen – dann schreibst du nur die Tabs für dieses " +
+                        "Instrument. Mit „Griffbrett“ tippst du Saite und Bund an; „Tabs aus Akkorden erzeugen“ " +
+                        "macht einen Entwurf für Rhythmus und Bass."
                 },
             )
         },
     ) {
+        if (sheet == "tabs") InstrumentSwitch(instrument, ::selectInstrument)
+
         // Tabs: Entwurf aus den Akkorden (Rhythmus-Gitarre, Bass)
         val chordSections = demo.sheet("chords").filter { c -> c.allParts.any { it.bars.isNotEmpty() } }
         if (sheet == "tabs" && chordSections.isNotEmpty()) {
@@ -281,8 +292,15 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                         modifier = Modifier.fillMaxWidth(),
                     )
                     "tabs" -> {
-                        CopyFrom(draft, s) { from -> setParts(s.id, from.allParts.map { it.copy(id = UUID.randomUUID().toString()) }) }
-                        TabParts(s.allParts) { parts -> setParts(s.id, parts) }
+                        // Nur Teile mit Tabs für dieses Instrument als Quelle anbieten
+                        CopyFrom(draft.filter { d -> d.id == s.id || d.allParts.any { it.instrument == instrument } }, s) { from ->
+                            setParts(
+                                s.id,
+                                s.allParts.filter { it.instrument != instrument } +
+                                    from.allParts.filter { it.instrument == instrument }.map { it.copy(id = UUID.randomUUID().toString()) },
+                            )
+                        }
+                        TabParts(s.allParts, instrument) { parts -> setParts(s.id, parts) }
                     }
                     else -> {
                         CopyFrom(draft, s) { from -> setParts(s.id, from.allParts.map { it.copy(id = UUID.randomUUID().toString()) }) }
@@ -476,6 +494,8 @@ private fun SheetView(
     onScale: (Float) -> Unit,
     onEdit: () -> Unit,
     onBack: () -> Unit,
+    instrument: String = "rhythm",
+    onInstrument: (String) -> Unit = {},
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -492,8 +512,7 @@ private fun SheetView(
     var settingsOpen by remember { mutableStateOf(false) }
     var expandRepeats by remember { mutableStateOf(app.expandRepeats()) }
     // Tabs: nur eine Spur anzeigen (z. B. nur Bass); null = alle
-    var only by remember { mutableStateOf<String?>(null) }
-    val present = sections.flatMap { it.allParts.map { p -> p.instrument } }.toSet()
+
     // Automatisch scrollen (nur wenn der Inhalt länger als der Bildschirm ist)
     val scrollState = rememberScrollState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -529,7 +548,6 @@ private fun SheetView(
         val summary = listOfNotNull(
             io.github.fabiannxt.bandplan.data.Transpose.label(steps).takeIf { steps != 0 }?.let { "Transponiert $it" },
             if (sheet == "chords" && expandRepeats) "Wiederholungen ausgeschrieben" else null,
-            only?.let { o -> Demos.TAB_PARTS.firstOrNull { it.first == o }?.second },
         ).joinToString(" · ")
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -580,25 +598,24 @@ private fun SheetView(
                         })
                     }
                 }
-                if (sheet == "tabs" && present.size > 1) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 8.dp, bottom = 8.dp),
-                    ) {
-                        FilterChip(selected = only == null, onClick = { only = null }, label = { Text("Alle") })
-                        Demos.TAB_PARTS.filter { it.first in present }.forEach { (id, label) ->
-                            FilterChip(selected = only == id, onClick = { only = id }, label = { Text(label) })
-                        }
-                    }
-                }
               }
             }
           }
         }
       }
+      if (sheet == "tabs") InstrumentSwitch(instrument, onInstrument)
       Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Tabs: nur Teile mit Tabs für das gewählte Instrument
+        val shown = if (sheet == "tabs") sections.filter { s -> s.allParts.any { it.instrument == instrument } } else sections
+        if (sheet == "tabs" && shown.isEmpty()) {
+            Text(
+                "Noch keine Tabs für ${Demos.TAB_PARTS.firstOrNull { it.first == instrument }?.second}. " +
+                    "Tippe oben auf den Stift, um welche zu schreiben.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Column(Modifier.fillMaxWidth()) {
-            sections.forEachIndexed { i, s ->
+            shown.forEachIndexed { i, s ->
                 Text(
                     Demos.title(sections, s),
                     style = MaterialTheme.typography.labelLarge,
@@ -635,18 +652,7 @@ private fun SheetView(
                         }
                     }
                     else -> {
-                        val parts = s.allParts.filter { only == null || it.instrument == only }
-                        if (parts.isEmpty()) Text("–", fontSize = body.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        parts.forEach { p ->
-                            if (only == null && present.size > 1) {
-                                Text(
-                                    Demos.TAB_PARTS.firstOrNull { it.first == p.instrument }?.second ?: "Gitarre",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = (11f * scale).sp,
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
-                            }
+                        s.allParts.filter { it.instrument == instrument }.forEach { p ->
                             Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                                 Text(
                                     io.github.fabiannxt.bandplan.data.Transpose.tab(p.text, steps),
@@ -748,26 +754,30 @@ private fun SectionCard(
 
 /** Tabs: Spuren je Instrument, Festbreiten-Schrift ohne Zeilenumbruch (seitlich wischen). */
 @Composable
-private fun TabParts(parts: List<SheetPart>, onParts: (List<SheetPart>) -> Unit) {
+private fun TabParts(parts: List<SheetPart>, instrument: String, onParts: (List<SheetPart>) -> Unit) {
     fun change(id: String, f: (SheetPart) -> SheetPart) = onParts(parts.map { if (it.id == id) f(it) else it })
+    val label = Demos.TAB_PARTS.firstOrNull { it.first == instrument }?.second ?: "Gitarre"
+    val mine = parts.filter { it.instrument == instrument }
     /** Spur, für die gerade das Griffbrett offen ist */
     var board by remember { mutableStateOf<String?>(null) }
-    parts.forEach { p ->
-        var menu by remember(p.id) { mutableStateOf(false) }
+    if (mine.isEmpty()) {
+        OutlinedButton(
+            onClick = {
+                val p = SheetPart(UUID.randomUUID().toString(), instrument = instrument, text = Demos.tabTemplate(instrument))
+                onParts(parts + p)
+                board = p.id
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Text("  $label-Tab für diesen Teil")
+        }
+    }
+    mine.forEach { p ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                TextButton(onClick = { menu = true }) {
-                    Text(Demos.TAB_PARTS.firstOrNull { it.first == p.instrument }?.second ?: "Gitarre")
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Instrument ändern")
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    Demos.TAB_PARTS.forEach { (id, label) ->
-                        DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; change(p.id) { it.copy(instrument = id) } })
-                    }
-                }
-            }
+            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             IconButton(onClick = { onParts(parts.filter { it.id != p.id }) }) {
-                Icon(Icons.Default.Close, contentDescription = "Spur entfernen")
+                Icon(Icons.Default.Close, contentDescription = "Tab entfernen")
             }
         }
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
@@ -797,16 +807,6 @@ private fun TabParts(parts: List<SheetPart>, onParts: (List<SheetPart>) -> Unit)
         }
         if (board == p.id) {
             Fretboard(p.instrument, p.text) { t -> change(p.id) { it.copy(text = t) } }
-        }
-    }
-    // Neue Spur: Lead, Rhythmus oder Bass
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Spur:", style = MaterialTheme.typography.labelMedium)
-        Demos.TAB_PARTS.forEach { (id, label) ->
-            AssistChip(
-                onClick = { onParts(parts + SheetPart(UUID.randomUUID().toString(), instrument = id, text = Demos.tabTemplate(id))) },
-                label = { Text("+ " + label.substringBefore('-').replace("Rhythmus", "Rhythm.")) },
-            )
         }
     }
 }
@@ -994,6 +994,20 @@ private fun GenerateDialog(onDone: (List<Pair<String, String>>?) -> Unit) {
         },
         dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Abbrechen") } },
     )
+}
+
+/** Umschalter Rhythmus / Lead / Bass für die Tabs (wie Tag/Woche/Monat im Kalender). */
+@Composable
+private fun InstrumentSwitch(selected: String, onSelect: (String) -> Unit) {
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        Demos.TAB_PARTS.forEachIndexed { i, (id, _) ->
+            androidx.compose.material3.SegmentedButton(
+                selected = selected == id,
+                onClick = { onSelect(id) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, Demos.TAB_PARTS.size),
+            ) { Text(Demos.TAB_SHORT[id] ?: id) }
+        }
+    }
 }
 
 /** „Übernehmen aus …“: Akkorde bzw. Tabs eines anderen Teils (z. B. Verse 1) hierher kopieren. */

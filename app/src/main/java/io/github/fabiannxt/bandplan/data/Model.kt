@@ -215,6 +215,8 @@ data class AppData(
     val transpose: Map<String, Int> = emptyMap(),
     /** Akkord-Ansicht: Wiederholungen ausschreiben statt „×n“ */
     val expandRepeats: Boolean = false,
+    /** Tabs: zuletzt gewähltes Instrument ("rhythm", "lead", "bass") */
+    val tabInstrument: String = "rhythm",
     /** Die Band, die gerade angezeigt wird. null = die erste. */
     val currentBand: String? = null,
     /** Meine Termine mit Titel (wird nie geteilt). */
