@@ -254,3 +254,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Kalender einen Termin anlegen → BandPlan öffnen (oder aus dem Hintergrund holen) →
     Handy B zeigt die neue belegte Zeit nach wenigen Sekunden. Ohne Änderung erneut
     öffnen → kein Hochladen. Band, mit der noch nie geteilt wurde → bekommt nichts.
+79. **Neues Design:** Start zeigt Punktraster, runde Knöpfe, Punktmatrix-Titel und die
+    Leiste unten. Jeden Reiter antippen → richtige Seite; Zurück → Start. In Unterseiten
+    (z. B. eine Setlist) ist die Leiste weg. Hell, Dunkel und jede Signalfarbe einmal
+    ansehen; Texte überall lesbar.
+80. **Design zurückschalten:** Einstellungen → Design „Klassisch“ → App sieht aus wie
+    vorher, keine Leiste unten. Wieder auf „Neu“ → Leiste erscheint.

@@ -2,6 +2,17 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Neues Design)
+- **Neues Aussehen** im Stil von Nothing und Teenage Engineering: hellgrauer Hintergrund
+  mit feinem Punktraster (dunkel: echtes Schwarz), weiße Karten mit großen Rundungen,
+  Punktmatrix-Schrift für Überschriften, kleine Mono-Beschriftungen und eine kräftige
+  Signalfarbe (Rot, Orange, Gelb, Blau, Grün oder Schwarz-Weiß).
+- **Leiste unten:** Start, Kalender, Setlists, Demos und Neues mit einem Tipp erreichen.
+- **Zurück zum alten Design:** Einstellungen → Anzeige → Design → „Klassisch“.
+  Alle Funktionen sind in beiden Designs gleich.
+- Die Schriften (Doto, Space Grotesk, Space Mono) sind frei (SIL Open Font License)
+  und stecken in der App – es wird nichts aus dem Internet geladen.
+
 ### 15.12.2026 (Songtext durchgehend)
 - Der Songtext ist jetzt ein durchgehendes Blatt ohne Kästen und großen Abstände:
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
