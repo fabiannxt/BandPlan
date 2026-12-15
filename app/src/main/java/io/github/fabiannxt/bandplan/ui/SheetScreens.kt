@@ -1023,15 +1023,10 @@ private fun GenerateDialog(
 /** Umschalter Rhythmus / Lead / Bass für die Tabs (wie Tag/Woche/Monat im Kalender). */
 @Composable
 private fun InstrumentSwitch(selected: String, onSelect: (String) -> Unit) {
-    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        Demos.TAB_PARTS.forEachIndexed { i, (id, _) ->
-            SegmentedButton(
-                selected = selected == id,
-                onClick = { onSelect(id) },
-                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, Demos.TAB_PARTS.size),
-            ) { Text(Demos.TAB_SHORT[id] ?: id) }
-        }
-    }
+    ModeSwitch(
+        Demos.TAB_PARTS.map { (id, _) -> Demos.TAB_SHORT[id] ?: id },
+        Demos.TAB_PARTS.indexOfFirst { it.first == selected },
+    ) { onSelect(Demos.TAB_PARTS[it].first) }
 }
 
 /**

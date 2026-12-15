@@ -580,3 +580,68 @@ fun teKeyColors(): List<Pair<Color, Color>> {
     val c = MaterialTheme.colorScheme
     return listOf(c.primary to c.onPrimary, c.tertiary to c.onTertiary, c.secondaryContainer to c.onSecondaryContainer)
 }
+
+/**
+ * Umschalter für eine Auswahl (z. B. Tag / Woche / Monat).
+ * Klassisch: Material-Segmente wie bisher. Neue Designs: Wahlschalter wie an einem
+ * Gerät – eine Leiste mit Tasten, die gewählte leuchtet in der Signalfarbe mit „LED“.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun ModeSwitch(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    if (!isNewDesign) {
+        androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+            options.forEachIndexed { i, label ->
+                androidx.compose.material3.SegmentedButton(
+                    selected = i == selected,
+                    onClick = { onSelect(i) },
+                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, options.size),
+                ) { Text(label) }
+            }
+        }
+        return
+    }
+    val c = MaterialTheme.colorScheme
+    val te = isTeDesign
+    val outer = if (te) RoundedCornerShape(10.dp) else CircleShape
+    val inner = if (te) RoundedCornerShape(7.dp) else CircleShape
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(outer)
+            .background(c.surfaceContainerLow)
+            .border(1.dp, c.outlineVariant, outer)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            Row(
+                Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(inner)
+                    .background(if (on) c.primary else Color.Transparent)
+                    .clickable { onSelect(i) },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // kleine „LED“: leuchtet bei der gewählten Taste
+                Box(
+                    Modifier
+                        .padding(end = 6.dp)
+                        .size(6.dp)
+                        .clip(if (te) RoundedCornerShape(1.dp) else CircleShape)
+                        .background(if (on) c.onPrimary else c.outline),
+                )
+                Text(
+                    label.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (on) c.onPrimary else c.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}

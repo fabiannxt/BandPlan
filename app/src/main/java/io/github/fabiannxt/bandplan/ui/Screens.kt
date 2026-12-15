@@ -347,8 +347,13 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Design", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("te" to "TE", "neu" to "Nothing", "klassisch" to "Klassisch").forEach { (id, label) ->
+                val designs = listOf("te" to "TE", "neu" to "Nothing", "klassisch" to "Klassisch")
+                if (data.design != "klassisch") {
+                    ModeSwitch(designs.map { it.second }, designs.indexOfFirst { it.first == data.design }) {
+                        app.setDesign(designs[it].first)
+                    }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    designs.forEach { (id, label) ->
                         FilterChip(
                             selected = data.design == id,
                             onClick = { app.setDesign(id) },
@@ -357,8 +362,13 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                     }
                 }
                 Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel").forEach { (id, label) ->
+                val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
+                if (data.design != "klassisch") {
+                    ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
+                        app.setTheme(modes[it].first)
+                    }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    modes.forEach { (id, label) ->
                         FilterChip(
                             selected = data.theme == id,
                             onClick = { app.setTheme(id) },

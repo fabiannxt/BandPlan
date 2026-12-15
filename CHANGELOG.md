@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Wahlschalter)
+- Umschalter wie Tag/Woche/Monat, Rhythmus/Lead/Bass, Design und Hell/Dunkel sehen
+  jetzt aus wie ein Wahlschalter an einem Gerät: Leiste mit Tasten, die gewählte
+  leuchtet in der Signalfarbe mit kleiner „LED“. Im klassischen Design wie bisher.
+
 ### 15.12.2026 (TE: Demos, lesbare Schrift)
 - **Schwarze Schrift auf dunklem Grund behoben:** Texte nehmen jetzt überall die
   Schriftfarbe des Designs.

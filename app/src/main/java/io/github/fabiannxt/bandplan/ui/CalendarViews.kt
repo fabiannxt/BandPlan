@@ -215,15 +215,7 @@ fun SharedCalendarScreen(
             )
         },
     ) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            CalView.entries.forEachIndexed { i, v ->
-                SegmentedButton(
-                    selected = view == v,
-                    onClick = { switchTo(v) },
-                    shape = SegmentedButtonDefaults.itemShape(i, CalView.entries.size),
-                ) { Text(v.label) }
-            }
-        }
+        ModeSwitch(CalView.entries.map { it.label }, CalView.entries.indexOf(view)) { switchTo(CalView.entries[it]) }
 
         if (band.mySynced == 0L) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
