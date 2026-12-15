@@ -53,6 +53,19 @@ class BandPlanApp : Application(), UiActions {
         calendar = CalendarReader(this)
         sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
         files = io.github.fabiannxt.bandplan.data.FileStore(sync.client, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, filesDir)
+        // Sperren von Spotify/Tidal über Neustarts hinweg merken (nur Zeitpunkte, keine persönlichen Daten)
+        val limits = java.io.File(filesDir, "music_limits.txt")
+        runCatching {
+            limits.readLines().forEach { line ->
+                val (host, until) = line.split('=', limit = 2)
+                until.toLongOrNull()?.let { io.github.fabiannxt.bandplan.data.MusicLimits.until[host] = it }
+            }
+        }
+        io.github.fabiannxt.bandplan.data.MusicLimits.onChange = {
+            runCatching {
+                limits.writeText(io.github.fabiannxt.bandplan.data.MusicLimits.until.entries.joinToString("\n") { "${it.key}=${it.value}" })
+            }
+        }
         realtime = Realtime(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, sync.client) { id ->
             store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
         }

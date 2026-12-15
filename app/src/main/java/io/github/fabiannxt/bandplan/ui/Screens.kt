@@ -497,6 +497,11 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                         Text(
                             when {
                                 !configured -> "In dieser Version noch nicht eingerichtet"
+                                connected && io.github.fabiannxt.bandplan.data.MusicLimits.pausedUntil(id) != null ->
+                                    "Verbunden · $name hat BandPlan wegen zu vieler Anfragen " +
+                                        io.github.fabiannxt.bandplan.data.MusicLimits.untilText(
+                                            io.github.fabiannxt.bandplan.data.MusicLimits.pausedUntil(id)!!,
+                                        ) + " gesperrt. Bis dahin wird nicht abgeglichen."
                                 connected -> "Verbunden"
                                 else -> "Nicht verbunden"
                             },

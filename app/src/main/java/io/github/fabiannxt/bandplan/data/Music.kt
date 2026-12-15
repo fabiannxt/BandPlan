@@ -73,28 +73,53 @@ private fun JsonObject.path(vararg keys: String): JsonElement? {
     return cur
 }
 
-/** Kleiner HTTP-Helfer; bewusst ohne Logging. */
-private class Http(private val client: OkHttpClient, private val token: String, private val accept: String) {
-    companion object {
-        /** Nach „zu viele Anfragen“ (429): bis wann je Dienst-Adresse nicht mehr gefragt wird. */
-        val pausedUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
+/**
+ * Sperren nach „zu viele Anfragen“ (429): Dienst-Adresse → bis wann (ms).
+ * Wird von der App gespeichert, damit die Pause auch nach einem Neustart gilt
+ * (jede Anfrage während einer Sperre kann sie verlängern).
+ */
+object MusicLimits {
+    val until = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Wird bei jeder neuen Sperre aufgerufen (zum Speichern). */
+    @Volatile var onChange: (() -> Unit)? = null
+
+    /** Sperre für Spotify bzw. Tidal (ms) oder null. */
+    fun pausedUntil(service: String): Long? {
+        val host = if (service == MusicAuth.SPOTIFY) "api.spotify.com" else "openapi.tidal.com"
+        return until[host]?.takeIf { it > System.currentTimeMillis() }
     }
 
+    /** „bis 16:55 Uhr“ bzw. „bis morgen 09:10 Uhr“ */
+    fun untilText(ms: Long): String {
+        val t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
+        val today = java.time.LocalDate.now()
+        val time = "%02d:%02d Uhr".format(t.hour, t.minute)
+        return when (t.toLocalDate()) {
+            today -> "bis $time"
+            today.plusDays(1) -> "bis morgen $time"
+            else -> "bis ${t.dayOfMonth}.${t.monthValue}. $time"
+        }
+    }
+}
+
+/** Kleiner HTTP-Helfer; bewusst ohne Logging. */
+private class Http(private val client: OkHttpClient, private val token: String, private val accept: String) {
     private fun paused(url: String): Boolean {
-        val until = pausedUntil[hostOf(url)] ?: return false
+        val until = MusicLimits.until[hostOf(url)] ?: return false
         if (System.currentTimeMillis() >= until) return false
         lastCode = 429
-        lastDetail = "Zu viele Anfragen – Pause noch ${((until - System.currentTimeMillis()) / 1000) + 1} s."
+        lastDetail = "Zu viele Anfragen – der Dienst hat BandPlan ${MusicLimits.untilText(until)} gesperrt."
         return true
     }
 
     private fun hostOf(url: String) = url.substringAfter("://").substringBefore('/')
 
-    /** Bei 429 die von Spotify/Tidal genannte Wartezeit einhalten (mindestens 30 s). */
+    /** Bei 429 die von Spotify/Tidal genannte Wartezeit einhalten (mindestens 30 s, höchstens 2 Tage). */
     private fun noteLimit(url: String, r: okhttp3.Response) {
         if (r.code != 429) return
-        val wait = r.header("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(30, 6 * 3600) ?: 60
-        pausedUntil[hostOf(url)] = System.currentTimeMillis() + wait * 1000
+        val wait = r.header("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(30, 2 * 86_400) ?: 60
+        MusicLimits.until[hostOf(url)] = System.currentTimeMillis() + wait * 1000
+        MusicLimits.onChange?.invoke()
     }
 
     var lastCode = 0
