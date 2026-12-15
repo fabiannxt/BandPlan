@@ -740,6 +740,11 @@ class BandPlanApp : Application(), UiActions {
      * Abgleich aller verknüpften Playlists in beide Richtungen:
      * Änderungen in Spotify/Tidal → in die Band-Liste, Band-Liste → in die Playlist.
      */
+    override fun transpose(demoId: String) = store.data.value.transpose[demoId] ?: 0
+
+    override fun setTranspose(demoId: String, steps: Int) =
+        store.update { it.copy(transpose = if (steps == 0) it.transpose - demoId else it.transpose + (demoId to steps)) }
+
     override fun musicAutoSync() = !(BuildConfig.DEBUG && store.data.value.musicAutoSyncOff)
 
     override fun setMusicAutoSync(on: Boolean) {

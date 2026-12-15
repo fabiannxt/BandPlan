@@ -103,6 +103,9 @@ interface UiActions {
     fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit)
     /** Welche Liste gerade offen ist (wird häufiger abgeglichen); null = keine. */
     fun setOpenList(listId: String?)
+    /** Transponierung eines Demos (Halbtöne) – nur Anzeige auf diesem Handy. */
+    fun transpose(demoId: String): Int
+    fun setTranspose(demoId: String, steps: Int)
     /** Nur Test-App: automatischer Abgleich mit Spotify/Tidal an/aus. */
     fun musicAutoSync(): Boolean
     fun setMusicAutoSync(on: Boolean)

@@ -7,6 +7,14 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Transponieren, Übernehmen aus …)
+- **Transponieren:** In der Ansicht von Akkorden und Tabs mit − / + in Halbtonschritten.
+  Angezeigt wird „Original“ bzw. „+1“, „−2“ …; gespeichert bleibt immer das Original.
+  Tabs behalten ihre Spalten; unter Bund 0 geht es eine Oktave höher. Die Einstellung
+  merkt sich das Handy je Song.
+- **Übernehmen aus …:** Beim Bearbeiten von Akkorden und Tabs kann jeder Teil die
+  Progressionen bzw. Spuren eines anderen Teils (z. B. Verse 1) mit einem Tipp übernehmen.
+
 ### 15.12.2026 (Automatisch scrollen)
 - Songtext, Akkorde und Tabs: Ist der Inhalt länger als der Bildschirm, erscheint unten
   eine Leiste mit ▶ zum automatischen Scrollen und einem Schieberegler fürs Tempo.

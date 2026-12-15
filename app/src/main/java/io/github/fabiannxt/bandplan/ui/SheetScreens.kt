@@ -128,7 +128,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
     }
 
     if (!edit) {
-        SheetView(name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack)
+        SheetView(app, name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack)
         return
     }
     var adding by remember { mutableStateOf(false) }
@@ -230,12 +230,18 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    "tabs" -> TabParts(s.allParts) { parts -> setParts(s.id, parts) }
-                    else -> Progressions(
-                        parts = s.allParts,
-                        onParts = { parts -> setParts(s.id, parts) },
-                        onEditBar = { partId, i -> editingBar = Triple(s.id, partId, i) },
-                    )
+                    "tabs" -> {
+                        CopyFrom(draft, s) { from -> setParts(s.id, from.allParts.map { it.copy(id = UUID.randomUUID().toString()) }) }
+                        TabParts(s.allParts) { parts -> setParts(s.id, parts) }
+                    }
+                    else -> {
+                        CopyFrom(draft, s) { from -> setParts(s.id, from.allParts.map { it.copy(id = UUID.randomUUID().toString()) }) }
+                        Progressions(
+                            parts = s.allParts,
+                            onParts = { parts -> setParts(s.id, parts) },
+                            onEditBar = { partId, i -> editingBar = Triple(s.id, partId, i) },
+                        )
+                    }
                 }
             }
         }
@@ -411,6 +417,7 @@ private fun LyricsSheet(
  */
 @Composable
 private fun SheetView(
+    app: UiActions,
     name: String,
     demo: DemoView,
     sheet: String,
@@ -426,6 +433,12 @@ private fun SheetView(
         onDispose { view.keepScreenOn = false }
     }
     val body = (if (sheet == "lyrics") 18f else 16f) * scale
+    // Transponieren (Akkorde und Tabs): nur Anzeige, das Original bleibt gespeichert
+    var steps by remember(demo.id) { mutableStateOf(app.transpose(demo.id)) }
+    fun setSteps(n: Int) {
+        steps = n
+        app.setTranspose(demo.id, n)
+    }
     // Tabs: nur eine Spur anzeigen (z. B. nur Bass); null = alle
     var only by remember { mutableStateOf<String?>(null) }
     val present = sections.flatMap { it.allParts.map { p -> p.instrument } }.toSet()
@@ -460,6 +473,20 @@ private fun SheetView(
         },
     ) {
       Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (sheet != "lyrics") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Transponieren", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = { setSteps((steps - 1).coerceAtLeast(-11)) }) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                TextButton(onClick = { setSteps(0) }, enabled = steps != 0) {
+                    Text(
+                        io.github.fabiannxt.bandplan.data.Transpose.label(steps),
+                        fontWeight = FontWeight.Bold,
+                        color = if (steps == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                    )
+                }
+                IconButton(onClick = { setSteps((steps + 1).coerceAtMost(11)) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            }
+        }
         if (sheet == "tabs" && present.size > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = only == null, onClick = { only = null }, label = { Text("Alle") })
@@ -489,7 +516,9 @@ private fun SheetView(
                         if (parts.isEmpty()) Text("…", fontSize = body.sp)
                         parts.forEach { p ->
                             Text(
-                                p.bars.joinToString("  |  ", prefix = "|  ", postfix = "  |") { b -> b.joinToString("  ").ifEmpty { "–" } } +
+                                p.bars.joinToString("  |  ", prefix = "|  ", postfix = "  |") { b ->
+                                    b.joinToString("  ") { io.github.fabiannxt.bandplan.data.Transpose.chord(it, steps) }.ifEmpty { "–" }
+                                } +
                                     if (p.repeat > 1) "   ×${p.repeat}" else "",
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.SemiBold,
@@ -513,7 +542,7 @@ private fun SheetView(
                             }
                             Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                                 Text(
-                                    p.text,
+                                    io.github.fabiannxt.bandplan.data.Transpose.tab(p.text, steps),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = (body * 0.9f).sp,
                                     lineHeight = (body * 1.15f).sp,
@@ -660,6 +689,25 @@ private fun TabParts(parts: List<SheetPart>, onParts: (List<SheetPart>) -> Unit)
                 onClick = { onParts(parts + SheetPart(UUID.randomUUID().toString(), instrument = id, text = Demos.tabTemplate(id))) },
                 label = { Text("+ " + label.substringBefore('-').replace("Rhythmus", "Rhythm.")) },
             )
+        }
+    }
+}
+
+/** „Übernehmen aus …“: Akkorde bzw. Tabs eines anderen Teils (z. B. Verse 1) hierher kopieren. */
+@Composable
+private fun CopyFrom(all: List<SheetSection>, target: SheetSection, onCopy: (SheetSection) -> Unit) {
+    val sources = all.filter { it.id != target.id && it.allParts.isNotEmpty() }
+    if (sources.isEmpty()) return
+    var open by remember(target.id) { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) {
+            Text("Übernehmen aus …")
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            sources.forEach { src ->
+                DropdownMenuItem(text = { Text(Demos.title(all, src)) }, onClick = { open = false; onCopy(src) })
+            }
         }
     }
 }

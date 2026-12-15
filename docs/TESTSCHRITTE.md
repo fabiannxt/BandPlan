@@ -214,3 +214,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 64. **Automatisch scrollen:** Langen Songtext in der Ansicht öffnen → unten Leiste mit ▶
     und Tempo-Regler → ▶ scrollt gleichmäßig, Regler ändert das Tempo sofort, Pause hält
     an, am Ende stoppt es, ▶ beginnt von vorne. Kurzer Text: keine Leiste.
+65. **Transponieren:** Akkord-Ansicht → + → „+1“, Am wird Bbm, C/E wird C#/F; Tabs-Ansicht
+    zeigt Bünde +1, Spalten bleiben gerade; Tipp auf „+1“ → „Original“. Nach Neustart
+    bleibt die Einstellung für diesen Song. Bearbeiten zeigt immer das Original.
+66. **Übernehmen aus …:** Akkorde bearbeiten → Verse 2 → „Übernehmen aus …“ → Verse 1 →
+    Progressionen werden kopiert (unabhängig änderbar). Ebenso bei Tabs.
