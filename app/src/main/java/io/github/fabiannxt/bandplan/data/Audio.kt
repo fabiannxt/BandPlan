@@ -25,19 +25,11 @@ object Audio {
     /** Ab dieser Größe wird auch ein komprimiertes Format umgewandelt. */
     private const val CONVERT_ABOVE = 20L * 1024 * 1024
 
-    sealed interface Result {
-        data class Ok(val bytes: ByteArray, val ext: String, val durationMs: Long) : Result
-        /** Format kann Android nicht abspielen (z. B. AIFF, WMA). */
-        data object Unsupported : Result
-        /** Auch umgewandelt noch zu groß. */
-        data object TooLarge : Result
-        data object Failed : Result
-    }
 
-    fun prepare(context: Context, uri: Uri, displayName: String?): Result {
+    fun prepare(context: Context, uri: Uri, displayName: String?): AudioResult {
         val ext = displayName?.substringAfterLast('.', "")?.lowercase().orEmpty()
             .ifBlank { extFromMime(context.contentResolver.getType(uri)) }
-        if (ext !in PLAYABLE) return Result.Unsupported
+        if (ext !in PLAYABLE) return AudioResult.Unsupported
         val size = runCatching {
             context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
         }.getOrNull() ?: -1L
@@ -45,17 +37,17 @@ object Audio {
         if (ext in CONVERT || size < 0 || size > CONVERT_ABOVE) {
             val out = File(context.cacheDir, "umwandeln.m4a")
             return try {
-                if (!toM4a(context, uri, out)) return Result.Failed
+                if (!toM4a(context, uri, out)) return AudioResult.Failed
                 val bytes = out.readBytes()
-                if (bytes.size + 28 > FileStore.MAX_BYTES) Result.TooLarge else Result.Ok(bytes, "m4a", durationMs)
+                if (bytes.size + 28 > FileStore.MAX_BYTES) AudioResult.TooLarge else AudioResult.Ok(bytes, "m4a", durationMs)
             } catch (e: Exception) {
-                Result.Failed
+                AudioResult.Failed
             } finally {
                 out.delete()
             }
         }
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return Result.Failed
-        return Result.Ok(bytes, ext, durationMs)
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return AudioResult.Failed
+        return AudioResult.Ok(bytes, ext, durationMs)
     }
 
     private fun extFromMime(mime: String?): String = when (mime) {

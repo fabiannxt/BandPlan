@@ -1,0 +1,1238 @@
+package io.github.fabiannxt.bandplan
+
+import io.github.fabiannxt.bandplan.data.AppPlatform
+import io.github.fabiannxt.bandplan.data.AudioResult
+import io.github.fabiannxt.bandplan.data.CalendarAccess
+import io.github.fabiannxt.bandplan.data.CoreConfig
+import io.github.fabiannxt.bandplan.data.LocalFiles
+import io.github.fabiannxt.bandplan.data.SyncMap
+import io.github.fabiannxt.bandplan.data.UrlCodec
+import io.github.fabiannxt.bandplan.data.Worker
+import io.github.fabiannxt.bandplan.data.nowMs
+import io.github.fabiannxt.bandplan.data.readText
+import io.github.fabiannxt.bandplan.data.sleepMs
+import io.github.fabiannxt.bandplan.data.writeText
+import io.github.fabiannxt.bandplan.ui.FallbackColors
+import io.github.fabiannxt.bandplan.ui.PickedFile
+import io.github.fabiannxt.bandplan.ui.UiActions
+import io.github.fabiannxt.bandplan.ui.newId
+import kotlin.concurrent.Volatile
+
+import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.BandInfo
+import io.github.fabiannxt.bandplan.data.Busy
+import io.github.fabiannxt.bandplan.data.CalendarInfo
+import io.github.fabiannxt.bandplan.data.FreeTime
+import io.github.fabiannxt.bandplan.data.OwnEvent
+import io.github.fabiannxt.bandplan.data.Draft
+import io.github.fabiannxt.bandplan.data.MusicAuth
+import io.github.fabiannxt.bandplan.data.MusicService
+import io.github.fabiannxt.bandplan.data.PendingAuth
+import io.github.fabiannxt.bandplan.data.PlaylistLink
+import io.github.fabiannxt.bandplan.data.Setlists
+import io.github.fabiannxt.bandplan.data.linkKey
+import io.github.fabiannxt.bandplan.data.linksFor
+import io.github.fabiannxt.bandplan.data.SongInfo
+import io.github.fabiannxt.bandplan.data.SpotifyService
+import io.github.fabiannxt.bandplan.data.TidalService
+import io.github.fabiannxt.bandplan.data.EventColor
+import io.github.fabiannxt.bandplan.ui.FallbackColors
+import io.github.fabiannxt.bandplan.data.Proposal
+import io.github.fabiannxt.bandplan.data.Scope
+import io.github.fabiannxt.bandplan.data.ProposalStatus
+import io.github.fabiannxt.bandplan.data.Proposals
+import io.github.fabiannxt.bandplan.data.WrittenEvent
+import io.github.fabiannxt.bandplan.data.Realtime
+import io.github.fabiannxt.bandplan.data.Roles
+import io.github.fabiannxt.bandplan.data.Sign
+import io.github.fabiannxt.bandplan.data.Store
+import io.github.fabiannxt.bandplan.data.Sync
+import io.github.fabiannxt.bandplan.ui.UiActions
+
+/**
+ * Steuerung der App (für Android und iPhone gleich): Abgleich, Proben, Setlists,
+ * Spotify/Tidal, Demos, Kalender-Abläufe. Gerätespezifisches kommt über [AppPlatform].
+ */
+class AppCore(private val platform: AppPlatform, private val config: CoreConfig) : UiActions {
+    override lateinit var store: Store
+    override lateinit var sync: Sync
+    private lateinit var files: io.github.fabiannxt.bandplan.data.FileStore
+    /** Hoch-/Herunterladen großer Dateien, getrennt vom übrigen Abgleich. */
+    private val fileWorker = Worker(2)
+    private val calendar: CalendarAccess = platform.calendar
+    private lateinit var realtime: Realtime
+
+    /** Hintergrund-Arbeit nacheinander (Kalender lesen, Abgleich). */
+    private val worker = Worker(1)
+
+    init {
+        io.github.fabiannxt.bandplan.data.AppConfig.scheme = config.scheme
+        io.github.fabiannxt.bandplan.data.AppConfig.version = config.version
+        io.github.fabiannxt.bandplan.data.AppConfig.isTestApp = config.isTestApp
+        store = Store("${platform.dataDir}/daten.json")
+        sync = Sync(store, config.supabaseUrl, config.supabaseKey)
+        files = io.github.fabiannxt.bandplan.data.FileStore(config.supabaseUrl, config.supabaseKey, platform.dataDir)
+        loadIdCache()
+        // Sperren von Spotify/Tidal über Neustarts hinweg merken (nur Zeitpunkte, keine persönlichen Daten)
+        val limits = "${platform.dataDir}/music_limits.txt"
+        runCatching {
+            LocalFiles.readText(limits).orEmpty().lines().filter { '=' in it }.forEach { line ->
+                val (host, until) = line.split('=', limit = 2)
+                until.toLongOrNull()?.let { io.github.fabiannxt.bandplan.data.MusicLimits.set(host, it) }
+            }
+        }
+        io.github.fabiannxt.bandplan.data.MusicLimits.onChange = {
+            runCatching {
+                LocalFiles.writeText(limits, io.github.fabiannxt.bandplan.data.MusicLimits.snapshot().entries.joinToString("\n") { "${it.key}=${it.value}" })
+            }
+        }
+        realtime = Realtime(config.supabaseUrl, config.supabaseKey) { id ->
+            store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
+        }
+        sync.onWritten = realtime::notifyChanged
+        // Verknüpfungen aus älteren Versionen auf „Liste|Dienst“ umstellen
+        store.update { d ->
+            d.copy(bands = d.bands.map { b ->
+                b.copy(myLinks = b.myLinks.mapKeys { (k, v) -> if ('|' in k) k else linkKey(k, v.service) })
+            })
+        }
+        // Ältere Profile bekommen nachträglich ihre Unterschrift-Schlüssel
+        val profile = store.data.value.profile
+        if (profile != null && profile.priv.isEmpty()) {
+            val (priv, pub) = Sign.newKeyPair()
+            store.update { it.copy(profile = profile.copy(priv = priv, pub = pub)) }
+        }
+    }
+
+    override fun setRespectFree(on: Boolean) = store.update { it.copy(respectFree = on) }
+
+    private fun currentInfo(band: Band): BandInfo {
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
+        val old = fresh.info ?: BandInfo(name = fresh.name)
+        return old.copy(v = maxOf(nowMs(), old.v + 1))
+    }
+
+    override fun updateBand(band: Band, name: String, photo: String?, dayStart: Int, dayEnd: Int, roomUrl: String) =
+        worker.execute {
+            val info = currentInfo(band).copy(
+                name = name, photo = photo, dayStart = dayStart, dayEnd = dayEnd, roomUrl = roomUrl,
+            )
+            sync.publishInfo(band, info)
+        }
+
+    override fun setCoFounder(band: Band, memberPub: String, on: Boolean): Boolean {
+        val me = store.data.value.profile ?: return false
+        val info = currentInfo(band)
+        val keys = band.admins - band.founderKey
+        val wanted = if (on) keys + memberPub else keys - memberPub
+        val grants = Roles.rebuildGrants(band.id, band.founderKey, info.grants, wanted, me.pub, me.priv)
+        // Wer sich selbst die Grundlage entzieht, verliert die Rechte → nicht erlaubt
+        if (me.pub !in Roles.admins(band.id, band.founderKey, grants)) return false
+        worker.execute { sync.publishInfo(band, info.copy(grants = grants)) }
+        return true
+    }
+
+    override fun removeMember(band: Band, memberPub: String) {
+        val me = store.data.value.profile ?: return
+        val info = currentInfo(band)
+        val keys = band.admins - band.founderKey - memberPub
+        val grants = Roles.rebuildGrants(band.id, band.founderKey, info.grants, keys, me.pub, me.priv)
+        worker.execute {
+            sync.publishInfo(band, info.copy(grants = grants, removed = (info.removed + memberPub).distinct()))
+            sync.refresh(band)
+        }
+    }
+
+    override fun deleteBand(band: Band) {
+        worker.execute {
+            sync.publishInfo(band, currentInfo(band).copy(deleted = true))
+            sync.leave(band)
+            cleanupDemoFiles()
+        }
+        store.update { d -> d.copy(bands = d.bands.filterNot { it.id == band.id }, currentBand = null) }
+    }
+
+    /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
+    fun refreshAll() = worker.execute {
+        sync.refreshAll()
+        syncRehearsals()
+    }
+
+    /** Regelmäßig (Sicherheitsnetz), solange die App offen ist: Änderungen der anderen holen. */
+    fun poll() = worker.execute {
+        sync.poll()
+        syncRehearsals()
+        cleanupDemoFiles()
+        if (nowMs() - lastFullMusic > MUSIC_ALL_MS) syncMusic()
+    }
+
+    /** App sichtbar: Sofort-Signale empfangen. */
+    fun liveStart() = worker.execute {
+        // Beim Öffnen der App: alle Playlists einmal abgleichen (der erste Durchlauf von poll())
+        lastFullMusic = 0
+        realtime.start(store.data.value.bands.map { it.id })
+    }
+
+    /** App nicht mehr sichtbar: Verbindung schließen. */
+    fun liveStop() = worker.execute { realtime.stop() }
+
+    override fun setTheme(mode: String) = store.update { it.copy(theme = mode) }
+
+
+    override fun setSlotColors(id: String) = store.update {
+        it.copy(teSlotColors = id)
+    }
+
+
+    override fun setSignal(id: String) = store.update {
+        it.copy(teSignal = id)
+    }
+
+    private fun updateBandData(band: Band, change: (Band) -> Band) {
+        store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) change(it) else it }) }
+        worker.execute {
+            sync.publish(band)
+            syncRehearsals()
+        }
+    }
+
+    override fun propose(band: Band, draft: Draft) {
+        val me = store.data.value.profile ?: return
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return
+        val now = nowMs()
+        val p = Proposal(
+            id = newId(),
+            title = draft.title, place = draft.place, notes = draft.notes,
+            s = draft.s, e = draft.e, repeat = draft.repeat, created = now,
+            invitees = listOf(me.id) + fresh.members.keys,
+        )
+        // Alte Vorschläge (seit über 30 Tagen ohne Termin) aufräumen
+        val cutoff = now - 30L * 24 * 60 * 60 * 1000
+        updateBandData(band) {
+            it.copy(myProposals = it.myProposals.filter { x -> Proposals.isCurrent(x, cutoff) } + p)
+        }
+    }
+
+    override fun editProposal(band: Band, proposalId: String, index: Int, draft: Draft, scope: Scope) {
+        val newId = newId()
+        val now = nowMs()
+        updateBandData(band) { b ->
+            b.copy(myProposals = b.myProposals.flatMap {
+                if (it.id == proposalId) Proposals.edit(it, index, draft, scope, newId, now) else listOf(it)
+            })
+        }
+    }
+
+    override fun deleteProposal(band: Band, proposalId: String, index: Int, scope: Scope) =
+        updateBandData(band) { b ->
+            b.copy(myProposals = b.myProposals.mapNotNull {
+                if (it.id == proposalId) Proposals.applyDelete(it, index, scope) else it
+            })
+        }
+
+    override fun answer(band: Band, proposal: Proposal, yes: Boolean) =
+        updateBandData(band) { it.copy(myAnswers = it.myAnswers + (proposal.answerKey to yes)) }
+
+    override fun setRoomBooked(band: Band, key: String, booked: Boolean) =
+        updateBandData(band) {
+            it.copy(myRooms = it.myRooms + (key to io.github.fabiannxt.bandplan.data.RoomMark(booked, nowMs())))
+        }
+
+    override fun cancelProposal(band: Band, proposalId: String) = worker.execute {
+        val info = currentInfo(band)
+        sync.publishInfo(band, info.copy(cancelled = (info.cancelled + proposalId).distinct()))
+        syncRehearsals()
+    }
+
+    // ───────── Setlists ─────────
+
+    private fun updateSetlists(band: Band, change: (List<io.github.fabiannxt.bandplan.data.SetlistPart>) -> List<io.github.fabiannxt.bandplan.data.SetlistPart>) {
+        val before = listSigs()
+        store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(mySetlists = change(it.mySetlists)) else it }) }
+        // Eigene Änderung: offene Liste wieder im schnellen Takt prüfen
+        openInterval = MUSIC_OPEN_MS
+        worker.execute {
+            sync.publish(band)
+            syncChanged(before)
+        }
+    }
+
+    /** Fingerabdruck jeder Liste (Titel, Songs, Reihenfolge) – um nur geänderte abzugleichen. */
+    private fun listSigs(): Map<String, Int> {
+        val d = store.data.value
+        val me = d.profile ?: return emptyMap()
+        return d.bands.flatMap { b -> Setlists.merge(b, me).map { it.id to (it.title + it.songs.joinToString { s -> s.key }).hashCode() } }
+            .toMap()
+    }
+
+    /** Nur Listen mit Playlist abgleichen, die sich seit [before] geändert haben (oder gelöscht wurden). */
+    private fun syncChanged(before: Map<String, Int>) {
+        val after = listSigs()
+        val linked = store.data.value.bands.flatMap { b -> b.myLinks.keys.map { it.substringBefore('|') } }.toSet()
+        (before.keys + after.keys).filter { it in linked && before[it] != after[it] }.forEach { syncMusic(only = it) }
+    }
+
+    override fun createSetlist(band: Band, title: String): String {
+        val id = newId()
+        updateSetlists(band) { Setlists.create(it, id, title, nowMs()) }
+        return id
+    }
+
+    override fun renameSetlist(band: Band, listId: String, title: String) =
+        updateSetlists(band) { Setlists.rename(it, listId, title, nowMs()) }
+
+    override fun deleteSetlist(band: Band, listId: String) =
+        updateSetlists(band) { Setlists.delete(it, listId, nowMs()) }
+
+    override fun addSong(band: Band, listId: String, song: SongInfo) {
+        val now = nowMs()
+        updateSetlists(band) { Setlists.addSong(it, listId, song, now.toDouble(), now) }
+    }
+
+    override fun removeSong(band: Band, listId: String, song: SongInfo) =
+        updateSetlists(band) { Setlists.removeSong(it, listId, song, nowMs()) }
+
+    override fun moveSong(band: Band, listId: String, song: SongInfo, order: Double) =
+        updateSetlists(band) { Setlists.moveSong(it, listId, song, order, nowMs()) }
+
+    // ───────── Demos ─────────
+
+    private fun updateDemos(band: Band, change: (List<io.github.fabiannxt.bandplan.data.DemoPart>) -> List<io.github.fabiannxt.bandplan.data.DemoPart>) {
+        val me = store.data.value.profile ?: return
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id == band.id) it.copy(myDemos = io.github.fabiannxt.bandplan.data.Demos.backup(it, me, change(it.myDemos))) else it
+            })
+        }
+        worker.execute { sync.publish(band) }
+    }
+
+    private fun myId() = store.data.value.profile?.id.orEmpty()
+
+    private fun demoView(band: Band, demoId: String): io.github.fabiannxt.bandplan.data.DemoView? {
+        val me = store.data.value.profile ?: return null
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return null
+        return io.github.fabiannxt.bandplan.data.Demos.merge(fresh, me).firstOrNull { it.id == demoId }
+    }
+
+    override fun createDemo(band: Band, title: String): String {
+        val id = newId()
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.create(it, id, title, nowMs()) }
+        return id
+    }
+
+    override fun renameDemo(band: Band, demoId: String, title: String) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.rename(it, demoId, title, nowMs()) }
+
+    override fun deleteDemo(band: Band, demoId: String) {
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.delete(it, demoId, nowMs()) }
+        worker.execute { cleanupDemoFiles() }
+    }
+
+    override fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setTrack(it, demoId, track.copy(at = nowMs())) }
+
+    override fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.deleteTrack(it, demoId, track, nowMs()) }
+
+    override fun uploadTrack(
+        band: Band, demoId: String, trackId: String, file: io.github.fabiannxt.bandplan.ui.PickedFile, note: String, done: (String?) -> Unit,
+    ) {
+        // Läuft in der App weiter, auch wenn man die Seite verlässt; Fehler erscheinen als Meldung
+        val key = "$demoId/$trackId"
+        uploadsRunning.value = uploadsRunning.value + key
+        fileWorker.execute {
+            uploadTrackNow(band, demoId, trackId, file, note) { msg ->
+                uploadsRunning.value = uploadsRunning.value - key
+                if (msg != null) store.update { it.copy(notice = msg) }
+                done(msg)
+            }
+        }
+    }
+
+    private fun uploadTrackNow(
+        band: Band, demoId: String, trackId: String, file: PickedFile, note: String, done: (String?) -> Unit,
+    ): Unit = run {
+        when (val r = platform.prepareAudio(file)) {
+            AudioResult.Unsupported -> done(
+                "Dieses Format kann Android nicht abspielen. Bitte vorher z. B. in MP3, M4A oder WAV umwandeln.",
+            )
+            AudioResult.TooLarge -> done(
+                "Die Datei ist auch umgewandelt noch größer als 50 MB. Bitte kürzen oder teilen.",
+            )
+            AudioResult.Failed -> done("Die Datei konnte nicht gelesen werden.")
+            is AudioResult.Ok -> {
+                val uploaded = files.upload(band, r.bytes, r.ext, r.durationMs)
+                if (uploaded == null) {
+                    done("Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}")
+                    return@run
+                }
+                val upload = io.github.fabiannxt.bandplan.data.TrackUpload(
+                    newId(), trackId, uploaded, nowMs(), myId(), note.trim().take(200),
+                )
+                updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addUpload(it, demoId, upload) }
+                done(null)
+            }
+        }
+    }
+
+    /** Laufende Uploads („Song/Spur“) – bleiben sichtbar, auch wenn man die Seite verlässt. */
+    private val uploadsRunning = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    override fun uploads(): kotlinx.coroutines.flow.StateFlow<Set<String>> = uploadsRunning
+
+    override fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
+        val restored = io.github.fabiannxt.bandplan.data.Demos.restore(upload, newId(), myId(), nowMs())
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addUpload(it, demoId, restored) }
+    }
+
+    override fun saveSnapshot(band: Band, demoId: String, name: String) {
+        val view = demoView(band, demoId) ?: return
+        val picks = view.tracks.mapNotNull { t -> view.current[t.id]?.let { t.id to it.id } }.toMap()
+        val snap = io.github.fabiannxt.bandplan.data.DemoSnapshot(newId(), name, nowMs(), myId(), picks)
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addSnapshot(it, demoId, snap) }
+    }
+
+    override fun saveSheet(
+        band: Band, demoId: String,
+        before: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+        after: List<io.github.fabiannxt.bandplan.data.SheetSection>,
+    ) = updateDemos(band) {
+        io.github.fabiannxt.bandplan.data.Demos.saveSheet(it, demoId, before, after, nowMs())
+    }
+
+    override fun deleteSnapshot(band: Band, demoId: String, snapshotId: String) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeSnapshot(it, demoId, snapshotId, nowMs()) }
+
+    override fun restoreSnapshot(band: Band, demoId: String, snapshotId: String) {
+        val view = demoView(band, demoId) ?: return
+        val snap = view.snapshots.firstOrNull { it.id == snapshotId } ?: return
+        val now = nowMs()
+        val ups = io.github.fabiannxt.bandplan.data.Demos.restoreSnapshot(view, snap, myId(), now, ::newId)
+        if (ups.isEmpty()) return
+        updateDemos(band) { mine -> ups.fold(mine) { acc, u -> io.github.fabiannxt.bandplan.data.Demos.addUpload(acc, demoId, u) } }
+    }
+
+    override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (String?) -> Unit) =
+        fileWorker.execute { done(files.get(band, file)) }
+
+    override fun demoProblem(): String? = files.lastProblem
+
+    override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = files.isLocal(file)
+
+    override fun exportAudio(
+        band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: io.github.fabiannxt.bandplan.ui.PickedFile, name: String, done: (Boolean) -> Unit,
+    ) = fileWorker.execute {
+        val path = files.get(band, file)
+        done(path != null && platform.exportFile(path, folder, name, files.mime(file.ext)))
+    }
+
+    override fun shareText(text: String, title: String) = platform.shareText(text, title)
+
+    override fun readTextFile(file: PickedFile): String? = platform.readText(file)
+
+    override fun writeTextFile(file: PickedFile, text: String): Boolean = platform.writeText(file, text)
+
+    /** Heruntergeladene Aufnahmen löschen, die zu keinem Song (mehr) gehören. */
+    private fun cleanupDemoFiles() {
+        val d = store.data.value
+        val me = d.profile ?: return
+        val keep = d.bands.flatMap { b ->
+            io.github.fabiannxt.bandplan.data.Demos.merge(b, me).flatMap { v -> v.uploads.map { it.file.id } }
+        }.toSet()
+        runCatching { files.cleanup(keep) }
+    }
+
+    // ───────── Spotify/Tidal ─────────
+
+    private fun clientId(service: String) =
+        if (service == MusicAuth.SPOTIFY) config.spotifyClientId else config.tidalClientId
+
+    override fun musicConfigured(service: String) = clientId(service).isNotBlank()
+
+    override fun musicConnected(service: String) = store.data.value.music.containsKey(service)
+
+    /** Eigener Faden fürs Abspielen (wartet ggf. auf Spotify), damit der Abgleich nicht hängt. */
+    private val player = Worker(1)
+
+    private fun notice(text: String) = store.update { it.copy(notice = text) }
+
+    /** Link in der passenden App öffnen (Spotify/Tidal), sonst im Browser. */
+    private fun open(vararg uris: String) {
+        for (u in uris) if (platform.openUrl(u)) return
+    }
+
+    override fun playSong(band: Band, listId: String, song: SongInfo, service: String) = player.execute {
+        val svc = service(service) ?: return@execute
+        val name = if (service == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+        val trackId = (if (service == MusicAuth.SPOTIFY) song.spotifyId else song.tidalId) ?: idFor(svc, song)
+        if (trackId == null) {
+            notice("„${song.title}“ gibt es bei $name leider nicht.")
+            return@execute
+        }
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
+        if (svc !is SpotifyService) {
+            // Tidal erlaubt anderen Apps kein direktes Abspielen: verknüpfte Playlist in der Tidal-App öffnen
+            val tidalList = fresh.linksFor(listId)[MusicAuth.TIDAL]?.playlistId
+            open(tidalList?.let { "https://tidal.com/browse/playlist/$it" } ?: "https://tidal.com/browse/track/$trackId")
+            return@execute
+        }
+        val pid = fresh.linksFor(listId)[MusicAuth.SPOTIFY]?.playlistId
+        val link = "https://open.spotify.com/track/$trackId"
+        when (svc.play(pid, trackId, null)) {
+            SpotifyService.Play.OK -> Unit
+            SpotifyService.Play.PREMIUM -> open("spotify:track:$trackId", link)
+            SpotifyService.Play.PERMISSION -> notice(
+                "Zum Abspielen braucht BandPlan eine neue Erlaubnis von Spotify. Bitte in den Einstellungen " +
+                    "Spotify trennen und neu verbinden.",
+            )
+            SpotifyService.Play.NO_DEVICE -> {
+                // Spotify läuft gerade nicht: App öffnen und kurz warten, bis sie bereit ist
+                open("spotify:track:$trackId", link)
+                repeat(8) {
+                    sleepMs(1_500)
+                    val device = svc.device() ?: return@repeat
+                    if (svc.play(pid, trackId, device) == SpotifyService.Play.OK) return@execute
+                }
+            }
+            SpotifyService.Play.FAILED -> open("spotify:track:$trackId", link)
+        }
+    }
+
+    override fun musicLoginUrl(service: String, thenLink: String?): String? {
+        val id = clientId(service).ifBlank { return null }
+        val verifier = MusicAuth.newVerifier()
+        val state = MusicAuth.newState()
+        store.update { it.copy(pendingAuth = PendingAuth(service, verifier, state, thenLink)) }
+        return MusicAuth.authorizeUrl(service, id, verifier, state)
+    }
+
+    /** Rücksprung aus dem Browser (bandplan://auth/…?code=…&state=…). */
+    fun finishMusicAuth(url: String) = worker.execute {
+        fun param(name: String) = url.substringAfter('?', "").split('&')
+            .firstOrNull { it.startsWith("$name=") }?.substringAfter('=')?.let(UrlCodec::decode)
+        val pending = store.data.value.pendingAuth ?: return@execute
+        store.update { it.copy(pendingAuth = null) }
+        val code = param("code")
+        if (code == null || param("state") != pending.state) {
+            store.update { it.copy(notice = "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.") }
+            return@execute
+        }
+        val result = MusicAuth.exchange(pending.service, clientId(pending.service), code, pending.verifier)
+        val token = result.token
+        if (token == null) {
+            store.update { it.copy(notice = "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.") }
+            return@execute
+        }
+        store.update { it.copy(music = it.music + (pending.service to token)) }
+        pending.thenLink?.split("/")?.takeIf { it.size == 2 }?.let { (bandId, listId) ->
+            store.data.value.bands.firstOrNull { it.id == bandId }?.let { doLink(it, listId, pending.service) }
+        }
+    }
+
+    override fun disconnectMusic(service: String) {
+        store.update { d ->
+            // Verknüpfungen bleiben: nach erneutem Anmelden geht es mit derselben Playlist weiter
+            // (sonst entstünde jedes Mal eine neue, doppelte Playlist)
+            d.copy(music = d.music - service)
+        }
+    }
+
+    /** Dienst mit gültigem Zugang (erneuert ihn bei Bedarf); null = nicht verbunden. */
+    private fun service(id: String): MusicService? {
+        var token = store.data.value.music[id] ?: return null
+        if (nowMs() >= token.expiresAt) {
+            val r = MusicAuth.refresh(id, clientId(id), token)
+            when {
+                r.token != null -> {
+                    token = r.token!!
+                    store.update { it.copy(music = it.music + (id to token)) }
+                }
+                r.invalid -> {
+                    val name = if (id == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+                    store.update {
+                        it.copy(
+                            music = it.music - id,
+                            notice = "Bitte melde dich in den Einstellungen neu bei $name an " +
+                                "(das verlangt $name regelmäßig).",
+                        )
+                    }
+                    return null
+                }
+                else -> return null
+            }
+        }
+        return if (id == MusicAuth.SPOTIFY) SpotifyService(token.access) else TidalService(token.access)
+    }
+
+    override fun searchSongs(service: String, query: String, done: (List<SongInfo>?, Int, String?) -> Unit) =
+        worker.execute {
+            val svc = service(service)
+            val found = svc?.search(query)
+            done(found, svc?.lastError ?: 0, svc?.lastDetail)
+        }
+
+    override fun linkSetlist(band: Band, listId: String, service: String) = worker.execute { doLink(band, listId, service) }
+
+    private fun doLink(band: Band, listId: String, serviceId: String) {
+        val me = store.data.value.profile ?: return
+        val svc = service(serviceId) ?: return
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return
+        // Schon verknüpft (z. B. doppelt getippt)? Dann keine zweite Playlist anlegen
+        if (linkKey(listId, serviceId) in fresh.myLinks) return
+        val view = Setlists.merge(fresh, me).firstOrNull { it.id == listId } ?: return
+        val serviceName = if (serviceId == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+        // Gibt es dort schon eine Playlist mit genau diesem Namen? Dann diese verbinden statt eine zweite anlegen
+        val taken = fresh.myLinks.filterKeys { !it.startsWith("$listId|") }.values
+            .filter { it.service == serviceId }.map { it.playlistId }.toSet()
+        val existing = svc.myPlaylists()
+            ?.firstOrNull { (id, name) -> name.trim().equals(view.title.trim(), ignoreCase = true) && id !in taken }
+        if (existing != null) {
+            store.update { d ->
+                d.copy(
+                    bands = d.bands.map {
+                        if (it.id == band.id) {
+                            it.copy(
+                                myLinks = it.myLinks + (linkKey(listId, serviceId) to PlaylistLink(serviceId, existing.first, emptySet(), "")),
+                                linkAsked = it.linkAsked + listId,
+                            )
+                        } else it
+                    },
+                    notice = "In $serviceName gibt es schon eine Playlist „${existing.second}“. BandPlan verbindet " +
+                        "sich mit ihr, statt eine zweite anzulegen. Songs, die nur dort sind, kommen in die Liste.",
+                )
+            }
+            syncMusic(only = listId)
+            return
+        }
+        val pid = svc.createPlaylist(view.title)
+        if (pid == null) {
+            val name = if (serviceId == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            val why = when (svc.lastError) {
+                0 -> "Keine Internetverbindung."
+                401 -> "Die Anmeldung ist abgelaufen – bitte in den Einstellungen neu verbinden."
+                403 -> "$name erlaubt das nicht (Fehler 403). Bitte in den Einstellungen neu verbinden."
+                429 -> svc.lastDetail ?: "Zu viele Anfragen – bitte später nochmal versuchen."
+                else -> "Fehler ${svc.lastError}" + (svc.lastDetail?.let { " – $name meldet: $it" } ?: "")
+            }
+            store.update { it.copy(notice = "Die Playlist konnte bei $name nicht angelegt werden. $why") }
+            return
+        }
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id == band.id) {
+                    it.copy(
+                        myLinks = it.myLinks + (linkKey(listId, serviceId) to PlaylistLink(serviceId, pid, emptySet(), "")),
+                        linkAsked = it.linkAsked + listId,
+                    )
+                } else it
+            })
+        }
+        syncMusic(only = listId)
+    }
+
+    override fun musicPlaylists(service: String, done: (List<Pair<String, String>>?, String?) -> Unit) =
+        worker.execute {
+            val svc = service(service) ?: return@execute done(null, "Nicht verbunden – bitte in den Einstellungen neu verbinden.")
+            val list = svc.myPlaylists()
+            val name = if (service == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            done(
+                list,
+                if (list != null) null
+                else when (svc.lastError) {
+                    0 -> "Keine Verbindung. Bitte später nochmal versuchen."
+                    401 -> "Die Anmeldung bei $name ist abgelaufen. Bitte in den Einstellungen trennen und neu verbinden."
+                    403 -> "$name erlaubt das Lesen deiner Playlists nicht (Fehler 403). Bitte in den Einstellungen " +
+                        "trennen und neu verbinden." + (svc.lastDetail?.let { "\n$name meldet: $it" } ?: "")
+                    else -> "Fehler ${svc.lastError}" + (svc.lastDetail?.let { "\n$name meldet: $it" } ?: "")
+                },
+            )
+        }
+
+    override fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit) =
+        worker.execute {
+            val svc = service(service) ?: return@execute done(null)
+            val items = svc.items(playlistId)?.distinctBy { it.song.key } ?: return@execute done(null)
+            // Songs ohne lesbare Angaben würden beim Abgleich wieder aus der Playlist fliegen
+            if (items.any { it.song.title == "?" }) return@execute done(null)
+            val listId = newId()
+            val now = nowMs()
+            val keys = items.map { it.song.key }
+            val link = PlaylistLink(
+                service, playlistId, keys.toSet(), name,
+                order = keys, ids = items.associate { it.serviceId to it.song.key },
+            )
+            store.update { d ->
+                d.copy(bands = d.bands.map { b ->
+                    if (b.id != band.id) return@map b
+                    var mine = Setlists.create(b.mySetlists, listId, name, now)
+                    items.forEachIndexed { i, t -> mine = Setlists.addSong(mine, listId, t.song, i + 1.0, now) }
+                    b.copy(
+                        mySetlists = mine,
+                        myLinks = b.myLinks + (linkKey(listId, service) to link),
+                        linkAsked = b.linkAsked + listId,
+                    )
+                })
+            }
+            store.data.value.bands.firstOrNull { it.id == band.id }?.let(sync::publish)
+            done(listId)
+        }
+
+    override fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit) = worker.execute {
+        val me = store.data.value.profile ?: return@execute done("")
+        val lines = mutableListOf<String>()
+        val links = store.data.value.bands.firstOrNull { it.id == band.id }?.linksFor(listId).orEmpty()
+        for ((serviceId, link) in links) {
+            val name = if (serviceId == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            val key = linkKey(listId, serviceId)
+            val svc = service(serviceId)
+            if (svc == null) { lines += "$name: nicht verbunden."; continue }
+            when (svc.exists(link.playlistId)) {
+                false -> {
+                    store.update { d ->
+                        d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myLinks = it.myLinks - key) else it })
+                    }
+                    lines += "$name: Die Playlist wurde dort gelöscht. Tippe auf „$name“, um sie neu anzulegen."
+                    continue
+                }
+                null -> { lines += "$name: gerade nicht erreichbar."; continue }
+                true -> Unit
+            }
+            lastExistsCheck[key] = nowMs()
+            val before = svc.items(link.playlistId)?.map { it.serviceId }
+            // Gründlich: gemerkten Stand verwerfen, damit wirklich alles verglichen wird
+            val forced = link.copy(snapshot = null, bandHash = 0)
+            val bandChanged = runCatching { syncOne(band.id, listId, key, forced, svc, me) }.getOrDefault(false)
+            val after = svc.items(link.playlistId)?.map { it.serviceId }
+            if (before == null || after == null) { lines += "$name: gerade nicht erreichbar."; continue }
+            val added = after.count { it !in before }
+            val removed = before.count { it !in after }
+            val common = after.filter { it in before }
+            val moved = common != before.filter { it in after }
+            val parts = listOfNotNull(
+                added.takeIf { it > 0 }?.let { "$it Songs ergänzt" },
+                removed.takeIf { it > 0 }?.let { "$it entfernt" },
+                if (moved) "Reihenfolge korrigiert" else null,
+                if (bandChanged) "Band-Liste aus $name ergänzt" else null,
+            )
+            lines += if (parts.isEmpty()) "$name: Alles stimmt." else "$name: ${parts.joinToString(", ")}."
+        }
+        done(lines.joinToString("\n").ifEmpty { "Keine Playlist verbunden." })
+    }
+
+    override fun unlinkSetlist(band: Band, listId: String, service: String) = store.update { d ->
+        d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myLinks = it.myLinks - linkKey(listId, service)) else it })
+    }
+
+    @Volatile private var musicQueued = false
+    private val musicLock = kotlinx.atomicfu.locks.SynchronizedObject()
+    /** Nach „zu viele Anfragen“ (429) kurz Pause machen. */
+    @Volatile private var musicPauseUntil = 0L
+
+    /** Gerade geöffnete Liste: nur sie wird alle 15 s abgeglichen (spart Anfragen bei Spotify/Tidal). */
+    @Volatile private var openListId: String? = null
+
+    override fun setOpenList(listId: String?) {
+        openListId = listId
+        openInterval = MUSIC_OPEN_MS
+        nextOpenAt = 0
+        if (listId != null) syncMusicNow()
+    }
+
+    /**
+     * Abstand für die offene Liste: 15 s, solange sich etwas tut; ändert sich in Spotify/Tidal
+     * nichts, verdoppelt er sich bis auf 1 Minute. Jede Änderung setzt ihn zurück.
+     */
+    @Volatile private var openInterval = MUSIC_OPEN_MS
+    @Volatile private var nextOpenAt = 0L
+    /** Wurde beim letzten Abgleich in Spotify/Tidal oder BandPlan etwas geändert? */
+    @Volatile private var remoteActivity = false
+    /** Letzter Stand jeder Playlist (Song-IDs), um Änderungen dort zu erkennen. */
+    private val remoteSigs = SyncMap<String, String>()
+
+    /** Wann zuletzt alle Playlists abgeglichen wurden. */
+    @Volatile private var lastFullMusic = 0L
+
+    /**
+     * Alle 15 s, solange die App offen ist: die geöffnete Liste abgleichen.
+     * Alle übrigen Listen alle 5 Minuten (und einmal beim Öffnen der App). Nie mehrfach in der Warteschlange.
+     */
+    fun syncMusicNow() {
+        if (nowMs() < musicPauseUntil) return
+        if (store.data.value.bands.all { it.myLinks.isEmpty() }) return
+        val queue = kotlinx.atomicfu.locks.synchronized(musicLock) {
+            if (musicQueued) false else { musicQueued = true; true }
+        }
+        if (!queue) return
+        worker.execute {
+            musicQueued = false
+            val now = nowMs()
+            val open = openListId
+            if (now - lastFullMusic > MUSIC_ALL_MS) {
+                syncMusic()
+            } else if (open != null && now >= nextOpenAt) {
+                remoteActivity = false
+                syncMusic(only = open)
+                openInterval = if (remoteActivity) MUSIC_OPEN_MS else minOf(openInterval * 2, 60_000L)
+                nextOpenAt = now + openInterval - 1_000
+            }
+        }
+    }
+
+    override fun dismissSetlistQuestion(band: Band, listId: String) = store.update { d ->
+        d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(linkAsked = it.linkAsked + listId) else it })
+    }
+
+    /** Gefundene Song-IDs je Dienst und ISRC (auch „nicht gefunden“), damit nicht ständig gesucht wird. */
+    private val idCache = SyncMap<String, String>()
+
+    /** Dauerhafte Song-Zuordnung (Dienst|ISRC=ID): spart bei jedem Start die erneute Suche. */
+    private val idFile by lazy { "${platform.dataDir}/music_ids.txt" }
+
+    private fun loadIdCache() = runCatching {
+        val lines = LocalFiles.readText(idFile)?.lines()?.filter { it.isNotBlank() } ?: return@runCatching
+        lines.forEach { line ->
+            val i = line.lastIndexOf('=')
+            if (i > 0) idCache[line.substring(0, i)] = line.substring(i + 1)
+        }
+        // Datei klein halten: doppelte Zeilen zusammenfassen
+        if (lines.size > idCache.size + 200) LocalFiles.writeText(idFile, idCache.entries.joinToString("") { "${it.first}=${it.second}\n" })
+    }
+
+    private fun idFor(svc: MusicService, s: SongInfo): String? {
+        (if (svc.id == MusicAuth.SPOTIFY) s.spotifyId else s.tidalId)?.let { return it }
+        val isrc = s.isrc ?: return null
+        val key = "${svc.id}|$isrc"
+        idCache[key]?.let { return it.ifEmpty { null } }
+        val found = svc.findByIsrc(isrc)
+        // „Nicht gefunden“ nur merken, wenn die Suche wirklich geklappt hat (nicht bei Sperre/kein Netz)
+        if (found != null || svc.lastError in 200..299) {
+            idCache[key] = found.orEmpty()
+            runCatching { LocalFiles.append(idFile, "$key=${found.orEmpty()}\n") }
+        }
+        return found
+    }
+
+    /**
+     * Abgleich aller verknüpften Playlists in beide Richtungen:
+     * Änderungen in Spotify/Tidal → in die Band-Liste, Band-Liste → in die Playlist.
+     */
+    override fun transpose(demoId: String) = store.data.value.transpose[demoId] ?: 0
+
+    override fun setTranspose(demoId: String, steps: Int) =
+        store.update { it.copy(transpose = if (steps == 0) it.transpose - demoId else it.transpose + (demoId to steps)) }
+
+    override fun fold(key: String) = store.data.value.folds[key]
+    override fun setFold(key: String, value: Boolean) = store.update { it.copy(folds = it.folds + (key to value)) }
+    override fun tabInstrument() = store.data.value.tabInstrument
+    override fun setTabInstrument(instrument: String) = store.update { it.copy(tabInstrument = instrument) }
+    override fun expandRepeats() = store.data.value.expandRepeats
+    override fun setExpandRepeats(on: Boolean) = store.update { it.copy(expandRepeats = on) }
+
+    override fun musicAutoSync() = !(config.isTestApp && store.data.value.musicAutoSyncOff)
+
+    override fun setMusicAutoSync(on: Boolean) {
+        if (!config.isTestApp) return
+        store.update { it.copy(musicAutoSyncOff = !on) }
+        if (on) syncMusicNow()
+    }
+
+    private fun syncMusic(only: String? = null) {
+        // Test-App: automatischer Abgleich ausgeschaltet (in der echten App gibt es den Schalter nicht)
+        if (!musicAutoSync()) return
+        if (only == null) lastFullMusic = nowMs()
+        // Zwei Durchgänge: Was in Spotify geändert wurde, kommt so im selben Abgleich auch nach Tidal
+        repeat(2) { pass ->
+            var changed = false
+            val d = store.data.value
+            val me = d.profile ?: return
+            for (b in d.bands) {
+                if (b.myLinks.isEmpty()) continue
+                val deleted = Setlists.deletedIds(b, me)
+                for ((key, link) in b.myLinks) {
+                    val listId = key.substringBefore('|')
+                    if (only != null && listId != only) continue
+                    val svc = service(link.service) ?: continue
+                    if (listId in deleted) {
+                        svc.delete(link.playlistId)
+                        store.update { s -> s.copy(bands = s.bands.map { if (it.id == b.id) it.copy(myLinks = it.myLinks - key) else it }) }
+                        continue
+                    }
+                    val fresh = store.data.value.bands.firstOrNull { it.id == b.id }?.myLinks?.get(key) ?: continue
+                    if (runCatching { syncOne(b.id, listId, key, fresh, svc, me) }.getOrDefault(false)) {
+                        changed = true
+                        remoteActivity = true
+                    }
+                    if (svc.lastError == 429) musicPauseUntil = nowMs() + 60_000
+                }
+            }
+            if (!changed || pass == 1) return
+        }
+    }
+
+    /** Wann zuletzt geprüft wurde, ob eine Playlist noch existiert (nur im Arbeitsspeicher). */
+    private val lastExistsCheck = SyncMap<String, Long>()
+
+    /** Gleicht eine Playlist ab. true = die Band-Liste wurde dabei geändert. */
+    private fun syncOne(
+        bandId: String, listId: String, key: String, link: PlaylistLink, svc: MusicService,
+        me: io.github.fabiannxt.bandplan.data.Profile,
+    ): Boolean {
+        fun band() = store.data.value.bands.first { it.id == bandId }
+        val before = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return false
+        val beforeHash = (before.title + before.songs.joinToString { it.key }).hashCode()
+        // Playlist in Spotify/Tidal gelöscht? (höchstens einmal pro Minute prüfen, spart Abfragen)
+        // → Verknüpfung lösen, Liste bleibt, neu verbinden möglich
+        val checkNow = nowMs() - (lastExistsCheck[key] ?: 0) > MUSIC_ALL_MS
+        if (checkNow) lastExistsCheck[key] = nowMs()
+        if (checkNow && svc.exists(link.playlistId) == false) {
+            val name = if (svc.id == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            store.update { s ->
+                s.copy(
+                    bands = s.bands.map {
+                        if (it.id == bandId) it.copy(myLinks = it.myLinks - key, linkAsked = it.linkAsked + listId) else it
+                    },
+                    notice = "Die Playlist „${before.title}“ wurde in $name gelöscht. Die Liste in BandPlan bleibt; " +
+                        "du kannst sie dort jederzeit neu mit $name verbinden.",
+                )
+            }
+            return false
+        }
+        // Spotify: Hat sich weder dort noch in BandPlan etwas geändert, nichts tun
+        val snap = svc.snapshot(link.playlistId)
+        if (snap != null && snap == link.snapshot && beforeHash == link.bandHash) return false
+        val raw = svc.items(link.playlistId) ?: return false
+        val sig = raw.joinToString(",") { it.serviceId }
+        remoteSigs.put(key, sig)?.let { old -> if (old != sig) remoteActivity = true }
+        // Songs über ihre Dienst-ID wiedererkennen (sicherer als nur über ISRC)
+        val byId = HashMap<String, String>()
+        before.songs.forEach { s -> (if (svc.id == MusicAuth.SPOTIFY) s.spotifyId else s.tidalId)?.let { byId[it] = s.key } }
+        byId.putAll(link.ids)
+        val remote = raw.map { t -> byId[t.serviceId]?.let { k -> t.copy(song = t.song.copy(key = k)) } ?: t }
+            .distinctBy { it.song.key }
+        val remoteByKey = remote.associateBy { it.song.key }
+        val now = nowMs()
+
+        // Sicherung: Fehlen auf einmal viele (oder alle) bekannten Songs, erst prüfen, ob es die
+        // Playlist überhaupt noch gibt. Eine in Spotify/Tidal gelöschte Playlist darf die Liste
+        // in BandPlan nie leeren – dann wird nur die Verknüpfung gelöst.
+        val vanished = before.songs.count { it.key in link.known && it.key !in remoteByKey }
+        if (vanished > 0 && (remote.isEmpty() || vanished >= maxOf(3, link.known.size / 2))) {
+            when (svc.exists(link.playlistId)) {
+                false -> {
+                    lastExistsCheck[key] = now
+                    val name = if (svc.id == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+                    store.update { s ->
+                        s.copy(
+                            bands = s.bands.map {
+                                if (it.id == bandId) it.copy(myLinks = it.myLinks - key, linkAsked = it.linkAsked + listId) else it
+                            },
+                            notice = "Die Playlist „${before.title}“ wurde in $name gelöscht. Die Liste in BandPlan " +
+                                "bleibt unverändert; du kannst sie dort jederzeit neu mit $name verbinden.",
+                        )
+                    }
+                    return false
+                }
+                null -> return false // gerade nicht prüfbar → lieber nichts ändern
+                true -> Unit
+            }
+        }
+
+        // 1. Was wurde in Spotify/Tidal geändert (Songs, Reihenfolge)? → in die Band-Liste
+        val mineBefore = band().mySetlists
+        val mine = Setlists.fromRemote(mineBefore, before, remote.map { it.song }, link.known, link.order, now)
+        if (mine != mineBefore) {
+            store.update { s -> s.copy(bands = s.bands.map { if (it.id == bandId) it.copy(mySetlists = mine) else it }) }
+            sync.publish(band())
+        }
+
+        // 2. Band-Liste → Playlist
+        val desired = Setlists.merge(band(), me).firstOrNull { it.id == listId } ?: return false
+        val desiredKeys = desired.songs.map { it.key }.toSet()
+        fun keyOf(t: io.github.fabiannxt.bandplan.data.RemoteTrack) = byId[t.serviceId] ?: t.song.key
+        val toRemove = raw.filter { keyOf(it) !in desiredKeys }
+        if (toRemove.isNotEmpty()) svc.remove(link.playlistId, toRemove)
+        val resolved = desired.songs.mapNotNull { s -> (remoteByKey[s.key]?.serviceId ?: idFor(svc, s))?.let { s.key to it } }
+        val toAdd = resolved.filter { it.first !in remoteByKey }.map { it.second }
+        if (toAdd.isNotEmpty()) svc.add(link.playlistId, toAdd)
+        val currentOrder = raw.filter { keyOf(it) in desiredKeys }.map { it.serviceId } + toAdd
+        val wantedOrder = resolved.map { it.second }
+        if (currentOrder != wantedOrder) svc.reorder(link.playlistId, wantedOrder)
+        if (link.title != desired.title) svc.rename(link.playlistId, desired.title)
+
+        val updated = link.copy(
+            known = resolved.map { it.first }.toSet(),
+            title = desired.title,
+            snapshot = svc.snapshot(link.playlistId),
+            bandHash = (desired.title + desired.songs.joinToString { it.key }).hashCode(),
+            order = resolved.map { it.first },
+            ids = resolved.associate { it.second to it.first },
+        )
+        store.update { s ->
+            s.copy(bands = s.bands.map { if (it.id == bandId) it.copy(myLinks = it.myLinks + (key to updated)) else it })
+        }
+        return mine != mineBefore
+    }
+
+    override fun canWriteCalendar() = calendar.canWrite()
+
+    override fun eventColors(): List<EventColor> {
+        val id = store.data.value.writeCalendarId ?: return FallbackColors
+        return calendar.eventColors(id).ifEmpty { FallbackColors }
+    }
+
+    override fun setBandColor(band: Band, color: EventColor?) {
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id == band.id) it.copy(myColorKey = color?.key, myColor = color?.color) else it
+            })
+        }
+        worker.execute { syncRehearsals() }
+    }
+
+    override fun setWriteCalendar(on: Boolean, calendarId: Long?) {
+        store.update { it.copy(writeCalendar = on, writeCalendarId = calendarId ?: it.writeCalendarId) }
+        worker.execute { syncRehearsals() }
+    }
+
+    /**
+     * Feste Proben im eigenen Kalender aktuell halten: neue eintragen, geänderte anpassen,
+     * abgesagte (künftige) löschen. Fasst nur Termine an, die BandPlan selbst angelegt hat.
+     */
+    /** Kennzeichnung der eingetragenen Proben (Test-App eigene, damit sich beide nicht stören). */
+    private val marker = "eingetragen von " + if (config.scheme == "bandplan") "BandPlan" else "BandPlan Test"
+
+    /** Ergebnis eines vollständigen Abgleichs. */
+    override fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.data.CalendarCheck?) -> Unit) = worker.execute {
+        done(syncRehearsals(full = true))
+    }
+
+    /**
+     * Proben in den eigenen Kalender eintragen. [full]: zusätzlich im Kalender nachsehen –
+     * fehlende wieder eintragen, doppelte/überzählige BandPlan-Termine löschen.
+     */
+    private fun syncRehearsals(full: Boolean = false): io.github.fabiannxt.bandplan.data.CalendarCheck? {
+        val d = store.data.value
+        val me = d.profile ?: return null
+        val calendarId = d.writeCalendarId
+        if (d.writeCalendar != true || calendarId == null || !calendar.canWrite()) return null
+        var added = 0
+        var removed = 0
+        var updated = 0
+        val now = nowMs()
+        val day = 24 * 60 * 60 * 1000L
+        // Jeder Termin (auch jeder einzelne einer Serie) wird ein eigener Kalendereintrag
+        data class Want(val band: Band, val occ: io.github.fabiannxt.bandplan.data.Occurrence, val confirmed: Boolean)
+        val wanted = mutableMapOf<String, Want>()
+        for (b in d.bands) {
+            for (v in Proposals.views(b, me)) {
+                if (v.status == ProposalStatus.DECLINED) continue
+                // Alle Termine bis zum Ende der Serie, bei offenen Serien ein Jahr im Voraus
+                // (beim nächsten Öffnen kommen weitere dazu)
+                for (occ in Proposals.occurrences(v.proposal, now - day, now + WRITE_DAYS * day)) {
+                    val key = "${b.id}/${v.proposal.id}/${occ.index}"
+                    val confirmed = v.status == ProposalStatus.ACCEPTED
+                    // Unbestätigte nur behalten, wenn sie schon eingetragen waren (neue Abstimmung läuft)
+                    if (confirmed || key in d.written) wanted[key] = Want(b, occ, confirmed)
+                }
+            }
+        }
+        val written = d.written.toMutableMap()
+        val found = if (full) calendar.markedEvents(marker, now) else emptyList()
+        if (full) {
+            // Gemerkte Einträge, die im Kalender fehlen (gelöscht) oder im falschen Kalender stehen,
+            // vergessen – sie werden unten neu eingetragen
+            val here = found.filter { it.calendarId == calendarId }.map { it.id }.toSet()
+            written.entries.removeAll { (_, w) -> w.e > now && w.eventId !in here }
+            // Nicht gemerkte, aber passende Termine übernehmen statt doppelt einzutragen
+            val tracked = written.values.map { it.eventId }.toMutableSet()
+            for ((key, want) in wanted) {
+                if (key in written) continue
+                val match = found.firstOrNull {
+                    it.calendarId == calendarId && it.id !in tracked &&
+                        it.s == want.occ.s && it.e == want.occ.e && it.title.startsWith(want.occ.title)
+                } ?: continue
+                tracked += match.id
+                written[key] = WrittenEvent(match.id, "", want.occ.e) // leere Signatur → wird aufgefrischt
+            }
+        }
+        for ((key, w) in d.written) {
+            if (key !in written) continue
+            if (key in wanted) continue
+            if (w.e > now) { calendar.delete(w.eventId); removed++ } // abgesagt → aus dem Kalender nehmen
+            written.remove(key) // vergangene einfach vergessen, der Termin bleibt
+        }
+        for ((key, want) in wanted) {
+            val o = want.occ
+            val title = o.title + if (want.confirmed) "" else " (wird neu abgestimmt)"
+            val note = "Bandprobe von „${want.band.title}“ – $marker" +
+                if (o.notes.isNotBlank()) "\n\n${o.notes}" else ""
+            val b = want.band
+            val color = if (b.myColorKey != null || b.myColor != null) EventColor(b.myColorKey, b.myColor ?: 0) else null
+            val sig = "${o.s}|${o.e}|$title|${o.place}|$note|${color?.key}|${color?.color}"
+            val existing = written[key]
+            when {
+                existing == null -> if (o.e > now) {
+                    calendar.insert(calendarId, o.s, o.e, title, o.place, note, color)
+                        ?.let { written[key] = WrittenEvent(it, sig, o.e); added++ }
+                }
+                existing.sig != sig -> {
+                    if (existing.sig.isNotEmpty()) updated++
+                    val ok = calendar.update(existing.eventId, o.s, o.e, title, o.place, note, color)
+                    val id = if (ok) existing.eventId else calendar.insert(calendarId, o.s, o.e, title, o.place, note, color)
+                    if (id != null) written[key] = WrittenEvent(id, sig, o.e) else written.remove(key)
+                }
+            }
+        }
+        if (full) {
+            // Übrige BandPlan-Termine (doppelt, aus alter Installation, abgesagt) entfernen
+            val keep = written.values.map { it.eventId }.toSet()
+            found.filter { it.id !in keep }.forEach { calendar.delete(it.id); removed++ }
+        }
+        if (written != d.written) store.update { it.copy(written = written) }
+        return io.github.fabiannxt.bandplan.data.CalendarCheck(added, removed, updated)
+    }
+
+
+
+    override fun refresh(band: Band) = worker.execute {
+        val before = listSigs()
+        sync.refresh(band)
+        syncRehearsals()
+        // Änderung eines Bandmitglieds: nur die betroffenen Listen abgleichen
+        syncChanged(before)
+    }
+
+    override val configured: Boolean get() = sync.configured
+
+    override fun hasCalendarPermission() = calendar.hasPermission()
+
+    override fun calendars() = calendar.calendars()
+
+    override fun setCalendars(ids: Set<Long>) = store.update { it.copy(calendars = ids) }
+
+    override fun exportBackup() = store.export()
+
+    override fun importBackup(text: String): Boolean =
+        store.import(text).also { if (it) refreshAll() }
+
+    /** Nach Gründen/Beitreten: eigenen Stand schicken, Stand der anderen holen. */
+    override fun joined(band: Band) = worker.execute {
+        // Als Gründer gleich die gemeinsamen Einstellungen anlegen
+        if (band.founderKey == store.data.value.profile?.pub) {
+            sync.publishInfo(band, BandInfo(v = nowMs(), name = band.name))
+        }
+        sync.publish(band)
+        sync.refresh(band)
+        realtime.start(store.data.value.bands.map { it.id })
+    }
+
+    override fun leave(band: Band) = worker.execute {
+        sync.leave(band)
+        cleanupDemoFiles()
+    }
+
+    /** Nach Profil-Änderungen: neuen Namen/Bild schicken. */
+    override fun publish() = worker.execute { sync.publishAll() }
+
+    /** Nur auf Knopfdruck: Kalender lesen und nur auf dem Handy speichern. */
+    override fun calendarDiagnosis() = calendar.diagnosis()
+
+    /**
+     * Beim Öffnen der App bzw. Zurückkehren: eigenen Kalender einmal lesen. Hochgeladen wird
+     * nur an Bands, mit denen man schon einmal geteilt hat, und nur wenn sich die belegten
+     * Zeiten geändert haben (keine unnötigen Anfragen). Ohne Berechtigung passiert nichts.
+     */
+    fun autoShare() = worker.execute {
+        if (!calendar.hasPermission()) return@execute
+        val targets = store.data.value.bands.filter { it.mySynced > 0 }.map { it.id }
+        val busy = readCalendar() ?: return@execute
+        val now = nowMs()
+        targets.forEach { id ->
+            val band = store.data.value.bands.firstOrNull { it.id == id } ?: return@forEach
+            val changed = band.myBusy != busy
+            store.update { d -> d.copy(bands = d.bands.map { if (it.id == id) it.copy(myBusy = busy, mySynced = now) else it }) }
+            // Nur bei Änderungen hochladen; die anderen erfahren es sofort über das Echtzeit-Signal
+            if (changed) sync.publish(band)
+        }
+    }
+    override fun serverProblem(): String? = sync.lastProblem
+
+    /** Erklärung, wenn Android BandPlan keinen Kalender zeigt (mit Diagnose). */
+    private fun noCalendarsText() =
+        "BandPlan findet auf diesem Handy keinen Kalender. Meist ist die Kalender-Synchronisierung " +
+            "des Google-Kontos aus: Einstellungen → Konten → dein Konto → Kontosynchronisierung → " +
+            "„Kalender“ einschalten. Liegt dein Konto in einem Arbeitsprofil oder im privaten Bereich, " +
+            "sieht BandPlan es nicht.\n" + calendar.diagnosis()
+
+    override fun loadCalendar(done: (String?) -> Unit) = worker.execute {
+        readCalendar()
+        done(if (calendar.hasPermission() && calendar.calendars().isEmpty()) noCalendarsText() else null)
+    }
+
+    /**
+     * Nur auf Knopfdruck: Kalender lesen und die belegten Zeiten
+     * (ohne Titel) mit genau dieser einen Band teilen.
+     */
+    override fun shareCalendar(band: Band, done: (String?) -> Unit) = worker.execute {
+        if (!calendar.hasPermission()) return@execute done("BandPlan darf deinen Kalender nicht lesen.")
+        val all = calendar.calendars()
+        if (all.isEmpty()) return@execute done(noCalendarsText())
+        val chosen = store.data.value.calendars
+        val used = all.count { chosen == null || it.id in chosen }
+        if (used == 0) return@execute done("Unter „Mein Kalender“ ist kein Kalender ausgewählt.")
+        val busy = readCalendar() ?: return@execute done("Der Kalender konnte nicht gelesen werden.\n" + calendar.diagnosis())
+        val now = nowMs()
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id == band.id) it.copy(myBusy = busy, mySynced = now) else it
+            })
+        }
+        sync.publish(band)
+        if (!sync.lastPublishOk) {
+            return@execute done("Gelesen, aber Hochladen hat nicht geklappt: ${sync.lastProblem ?: "unbekannter Fehler"}")
+        }
+        sync.refresh(band)
+        val upcoming = busy.count { it.e > now }
+        done(
+            if (upcoming == 0) {
+                "Hochgeladen – aber in deinen $used ausgewählten Kalendern steht in den nächsten " +
+                    "${SHARE_DAYS / 7} Wochen kein Termin. Prüfe unter „Mein Kalender“, welche Kalender gewählt sind."
+            } else {
+                "Hochgeladen: $upcoming belegte Zeiten aus $used ${if (used == 1) "Kalender" else "Kalendern"}."
+            },
+        )
+    }
+
+    /** Liest den Kalender, speichert die Termine lokal, gibt die belegten Zeiten zurück. */
+    private fun readCalendar(): List<Busy>? {
+        if (!calendar.hasPermission()) return null
+        val now = nowMs()
+        val day = 24 * 60 * 60 * 1000L
+        val data = store.data.value
+        val events = calendar.events(now - 7 * day, now + SHARE_DAYS * day, data.calendars)
+            .map { if (data.respectFree) it else it.copy(busy = true) }
+        store.update {
+            it.copy(
+                ownEvents = events.map { e -> OwnEvent(e.start, e.end, e.title, e.allDay, e.busy) },
+                ownSynced = now,
+            )
+        }
+        // Von BandPlan eingetragene Proben nicht als „belegt“ teilen – sie stehen ja schon im Bandkalender
+        val own = data.written.values.map { it.eventId }.toSet()
+        return FreeTime.merge(events.filter { it.busy && it.eventId !in own }.map { Busy(it.start, it.end) })
+    }
+
+    companion object {
+        /** So viele Tage im Voraus werden belegte Zeiten geteilt. */
+        const val SHARE_DAYS = io.github.fabiannxt.bandplan.data.SHARE_DAYS
+
+        /** So weit im Voraus werden feste Proben in den eigenen Kalender geschrieben. */
+        const val WRITE_DAYS = 400
+
+        /** Geöffnete Liste: so oft mit Spotify/Tidal abgleichen. */
+        const val MUSIC_OPEN_MS = 15_000L
+
+        /** Alle übrigen Listen (und Prüfung „Playlist gelöscht?“): so oft. */
+        const val MUSIC_ALL_MS = 5 * 60_000L
+    }
+}

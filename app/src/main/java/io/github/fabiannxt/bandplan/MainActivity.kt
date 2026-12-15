@@ -18,7 +18,7 @@ import io.github.fabiannxt.bandplan.ui.AppRoot
 import io.github.fabiannxt.bandplan.ui.BandPlanTheme
 
 class MainActivity : ComponentActivity() {
-    private val app get() = application as BandPlanApp
+    private val app get() = (application as BandPlanApp).core
 
     /** Einladungslink, mit dem die App geöffnet wurde. */
     private var invite by mutableStateOf<String?>(null)
@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
                 // (pro Playlist nur eine kleine Abfrage, alles laden nur bei Änderungen)
                 launch {
                     while (true) {
-                        delay(BandPlanApp.MUSIC_OPEN_MS)
+                        delay(AppCore.MUSIC_OPEN_MS)
                         app.syncMusicNow()
                     }
                 }
@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
     /** Einladungslink oder Rücksprung aus der Spotify-/Tidal-Anmeldung. */
     private fun handle(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.host == "auth") app.finishMusicAuth(data) else invite = intent.dataString
+        if (data.host == "auth") app.finishMusicAuth(data.toString()) else invite = intent.dataString
     }
 
 }

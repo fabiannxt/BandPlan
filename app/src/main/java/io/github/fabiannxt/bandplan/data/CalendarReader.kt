@@ -13,26 +13,18 @@ import java.time.ZoneOffset
 
 /** Eine Terminfarbe. [key] = Farbschlüssel des Kalenderkontos (z. B. Google), null = freie Farbe. */
 
-data class CalendarEvent(
-    val start: Long,
-    val end: Long,
-    val title: String,
-    val allDay: Boolean,
-    val busy: Boolean,
-    val eventId: Long = 0,
-)
 
 /**
  * Liest Termine aus dem Kalenderspeicher von Android
  * (Google, Samsung, DAVx⁵ …). Nur lesen, keine Google-Bibliothek.
  */
-class CalendarReader(private val context: Context) {
+class CalendarReader(private val context: Context) : CalendarAccess {
 
-    fun hasPermission(): Boolean =
+    override fun hasPermission(): Boolean =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED
 
-    fun canWrite(): Boolean = hasPermission() &&
+    override fun canWrite(): Boolean = hasPermission() &&
         context.checkSelfPermission(Manifest.permission.WRITE_CALENDAR) ==
         PackageManager.PERMISSION_GRANTED
 
@@ -41,7 +33,7 @@ class CalendarReader(private val context: Context) {
      * Google-Farben). Nur diese übersteht der Abgleich mit Google/Samsung.
      * Leer, wenn das Konto keine eigene Farbliste hat.
      */
-    fun eventColors(calendarId: Long): List<EventColor> {
+    override fun eventColors(calendarId: Long): List<EventColor> {
         if (!hasPermission()) return emptyList()
         return runCatching {
             var account: Pair<String, String>? = null
@@ -65,9 +57,9 @@ class CalendarReader(private val context: Context) {
     }
 
     /** Termin anlegen. Gibt die Termin-ID zurück oder null. */
-    fun insert(
+    override fun insert(
         calendarId: Long, start: Long, end: Long, title: String, place: String, note: String,
-        color: EventColor? = null,
+        color: EventColor?,
     ): Long? {
         if (!canWrite()) return null
         fun attempt(withColor: Boolean) = runCatching {
@@ -83,9 +75,9 @@ class CalendarReader(private val context: Context) {
     }
 
     /** Termin ändern. false, wenn es ihn nicht mehr gibt. */
-    fun update(
+    override fun update(
         eventId: Long, start: Long, end: Long, title: String, place: String, note: String,
-        color: EventColor? = null,
+        color: EventColor?,
     ): Boolean {
         if (!canWrite()) return false
         fun attempt(withColor: Boolean) = runCatching {
@@ -99,15 +91,14 @@ class CalendarReader(private val context: Context) {
     }
 
     /** Von BandPlan eingetragener Termin, wie er gerade im Kalender steht. */
-    data class Marked(val id: Long, val calendarId: Long, val s: Long, val e: Long, val title: String)
 
     /**
      * Alle noch nicht vorbeien Termine, deren Beschreibung mit [marker] gekennzeichnet ist
      * (Zeile „… – eingetragen von BandPlan“), in allen Kalendern.
      */
-    fun markedEvents(marker: String, after: Long): List<Marked> {
+    override fun markedEvents(marker: String, after: Long): List<CalendarMarked> {
         if (!canWrite()) return emptyList()
-        val out = mutableListOf<Marked>()
+        val out = mutableListOf<CalendarMarked>()
         runCatching {
             context.contentResolver.query(
                 Events.CONTENT_URI,
@@ -119,14 +110,14 @@ class CalendarReader(private val context: Context) {
                 val exact = Regex(Regex.escape(marker) + "(\\n|$)")
                 while (c.moveToNext()) {
                     if (!exact.containsMatchIn(c.getString(5).orEmpty())) continue
-                    out += Marked(c.getLong(0), c.getLong(1), c.getLong(2), c.getLong(3), c.getString(4).orEmpty())
+                    out += CalendarMarked(c.getLong(0), c.getLong(1), c.getLong(2), c.getLong(3), c.getString(4).orEmpty())
                 }
             }
         }
         return out
     }
 
-    fun delete(eventId: Long) {
+    override fun delete(eventId: Long) {
         if (!canWrite()) return
         runCatching {
             context.contentResolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, eventId), null, null)
@@ -156,7 +147,7 @@ class CalendarReader(private val context: Context) {
             put(Events.AVAILABILITY, Events.AVAILABILITY_BUSY)
         }
 
-    fun calendars(): List<CalendarInfo> {
+    override fun calendars(): List<CalendarInfo> {
         if (!hasPermission()) return emptyList()
         val result = mutableListOf<CalendarInfo>()
         runCatching {
@@ -187,7 +178,7 @@ class CalendarReader(private val context: Context) {
      * Kurze Diagnose ohne persönliche Daten (keine Namen), zum Weitergeben bei Problemen:
      * Berechtigungen und Anzahl der Kalender.
      */
-    fun diagnosis(): String {
+    override fun diagnosis(): String {
         val read = hasPermission()
         val write = canWrite()
         val all = calendars()
@@ -198,7 +189,7 @@ class CalendarReader(private val context: Context) {
     }
 
     /** Termine zwischen [from] und [to]. [calendarIds] null = alle. */
-    fun events(from: Long, to: Long, calendarIds: Set<Long>?): List<CalendarEvent> {
+    override fun events(from: Long, to: Long, calendarIds: Set<Long>?): List<CalendarEvent> {
         if (!hasPermission()) return emptyList()
         val uri = Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, from)
