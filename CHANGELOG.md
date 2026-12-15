@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (iPhone-Umbau: Steuerung)
+- Intern: Die Steuerung der App (Abgleich-Takt, Proben, Setlists, Spotify/Tidal-Abläufe,
+  Demos, Kalender-Abläufe) liegt jetzt im gemeinsamen Teil. Android liefert nur noch
+  Kalender, Umwandeln von Tonspuren, Dateien, Teilen und Links. Hintergrund-Arbeit läuft
+  über Coroutinen; ein Fehler in einer Hintergrund-Aufgabe kann die App nicht mehr beenden.
+
 ### 16.12.2026 (Spotify/Tidal sicherer, Meldung beim Hinzufügen)
 - **Behoben – Liste wurde leer:** Wurde eine verknüpfte Playlist in Spotify/Tidal gelöscht,
   konnte die Liste in BandPlan leer werden. Jetzt prüft BandPlan bei vielen fehlenden Songs

@@ -64,7 +64,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     /** Hintergrund-Arbeit nacheinander (Kalender lesen, Abgleich). */
     private val worker = Worker(1)
 
-    init {
+    /** Start: läuft am Ende des Aufbaus (siehe unten), wenn alle Felder bereit sind. */
+    private fun setup() {
         io.github.fabiannxt.bandplan.data.AppConfig.scheme = config.scheme
         io.github.fabiannxt.bandplan.data.AppConfig.version = config.version
         io.github.fabiannxt.bandplan.data.AppConfig.isTestApp = config.isTestApp
@@ -1219,6 +1220,11 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         // Von BandPlan eingetragene Proben nicht als „belegt“ teilen – sie stehen ja schon im Bandkalender
         val own = data.written.values.map { it.eventId }.toSet()
         return FreeTime.merge(events.filter { it.busy && it.eventId !in own }.map { Busy(it.start, it.end) })
+    }
+
+    // Erst hier starten: Kotlin legt Felder in der Reihenfolge an, in der sie oben stehen
+    init {
+        setup()
     }
 
     companion object {

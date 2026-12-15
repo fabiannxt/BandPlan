@@ -64,7 +64,10 @@ Gerätespezifisches steckt hinter `expect`/`actual`: `Platform` (Zufall, SHA-256
 Oberfläche: alle Bildschirme in `shared/…/ui` (Compose Multiplatform). Gerätefunktionen
 für die Oberfläche in `PlatformUi` (Dateiauswahl, Fotos, Berechtigung, Zurück, Bildschirm an,
 Abspielen, Bilder) und `Dates` (Datum/Uhrzeit auf Deutsch, kotlinx-datetime).
-Noch in der App: Steuerung (`BandPlanApp`), Kalender lesen/schreiben, Audio umwandeln, Vorschauen.
+Steuerung: `AppCore` (gemeinsam) setzt `UiActions` um und bekommt Gerätefunktionen über
+`AppPlatform` (Kalender über `CalendarAccess`, Tonspuren vorbereiten, Dateien, Teilen, Links).
+Android-App: `BandPlanApp` erzeugt `AppCore` mit `AndroidPlatform`, `CalendarReader`, `Audio`;
+`MainActivity` zeigt `AppRoot` und steuert den Abgleich-Takt. Dazu die Vorschauen.
 Formate sind auf allen Systemen gleich; `CompatTest` prüft das gegen die alte Android-Umsetzung.
 Die CI prüft mit `compileCommonMainKotlinMetadata`, dass im gemeinsamen Teil
 keine reinen Java-/Android-Funktionen landen.
