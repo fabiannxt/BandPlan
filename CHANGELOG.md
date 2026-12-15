@@ -1,6 +1,13 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.2.0 – 15.12.2026
+
+- **Proben aktualisieren:** In den Band-Einstellungen gleicht ein Knopf deinen eigenen
+  Kalender mit den Proben ab – fehlende eintragen, doppelte/abgesagte löschen.
+- „Dein Kalender“ (Zeiten hochladen) ist in die Band-Einstellungen umgezogen.
+- Kleinere Verbesserungen; für Tester gibt es eine eigene „BandPlan Test“-App.
+
+Einzelheiten:
 
 ### 15.12.2026 (Proben abgleichen)
 - „Dein Kalender“ ist von der Startseite in die Band-Einstellungen (Abschnitt „Nur für
