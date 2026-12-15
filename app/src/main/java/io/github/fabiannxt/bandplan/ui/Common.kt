@@ -401,6 +401,21 @@ object Photos {
         if (source == null) {
             null
         } else {
+            // Handyfotos sind oft nur per EXIF-Angabe gedreht → hier wirklich drehen
+            val degrees = context.contentResolver.openInputStream(uri)?.use {
+                when (android.media.ExifInterface(it).getAttributeInt(
+                    android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL,
+                )) {
+                    android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+            val source = if (degrees == 0f) source else Bitmap.createBitmap(
+                source, 0, 0, source.width, source.height,
+                android.graphics.Matrix().apply { postRotate(degrees) }, true,
+            )
             val side = minOf(source.width, source.height)
             val square = Bitmap.createBitmap(
                 source, (source.width - side) / 2, (source.height - side) / 2, side, side,

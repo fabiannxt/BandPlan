@@ -92,7 +92,7 @@ private fun versionOf(demo: DemoView, u: TrackUpload) =
     demo.historyOf(u.trackId).sortedBy { it.at }.indexOfFirst { it.id == u.id } + 1
 
 /** Ein gemeinsamer Abspieler für die ganze Seite: es läuft immer nur eine Spur. */
-private class DemoPlayer {
+internal class DemoPlayer {
     var playing by mutableStateOf<String?>(null)
         private set
     var paused by mutableStateOf(false)

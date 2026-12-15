@@ -61,6 +61,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -573,32 +574,49 @@ private fun NextRehearsalCard(app: UiActions, band: Band, me: Profile, onOpen: (
         .filter { it.status == ProposalStatus.ACCEPTED }
         .mapNotNull { v -> Proposals.next(v.proposal, now)?.let { v.proposal to it } }
         .minByOrNull { it.second.s } ?: return
+    // Dezent: Karte in Grau, nur ein oranger Streifen und die Uhrzeit leuchten
     Card(
         onClick = onOpen,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (isNewDesign) {
-                Text("NÄCHSTE PROBE", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                Text(timeText(p.s), style = MaterialTheme.typography.displayMedium)
-                Text(p.title, style = MaterialTheme.typography.titleMedium)
-            } else {
-                Text("Nächste Probe", style = MaterialTheme.typography.labelLarge)
-                Text(p.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+            Box(Modifier.width(6.dp).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "NÄCHSTE PROBE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        localDate(p.s).format(DAY_TITLE),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        timeText(p.s),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "  bis ${timeText(p.e, isEnd = true)} · ${p.title}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                if (p.place.isNotBlank()) Text(p.place, style = MaterialTheme.typography.bodySmall)
+                if (p.notes.isNotBlank()) {
+                    Text(p.notes, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                }
+                RoomRow(app, band, me, proposal, p)
             }
-            Text(
-                "${localDate(p.s).format(DAY_TITLE)} · ${timeText(p.s)}–${timeText(p.e, isEnd = true)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (p.place.isNotBlank()) Text(p.place, style = MaterialTheme.typography.bodyMedium)
-            if (p.notes.isNotBlank()) {
-                Text(p.notes, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-            }
-            RoomRow(app, band, me, proposal, p, onPrimary = true)
         }
     }
 }

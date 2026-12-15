@@ -391,6 +391,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                     app, band, list, band.linksFor(list.id),
                     onBack = ::back,
                     onSettings = { go(Screen.Settings) },
+                    demos = io.github.fabiannxt.bandplan.data.Demos.merge(band, me),
                 ) { go(Screen.SongSearch(band.id, list.id)) }
             }
 
@@ -401,7 +402,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                     LaunchedEffect(Unit) { back() }
                     return@body
                 }
-                SongSearchScreen(app, band, list, ::back)
+                SongSearchScreen(app, band, list, ::back, io.github.fabiannxt.bandplan.data.Demos.merge(band, me))
             }
 
             is Screen.Demos -> {

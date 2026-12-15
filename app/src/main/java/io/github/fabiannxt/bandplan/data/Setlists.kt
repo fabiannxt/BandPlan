@@ -14,7 +14,10 @@ data class SongInfo(
     val tidalId: String? = null,
     /** Adresse des Album-Covers (Spotify/Tidal), falls bekannt. */
     val coverUrl: String? = null,
-)
+) {
+    /** Eigener Song aus den Demos (Schlüssel „demo:<id>“) – wird nicht mit Spotify/Tidal abgeglichen. */
+    val demoId: String? get() = key.removePrefix("demo:").takeIf { key.startsWith("demo:") }
+}
 
 /** Mein Beitrag zu einem Song einer Liste: wann hinzugefügt/entfernt, Position. */
 @Serializable

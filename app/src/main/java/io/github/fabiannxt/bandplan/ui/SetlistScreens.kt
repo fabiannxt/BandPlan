@@ -40,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
@@ -417,9 +418,27 @@ fun SetlistScreen(
     links: Map<String, PlaylistLink>,
     onBack: () -> Unit,
     onSettings: () -> Unit,
+    /** Demos der Band (für eigene Songs in der Liste) */
+    demos: List<io.github.fabiannxt.bandplan.data.DemoView> = emptyList(),
     onAddSong: () -> Unit,
 ) {
     var removing by remember { mutableStateOf<SongInfo?>(null) }
+    // Eigene Songs: Master-Spur direkt hier abspielen
+    val demoPlayer = remember { DemoPlayer() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { demoPlayer.stop() } }
+    var demoLoading by remember { mutableStateOf<String?>(null) }
+    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    fun playDemo(u: io.github.fabiannxt.bandplan.data.TrackUpload) {
+        if (demoPlayer.playing == u.id) { demoPlayer.toggle(); return }
+        demoLoading = u.id
+        app.demoAudio(band, u.file) { file ->
+            mainHandler.post {
+                if (demoLoading != u.id) return@post
+                demoLoading = null
+                if (file != null) demoPlayer.play(u.id, file)
+            }
+        }
+    }
     /** Cover angetippt und beide Dienste verbunden → fragen, wo abgespielt wird. */
     var choosing by remember { mutableStateOf<SongInfo?>(null) }
     var checking by remember { mutableStateOf(false) }
@@ -529,14 +548,54 @@ fun SetlistScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.width(22.dp),
                                 )
-                                Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable { play(song) }) {
+                                val demo = song.demoId?.let { id -> demos.firstOrNull { it.id == id } }
+                                val master = demo?.current?.get(io.github.fabiannxt.bandplan.data.Demos.MIX)
+                                if (song.demoId != null) {
+                                    // Eigener Song: orange Taste, spielt die Master-Spur
+                                    Box(
+                                        Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(MaterialTheme.colorScheme.primary)
+                                            .clickable(enabled = master != null) { master?.let(::playDemo) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        when {
+                                            master != null && demoLoading == master.id -> CircularProgressIndicator(
+                                                Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary,
+                                            )
+                                            else -> Icon(
+                                                if (master != null && demoPlayer.playing == master.id && !demoPlayer.paused) {
+                                                    Instruments.Pause
+                                                } else if (master != null) {
+                                                    Icons.Default.PlayArrow
+                                                } else {
+                                                    Instruments.Mix
+                                                },
+                                                contentDescription = if (master != null) "Master abspielen" else null,
+                                                tint = MaterialTheme.colorScheme.onPrimary,
+                                            )
+                                        }
+                                    }
+                                } else Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable { play(song) }) {
                                     Cover(song.coverUrl)
                                 }
                             }
                         },
-                        headlineContent = { Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = {
+                            val demoTitle = song.demoId?.let { id -> demos.firstOrNull { it.id == id }?.title }
+                            Text(demoTitle ?: song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
                         supportingContent = {
-                            if (isTeDesign) Text(
+                            if (song.demoId != null) {
+                                val has = demos.firstOrNull { it.id == song.demoId }?.current?.get(io.github.fabiannxt.bandplan.data.Demos.MIX) != null
+                                Text(
+                                    if (has) "EIGENER SONG · MASTER" else "EIGENER SONG · NOCH KEINE MASTER-AUFNAHME",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                )
+                            } else if (isTeDesign) Text(
                                 listOf(song.artist.uppercase(), if (song.durationMs > 0) duration(song.durationMs) else "")
                                     .filter { it.isNotBlank() }.joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall,
@@ -617,6 +676,8 @@ fun SongSearchScreen(
     band: Band,
     list: SetlistView,
     onBack: () -> Unit,
+    /** Demos der Band – als „Eigene Songs“ hinzufügbar */
+    demos: List<io.github.fabiannxt.bandplan.data.DemoView> = emptyList(),
 ) {
     val connected = MusicServices.filter { app.musicConnected(it.first) }
     var service by rememberSaveable { mutableStateOf(connected.firstOrNull()?.first) }
@@ -665,6 +726,35 @@ fun SongSearchScreen(
     }
 
     Page("Song hinzufügen", onBack) {
+        // Eigene Songs aus den Demos (ohne Spotify/Tidal, passend zur Eingabe gefiltert)
+        val own = demos.filter { d -> query.isBlank() || d.title.contains(query.trim(), ignoreCase = true) }
+        if (own.isNotEmpty()) {
+            SectionTitle("Eigene Songs")
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                own.forEach { d ->
+                    val key = "demo:${d.id}"
+                    val added = key in inList
+                    ListItem(
+                        modifier = Modifier.clickable(enabled = !added) {
+                            app.addSong(band, list.id, SongInfo(key = key, title = d.title, artist = "Eigener Song"))
+                        },
+                        leadingContent = {
+                            Box(
+                                Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Instruments.Mix, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary) }
+                        },
+                        headlineContent = { Text(d.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text("EIGENER SONG · DEMOS", style = MaterialTheme.typography.labelSmall) },
+                        trailingContent = {
+                            Icon(if (added) Icons.Default.Check else Icons.Default.Add, contentDescription = "Hinzufügen")
+                        },
+                        colors = transparentItem(),
+                    )
+                }
+            }
+            SectionTitle("Spotify / Tidal")
+        }
         if (connected.isNotEmpty()) {
             if (connected.size > 1) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

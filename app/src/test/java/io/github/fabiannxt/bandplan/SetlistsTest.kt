@@ -80,4 +80,15 @@ class SetlistsTest {
         assertEquals("isrc:ABC123", songKey("abc123", "spotify", "x"))
         assertEquals("tidal:42", songKey(null, "tidal", "42"))
     }
+
+    @Test
+    fun demoSongStaysWhenPlaylistLacksIt() {
+        // Eigener Song ist nie in Spotify/Tidal – der Abgleich darf ihn nicht entfernen
+        val demo = SongInfo("demo:d1", "Eigener Testsong")
+        val mine = Setlists.addSong(Setlists.addSong(Setlists.create(emptyList(), "l1", "Set", 1), "l1", s1, 1.0, 2), "l1", demo, 2.0, 3)
+        val view = Setlists.merge(band(mine), me).single()
+        val out = Setlists.fromRemote(mine, view, listOf(s1), known = setOf(s1.key), lastOrder = listOf(s1.key), now = 10)
+        assertEquals(listOf(s1, demo), Setlists.merge(band(out), me).single().songs)
+        assertEquals("d1", demo.demoId)
+    }
 }

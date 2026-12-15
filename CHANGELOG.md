@@ -1,5 +1,19 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 15.12.2026 (Eigene Songs in Setlists, ruhigere Kacheln)
+- **Eigene Songs in Setlists:** Beim Hinzufügen erscheinen oben „Eigene Songs“ aus den
+  Demos. In der Liste stehen sie wie normale Songs, mit oranger Taste, die die
+  Master-Spur direkt abspielt. Sie werden nicht nach Spotify/Tidal übertragen und dort
+  auch nicht vermisst.
+- **Nächste Probe dezenter:** graue Karte mit orangem Streifen, Uhrzeit in Orange,
+  deutlich kleiner.
+- **Dunkelmodus:** Kacheln und Tasten (z. B. in den Neuigkeiten) in hellerem Graphit
+  statt grellem Weiß.
+- **Behoben:** Profil- und Bandbilder vom Handy erschienen manchmal um 90° gedreht.
+  (Schon gedrehte Bilder bitte einmal neu auswählen.)
+
 ## 0.5.0 – 15.12.2026
 
 **Kurz zusammengefasst:**

@@ -295,3 +295,10 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Kalender, Einstellungen, Name antippen → Profil.
 95. **Startbildschirm:** App kalt starten → kein Weiß, BP-Punkte auf Graphit-Kreis
     (hell: graues Umfeld, dunkel: schwarzes).
+96. **Eigene Songs:** Setlist → Song hinzufügen → oben „Eigene Songs“ → Demo antippen →
+    steht in der Liste mit oranger Taste; Taste spielt die Master-Spur (Pause geht).
+    Liste ist mit Spotify verknüpft → eigener Song bleibt nach dem Abgleich in BandPlan,
+    erscheint nicht in Spotify. Demo ohne Master → „noch keine Master-Aufnahme“.
+97. **Foto:** Hochkant aufgenommenes Handyfoto als Profilbild → steht richtig herum.
+98. **Dunkelmodus Neuigkeiten / Nächste Probe:** keine grellweißen Kacheln, Probe-Karte grau
+    mit orangem Streifen.

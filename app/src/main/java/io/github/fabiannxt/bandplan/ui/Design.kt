@@ -143,12 +143,13 @@ internal fun teScheme(signal: Signal, dark: Boolean) = if (dark) {
     darkColorScheme(
         primary = signal.dark,
         onPrimary = signal.darkOn,
-        primaryContainer = Color(0xFFE6E6E0),
-        onPrimaryContainer = Color.Black,
+        // Dunkel: Tasten in hellerem Graphit statt grellem Weiß
+        primaryContainer = Color(0xFF3A3A37),
+        onPrimaryContainer = Color(0xFFF0F0EA),
         secondary = Color(0xFFE6E6E0),
         onSecondary = Color.Black,
-        secondaryContainer = Color(0xFFE6E6E0),
-        onSecondaryContainer = Color.Black,
+        secondaryContainer = Color(0xFF3A3A37),
+        onSecondaryContainer = Color(0xFFF0F0EA),
         tertiary = Color(0xFF6B98F2),
         onTertiary = Color.Black,
         tertiaryContainer = Color(0xFF6B98F2),
