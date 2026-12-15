@@ -2,6 +2,17 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Neues App-Symbol, Tabs)
+- **Neues App-Symbol „Tasten“:** vier Gerätetasten in Orange, Blau, Graphit und Hell
+  (Test-App auf dunklem Grund).
+- **Wiederholungen ausschreiben jetzt auch bei Tabs** (vorher nur bei Akkorden):
+  ein Block mit „×4“ wird viermal hintereinander gezeigt.
+- **Tab an Anschlagmuster anpassen:** Im Rhythmus-Tab gibt es „Akkorde an dieses
+  Anschlagmuster anpassen“ – erzeugt den Tab neu aus den Akkorden im neuen Muster.
+- „Aus Akkorden erzeugen“ zeigt nur noch die Möglichkeiten für das gewählte Instrument.
+- Griffbrett: gedämpfte Saiten („x“) in Orange statt Rot.
+- Behoben: Beim Öffnen kurzer Songtexte/Akkorde blitzte die Scroll-Leiste kurz auf.
+
 ### 15.12.2026 (Nur noch TE-Design)
 - **Nur noch das TE-Design:** Nothing und Klassisch sind entfernt, die Design-Auswahl in
   den Einstellungen entfällt. Signalfarbe und Farben für frei/belegt bleiben einstellbar.

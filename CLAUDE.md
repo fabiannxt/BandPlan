@@ -56,6 +56,9 @@ Bauplan: `docs/ARCHITEKTUR.md`.
 - Sparsam sein, sowohl bei Claude-Token als auch bei GitHub-Minuten
   (CI nur bei Push auf `main` und beim Release, Caches nutzen).
 - Auf sinnvolle und schöne Zeilenumbrüche achten.
+- **Keine bestehende Funktion entfernen**, solange die Besitzerin das nicht ausdrücklich
+  sagt – auch nicht beim Umbauen oder Aufräumen. Vor jedem Commit im Diff prüfen,
+  ob etwas Bedienbares wegfällt.
 - Während der Entwicklung können diese Regeln nach Absprache angepasst werden.
 
 ## Release

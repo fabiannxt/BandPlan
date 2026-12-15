@@ -76,4 +76,13 @@ class TabToolsTest {
         assertTrue(lines.all { it.length <= 24 })
         assertTrue(lines.last().endsWith("×2"))
     }
+
+    @Test
+    fun expandRepeats() {
+        val t = "×2\ne|-0-|\nB|-1-|\n\n×3\ne|-2-|"
+        val out = TabTools.expandRepeats(t)
+        assertEquals("e|-0-|\nB|-1-|\n\ne|-0-|\nB|-1-|\n\ne|-2-|\n\ne|-2-|\n\ne|-2-|", out)
+        // Ohne „×“: unverändert
+        assertEquals("e|-0-|", TabTools.expandRepeats("e|-0-|"))
+    }
 }

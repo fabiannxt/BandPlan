@@ -311,4 +311,36 @@ object TabTools {
         lines += (line.toString() + suffix).trim()
         return lines
     }
+
+    /**
+     * Wiederholungen ausschreiben: Eine Zeile „×n“ gilt für alles bis zur nächsten „×“-Zeile;
+     * dieser Block wird n-mal hintereinander gezeigt (mit Leerzeile dazwischen).
+     */
+    fun expandRepeats(text: String): String {
+        val marker = Regex("""^\s*×(\d+)\s*$""")
+        val out = mutableListOf<String>()
+        var times = 1
+        var block = mutableListOf<String>()
+        fun flush() {
+            val body = block.dropLastWhile { it.isBlank() }.dropWhile { it.isBlank() }
+            if (body.isNotEmpty()) {
+                repeat(times) { n ->
+                    if (n > 0 || out.isNotEmpty()) out += ""
+                    out += body
+                }
+            }
+            block = mutableListOf()
+        }
+        text.lines().forEach { line ->
+            val m = marker.matchEntire(line)
+            if (m != null) {
+                flush()
+                times = m.groupValues[1].toInt().coerceIn(1, 32)
+            } else {
+                block += line
+            }
+        }
+        flush()
+        return out.joinToString("\n")
+    }
 }

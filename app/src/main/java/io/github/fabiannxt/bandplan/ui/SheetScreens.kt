@@ -306,9 +306,9 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                     )
                     "tabs" -> {
                         // Anschlagmuster des gleichnamigen Akkord-Teils (zum Übernehmen)
-                        val chordStrum = chordSections.firstOrNull { Demos.title(demo.sheet("chords"), it) == Demos.title(draft, s) }
-                            ?.allParts?.firstOrNull { it.strum.isNotEmpty() }?.strum
-                        TabParts(s.allParts, instrument, confirm, chordStrum) { parts -> setParts(s.id, parts) }
+                        val chordSec = chordSections.firstOrNull { Demos.title(demo.sheet("chords"), it) == Demos.title(draft, s) }
+                        val chordStrum = chordSec?.allParts?.firstOrNull { it.strum.isNotEmpty() }?.strum
+                        TabParts(s.allParts, instrument, confirm, chordStrum, chordSec?.allParts) { parts -> setParts(s.id, parts) }
                     }
                     else -> {
                         Progressions(
@@ -498,7 +498,7 @@ private fun SheetView(
       if (sheet != "lyrics") {
         val summary = listOfNotNull(
             io.github.fabiannxt.bandplan.data.Transpose.label(steps).takeIf { steps != 0 }?.let { "Transponiert $it" },
-            if (sheet == "chords" && expandRepeats) "Wiederholungen ausgeschrieben" else null,
+            if (expandRepeats) "Wiederholungen ausgeschrieben" else null,
         ).joinToString(" · ")
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -536,7 +536,8 @@ private fun SheetView(
                     }
                     IconButton(onClick = { setSteps((steps + 1).coerceAtMost(11)) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
                 }
-                if (sheet == "chords") {
+                // Akkorde und Tabs: „×n“ einmal zeigen oder n-mal ausschreiben
+                run {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "Wiederholungen ausschreiben",
@@ -634,7 +635,11 @@ private fun SheetView(
                             // Nie über den Rand: an Taktstrichen bzw. Lücken umbrechen
                             Text(
                                 io.github.fabiannxt.bandplan.data.TabTools.wrapTab(
-                                    io.github.fabiannxt.bandplan.data.Transpose.tab(p.text, steps), tabChars,
+                                    io.github.fabiannxt.bandplan.data.Transpose.tab(
+                                        if (expandRepeats) io.github.fabiannxt.bandplan.data.TabTools.expandRepeats(p.text) else p.text,
+                                        steps,
+                                    ),
+                                    tabChars,
                                 ),
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = (body * 0.9f).sp,
@@ -649,7 +654,8 @@ private fun SheetView(
         }
       }
       }
-        if (scrollState.maxValue > 0) {
+        // Vor dem ersten Messen ist maxValue „unendlich“ – dann noch nichts zeigen
+        if (scrollState.maxValue in 1 until Int.MAX_VALUE) {
             // Leiste unten: automatisch scrollen mit einstellbarer Geschwindigkeit
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -789,14 +795,19 @@ private fun SectionCard(
 }
 
 /** Tabs: Spuren je Instrument, Festbreiten-Schrift ohne Zeilenumbruch (seitlich wischen). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TabParts(
     parts: List<SheetPart>,
     instrument: String,
     confirm: Confirm,
     chordStrum: String?,
+    /** Akkorde des gleichnamigen Teils – zum Anpassen des Tabs an das Anschlagmuster */
+    chordParts: List<SheetPart>?,
     onParts: (List<SheetPart>) -> Unit,
 ) {
+    /** Rhythmus-Tab, der gerade neu ans Anschlagmuster angepasst werden soll */
+    var adapting by remember { mutableStateOf<SheetPart?>(null) }
     fun change(id: String, f: (SheetPart) -> SheetPart) = onParts(parts.map { if (it.id == id) f(it) else it })
     val label = Demos.TAB_PARTS.firstOrNull { it.first == instrument }?.second ?: "Gitarre"
     val mine = parts.filter { it.instrument == instrument }
@@ -824,6 +835,12 @@ private fun TabParts(
         }
         if (instrument == "rhythm") {
             StrumEditor(p.strum, confirm, fromChords = chordStrum) { st -> change(p.id) { it.copy(strum = st) } }
+            if (p.strum.isNotEmpty() && chordParts?.any { it.bars.isNotEmpty() } == true) {
+                TextButton(onClick = { adapting = p }) {
+                    Icon(Instruments.Chords, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(" Akkorde an dieses Anschlagmuster anpassen")
+                }
+            }
         }
         Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
             Box(Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
@@ -861,6 +878,35 @@ private fun TabParts(
         if (board == p.id) {
             Fretboard(p.instrument, p.text) { t -> change(p.id) { it.copy(text = t) } }
         }
+    }
+    adapting?.let { p ->
+        var style by remember { mutableStateOf("open") }
+        AlertDialog(
+            onDismissRequest = { adapting = null },
+            title = { Text("An Anschlag anpassen") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Der Rhythmus-Tab wird neu aus den Akkorden erzeugt – im Muster " +
+                            io.github.fabiannxt.bandplan.data.TabTools.strumText(p.strum) +
+                            ". Der bisherige Tab dieses Teils wird ersetzt.",
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("open" to "Offene Griffe", "barre" to "Barré-Griffe").forEach { (id, label) ->
+                            FilterChip(selected = style == id, onClick = { style = id }, label = { Text(label) })
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val src = chordParts.orEmpty().map { it.copy(strum = p.strum) }
+                    change(p.id) { it.copy(text = io.github.fabiannxt.bandplan.data.TabTools.fromChords(src, "rhythm", style)) }
+                    adapting = null
+                }) { Text("Anpassen") }
+            },
+            dismissButton = { TextButton(onClick = { adapting = null }) { Text("Abbrechen") } },
+        )
     }
 }
 
@@ -1039,10 +1085,10 @@ private fun Fretboard(instrument: String, text: String, onText: (String) -> Unit
                         Row(Modifier.size(width = 48.dp, height = ROW_H), verticalAlignment = Alignment.CenterVertically) {
                             Text(n, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.size(width = 16.dp, height = 20.dp))
                             Box(
-                                Modifier.size(26.dp).background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.small)
+                                Modifier.size(26.dp).background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
                                     .clickable { note(string, "x") },
                                 contentAlignment = Alignment.Center,
-                            ) { Text("x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer) }
+                            ) { Text("x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary) }
                         }
                     }
                 }
@@ -1077,10 +1123,11 @@ private fun GenerateDialog(
 ) {
     var source by remember { mutableStateOf(initial) }
     // Lead lässt sich nicht sinnvoll aus Akkorden erzeugen
+    // Nur das gerade gewählte Instrument anbieten
     val options = listOf(
         "rhythm" to listOf("open" to "Offene Griffe", "barre" to "Barré-Griffe"),
         "bass" to listOf("root" to "Grundton", "octave" to "Grundton + Oktave"),
-    )
+    ).filter { it.first == current }
     val picked = remember { mutableStateMapOf<String, Boolean>().apply { options.forEach { (i, _) -> put(i, i == current) } } }
     val styles = remember { mutableStateMapOf<String, String>().apply { options.forEach { (i, st) -> put(i, st.first().first) } } }
     val replacing = options.map { it.first }.filter { picked[it] == true && it in existing }
