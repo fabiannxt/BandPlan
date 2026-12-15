@@ -279,8 +279,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     „+ Takt“ und „wiederholen“ hinter den Takten; Anschlag antippen → Tasten, „Fertig“.
 87. **Tabs bearbeiten:** ⋮ → „Aus Akkorden erzeugen …“ und „Übernehmen aus …“ funktionieren
     wie vorher; Griffbrett und „+ Zeile“ unverändert.
-88. **App-Symbol:** Nach Installation zeigt der Startbildschirm vier Tasten auf Grau
-    (Test-App: auf Dunkel).
+88. **App-Symbol:** Nach Installation zeigt der Startbildschirm „BP“ aus Punkten auf
+    Graphit (Test-App: auf Schwarz).
 89. **Tabs Wiederholungen:** Tab mit „×4“ → Einstellungen → „Wiederholungen ausschreiben“
     → Block steht viermal da. Bei Akkorden weiterhin vorhanden.
 90. **Anpassen an Anschlag:** Akkorde eintragen, Rhythmus-Tab erzeugen, danach Anschlag

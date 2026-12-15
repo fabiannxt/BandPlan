@@ -3,8 +3,8 @@
 ## Unveröffentlicht
 
 ### 15.12.2026 (Neues App-Symbol, Tabs)
-- **Neues App-Symbol „Tasten“:** vier Gerätetasten in Orange, Blau, Graphit und Hell
-  (Test-App auf dunklem Grund).
+- **Neues App-Symbol „BP Punkte“:** „BP“ als Punktmatrix auf Graphit, ein Punkt leuchtet
+  orange (Test-App auf Schwarz). Auch als einfarbiges Designsymbol von Android.
 - **Wiederholungen ausschreiben jetzt auch bei Tabs** (vorher nur bei Akkorden):
   ein Block mit „×4“ wird viermal hintereinander gezeigt.
 - **Tab an Anschlagmuster anpassen:** Im Rhythmus-Tab gibt es „Akkorde an dieses
