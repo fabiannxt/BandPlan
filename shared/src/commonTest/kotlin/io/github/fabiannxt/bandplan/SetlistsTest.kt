@@ -6,9 +6,9 @@ import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.Setlists
 import io.github.fabiannxt.bandplan.data.SongInfo
 import io.github.fabiannxt.bandplan.data.songKey
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /** Testdaten sind künstlich erzeugt. */
 class SetlistsTest {

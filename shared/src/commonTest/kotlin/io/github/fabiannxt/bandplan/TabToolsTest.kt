@@ -2,9 +2,9 @@ package io.github.fabiannxt.bandplan
 
 import io.github.fabiannxt.bandplan.data.SheetPart
 import io.github.fabiannxt.bandplan.data.TabTools
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class TabToolsTest {
     @Test

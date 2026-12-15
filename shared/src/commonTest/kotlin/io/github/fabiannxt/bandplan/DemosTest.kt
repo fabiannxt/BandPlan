@@ -8,9 +8,10 @@ import io.github.fabiannxt.bandplan.data.Demos
 import io.github.fabiannxt.bandplan.data.MemberState
 import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.TrackUpload
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.Test
+import kotlinx.datetime.toInstant
 
 /** Künstliche Testdaten. */
 class DemosTest {
@@ -117,12 +118,12 @@ class RoomTest {
 
     @Test
     fun supersaasLinkOpensWeek() {
-        val start = java.time.LocalDateTime.of(2026, 12, 15, 18, 0).atZone(java.time.ZoneId.of("Europe/Berlin"))
-            .toInstant().toEpochMilli()
+        val start = kotlinx.datetime.LocalDateTime(2026, 12, 15, 18, 0)
+            .toInstant(kotlinx.datetime.TimeZone.of("Europe/Berlin")).toEpochMilliseconds()
         assertEquals(
             "https://www.supersaas.de/schedule/Test/Raum?view=week&year=2026&month=12&day=15",
             io.github.fabiannxt.bandplan.data.Room.link(
-                "https://www.supersaas.de/schedule/Test/Raum", start, java.time.ZoneId.of("Europe/Berlin"),
+                "https://www.supersaas.de/schedule/Test/Raum", start, kotlinx.datetime.TimeZone.of("Europe/Berlin"),
             ),
         )
     }

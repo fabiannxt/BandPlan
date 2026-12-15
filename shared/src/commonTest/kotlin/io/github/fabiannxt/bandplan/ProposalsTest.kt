@@ -6,9 +6,9 @@ import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.Proposal
 import io.github.fabiannxt.bandplan.data.ProposalStatus
 import io.github.fabiannxt.bandplan.data.Proposals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /** Testdaten sind künstlich erzeugt. */
 class ProposalsTest {
@@ -61,7 +61,7 @@ class ProposalsTest {
         assertTrue(Proposals.views(b, me).isEmpty())
     }
 
-    private val zone = java.time.ZoneOffset.UTC
+    private val zone = kotlinx.datetime.TimeZone.UTC
     private val week = 7 * 24 * 60 * 60 * 1000L
     private val series = Proposal(
         "s1", "Probe", s = 0, e = 3_600_000,

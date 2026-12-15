@@ -1,8 +1,8 @@
 package io.github.fabiannxt.bandplan
 
 import io.github.fabiannxt.bandplan.data.Transpose
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class TransposeTest {
     @Test

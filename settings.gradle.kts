@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "BandPlan"
 include(":app")
+// Gemeinsamer Teil für Android und iPhone (Kotlin Multiplatform)
+include(":shared")

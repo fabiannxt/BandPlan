@@ -1,8 +1,9 @@
 package io.github.fabiannxt.bandplan.data
 
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.ZoneId
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** Markierung „Proberaum reserviert“ für einen Probentermin. Neueste Markierung gewinnt. */
 @Serializable
@@ -21,10 +22,10 @@ object Room {
     }
 
     /** Link zum Buchungsplan, möglichst direkt in der Woche des Termins (SuperSaaS & Co.). */
-    fun link(base: String, start: Long, zone: ZoneId = ZoneId.systemDefault()): String {
-        val d = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
+    fun link(base: String, start: Long, zone: TimeZone = TimeZone.currentSystemDefault()): String {
+        val d = Instant.fromEpochMilliseconds(start).toLocalDateTime(zone).date
         if (!base.contains("supersaas.", ignoreCase = true)) return base
         val sep = if ('?' in base) '&' else '?'
-        return "$base${sep}view=week&year=${d.year}&month=${d.monthValue}&day=${d.dayOfMonth}"
+        return "$base${sep}view=week&year=${d.year}&month=${d.monthNumber}&day=${d.dayOfMonth}"
     }
 }

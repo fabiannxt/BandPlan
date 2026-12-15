@@ -1,7 +1,9 @@
 package io.github.fabiannxt.bandplan.data
 
-import java.time.Instant
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 
 enum class ProposalStatus { OPEN, ACCEPTED, DECLINED }
 
@@ -79,14 +81,14 @@ object Proposals {
     fun next(p: Proposal, now: Long) = occurrences(p, now, now + 400 * DAY).firstOrNull()
 
     /** Ursprünglicher Beginn von Termin Nr. [n] (Ortszeit bleibt über Sommer-/Winterzeit gleich). */
-    fun baseStart(p: Proposal, n: Int, zone: ZoneId = ZoneId.systemDefault()): Long {
+    fun baseStart(p: Proposal, n: Int, zone: TimeZone = TimeZone.currentSystemDefault()): Long {
         val weeks = p.repeat?.weeks ?: return p.s
         if (n == 0) return p.s
-        return Instant.ofEpochMilli(p.s).atZone(zone).plusWeeks(n.toLong() * weeks).toInstant().toEpochMilli()
+        return Instant.fromEpochMilliseconds(p.s).plus(n * weeks, DateTimeUnit.WEEK, zone).toEpochMilliseconds()
     }
 
     /** Termin Nr. [n] mit allen Änderungen; null, wenn er abgesagt ist. */
-    fun occurrence(p: Proposal, n: Int, zone: ZoneId = ZoneId.systemDefault()): Occurrence? {
+    fun occurrence(p: Proposal, n: Int, zone: TimeZone = TimeZone.currentSystemDefault()): Occurrence? {
         val base = baseStart(p, n, zone)
         var start = base
         var duration = p.e - p.s
@@ -185,7 +187,7 @@ object Proposals {
     }
 
     /** Alle Termine, die mit [from]..[to] überlappen. */
-    fun occurrences(p: Proposal, from: Long, to: Long, zone: ZoneId = ZoneId.systemDefault()): List<Occurrence> {
+    fun occurrences(p: Proposal, from: Long, to: Long, zone: TimeZone = TimeZone.currentSystemDefault()): List<Occurrence> {
         val repeat = p.repeat
         if (repeat == null) {
             return listOfNotNull(occurrence(p, 0, zone)).filter { it.e > from && it.s < to }
