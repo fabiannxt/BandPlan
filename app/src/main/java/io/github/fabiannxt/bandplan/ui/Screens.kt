@@ -1,8 +1,5 @@
 package io.github.fabiannxt.bandplan.ui
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,12 +48,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.fabiannxt.bandplan.BandPlanApp
-import io.github.fabiannxt.bandplan.BuildConfig
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Busy
@@ -71,8 +66,6 @@ import io.github.fabiannxt.bandplan.data.ProposalStatus
 import io.github.fabiannxt.bandplan.data.ProposalView
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Segment
-import java.time.LocalDate
-import java.util.UUID
 
 private const val MAX_WEEK = BandPlanApp.SHARE_DAYS / 7 - 1
 
@@ -82,12 +75,9 @@ private val cardColor @Composable get() = MaterialTheme.colorScheme.surfaceConta
 
 @Composable
 fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) -> Unit) {
-    val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
     var photo by rememberSaveable { mutableStateOf(initial?.photo) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) PhotoPicker.fromUri(context, uri)?.let { photo = it }
-    }
+    val pick = rememberPhotoPicker { it?.let { p -> photo = p } }
 
     Page(
         title = if (initial == null) "Willkommen" else "Profil",
@@ -105,7 +95,7 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.clickable { pick.launch("image/*") }) {
+            Box(Modifier.clickable { pick() }) {
                 Avatar(name.ifBlank { "?" }, photo, 112.dp)
                 Surface(
                     color = MaterialTheme.colorScheme.primary,
@@ -137,7 +127,7 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
             onClick = {
                 onSave(
                     initial?.copy(name = name.trim(), photo = photo)
-                        ?: Profile(UUID.randomUUID().toString(), name.trim(), photo),
+                        ?: Profile(newId(), name.trim(), photo),
                 )
             },
             enabled = name.isNotBlank(),
@@ -285,7 +275,7 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                         Text(
                             day.format(DAY_TITLE),
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (day == LocalDate.now()) MaterialTheme.colorScheme.primary
+                            color = if (day == today()) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (today.isEmpty()) {
@@ -327,25 +317,18 @@ fun SettingsScreen(
     /** Oben: Wahlschalter Band / App */
     header: @Composable () -> Unit = {},
 ) {
-    val context = LocalContext.current
     var message by remember { mutableStateOf<String?>(null) }
-    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    var pendingRestore by remember { mutableStateOf<PickedFile?>(null) }
     var calendars by remember { mutableStateOf<List<CalendarInfo>?>(null) }
 
-    val save = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            val ok = runCatching {
-                context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(app.exportBackup().toByteArray())
-                } ?: error("kein Zugriff")
-            }.isSuccess
+    val save = rememberCreateFile("application/json") { file ->
+        if (file != null) {
+            val ok = app.writeTextFile(file, app.exportBackup())
             message = if (ok) "Sicherung gespeichert." else "Speichern hat nicht geklappt."
         }
     }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        pendingRestore = uri
+    val open = rememberOpenFile(listOf("application/json", "text/plain", "application/octet-stream")) { file ->
+        pendingRestore = file
     }
 
     Page("Einstellungen", onBack) {
@@ -446,7 +429,7 @@ fun SettingsScreen(
                     "neue Anmeldung.",
             )
         }
-        val context = LocalContext.current
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             MusicServices.forEach { (id, name) ->
                 val configured = app.musicConfigured(id)
@@ -474,7 +457,7 @@ fun SettingsScreen(
                                     app.disconnectMusic(id)
                                 } else {
                                     app.musicLoginUrl(id, null)?.let {
-                                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(it)))
+                                        runCatching { uriHandler.openUri(it) }
                                     }
                                 }
                             }) { Text(if (connected) "Trennen" else "Verbinden") }
@@ -541,13 +524,13 @@ fun SettingsScreen(
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             ListItem(
                 headlineContent = { Text("Sicherung speichern") },
-                modifier = Modifier.clickable { save.launch("bandplan-sicherung.json") },
+                modifier = Modifier.clickable { save("bandplan-sicherung.json") },
                 colors = transparentItem(),
             )
             ListItem(
                 headlineContent = { Text("Sicherung laden") },
                 modifier = Modifier.clickable {
-                    open.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                    open()
                 },
                 colors = transparentItem(),
             )
@@ -559,7 +542,7 @@ fun SettingsScreen(
         SectionTitle("Über BandPlan")
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             ListItem(
-                headlineContent = { Text("Version ${BuildConfig.VERSION_NAME}") },
+                headlineContent = { Text("Version ${io.github.fabiannxt.bandplan.data.AppConfig.version}") },
                 supportingContent = {
                     Text("Kein Tracking · keine Werbung · offener Quellcode\ngithub.com/fabiannxt/BandPlan")
                 },
@@ -583,9 +566,7 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingRestore = null
-                    val text = runCatching {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-                    }.getOrNull()
+                    val text = app.readTextFile(uri)
                     val ok = text != null && app.importBackup(text)
                     message = if (ok) "Sicherung geladen." else "Das ist keine BandPlan-Sicherung."
                 }) { Text("Laden") }

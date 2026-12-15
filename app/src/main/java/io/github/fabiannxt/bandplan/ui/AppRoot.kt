@@ -1,14 +1,12 @@
 package io.github.fabiannxt.bandplan.ui
 
-import android.content.Intent
-import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.collectAsState
+import io.github.fabiannxt.bandplan.data.nowMs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.fabiannxt.bandplan.BandPlanApp
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Crypto
@@ -65,9 +63,8 @@ sealed interface Screen {
 
 @Composable
 fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
-    val data by app.store.data.collectAsStateWithLifecycle()
-    val reachable by app.sync.reachable.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val data by app.store.data.collectAsState()
+    val reachable by app.sync.reachable.collectAsState()
     val stack = remember { mutableStateListOf<Screen>(Screen.Home) }
     // Kalender-Zustand bleibt erhalten, egal wohin man von dort aus geht
     val calendarState = remember { CalendarUiState(app.store.data.value.calendarView) }
@@ -122,7 +119,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
 
     // Beim ersten Mal, wenn eine Probe feststeht: fragen, ob sie in den eigenen Kalender soll
     var setupWrite by remember { mutableStateOf(false) }
-    val now = System.currentTimeMillis()
+    val now = nowMs()
     val hasRehearsal = data.bands.any { b ->
         Proposals.views(b, me).any { it.status == ProposalStatus.ACCEPTED && Proposals.next(it.proposal, now) != null }
     }
@@ -151,7 +148,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
 
     /** Warntext, wenn jemand zu den Terminen des Entwurfs laut Kalender nicht kann. */
     fun conflictText(band: Band, d: io.github.fabiannxt.bandplan.data.Draft): String? {
-        val start = System.currentTimeMillis()
+        val start = nowMs()
         val occ = Proposals.draftOccurrences(d, start, start + BandPlanApp.SHARE_DAYS * 24L * 60 * 60 * 1000)
         val people = listOf("Du" to band.myBusy) + band.members.values.map { it.name to it.busy }
         val c = Proposals.conflicts(occ, people)
@@ -195,7 +192,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
     }
     val showNav = current != null && tabIndex >= 0
     val openCount = if (!showNav) 0 else {
-        val t = System.currentTimeMillis()
+        val t = nowMs()
         data.bands.sumOf { b ->
             Proposals.views(b, me).count { Proposals.needsMyAnswer(it, t) } + newSetlists(b, me).size
         }
@@ -230,10 +227,7 @@ fun AppRoot(app: BandPlanApp, invite: String?, onInviteHandled: () -> Unit) {
                     val text = "Komm in meine Band „${band.title}“ bei BandPlan!\n\n" +
                         "Öffne BandPlan, tippe auf „Band beitreten“ " +
                         "und füge diese ganze Nachricht ein:\n\n$link"
-                    val send = Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, text)
-                    context.startActivity(Intent.createChooser(send, "Einladung teilen"))
+                    app.shareText(text, "Einladung teilen")
                 },
             )
 

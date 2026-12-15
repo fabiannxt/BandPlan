@@ -50,6 +50,8 @@ class BandPlanApp : Application(), UiActions {
     override fun onCreate() {
         super.onCreate()
         io.github.fabiannxt.bandplan.data.AppConfig.scheme = BuildConfig.SCHEME
+        io.github.fabiannxt.bandplan.data.AppConfig.version = BuildConfig.VERSION_NAME
+        io.github.fabiannxt.bandplan.data.AppConfig.isTestApp = BuildConfig.DEBUG
         store = Store(File(filesDir, "daten.json").path)
         calendar = CalendarReader(this)
         sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
@@ -319,13 +321,13 @@ class BandPlanApp : Application(), UiActions {
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.deleteTrack(it, demoId, track, System.currentTimeMillis()) }
 
     override fun uploadTrack(
-        band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit,
+        band: Band, demoId: String, trackId: String, file: io.github.fabiannxt.bandplan.ui.PickedFile, note: String, done: (String?) -> Unit,
     ) {
         // Läuft in der App weiter, auch wenn man die Seite verlässt; Fehler erscheinen als Meldung
         val key = "$demoId/$trackId"
         uploadsRunning.value = uploadsRunning.value + key
         fileWorker.execute {
-            uploadTrackNow(band, demoId, trackId, uri, note) { msg ->
+            uploadTrackNow(band, demoId, trackId, android.net.Uri.parse(file.uri), note) { msg ->
                 uploadsRunning.value = uploadsRunning.value - key
                 if (msg != null) store.update { it.copy(notice = msg) }
                 done(msg)
@@ -400,16 +402,34 @@ class BandPlanApp : Application(), UiActions {
         updateDemos(band) { mine -> ups.fold(mine) { acc, u -> io.github.fabiannxt.bandplan.data.Demos.addUpload(acc, demoId, u) } }
     }
 
-    override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) =
-        fileWorker.execute { done(files.get(band, file)?.let(::File)) }
+    override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (String?) -> Unit) =
+        fileWorker.execute { done(files.get(band, file)) }
 
     override fun demoProblem(): String? = files.lastProblem
 
     override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = files.isLocal(file)
 
     override fun exportAudio(
-        band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit,
-    ) = fileWorker.execute { done(exportFile(band, file, folder, name)) }
+        band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: io.github.fabiannxt.bandplan.ui.PickedFile, name: String, done: (Boolean) -> Unit,
+    ) = fileWorker.execute { done(exportFile(band, file, android.net.Uri.parse(folder.uri), name)) }
+
+    override fun shareText(text: String, title: String) {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_TEXT, text)
+        startActivity(
+            android.content.Intent.createChooser(send, title).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    override fun readTextFile(file: io.github.fabiannxt.bandplan.ui.PickedFile): String? = runCatching {
+        contentResolver.openInputStream(android.net.Uri.parse(file.uri))?.use { it.readBytes().decodeToString() }
+    }.getOrNull()
+
+    override fun writeTextFile(file: io.github.fabiannxt.bandplan.ui.PickedFile, text: String): Boolean = runCatching {
+        contentResolver.openOutputStream(android.net.Uri.parse(file.uri))?.use { it.write(text.toByteArray()) }
+            ?: error("kein Zugriff")
+    }.isSuccess
 
     /** Datei in einen selbst gewählten Ordner kopieren (über Androids Ordnerauswahl). */
     private fun exportFile(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, tree: android.net.Uri, name: String): Boolean {

@@ -1,11 +1,5 @@
 package io.github.fabiannxt.bandplan.ui
 
-import android.media.MediaPlayer
-import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,18 +66,13 @@ import io.github.fabiannxt.bandplan.data.Demos
 import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.TrackDef
 import io.github.fabiannxt.bandplan.data.TrackUpload
-import java.io.File
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 // ───────── Hilfen ─────────
 
-private val dateFmt = DateTimeFormatter.ofPattern("d.M.yy, HH:mm")
 
-private fun date(ms: Long) = dateFmt.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+private fun date(ms: Long) = shortDateTimeText(ms)
 
-private fun megabytes(bytes: Long) = "%.1f MB".format(bytes / 1024.0 / 1024.0)
+private fun megabytes(bytes: Long) = oneDecimal(bytes / 1024.0 / 1024.0) + " MB"
 
 private fun nameOf(band: Band, me: Profile, id: String) =
     if (id == me.id) me.name else band.members[id]?.name ?: "?"
@@ -101,44 +90,36 @@ internal class DemoPlayer {
     var position by mutableLongStateOf(0L)
     var length by mutableLongStateOf(0L)
         private set
-    private var mp: MediaPlayer? = null
+    private var native: NativePlayer? = null
 
-    fun play(id: String, file: File) {
+    /** Spur [id] aus der Datei [path] abspielen. */
+    fun play(id: String, path: String) {
         stop()
         playing = id
         paused = false
         position = 0
-        mp = MediaPlayer().apply {
-            setOnPreparedListener {
-                length = it.duration.toLong()
-                it.start()
-            }
-            setOnCompletionListener { stop() }
-            setOnErrorListener { _, _, _ -> stop(); true }
-            runCatching {
-                setDataSource(file.absolutePath)
-                prepareAsync()
-            }.onFailure { stop() }
-        }
+        val p = NativePlayer()
+        native = p
+        p.start(path, onReady = { length = it }, onEnd = { runOnMain { if (native === p) stop() } })
     }
 
     fun toggle() {
-        val p = mp ?: return
-        if (p.isPlaying) { p.pause(); paused = true } else { p.start(); paused = false }
+        val p = native ?: return
+        if (p.isPlaying()) { p.pause(); paused = true } else { p.resume(); paused = false }
     }
 
     fun seek(ms: Long) {
-        mp?.seekTo(ms.toInt())
+        native?.seekTo(ms)
         position = ms
     }
 
     fun tick() {
-        mp?.let { if (it.isPlaying) position = it.currentPosition.toLong() }
+        native?.let { if (it.isPlaying()) position = it.position() }
     }
 
     fun stop() {
-        mp?.let { runCatching { it.stop() }; it.release() }
-        mp = null
+        native?.release()
+        native = null
         playing = null
         paused = false
         position = 0
@@ -146,7 +127,7 @@ internal class DemoPlayer {
     }
 }
 
-private val main = Handler(Looper.getMainLooper())
+
 
 // ───────── Übersicht ─────────
 
@@ -165,7 +146,7 @@ fun DemosScreen(
     val selected = demos.firstOrNull { it.id == selectedId }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = selected != null) { selectedId = null }
+    BackHandler(enabled = selected != null) { selectedId = null }
 
     Page(
         title = selected?.title ?: "Demos",
@@ -309,10 +290,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
 
     // Herunterladen: Ordner wählen → Datei dort speichern
     var exporting by remember { mutableStateOf<TrackUpload?>(null) }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+    val folderPicker = rememberFolderPicker { folder ->
         val u = exporting
         exporting = null
-        if (folder == null || u == null) return@rememberLauncherForActivityResult
+        if (folder == null || u == null) return@rememberFolderPicker
         val track = demo.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
         val name = "${demo.title} - $track v${versionOf(demo, u)}.${u.file.ext}".let { n ->
             // Nur unproblematische Zeichen im Dateinamen
@@ -321,7 +302,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         info = "Wird gespeichert …"
         error = null
         app.exportAudio(band, u.file, folder, name) { ok ->
-            main.post {
+            runOnMain {
                 info = if (ok) "Gespeichert als „$name“." else null
                 if (!ok) error = "Speichern hat nicht geklappt. Bitte einen anderen Ordner wählen."
             }
@@ -329,7 +310,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     }
     fun download(u: TrackUpload) {
         exporting = u
-        folderPicker.launch(null)
+        folderPicker()
     }
     /** Spuren, für die gerade hochgeladen wird. */
     // Laufende Uploads kommen von der App (bleiben sichtbar, auch nach Verlassen der Seite)
@@ -339,7 +320,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         if (player.playing == u.id) { player.toggle(); return }
         loading = u.id
         app.demoAudio(band, u.file) { file ->
-            main.post {
+            runOnMain {
                 if (loading != u.id) return@post
                 loading = null
                 if (file == null) error = "Die Aufnahme konnte nicht geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler")
@@ -358,14 +339,14 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     var openSnapshot by remember { mutableStateOf<DemoSnapshot?>(null) }
     val confirmSnap = rememberConfirm()
     var showAllEvents by remember { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = selected != null) { selectedTrack = null }
+    BackHandler(enabled = selected != null) { selectedTrack = null }
 
     var tracksOpen by rememberFold("demo.tracks", true)
     // Datei wählen → Notiz → hochladen
     var uploadFor by remember { mutableStateOf<String?>(null) }
-    var picked by remember { mutableStateOf<Uri?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) picked = uri else uploadFor = null
+    var picked by remember { mutableStateOf<PickedFile?>(null) }
+    val picker = rememberOpenFile(listOf("audio/*")) { file ->
+        if (file != null) picked = file else uploadFor = null
     }
 
     Page(
@@ -471,7 +452,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             }
                         },
                         overlineContent = if (te) {
-                            { Text(if (t.id == Demos.MIX) "MASTER" else "CH %02d".format(i), style = MaterialTheme.typography.labelSmall) }
+                            { Text(if (t.id == Demos.MIX) "MASTER" else "CH " + pad2(i), style = MaterialTheme.typography.labelSmall) }
                         } else null,
                         headlineContent = { Text(t.name) },
                         supportingContent = {
@@ -502,7 +483,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                 } else {
                                     IconButton(onClick = {
                                         uploadFor = t.id
-                                        picker.launch(arrayOf("audio/*"))
+                                        picker()
                                     }) { Icon(Instruments.Upload, contentDescription = "Aufnahme hochladen") }
                                 }
                                 if (demo.historyOf(t.id).size > 1) {
@@ -641,7 +622,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             creatingTrack = false
             if (name != null) {
                 val order = (demo.tracks.maxOfOrNull { it.order } ?: 0.0) + 1
-                app.saveTrack(band, demo.id, TrackDef(java.util.UUID.randomUUID().toString(), name, icon, order, 0))
+                app.saveTrack(band, demo.id, TrackDef(newId(), name, icon, order, 0))
             }
         }
     }
@@ -876,7 +857,7 @@ private fun DemoTile(index: Int, demo: DemoView, key: Pair<Color, Color>, select
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("%02d".format(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = fg)
+                Text(pad2(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = fg)
                 Icon(Instruments.Mix, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
             }
         }
@@ -930,7 +911,7 @@ private fun StorageMeter(bytes: Long) {
     ) {
         Text("SPEICHER DER BAND", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("%.0f".format(mb), style = MaterialTheme.typography.displaySmall)
+            Text(kotlin.math.round(mb).toLong().toString(), style = MaterialTheme.typography.displaySmall)
             Text(" / 1024 MB", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 6.dp))
         }
         SegmentMeter(filled = ((mb / 1024.0) * 12).toInt().coerceIn(if (bytes > 0) 1 else 0, 12), total = 12)

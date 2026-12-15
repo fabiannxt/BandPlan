@@ -1,5 +1,7 @@
 package io.github.fabiannxt.bandplan.ui
 
+import kotlinx.datetime.LocalDate
+import io.github.fabiannxt.bandplan.data.nowMs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -58,14 +60,7 @@ import io.github.fabiannxt.bandplan.data.ProposalView
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Repeat
 import io.github.fabiannxt.bandplan.data.Scope
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val WEEKDAY = DateTimeFormatter.ofPattern("EEEE", Locale.GERMAN)
 
 /** „Jede Woche dienstags“, „Alle 2 Wochen freitags · bis 31.3.“ */
 fun repeatText(p: Proposal): String? {
@@ -88,7 +83,7 @@ fun NewsScreen(
     onOpen: (Band, ProposalView, Int) -> Unit,
 ) {
     val me = data.profile ?: return
-    val now = System.currentTimeMillis()
+    val now = nowMs()
 
     Page(
         title = "Neuigkeiten",
@@ -328,7 +323,6 @@ fun ProposeScreen(
     onSend: (Draft, Scope) -> Unit,
 ) {
     var warning by remember { mutableStateOf<String?>(null) }
-    val zone = ZoneId.systemDefault()
     var title by rememberSaveable { mutableStateOf(initial?.title ?: titles.firstOrNull() ?: "Bandprobe") }
     var place by rememberSaveable { mutableStateOf(initial?.place ?: places.firstOrNull() ?: "") }
     var notes by rememberSaveable { mutableStateOf(initial?.notes ?: "") }
@@ -342,12 +336,12 @@ fun ProposeScreen(
     var askScope by remember { mutableStateOf<String?>(null) } // "save" oder "delete"
 
     val date = LocalDate.parse(day)
-    val s = date.atStartOfDay(zone).toInstant().toEpochMilli() + from * 60_000L
-    val e = date.atStartOfDay(zone).toInstant().toEpochMilli() + to * 60_000L
+    val s = date.startMs() + from * 60_000L
+    val e = date.startMs() + to * 60_000L
     fun draft() = Draft(
         title = title.trim(), place = place.trim(), notes = notes.trim(), s = s, e = e,
         repeat = if (repeatOn) {
-            Repeat(weeks, until?.let { LocalDate.parse(it).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1 })
+            Repeat(weeks, until?.let { LocalDate.parse(it).plusDays(1).startMs() - 1 })
         } else {
             null
         },
@@ -462,7 +456,7 @@ fun ProposeScreen(
                     else -> onSend(draft(), Scope.ALL)
                 }
             },
-            enabled = title.isNotBlank() && e > s && (e > System.currentTimeMillis() || repeatOn),
+            enabled = title.isNotBlank() && e > s && (e > nowMs() || repeatOn),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(if (initial == null) Icons.Default.Add else Icons.Default.Check, contentDescription = null)
@@ -535,10 +529,10 @@ fun ProposeScreen(
 
     when (picking) {
         "day", "until" -> {
-            val today = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            val today = today().utcMs()
             val initialDate = if (picking == "until") until?.let { LocalDate.parse(it) } ?: date.plusWeeks(8) else date
             val state = rememberDatePickerState(
-                initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                initialSelectedDateMillis = initialDate.utcMs(),
                 selectableDates = object : SelectableDates {
                     override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= today
                 },
@@ -548,7 +542,7 @@ fun ProposeScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         state.selectedDateMillis?.let {
-                            val chosen = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                            val chosen = utcDate(it).toString()
                             if (picking == "until") until = chosen else day = chosen
                         }
                         picking = null
@@ -589,11 +583,10 @@ fun ProposeScreen(
 }
 
 private fun minuteOfDay(ms: Long): Int {
-    val t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime()
-    return t.hour * 60 + t.minute
+    return minuteOfDay(ms)
 }
 
-private fun hm(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
+private fun hm(minutes: Int) = "${pad2(minutes / 60)}:${pad2(minutes % 60)}"
 
 @Composable
 private fun PickerRow(label: String, value: String, onClick: () -> Unit) {

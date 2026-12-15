@@ -1,5 +1,6 @@
 package io.github.fabiannxt.bandplan.ui
 
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -324,6 +325,32 @@ fun rememberFold(key: String, default: Boolean): androidx.compose.runtime.Mutabl
                 }
             override fun component1() = value
             override fun component2(): (Boolean) -> Unit = { value = it }
+        }
+    }
+}
+
+@Composable
+fun WeekSwitcher(monday: LocalDate, week: Int, maxWeek: Int, onChange: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = { onChange(week - 1) }, enabled = week > 0) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Woche zurück")
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "${monday.format(SHORT_DATE)} – ${monday.plusDays(6).format(SHORT_DATE)}",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                if (week == 0) "Diese Woche" else "KW ${monday.isoWeek()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = { onChange(week + 1) }, enabled = week < maxWeek) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Woche vor")
         }
     }
 }

@@ -76,6 +76,10 @@ expect fun countryCode(): String
 object AppConfig {
     /** Adress-Schema: echte App „bandplan“, Test-App „bandplantest“. */
     var scheme = "bandplan"
+    /** Versionsnummer der App (z. B. „0.5.0“). */
+    var version = ""
+    /** true = Test-App (aus Android Studio), zeigt z. B. Test-Schalter. */
+    var isTestApp = false
 }
 
 /** Kopfzeilen für die bandeigene Supabase. */

@@ -64,9 +64,15 @@ interface UiActions {
     fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef)
     fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef)
     /** Datei hochladen; [done] bekommt null bei Erfolg, sonst eine Fehlermeldung. */
+    /** Text teilen (z. B. Einladung) über das Teilen-Menü des Handys. */
+    fun shareText(text: String, title: String)
+    /** Gewählte Datei als Text lesen (null = ging nicht). */
+    fun readTextFile(file: PickedFile): String?
+    /** Text in gewählte Datei schreiben. */
+    fun writeTextFile(file: PickedFile, text: String): Boolean
     /** Laufende Uploads als „Song-ID/Spur-ID“. */
     fun uploads(): kotlinx.coroutines.flow.StateFlow<Set<String>>
-    fun uploadTrack(band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit)
+    fun uploadTrack(band: Band, demoId: String, trackId: String, file: PickedFile, note: String, done: (String?) -> Unit)
     fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload)
     fun saveSnapshot(band: Band, demoId: String, name: String)
     /** Notenblatt (Songtext/Akkorde/Tabs) speichern: [before] = Stand beim Öffnen, [after] = Entwurf. */
@@ -78,12 +84,12 @@ interface UiActions {
     fun deleteSnapshot(band: Band, demoId: String, snapshotId: String)
     fun restoreSnapshot(band: Band, demoId: String, snapshotId: String)
     /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */
-    fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit)
+    fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (path: String?) -> Unit)
     fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile): Boolean
     /** Grund des letzten Fehlers beim Laden einer Aufnahme. */
     fun demoProblem(): String?
     /** Aufnahme in einen gewählten Ordner speichern; [done] mit true bei Erfolg. */
-    fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit)
+    fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: PickedFile, name: String, done: (Boolean) -> Unit)
 
     // Spotify/Tidal:
     fun musicConfigured(service: String): Boolean

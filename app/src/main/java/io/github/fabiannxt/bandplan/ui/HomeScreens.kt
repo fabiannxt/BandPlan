@@ -1,8 +1,6 @@
 package io.github.fabiannxt.bandplan.ui
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import io.github.fabiannxt.bandplan.data.nowMs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,7 +90,6 @@ import io.github.fabiannxt.bandplan.data.linksFor
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Role
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 @Composable
 fun transparentItem(): ListItemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -110,20 +107,19 @@ fun rememberCalendarLoader(app: UiActions, action: (done: (String?) -> Unit) -> 
     var loading by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     val begin = {
         loading = true
         message = null
-        action { msg -> main.post { loading = false; message = msg } }
+        action { msg -> runOnMain { loading = false; message = msg } }
     }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+    val ask = rememberCalendarPermission(write = false) { ok ->
         denied = !ok
         if (ok) begin()
     }
     return CalendarLoader(
         start = {
             if (app.hasCalendarPermission()) begin()
-            else ask.launch(Manifest.permission.READ_CALENDAR)
+            else ask()
         },
         loading = loading,
         denied = denied,
@@ -135,17 +131,12 @@ fun rememberCalendarLoader(app: UiActions, action: (done: (String?) -> Unit) -> 
 @Composable
 fun CalendarMessage(text: String?) {
     text ?: return
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val openSettings = rememberSystemSettings()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         if (text.contains("Kontosynchronisierung")) {
             TextButton(onClick = {
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_SYNC_SETTINGS)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
+                openSettings()
             }) { Text("Konto-Einstellungen öffnen") }
         }
     }
@@ -259,7 +250,7 @@ fun HomeScreen(
                                 Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                             }
                         }
-                        val now = System.currentTimeMillis()
+                        val now = nowMs()
                         val open = data.bands.sumOf { b ->
                             Proposals.views(b, me).count { Proposals.needsMyAnswer(it, now) } +
                                 newSetlists(b, me).size
@@ -386,7 +377,7 @@ private fun BandContent(
     if (isTeDesign) {
         // TE: drei Tasten nebeneinander wie auf einem Gerät
         val c = MaterialTheme.colorScheme
-        val week = java.time.LocalDate.now().get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+        val week = today().isoWeek()
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KeyTile(
                 "01", "Kalender", Icons.Default.DateRange, "$week", "KW",
@@ -569,7 +560,7 @@ private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDism
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NextRehearsalCard(app: UiActions, band: Band, me: Profile, onOpen: () -> Unit) {
-    val now = System.currentTimeMillis()
+    val now = nowMs()
     val (proposal, p) = Proposals.views(band, me)
         .filter { it.status == ProposalStatus.ACCEPTED }
         .mapNotNull { v -> Proposals.next(v.proposal, now)?.let { v.proposal to it } }
@@ -799,7 +790,7 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
                     checking = true
                     result = null
                     app.checkRehearsalCalendar { r ->
-                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        runOnMain {
                             checking = false
                             result = when {
                                 r == null -> "Proben-Eintragen ist ausgeschaltet oder die Berechtigung fehlt."
@@ -943,14 +934,11 @@ fun BandSettingsScreen(
     var hours by remember(band.id) {
         mutableStateOf(band.dayStart.toFloat()..band.dayEnd.toFloat())
     }
-    val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember(band.id) { mutableStateOf(band.title) }
     var photo by remember(band.id) { mutableStateOf(band.photo) }
     var roomUrl by remember(band.id) { mutableStateOf(band.roomUrl) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) PhotoPicker.fromUri(context, uri)?.let { photo = it }
-    }
+    val pick = rememberPhotoPicker { it?.let { p -> photo = p } }
 
     val isAdmin = band.roleOf(myPub) != Role.MEMBER
     Page("Einstellungen", onBack) {
@@ -965,7 +953,7 @@ fun BandSettingsScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            androidx.compose.foundation.layout.Box(Modifier.clickable { pick.launch("image/*") }) {
+            androidx.compose.foundation.layout.Box(Modifier.clickable { pick() }) {
                 Avatar(name.ifBlank { "?" }, photo, 112.dp)
                 Surface(
                     color = MaterialTheme.colorScheme.primary,
@@ -1166,7 +1154,7 @@ private fun MenuPanel(
             val on = b.id == current
             MenuRow(selected = on, onClick = { onSelectBand(b.id) }) {
                 Text(
-                    "%02d".format(i + 1),
+                    pad2(i + 1),
                     style = MaterialTheme.typography.labelMedium,
                     color = if (on) c.onSecondaryContainer else c.onSurfaceVariant,
                     modifier = Modifier.width(26.dp),
@@ -1198,7 +1186,7 @@ private fun MenuPanel(
             Text("Einstellungen", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
         }
         Text(
-            "VERSION ${io.github.fabiannxt.bandplan.BuildConfig.VERSION_NAME}",
+            "VERSION ${io.github.fabiannxt.bandplan.data.AppConfig.version}",
             style = MaterialTheme.typography.labelSmall,
             color = c.onSurfaceVariant,
             modifier = Modifier.padding(start = 12.dp, top = 16.dp),

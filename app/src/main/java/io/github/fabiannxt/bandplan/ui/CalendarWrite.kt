@@ -1,8 +1,5 @@
 package io.github.fabiannxt.bandplan.ui
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -26,14 +23,14 @@ import io.github.fabiannxt.bandplan.data.CalendarInfo
 fun WriteCalendarChooser(app: UiActions, onDone: (Boolean) -> Unit) {
     var choices by remember { mutableStateOf<List<CalendarInfo>?>(null) }
     var denied by remember { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result.values.all { it }) choices = app.calendars().filter { it.writable } else denied = true
+    val ask = rememberCalendarPermission(write = true) { ok ->
+        if (ok) choices = app.calendars().filter { it.writable } else denied = true
     }
     LaunchedEffect(Unit) {
         if (app.canWriteCalendar()) {
             choices = app.calendars().filter { it.writable }
         } else {
-            ask.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+            ask()
         }
     }
 

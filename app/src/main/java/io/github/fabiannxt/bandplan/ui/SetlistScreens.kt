@@ -1,7 +1,5 @@
 package io.github.fabiannxt.bandplan.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -55,7 +53,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +63,6 @@ import io.github.fabiannxt.bandplan.data.Setlists
 import io.github.fabiannxt.bandplan.data.SongInfo
 import io.github.fabiannxt.bandplan.data.linksFor
 import androidx.compose.material3.Surface
-import java.util.UUID
 
 /** Musikdienste mit Anzeigenamen. */
 val MusicServices = listOf("spotify" to "Spotify", "tidal" to "Tidal")
@@ -75,7 +71,7 @@ fun serviceName(id: String) = MusicServices.firstOrNull { it.first == id }?.seco
 
 internal fun duration(ms: Long): String {
     val s = ms / 1000
-    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+    return if (s >= 3600) "${s / 3600}:${pad2(s / 60 % 60)}:${pad2(s % 60)}" else "${s / 60}:${pad2(s % 60)}"
 }
 
 /**
@@ -84,14 +80,14 @@ internal fun duration(ms: Long): String {
  */
 @Composable
 fun rememberLinker(app: UiActions): (Band, String, String) -> Unit {
-    val context = LocalContext.current
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     return remember(app) {
         { band, listId, service ->
             if (app.musicConnected(service)) {
                 app.linkSetlist(band, listId, service)
             } else {
                 app.musicLoginUrl(service, "${band.id}/$listId")?.let {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)))
+                    runCatching { uriHandler.openUri(it) }
                 }
             }
         }
@@ -149,7 +145,7 @@ fun SetlistsScreen(
     val selected = lists.firstOrNull { it.id == selectedId }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = selected != null) { selectedId = null }
+    BackHandler(enabled = selected != null) { selectedId = null }
 
     Page(
         title = selected?.title ?: "Setlists",
@@ -179,7 +175,7 @@ fun SetlistsScreen(
         },
     ) {
         // Nur in der Test-App: automatischen Abgleich mit Spotify/Tidal abschalten
-        if (io.github.fabiannxt.bandplan.BuildConfig.DEBUG) {
+        if (io.github.fabiannxt.bandplan.data.AppConfig.isTestApp) {
             var auto by remember { mutableStateOf(app.musicAutoSync()) }
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer)) {
                 ListItem(
@@ -300,13 +296,12 @@ private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen
     var playlists by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     LaunchedEffect(service) {
         val s = service ?: return@LaunchedEffect
         playlists = null
         error = null
         app.musicPlaylists(s) { list, why ->
-            main.post {
+            runOnMain {
                 if (list == null) error = "Die Playlists konnten nicht geladen werden." + (why?.let { "\n$it" } ?: "")
                 playlists = list.orEmpty()
             }
@@ -346,7 +341,7 @@ private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen
                                     modifier = Modifier.clickable {
                                         busy = true
                                         app.importPlaylist(band, s, id, name) { listId ->
-                                            main.post {
+                                            runOnMain {
                                                 busy = false
                                                 if (listId == null) {
                                                     error = "Die Playlist konnte nicht übernommen werden."
@@ -427,12 +422,11 @@ fun SetlistScreen(
     val demoPlayer = remember { DemoPlayer() }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { demoPlayer.stop() } }
     var demoLoading by remember { mutableStateOf<String?>(null) }
-    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     fun playDemo(u: io.github.fabiannxt.bandplan.data.TrackUpload) {
         if (demoPlayer.playing == u.id) { demoPlayer.toggle(); return }
         demoLoading = u.id
         app.demoAudio(band, u.file) { file ->
-            mainHandler.post {
+            runOnMain {
                 if (demoLoading != u.id) return@post
                 demoLoading = null
                 if (file != null) demoPlayer.play(u.id, file)
@@ -483,7 +477,7 @@ fun SetlistScreen(
                             checking = true
                             checkResult = null
                             app.checkPlaylists(band, list.id) { msg ->
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                runOnMain {
                                     checking = false
                                     checkResult = msg
                                 }
@@ -536,7 +530,7 @@ fun SetlistScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (isTeDesign) {
                                     Text(
-                                        "%02d".format(i + 1),
+                                        pad2(i + 1),
                                         style = MaterialTheme.typography.headlineSmall.copy(fontFamily = DotFont),
                                         color = if (i % 2 == 0) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.tertiary,
@@ -849,7 +843,7 @@ fun SongSearchScreen(
         )
         OutlinedButton(
             onClick = {
-                app.addSong(band, list.id, SongInfo("manual:${UUID.randomUUID()}", manualTitle.trim(), manualArtist.trim()))
+                app.addSong(band, list.id, SongInfo("manual:${newId()}", manualTitle.trim(), manualArtist.trim()))
                 manualTitle = ""
                 manualArtist = ""
             },
@@ -896,7 +890,7 @@ private fun SetlistTile(
             } else if (covers.isNotEmpty()) {
                 Cover(covers[0], 76.dp)
             } else {
-                Text("%02d".format(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = keyFg)
+                Text(pad2(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = keyFg)
             }
         }
         Column(
@@ -905,7 +899,7 @@ private fun SetlistTile(
         ) {
             val fg = if (selected) c.onSecondaryContainer else c.onSurface
             Text(
-                "LISTE %02d · %s".format(index + 1, list.creatorName.uppercase()),
+                "LISTE ${pad2(index + 1)} · ${list.creatorName.uppercase()}",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (selected) fg else c.onSurfaceVariant,
                 maxLines = 1,

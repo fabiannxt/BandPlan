@@ -66,7 +66,7 @@ private object FakeActions : UiActions {
     override fun deleteDemo(band: Band, demoId: String) = Unit
     override fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) = Unit
     override fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) = Unit
-    override fun uploadTrack(band: Band, demoId: String, trackId: String, uri: android.net.Uri, note: String, done: (String?) -> Unit) = Unit
+    override fun uploadTrack(band: Band, demoId: String, trackId: String, file: PickedFile, note: String, done: (String?) -> Unit) = Unit
     override fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) = Unit
     override fun saveSnapshot(band: Band, demoId: String, name: String) = Unit
     override fun saveSheet(
@@ -76,10 +76,13 @@ private object FakeActions : UiActions {
     ) = Unit
     override fun deleteSnapshot(band: Band, demoId: String, snapshotId: String) = Unit
     override fun restoreSnapshot(band: Band, demoId: String, snapshotId: String) = Unit
-    override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) = done(null)
+    override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (String?) -> Unit) = done(null)
     override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = false
     override fun demoProblem(): String? = null
-    override fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit) = done(false)
+    override fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: PickedFile, name: String, done: (Boolean) -> Unit) = done(false)
+    override fun shareText(text: String, title: String) = Unit
+    override fun readTextFile(file: PickedFile): String? = null
+    override fun writeTextFile(file: PickedFile, text: String) = false
     override fun musicConfigured(service: String) = true
     override fun musicConnected(service: String) = service == "spotify"
     override fun musicPlaylists(service: String, done: (List<Pair<String, String>>?, String?) -> Unit) = done(emptyList(), null)

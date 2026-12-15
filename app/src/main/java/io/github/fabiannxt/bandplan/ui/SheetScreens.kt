@@ -72,7 +72,6 @@ import io.github.fabiannxt.bandplan.data.DemoView
 import io.github.fabiannxt.bandplan.data.Demos
 import io.github.fabiannxt.bandplan.data.SheetPart
 import io.github.fabiannxt.bandplan.data.SheetSection
-import java.util.UUID
 
 /** Die drei Notenblätter eines Demos. */
 val Sheets = listOf(
@@ -91,7 +90,7 @@ fun SheetButtons(demo: DemoView, onOpen: (String) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Sheets.forEachIndexed { i, (id, name, icon) ->
                 val (bg, fg) = keys[i % keys.size]
-                KeyTile("%02d".format(i + 1), name, icon, "", "", bg, fg, Modifier.weight(1f)) { onOpen(id) }
+                KeyTile(pad2(i + 1), name, icon, "", "", bg, fg, Modifier.weight(1f)) { onOpen(id) }
             }
         }
         return
@@ -191,10 +190,10 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
         update(id) { it.copy(parts = parts, bars = emptyList(), text = if (sheet == "tabs") "" else it.text, repeat = 1) }
     fun add(kind: String) {
         draft += SheetSection(
-            id = UUID.randomUUID().toString(), sheet = sheet, kind = kind,
+            id = newId(), sheet = sheet, kind = kind,
             label = if (kind == "custom") "Eigener Teil" else "", order = draft.size.toDouble(),
             // Akkorde: gleich eine leere Progression; Tabs: Instrument wählt man selbst
-            parts = if (sheet == "chords") listOf(SheetPart(UUID.randomUUID().toString())) else emptyList(),
+            parts = if (sheet == "chords") listOf(SheetPart(newId())) else emptyList(),
         )
     }
 
@@ -227,9 +226,9 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             OutlinedButton(onClick = {
                 lyrics.forEach { l ->
                     draft += l.copy(
-                        id = UUID.randomUUID().toString(), sheet = sheet, text = "",
+                        id = newId(), sheet = sheet, text = "",
                         bars = emptyList(), repeat = 1, at = 0,
-                        parts = if (sheet == "chords") listOf(SheetPart(UUID.randomUUID().toString())) else emptyList(),
+                        parts = if (sheet == "chords") listOf(SheetPart(newId())) else emptyList(),
                     )
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Aufbau vom Songtext übernehmen") }
@@ -265,7 +264,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                                     s.id,
                                     s.allParts.filter { it.instrument != instrument } +
                                         from.allParts.filter { it.instrument == instrument }
-                                            .map { it.copy(id = UUID.randomUUID().toString()) },
+                                            .map { it.copy(id = newId()) },
                                 )
                             }
                         })
@@ -275,7 +274,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                         val src = draft.filter { it.id != s.id && it.allParts.isNotEmpty() }
                         if (src.isNotEmpty()) add("Übernehmen aus …" to {
                             copying = src to { from: SheetSection ->
-                                setParts(s.id, from.allParts.map { it.copy(id = UUID.randomUUID().toString()) })
+                                setParts(s.id, from.allParts.map { it.copy(id = newId()) })
                             }
                         })
                     }
@@ -378,7 +377,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                 var parts = target.allParts
                 picks.forEach { (inst, style) ->
                     val part = SheetPart(
-                        UUID.randomUUID().toString(), instrument = inst,
+                        newId(), instrument = inst,
                         text = io.github.fabiannxt.bandplan.data.TabTools.fromChords(source.allParts, inst, style),
                         strum = if (inst == "rhythm") source.allParts.firstOrNull { it.strum.isNotEmpty() }?.strum.orEmpty() else "",
                     )
@@ -448,11 +447,7 @@ private fun SheetView(
     instrument: String = "rhythm",
     onInstrument: (String) -> Unit = {},
 ) {
-    val view = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
+    KeepScreenOn()
     val body = (if (sheet == "lyrics") 18f else 16f) * scale
     // Transponieren (Akkorde und Tabs): nur Anzeige, das Original bleibt gespeichert
     var steps by remember(demo.id) { mutableStateOf(app.transpose(demo.id)) }
@@ -816,7 +811,7 @@ private fun TabParts(
     if (mine.isEmpty()) {
         OutlinedButton(
             onClick = {
-                val p = SheetPart(UUID.randomUUID().toString(), instrument = instrument, text = Demos.tabTemplate(instrument))
+                val p = SheetPart(newId(), instrument = instrument, text = Demos.tabTemplate(instrument))
                 onParts(parts + p)
                 board = p.id
             },
@@ -1363,7 +1358,7 @@ private fun Progressions(
             }
         }
     }
-    TextButton(onClick = { onParts(parts + SheetPart(UUID.randomUUID().toString())) }) {
+    TextButton(onClick = { onParts(parts + SheetPart(newId())) }) {
         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
         Text(" Progression")
     }

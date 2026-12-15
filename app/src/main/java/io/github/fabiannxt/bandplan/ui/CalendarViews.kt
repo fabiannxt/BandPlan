@@ -1,5 +1,7 @@
 package io.github.fabiannxt.bandplan.ui
 
+import kotlinx.datetime.LocalDate
+import io.github.fabiannxt.bandplan.data.nowMs
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,12 +83,6 @@ import io.github.fabiannxt.bandplan.data.ProposalView
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.Segment
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.time.temporal.IsoFields
-import java.util.Locale
 
 /**
  * Zustand des gemeinsamen Kalenders, der das Verlassen der Seite überlebt
@@ -94,7 +90,7 @@ import java.util.Locale
  */
 class CalendarUiState(initialView: String) {
     var view by mutableStateOf(initialView)
-    var date by mutableStateOf(LocalDate.now())
+    var date by mutableStateOf(today())
     var zoom by mutableFloatStateOf(1f)
     /** Senkrechte Position aller Tages-/Wochenseiten in Pixeln, -1 = noch nicht gesetzt. */
     var scrollY by mutableIntStateOf(-1)
@@ -107,8 +103,6 @@ private enum class CalView(val label: String, val pages: Int) {
 private const val HOUR = 60 * 60 * 1000L
 /** Platzhalter-Name für feste Proben in der Berechnung (wird nie angezeigt). */
 private const val REHEARSAL = "\u0000Probe"
-private val MONTH_TITLE = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN)
-private val WEEKDAY_SHORT = DateTimeFormatter.ofPattern("EE", Locale.GERMAN)
 private val HOUR_LABEL_WIDTH = 44.dp
 
 /** Daten für alle Ansichten; Termine und Abschnitte werden pro Tag berechnet. */
@@ -138,14 +132,14 @@ private class CalModel(
 
 private fun dateOf(view: CalView, page: Int, today: LocalDate): LocalDate = when (view) {
     CalView.DAY -> today.plusDays(page.toLong())
-    CalView.WEEK -> today.with(DayOfWeek.MONDAY).plusWeeks(page.toLong())
-    CalView.MONTH -> today.withDayOfMonth(1).plusMonths(page.toLong())
+    CalView.WEEK -> today.monday().plusWeeks(page)
+    CalView.MONTH -> today.withDayOfMonth(1).plusMonths(page)
 }
 
 private fun pageOf(view: CalView, date: LocalDate, today: LocalDate): Int = when (view) {
-    CalView.DAY -> ChronoUnit.DAYS.between(today, date)
-    CalView.WEEK -> ChronoUnit.WEEKS.between(today.with(DayOfWeek.MONDAY), date.with(DayOfWeek.MONDAY))
-    CalView.MONTH -> ChronoUnit.MONTHS.between(today.withDayOfMonth(1), date.withDayOfMonth(1))
+    CalView.DAY -> daysBetween(today, date)
+    CalView.WEEK -> weeksBetween(today, date)
+    CalView.MONTH -> monthsBetween(today, date)
 }.toInt().coerceIn(0, view.pages - 1)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -162,10 +156,10 @@ fun SharedCalendarScreen(
     val view = runCatching { CalView.valueOf(state.view) }.getOrDefault(CalView.WEEK)
     var todayRequest by remember { mutableIntStateOf(0) }
     var onFirstPage by remember { mutableStateOf(true) }
-    val today = LocalDate.now()
+    val today = today()
     if (state.date.isBefore(today)) state.date = today
     val date = state.date
-    val now = System.currentTimeMillis()
+    val now = nowMs()
     val scope = rememberCoroutineScope()
 
     fun switchTo(v: CalView, d: LocalDate = date) {
@@ -298,14 +292,14 @@ private fun Header(view: CalView, date: LocalDate, today: LocalDate, pager: Page
         CalView.MONTH -> date.format(MONTH_TITLE)
     }
     val subtitle = when (view) {
-        CalView.DAY -> when (val d = ChronoUnit.DAYS.between(today, date)) {
+        CalView.DAY -> when (val d = daysBetween(today, date)) {
             0L -> "Heute"
             1L -> "Morgen"
             2L -> "Übermorgen"
             else -> "in $d Tagen"
         }
-        CalView.WEEK -> if (date == today.with(DayOfWeek.MONDAY)) "Diese Woche"
-        else "KW ${date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
+        CalView.WEEK -> if (date == today.monday()) "Diese Woche"
+        else "KW ${date.isoWeek()}"
         CalView.MONTH -> if (date == today.withDayOfMonth(1)) "Dieser Monat" else date.year.toString()
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -352,7 +346,7 @@ private fun TimeGrid(
     val hour = (52 * zoom).dp
     val scroll = rememberScrollState()
     val compact = days.size > 1
-    val today = LocalDate.now()
+    val today = today()
     val latestShared by rememberUpdatedState(sharedY)
 
     // Beim ersten Mal: zur aktuellen Uhrzeit bzw. zum Beginn der Probenzeit
@@ -361,7 +355,7 @@ private fun TimeGrid(
             latestShared
         } else {
             val h = if (days.contains(today)) {
-                maxOf(java.time.LocalTime.now().hour - 1, 0)
+                maxOf(nowHour() - 1, 0)
             } else {
                 model.band.dayStart
             }
@@ -427,7 +421,7 @@ private fun TimeGrid(
                 for (h in 0..23) {
                     Row(Modifier.offset(y = hour * h).fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         Text(
-                            if (h == 0) "" else "%02d:00".format(h),
+                            if (h == 0) "" else "${pad2(h)}:00",
                             style = MaterialTheme.typography.labelSmall,
                             color = labelColor,
                             modifier = Modifier.width(HOUR_LABEL_WIDTH).offset(y = (-7).dp),
@@ -552,7 +546,7 @@ private fun DayColumn(
     }
 
     // Jetzt-Linie
-    if (day == LocalDate.now()) {
+    if (day == today()) {
         Row(Modifier.offset(y = y(model.now) - 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
             Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.error))
@@ -680,8 +674,8 @@ private fun DayBar(model: CalModel, day: LocalDate, modifier: Modifier) {
 /** Ein Monat als Raster: Datum, Punkte für Proben, Mini-Balken für frei/belegt. */
 @Composable
 private fun MonthView(model: CalModel, first: LocalDate, onDay: (LocalDate) -> Unit) {
-    val start = first.with(DayOfWeek.MONDAY)
-    val today = LocalDate.now()
+    val start = first.monday()
+    val today = today()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So").forEach {
