@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.1 – 15.12.2026
+
+- **Drossel für Spotify und Tidal:** Die App stellt höchstens etwa 2–3 Anfragen pro
+  Sekunde an einen Dienst. Große Abgleiche dauern dadurch höchstens ein paar Sekunden
+  länger, kurze Anfrage-Spitzen (die zu Sperren führen) sind ausgeschlossen.
+
 ## 0.4.0 – 15.12.2026
 
 - **Sparsamer mit Spotify und Tidal**, damit es nicht mehr zu Sperren kommt:

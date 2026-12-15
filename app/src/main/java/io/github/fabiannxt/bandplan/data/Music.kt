@@ -80,6 +80,22 @@ private fun JsonObject.path(vararg keys: String): JsonElement? {
  */
 object MusicLimits {
     val until = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Drossel: mindestens so viele ms zwischen zwei Anfragen an denselben Dienst (≈ 2,5 pro Sekunde). */
+    const val MIN_GAP_MS = 400L
+    private val lastRequest = HashMap<String, Long>()
+
+    /** Wartet, bis die nächste Anfrage an [host] erlaubt ist (nie im Haupt-Thread aufrufen). */
+    fun throttle(host: String) {
+        val wait = synchronized(lastRequest) {
+            val now = System.currentTimeMillis()
+            val next = maxOf(now, (lastRequest[host] ?: 0L) + MIN_GAP_MS)
+            lastRequest[host] = next
+            next - now
+        }
+        if (wait > 0) Thread.sleep(wait)
+    }
+
     /** Wird bei jeder neuen Sperre aufgerufen (zum Speichern). */
     @Volatile var onChange: (() -> Unit)? = null
 
@@ -123,6 +139,7 @@ private class Http(private val client: OkHttpClient, private val token: String, 
     /** Antwort als Text (für Antworten, die kein JSON-Objekt sind). */
     fun text(url: String): String? {
         if (paused(url)) return null
+        MusicLimits.throttle(hostOf(url))
         val request = Request.Builder().url(url)
             .header("Authorization", "Bearer $token").header("Accept", accept).get().build()
         return try {
@@ -139,6 +156,7 @@ private class Http(private val client: OkHttpClient, private val token: String, 
 
     fun call(method: String, url: String, body: String? = null, type: okhttp3.MediaType = jsonType): JsonObject? {
         if (paused(url)) return null
+        MusicLimits.throttle(hostOf(url))
         val builder = Request.Builder()
             .url(url)
             .header("Authorization", "Bearer $token")
