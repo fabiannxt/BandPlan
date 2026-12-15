@@ -1,6 +1,14 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.4.0 – 15.12.2026
+
+- **Sparsamer mit Spotify und Tidal**, damit es nicht mehr zu Sperren kommt:
+  Song-Zuordnungen werden gemerkt, ruhige Listen seltener geprüft, die Suche startet
+  ab 3 Zeichen, und nach Änderungen wird nur die betroffene Liste abgeglichen.
+- **Sperren werden eingehalten:** Sperrt Spotify/Tidal die App, merkt sie sich das
+  auch über einen Neustart und zeigt Datum und Uhrzeit an, bis wann gesperrt ist.
+
+Einzelheiten:
 
 ### 15.12.2026 (Spotify-Sperre)
 - Noch sparsamer mit Spotify/Tidal:
