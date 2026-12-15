@@ -31,8 +31,10 @@ private object FakeActions : UiActions {
     )
     override fun setCalendars(ids: Set<Long>) = Unit
     override fun refresh(band: Band) = Unit
-    override fun loadCalendar(done: () -> Unit) = done()
-    override fun shareCalendar(band: Band, done: () -> Unit) = done()
+    override fun loadCalendar(done: (String?) -> Unit) = done(null)
+    override fun shareCalendar(band: Band, done: (String?) -> Unit) = done(null)
+    override fun calendarDiagnosis() = "Diagnose: Lesen ja · Schreiben ja · Kalender 3"
+    override fun serverProblem(): String? = null
     override fun checkRehearsalCalendar(done: (io.github.fabiannxt.bandplan.BandPlanApp.CalendarCheck?) -> Unit) = done(null)
     override fun exportBackup() = ""
     override fun importBackup(text: String) = false
@@ -71,6 +73,7 @@ private object FakeActions : UiActions {
     override fun restoreSnapshot(band: Band, demoId: String, snapshotId: String) = Unit
     override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) = done(null)
     override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = false
+    override fun demoProblem(): String? = null
     override fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit) = done(false)
     override fun musicConfigured(service: String) = true
     override fun musicConnected(service: String) = service == "spotify"

@@ -325,7 +325,7 @@ class BandPlanApp : Application(), UiActions {
             is io.github.fabiannxt.bandplan.data.Audio.Result.Ok -> {
                 val file = files.upload(band, r.bytes, r.ext, r.durationMs)
                 if (file == null) {
-                    done("Hochladen hat nicht geklappt. Bitte Internetverbindung prüfen und nochmal versuchen.")
+                    done("Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}")
                     return@execute
                 }
                 val upload = io.github.fabiannxt.bandplan.data.TrackUpload(
@@ -363,6 +363,8 @@ class BandPlanApp : Application(), UiActions {
 
     override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) =
         fileWorker.execute { done(files.get(band, file)) }
+
+    override fun demoProblem(): String? = files.lastProblem
 
     override fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile) = files.isLocal(file)
 
@@ -523,7 +525,15 @@ class BandPlanApp : Application(), UiActions {
         val view = Setlists.merge(fresh, me).firstOrNull { it.id == listId } ?: return
         val pid = svc.createPlaylist(view.title)
         if (pid == null) {
-            store.update { it.copy(notice = "Die Playlist konnte nicht angelegt werden. Bitte später nochmal versuchen.") }
+            val name = if (serviceId == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
+            val why = when (svc.lastError) {
+                0 -> "Keine Internetverbindung."
+                401 -> "Die Anmeldung ist abgelaufen – bitte in den Einstellungen neu verbinden."
+                403 -> "$name erlaubt das nicht (Fehler 403). Bitte in den Einstellungen neu verbinden."
+                429 -> svc.lastDetail ?: "Zu viele Anfragen – bitte später nochmal versuchen."
+                else -> "Fehler ${svc.lastError}" + (svc.lastDetail?.let { " – $name meldet: $it" } ?: "")
+            }
+            store.update { it.copy(notice = "Die Playlist konnte bei $name nicht angelegt werden. $why") }
             return
         }
         store.update { d ->
@@ -996,28 +1006,53 @@ class BandPlanApp : Application(), UiActions {
     fun publish() = worker.execute { sync.publishAll() }
 
     /** Nur auf Knopfdruck: Kalender lesen und nur auf dem Handy speichern. */
-    override fun loadCalendar(done: () -> Unit) = worker.execute {
+    override fun calendarDiagnosis() = calendar.diagnosis()
+    override fun serverProblem(): String? = sync.lastProblem
+
+    /** Erklärung, wenn Android BandPlan keinen Kalender zeigt (mit Diagnose). */
+    private fun noCalendarsText() =
+        "BandPlan findet auf diesem Handy keinen Kalender. Meist ist die Kalender-Synchronisierung " +
+            "des Google-Kontos aus: Einstellungen → Konten → dein Konto → Kontosynchronisierung → " +
+            "„Kalender“ einschalten. Liegt dein Konto in einem Arbeitsprofil oder im privaten Bereich, " +
+            "sieht BandPlan es nicht.\n" + calendar.diagnosis()
+
+    override fun loadCalendar(done: (String?) -> Unit) = worker.execute {
         readCalendar()
-        done()
+        done(if (calendar.hasPermission() && calendar.calendars().isEmpty()) noCalendarsText() else null)
     }
 
     /**
      * Nur auf Knopfdruck: Kalender lesen und die belegten Zeiten
      * (ohne Titel) mit genau dieser einen Band teilen.
      */
-    override fun shareCalendar(band: Band, done: () -> Unit) = worker.execute {
-        val busy = readCalendar()
-        if (busy != null) {
-            val now = System.currentTimeMillis()
-            store.update { d ->
-                d.copy(bands = d.bands.map {
-                    if (it.id == band.id) it.copy(myBusy = busy, mySynced = now) else it
-                })
-            }
-            sync.publish(band)
-            sync.refresh(band)
+    override fun shareCalendar(band: Band, done: (String?) -> Unit) = worker.execute {
+        if (!calendar.hasPermission()) return@execute done("BandPlan darf deinen Kalender nicht lesen.")
+        val all = calendar.calendars()
+        if (all.isEmpty()) return@execute done(noCalendarsText())
+        val chosen = store.data.value.calendars
+        val used = all.count { chosen == null || it.id in chosen }
+        if (used == 0) return@execute done("Unter „Mein Kalender“ ist kein Kalender ausgewählt.")
+        val busy = readCalendar() ?: return@execute done("Der Kalender konnte nicht gelesen werden.\n" + calendar.diagnosis())
+        val now = System.currentTimeMillis()
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id == band.id) it.copy(myBusy = busy, mySynced = now) else it
+            })
         }
-        done()
+        sync.publish(band)
+        if (!sync.lastPublishOk) {
+            return@execute done("Gelesen, aber Hochladen hat nicht geklappt: ${sync.lastProblem ?: "unbekannter Fehler"}")
+        }
+        sync.refresh(band)
+        val upcoming = busy.count { it.end > now }
+        done(
+            if (upcoming == 0) {
+                "Hochgeladen – aber in deinen $used ausgewählten Kalendern steht in den nächsten " +
+                    "${SHARE_DAYS / 7} Wochen kein Termin. Prüfe unter „Mein Kalender“, welche Kalender gewählt sind."
+            } else {
+                "Hochgeladen: $upcoming belegte Zeiten aus $used ${if (used == 1) "Kalender" else "Kalendern"}."
+            },
+        )
     }
 
     /** Liest den Kalender, speichert die Termine lokal, gibt die belegten Zeiten zurück. */

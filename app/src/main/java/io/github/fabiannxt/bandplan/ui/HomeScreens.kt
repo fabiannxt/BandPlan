@@ -93,19 +93,22 @@ fun transparentItem(): ListItemColors = ListItemDefaults.colors(containerColor =
 
 // ───────────────────────── Kalender-Zugriff ─────────────────────────
 
-class CalendarLoader(val start: () -> Unit, val loading: Boolean, val denied: Boolean)
+class CalendarLoader(val start: () -> Unit, val loading: Boolean, val denied: Boolean, val message: String?)
 
 /**
  * Der einzige Weg, auf den Kalender zuzugreifen: Erst beim Aufruf von
  * [CalendarLoader.start] fragt die App nach dem Zugriff und liest den Kalender.
  */
 @Composable
-fun rememberCalendarLoader(app: UiActions, action: (done: () -> Unit) -> Unit): CalendarLoader {
+fun rememberCalendarLoader(app: UiActions, action: (done: (String?) -> Unit) -> Unit): CalendarLoader {
     var loading by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     val begin = {
         loading = true
-        action { loading = false }
+        message = null
+        action { msg -> main.post { loading = false; message = msg } }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         denied = !ok
@@ -118,7 +121,28 @@ fun rememberCalendarLoader(app: UiActions, action: (done: () -> Unit) -> Unit): 
         },
         loading = loading,
         denied = denied,
+        message = message,
     )
+}
+
+/** Meldung nach dem Kalender-Lesen; bei „kein Kalender“ mit Knopf zu den Konto-Einstellungen. */
+@Composable
+fun CalendarMessage(text: String?) {
+    text ?: return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        if (text.contains("Kontosynchronisierung")) {
+            TextButton(onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_SYNC_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }) { Text("Konto-Einstellungen öffnen") }
+        }
+    }
 }
 
 @Composable
@@ -318,12 +342,16 @@ private fun BandContent(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "Keine Verbindung zum Server",
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(
+                        "Keine Verbindung zum Server",
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    app.serverProblem()?.let {
+                        Text(it, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 IconButton(onClick = { app.refresh(band) }) {
                     Icon(
                         Icons.Default.Refresh,
@@ -724,8 +752,11 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             )
         }
-        if (loader.denied) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { DeniedHint() }
+        if (loader.denied || loader.message != null) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                if (loader.denied) DeniedHint()
+                CalendarMessage(loader.message)
+            }
         }
     }
 }

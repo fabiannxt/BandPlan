@@ -161,7 +161,12 @@ class Sync(
         val ok = call("bp_put", body) != null
         reachableState.update { if (ok) it + band.id else it - band.id }
         if (ok) onWritten(band.id)
+        lastPublishOk = ok
     }
+
+    /** Hat das letzte Hochladen geklappt? */
+    @Volatile var lastPublishOk = true
+        private set
 
     /** Eigenen Stand beim Verlassen einer Band löschen. */
     fun leave(band: Band) {
@@ -174,9 +179,16 @@ class Sync(
         reachableState.update { it - band.id }
     }
 
+    /** Grund des letzten Fehlers (verständlich), null = letzte Anfrage hat geklappt. */
+    @Volatile var lastProblem: String? = null
+        private set
+
     /** Antworttext oder null bei Fehler. */
     private fun call(function: String, body: String): String? {
-        if (!configured) return null
+        if (!configured) {
+            lastProblem = "In dieser Version ist kein Server eingerichtet."
+            return null
+        }
         val request = Request.Builder()
             .url("$url/rest/v1/rpc/$function")
             .header("apikey", key)
@@ -185,9 +197,21 @@ class Sync(
             .build()
         return try {
             client.newCall(request).execute().use { r ->
+                lastProblem = when {
+                    r.isSuccessful -> null
+                    r.code >= 500 -> "Der Server hat gerade ein Problem (Fehler ${r.code}). Bitte später nochmal versuchen."
+                    else -> "Der Server hat die Anfrage abgelehnt (Fehler ${r.code})."
+                }
                 if (r.isSuccessful) r.body?.string().orEmpty() else null
             }
+        } catch (e: java.net.UnknownHostException) {
+            lastProblem = "Keine Internetverbindung."
+            null
+        } catch (e: java.net.SocketTimeoutException) {
+            lastProblem = "Der Server antwortet nicht (Zeitüberschreitung). Bitte später nochmal versuchen."
+            null
         } catch (e: Exception) {
+            lastProblem = "Keine Verbindung zum Server."
             null
         }
     }

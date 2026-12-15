@@ -187,3 +187,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     umsortieren → „Playlists aktualisieren“ → Meldung, was abgeglichen wurde; danach
     „Alles stimmt.“ Playlist in Spotify löschen → Knopf → Hinweis, Spotify-Knopf
     legt sie neu an.
+56b. **Fehlermeldungen Kalender:** In den Android-Einstellungen die
+    Kalender-Synchronisierung des Kontos ausschalten (oder Emulator ohne Konto) →
+    „Feste Proben eintragen“ → Erklärung, Diagnose-Zeile und Knopf „Konto-Einstellungen
+    öffnen“. „Zeiten hochladen“ → Meldung mit Anzahl bzw. Grund. Flugmodus →
+    „Zeiten hochladen“ → „Hochladen hat nicht geklappt: Keine Internetverbindung.“

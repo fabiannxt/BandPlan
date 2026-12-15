@@ -253,6 +253,7 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
         },
     ) {
         if (loader.denied) DeniedHint()
+        CalendarMessage(loader.message)
         if (data.ownSynced == 0L) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
@@ -420,7 +421,9 @@ fun SettingsScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                     }
                     ListItem(
                         headlineContent = { Text(cal.name) },
-                        supportingContent = { Text(cal.account) },
+                        supportingContent = {
+                            Text(cal.account + if (!cal.visible) " · in der Kalender-App ausgeblendet" else "")
+                        },
                         trailingContent = { Checkbox(checked = checked, onCheckedChange = { toggle() }) },
                         modifier = Modifier.clickable { toggle() },
                         colors = transparentItem(),

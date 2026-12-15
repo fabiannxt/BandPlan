@@ -54,13 +54,27 @@ fun WriteCalendarChooser(app: UiActions, onDone: (Boolean) -> Unit) {
             title = { Text("In welchen Kalender?") },
             text = {
                 if (list.isEmpty()) {
-                    Text("Auf diesem Handy gibt es keinen Kalender, in den BandPlan schreiben darf.")
+                    val all = remember { app.calendars() }
+                    CalendarMessage(
+                        if (all.isEmpty()) {
+                            "BandPlan findet auf diesem Handy keinen Kalender. Meist ist die " +
+                                "Kalender-Synchronisierung des Google-Kontos aus: Einstellungen → Konten → " +
+                                "dein Konto → Kontosynchronisierung → „Kalender“ einschalten.\n" +
+                                app.calendarDiagnosis()
+                        } else {
+                            "Es gibt ${all.size} Kalender, aber in keinen darf BandPlan schreiben " +
+                                "(z. B. nur Lese-Kalender wie Feiertage oder geteilte Kalender).\n" +
+                                app.calendarDiagnosis()
+                        },
+                    )
                 } else {
                     Column {
                         list.forEach { cal ->
                             ListItem(
                                 headlineContent = { Text(cal.name) },
-                                supportingContent = { Text(cal.account) },
+                                supportingContent = {
+                                    Text(cal.account + if (!cal.visible) " · in der Kalender-App ausgeblendet" else "")
+                                },
                                 modifier = Modifier.clickable {
                                     app.setWriteCalendar(true, cal.id)
                                     onDone(true)

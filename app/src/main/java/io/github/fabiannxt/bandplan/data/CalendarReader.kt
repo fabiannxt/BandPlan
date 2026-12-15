@@ -14,7 +14,14 @@ import java.time.ZoneOffset
 /** Eine Terminfarbe. [key] = Farbschlüssel des Kalenderkontos (z. B. Google), null = freie Farbe. */
 data class EventColor(val key: String?, val color: Int)
 
-data class CalendarInfo(val id: Long, val name: String, val account: String, val writable: Boolean = false)
+data class CalendarInfo(
+    val id: Long,
+    val name: String,
+    val account: String,
+    val writable: Boolean = false,
+    /** In der Kalender-App eingeblendet (ausgeblendete werden trotzdem angeboten). */
+    val visible: Boolean = true,
+)
 
 data class CalendarEvent(
     val start: Long,
@@ -167,9 +174,9 @@ class CalendarReader(private val context: Context) {
                 Calendars.CONTENT_URI,
                 arrayOf(
                     Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME,
-                    Calendars.CALENDAR_ACCESS_LEVEL,
+                    Calendars.CALENDAR_ACCESS_LEVEL, Calendars.VISIBLE,
                 ),
-                "${Calendars.VISIBLE} = 1",
+                null,
                 null,
                 Calendars.CALENDAR_DISPLAY_NAME,
             )?.use { c ->
@@ -177,11 +184,27 @@ class CalendarReader(private val context: Context) {
                     result += CalendarInfo(
                         c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(),
                         writable = c.getInt(3) >= Calendars.CAL_ACCESS_CONTRIBUTOR,
+                        visible = c.getInt(4) == 1,
                     )
                 }
             }
         }
-        return result
+        // Eingeblendete zuerst
+        return result.sortedBy { !it.visible }
+    }
+
+    /**
+     * Kurze Diagnose ohne persönliche Daten (keine Namen), zum Weitergeben bei Problemen:
+     * Berechtigungen und Anzahl der Kalender.
+     */
+    fun diagnosis(): String {
+        val read = hasPermission()
+        val write = canWrite()
+        val all = calendars()
+        val accounts = all.map { it.account }.distinct().size
+        fun yn(b: Boolean) = if (b) "ja" else "nein"
+        return "Diagnose: Lesen ${yn(read)} · Schreiben ${yn(write)} · Kalender ${all.size} " +
+            "(ausgeblendet ${all.count { !it.visible }}, beschreibbar ${all.count { it.writable }}) · Konten $accounts"
     }
 
     /** Termine zwischen [from] und [to]. [calendarIds] null = alle. */

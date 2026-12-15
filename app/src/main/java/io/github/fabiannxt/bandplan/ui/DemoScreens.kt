@@ -312,7 +312,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             main.post {
                 if (loading != u.id) return@post
                 loading = null
-                if (file == null) error = "Die Aufnahme konnte nicht geladen werden. Bitte Internetverbindung prüfen."
+                if (file == null) error = "Die Aufnahme konnte nicht geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler")
                 else player.play(u.id, file)
             }
         }

@@ -1,5 +1,20 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 15.12.2026 (Verständlichere Fehlermeldungen)
+- **Kalender:** Findet BandPlan keinen Kalender, erklärt die App jetzt die häufigste
+  Ursache (Kalender-Synchronisierung des Google-Kontos aus) und hat einen Knopf zu den
+  Konto-Einstellungen. Dazu eine Diagnose-Zeile ohne persönliche Daten (Berechtigungen,
+  Anzahl Kalender), die man einfach als Screenshot schicken kann.
+- In der Kalender-App ausgeblendete Kalender werden jetzt auch angeboten (markiert).
+- **„Zeiten hochladen“** meldet, was passiert ist: wie viele belegte Zeiten aus wie vielen
+  Kalendern – oder warum nicht (kein Kalender, keiner ausgewählt, keine Termine,
+  Hochladen fehlgeschlagen und weshalb).
+- **Server, Demos, Playlists:** Fehlermeldungen unterscheiden jetzt zwischen „keine
+  Internetverbindung“, „Server hat ein Problem“, „Datei zu groß“, „Anmeldung abgelaufen“
+  usw. statt nur „hat nicht geklappt“.
+
 ## 0.4.1 – 15.12.2026
 
 - **Drossel für Spotify und Tidal:** Die App stellt höchstens etwa 2–3 Anfragen pro

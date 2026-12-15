@@ -30,18 +30,47 @@ class FileStore(
 
     private val bucket = "bp-files"
 
+    /** Grund des letzten Fehlers beim Hoch-/Herunterladen (verständlich). */
+    @Volatile var lastProblem: String? = null
+        private set
+
+    private fun problem(e: Exception) = when (e) {
+        is java.net.UnknownHostException -> "Keine Internetverbindung."
+        is java.net.SocketTimeoutException -> "Zeitüberschreitung – die Verbindung ist zu langsam oder bricht ab."
+        else -> "Keine Verbindung zum Server."
+    }
+
+    private fun problem(code: Int) = when (code) {
+        404 -> "Die Datei gibt es auf dem Server nicht (mehr) (Fehler 404)."
+        413 -> "Die Datei ist zu groß für den Server (Fehler 413)."
+        400, 403 -> "Der Server hat die Datei abgelehnt (Fehler $code)."
+        in 500..599 -> "Der Server hat gerade ein Problem (Fehler $code). Bitte später nochmal versuchen."
+        else -> "Fehler $code vom Server."
+    }
+
     /** Hochladen. Gibt die Datei-Beschreibung zurück oder null bei Fehler. */
     fun upload(band: Band, plain: ByteArray, ext: String, durationMs: Long): DemoFile? {
         val id = Crypto.randomHex()
         val secret = Crypto.encryptBytes(band.key, plain)
-        if (secret.size > MAX_BYTES) return null
+        if (secret.size > MAX_BYTES) {
+            lastProblem = "Die Datei ist größer als 50 MB."
+            return null
+        }
         val request = Request.Builder()
             .url("$url/storage/v1/object/$bucket/${band.id}/$id")
             .header("apikey", key)
             .apply { if (key.startsWith("eyJ")) header("Authorization", "Bearer $key") }
             .post(secret.toRequestBody("application/octet-stream".toMediaType()))
             .build()
-        val ok = runCatching { client.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+        val ok = try {
+            client.newCall(request).execute().use { r ->
+                lastProblem = if (r.isSuccessful) null else problem(r.code)
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            lastProblem = problem(e)
+            false
+        }
         if (!ok) return null
         // Eigene Datei gleich im Zwischenspeicher ablegen, dann muss sie nie geladen werden
         runCatching { local(id, ext).writeBytes(plain) }
@@ -57,10 +86,19 @@ class FileStore(
             .header("apikey", key)
             .get()
             .build()
-        val secret = runCatching {
-            client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.bytes() else null }
-        }.getOrNull() ?: return null
-        val plain = Crypto.decryptBytes(band.key, secret) ?: return null
+        val secret = try {
+            client.newCall(request).execute().use { r ->
+                lastProblem = if (r.isSuccessful) null else problem(r.code)
+                if (r.isSuccessful) r.body?.bytes() else null
+            }
+        } catch (e: Exception) {
+            lastProblem = problem(e)
+            null
+        } ?: return null
+        val plain = Crypto.decryptBytes(band.key, secret) ?: run {
+            lastProblem = "Die Datei ließ sich nicht entschlüsseln (beschädigt oder aus einer anderen Band)."
+            return null
+        }
         val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeBytes(plain)
         tmp.renameTo(target)
