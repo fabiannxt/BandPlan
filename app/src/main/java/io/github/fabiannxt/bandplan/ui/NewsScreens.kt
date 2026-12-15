@@ -65,7 +65,7 @@ import io.github.fabiannxt.bandplan.data.Scope
 /** „Jede Woche dienstags“, „Alle 2 Wochen freitags · bis 31.3.“ */
 fun repeatText(p: Proposal): String? {
     val r = p.repeat ?: return null
-    val day = localDate(p.s).format(WEEKDAY).lowercase(Locale.GERMAN) + "s"
+    val day = localDate(p.s).format(WEEKDAY).lowercase() + "s"
     val rhythm = if (r.weeks == 1) "Jede Woche" else "Alle ${r.weeks} Wochen"
     val until = r.until?.let { " · bis ${localDate(it).format(SHORT_DATE)}" }.orEmpty()
     return "$rhythm $day$until"

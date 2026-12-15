@@ -321,7 +321,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         loading = u.id
         app.demoAudio(band, u.file) { file ->
             runOnMain {
-                if (loading != u.id) return@post
+                if (loading != u.id) return@runOnMain
                 loading = null
                 if (file == null) error = "Die Aufnahme konnte nicht geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler")
                 else player.play(u.id, file)

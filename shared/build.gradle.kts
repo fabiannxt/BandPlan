@@ -29,7 +29,7 @@ kotlin {
             api("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
             // Sperren (synchronized) auch auf dem iPhone
-            implementation("org.jetbrains.kotlinx:atomicfu:0.27.0")
+            api("org.jetbrains.kotlinx:atomicfu:0.27.0")
             // Oberfläche (ohne Netzwerk, ohne Google-Dienste)
             api(compose.runtime)
             api(compose.foundation)

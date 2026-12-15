@@ -427,7 +427,7 @@ fun SetlistScreen(
         demoLoading = u.id
         app.demoAudio(band, u.file) { file ->
             runOnMain {
-                if (demoLoading != u.id) return@post
+                if (demoLoading != u.id) return@runOnMain
                 demoLoading = null
                 if (file != null) demoPlayer.play(u.id, file)
             }

@@ -77,6 +77,7 @@ private val MONTHS = listOf(
 )
 
 fun pad2(n: Int) = n.toString().padStart(2, '0')
+fun pad2(n: Long) = n.toString().padStart(2, '0')
 
 fun weekdayName(d: DayOfWeek) = WEEKDAYS[d.isoDayNumber - 1]
 fun weekdayShort(d: DayOfWeek) = WEEKDAYS[d.isoDayNumber - 1].take(2) + "."
