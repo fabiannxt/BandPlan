@@ -24,6 +24,13 @@ kotlin {
         commonMain.dependencies {
             api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
             api("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
+            api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+            // Sperren (synchronized) auch auf dem iPhone
+            implementation("org.jetbrains.kotlinx:atomicfu:0.27.0")
+        }
+        jvmMain.dependencies {
+            // Android: Internet über OkHttp (wie bisher)
+            implementation("com.squareup.okhttp3:okhttp:4.12.0")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

@@ -8,11 +8,9 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.util.concurrent.TimeUnit
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlin.concurrent.Volatile
 
 /**
  * Abgleich über die bandeigene Supabase-Datenbank.
@@ -31,11 +29,6 @@ class Sync(
     /** Wird nach jedem erfolgreichen Schreiben aufgerufen (für das Sofort-Signal). */
     var onWritten: (bandId: String) -> Unit = {}
 
-    val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
-    private val jsonType = "application/json".toMediaType()
 
     companion object {
         /** Platz auf dem Server für die gemeinsamen Band-Einstellungen. */
@@ -49,7 +42,8 @@ class Sync(
     val configured get() = url.isNotBlank() && key.isNotBlank()
 
     /** Letzter bekannter Änderungsstempel pro Band. */
-    private val stamps = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val stamps = HashMap<String, String>()
+    private val stampLock = SynchronizedObject()
 
     /**
      * Schaut kurz nach, ob sich in einer Band etwas geändert hat (sehr kleine Anfrage),
@@ -59,9 +53,9 @@ class Sync(
         val stamp = call("bp_stamp", buildJsonObject { put("p_room", band.id) }.toString())
         if (stamp == null) {
             reachableState.update { it - band.id }
-        } else if (stamps[band.id] != stamp) {
+        } else if (synchronized(stampLock) { stamps[band.id] } != stamp) {
             refresh(band)
-            stamps[band.id] = stamp
+            synchronized(stampLock) { stamps[band.id] = stamp }
         }
     }
 
@@ -142,7 +136,7 @@ class Sync(
             id = me.id,
             name = me.name,
             photo = me.photo,
-            updated = System.currentTimeMillis(),
+            updated = nowMs(),
             synced = band.mySynced,
             busy = band.myBusy,
             pub = me.pub,
@@ -189,30 +183,24 @@ class Sync(
             lastProblem = "In dieser Version ist kein Server eingerichtet."
             return null
         }
-        val request = Request.Builder()
-            .url("$url/rest/v1/rpc/$function")
-            .header("apikey", key)
-            .apply { if (key.startsWith("eyJ")) header("Authorization", "Bearer $key") }
-            .post(body.toRequestBody(jsonType))
-            .build()
-        return try {
-            client.newCall(request).execute().use { r ->
-                lastProblem = when {
-                    r.isSuccessful -> null
-                    r.code >= 500 -> "Der Server hat gerade ein Problem (Fehler ${r.code}). Bitte später nochmal versuchen."
-                    else -> "Der Server hat die Anfrage abgelehnt (Fehler ${r.code})."
-                }
-                if (r.isSuccessful) r.body?.string().orEmpty() else null
+        val r = try {
+            Net.request(
+                "POST", "$url/rest/v1/rpc/$function", supabaseHeaders(key),
+                body.encodeToByteArray(), "application/json",
+            )
+        } catch (e: NetException) {
+            lastProblem = when {
+                e.noInternet -> "Keine Internetverbindung."
+                e.timeout -> "Der Server antwortet nicht (Zeitüberschreitung). Bitte später nochmal versuchen."
+                else -> "Keine Verbindung zum Server."
             }
-        } catch (e: java.net.UnknownHostException) {
-            lastProblem = "Keine Internetverbindung."
-            null
-        } catch (e: java.net.SocketTimeoutException) {
-            lastProblem = "Der Server antwortet nicht (Zeitüberschreitung). Bitte später nochmal versuchen."
-            null
-        } catch (e: Exception) {
-            lastProblem = "Keine Verbindung zum Server."
-            null
+            return null
         }
+        lastProblem = when {
+            r.ok -> null
+            r.code >= 500 -> "Der Server hat gerade ein Problem (Fehler ${r.code}). Bitte später nochmal versuchen."
+            else -> "Der Server hat die Anfrage abgelehnt (Fehler ${r.code})."
+        }
+        return if (r.ok) r.text() else null
     }
 }

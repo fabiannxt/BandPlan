@@ -1,7 +1,5 @@
 package io.github.fabiannxt.bandplan
 
-import io.github.fabiannxt.bandplan.data.InviteLink
-
 import android.app.Application
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.BandInfo
@@ -51,26 +49,26 @@ class BandPlanApp : Application(), UiActions {
 
     override fun onCreate() {
         super.onCreate()
-        InviteLink.scheme = BuildConfig.SCHEME
-        store = Store(File(filesDir, "daten.json"))
+        io.github.fabiannxt.bandplan.data.AppConfig.scheme = BuildConfig.SCHEME
+        store = Store(File(filesDir, "daten.json").path)
         calendar = CalendarReader(this)
         sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
-        files = io.github.fabiannxt.bandplan.data.FileStore(sync.client, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, filesDir)
+        files = io.github.fabiannxt.bandplan.data.FileStore(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, filesDir.path)
         loadIdCache()
         // Sperren von Spotify/Tidal über Neustarts hinweg merken (nur Zeitpunkte, keine persönlichen Daten)
         val limits = java.io.File(filesDir, "music_limits.txt")
         runCatching {
             limits.readLines().forEach { line ->
                 val (host, until) = line.split('=', limit = 2)
-                until.toLongOrNull()?.let { io.github.fabiannxt.bandplan.data.MusicLimits.until[host] = it }
+                until.toLongOrNull()?.let { io.github.fabiannxt.bandplan.data.MusicLimits.set(host, it) }
             }
         }
         io.github.fabiannxt.bandplan.data.MusicLimits.onChange = {
             runCatching {
-                limits.writeText(io.github.fabiannxt.bandplan.data.MusicLimits.until.entries.joinToString("\n") { "${it.key}=${it.value}" })
+                limits.writeText(io.github.fabiannxt.bandplan.data.MusicLimits.snapshot().entries.joinToString("\n") { "${it.key}=${it.value}" })
             }
         }
-        realtime = Realtime(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, sync.client) { id ->
+        realtime = Realtime(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY) { id ->
             store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
         }
         sync.onWritten = realtime::notifyChanged
@@ -379,7 +377,7 @@ class BandPlanApp : Application(), UiActions {
     }
 
     override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (java.io.File?) -> Unit) =
-        fileWorker.execute { done(files.get(band, file)) }
+        fileWorker.execute { done(files.get(band, file)?.let(::File)) }
 
     override fun demoProblem(): String? = files.lastProblem
 
@@ -387,7 +385,21 @@ class BandPlanApp : Application(), UiActions {
 
     override fun exportAudio(
         band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: android.net.Uri, name: String, done: (Boolean) -> Unit,
-    ) = fileWorker.execute { done(files.export(band, file, contentResolver, folder, name)) }
+    ) = fileWorker.execute { done(exportFile(band, file, folder, name)) }
+
+    /** Datei in einen selbst gewählten Ordner kopieren (über Androids Ordnerauswahl). */
+    private fun exportFile(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, tree: android.net.Uri, name: String): Boolean {
+        val source = files.get(band, file)?.let(::File) ?: return false
+        return runCatching {
+            val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+                tree, android.provider.DocumentsContract.getTreeDocumentId(tree),
+            )
+            val target = android.provider.DocumentsContract.createDocument(contentResolver, parent, files.mime(file.ext), name)
+                ?: return false
+            contentResolver.openOutputStream(target)?.use { out -> source.inputStream().use { it.copyTo(out) } } ?: return false
+            true
+        }.getOrDefault(false)
+    }
 
     /** Heruntergeladene Aufnahmen löschen, die zu keinem Song (mehr) gehören. */
     private fun cleanupDemoFiles() {
@@ -476,7 +488,7 @@ class BandPlanApp : Application(), UiActions {
             store.update { it.copy(notice = "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.") }
             return@execute
         }
-        val result = MusicAuth.exchange(sync.client, pending.service, clientId(pending.service), code, pending.verifier)
+        val result = MusicAuth.exchange(pending.service, clientId(pending.service), code, pending.verifier)
         val token = result.token
         if (token == null) {
             store.update { it.copy(notice = "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.") }
@@ -501,7 +513,7 @@ class BandPlanApp : Application(), UiActions {
     private fun service(id: String): MusicService? {
         var token = store.data.value.music[id] ?: return null
         if (System.currentTimeMillis() >= token.expiresAt) {
-            val r = MusicAuth.refresh(sync.client, id, clientId(id), token)
+            val r = MusicAuth.refresh(id, clientId(id), token)
             when {
                 r.token != null -> {
                     token = r.token
@@ -521,7 +533,7 @@ class BandPlanApp : Application(), UiActions {
                 else -> return null
             }
         }
-        return if (id == MusicAuth.SPOTIFY) SpotifyService(sync.client, token.access) else TidalService(sync.client, token.access)
+        return if (id == MusicAuth.SPOTIFY) SpotifyService(token.access) else TidalService(token.access)
     }
 
     override fun searchSongs(service: String, query: String, done: (List<SongInfo>?, Int, String?) -> Unit) =

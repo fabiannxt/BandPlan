@@ -16,16 +16,12 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import okhttp3.FormBody
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.net.URLEncoder
-import java.security.MessageDigest
-import java.security.SecureRandom
-import java.util.Base64
-import java.util.Locale
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.concurrent.Volatile
 
 /** Ein Song in einer Playlist bei Spotify/Tidal. [handle] wird zum Entfernen gebraucht. */
 data class RemoteTrack(val song: SongInfo, val serviceId: String, val handle: String)
@@ -56,11 +52,11 @@ interface MusicService {
     fun myPlaylists(): List<Pair<String, String>>?
 }
 
-private val jsonType = "application/json".toMediaType()
-private val apiJsonType = "application/vnd.api+json".toMediaType()
+private const val jsonType = "application/json"
+private const val apiJsonType = "application/vnd.api+json"
 private val json = Json { ignoreUnknownKeys = true }
 
-private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+private fun enc(s: String) = UrlCodec.encode(s).replace("+", "%20")
 private fun JsonElement?.obj() = this as? JsonObject
 private fun JsonElement?.arr() = this as? JsonArray
 private fun JsonElement?.str() = (this as? JsonPrimitive)?.contentOrNull
@@ -76,7 +72,8 @@ private fun JsonObject.path(vararg keys: String): JsonElement? {
  * (jede Anfrage während einer Sperre kann sie verlängern).
  */
 object MusicLimits {
-    val until = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val lock = SynchronizedObject()
+    private val until = HashMap<String, Long>()
 
     /** Drossel: mindestens so viele ms zwischen zwei Anfragen an denselben Dienst (≈ 2,5 pro Sekunde). */
     const val MIN_GAP_MS = 400L
@@ -84,36 +81,45 @@ object MusicLimits {
 
     /** Wartet, bis die nächste Anfrage an [host] erlaubt ist (nie im Haupt-Thread aufrufen). */
     fun throttle(host: String) {
-        val wait = synchronized(lastRequest) {
-            val now = System.currentTimeMillis()
+        val wait = synchronized(lock) {
+            val now = nowMs()
             val next = maxOf(now, (lastRequest[host] ?: 0L) + MIN_GAP_MS)
             lastRequest[host] = next
             next - now
         }
-        if (wait > 0) Thread.sleep(wait)
+        if (wait > 0) sleepMs(wait)
     }
 
     /** Wird bei jeder neuen Sperre aufgerufen (zum Speichern). */
     @Volatile var onChange: (() -> Unit)? = null
 
+    /** Sperre setzen (Dienst-Adresse → bis wann, ms). */
+    fun set(host: String, untilMs: Long) = synchronized(lock) { until[host] = untilMs }
+
+    fun get(host: String): Long? = synchronized(lock) { until[host] }
+
+    /** Alle Sperren (zum Speichern). */
+    fun snapshot(): Map<String, Long> = synchronized(lock) { until.toMap() }
+
     /** Sperre für Spotify bzw. Tidal (ms) oder null. */
     fun pausedUntil(service: String): Long? {
         val host = if (service == MusicAuth.SPOTIFY) "api.spotify.com" else "openapi.tidal.com"
-        return until[host]?.takeIf { it > System.currentTimeMillis() }
+        return get(host)?.takeIf { it > nowMs() }
     }
 
     /** „bis 15.12.2026, 16:55 Uhr“ */
     fun untilText(ms: Long): String {
-        val t = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
-        return "bis %d.%d.%d, %02d:%02d Uhr".format(t.dayOfMonth, t.monthValue, t.year, t.hour, t.minute)
+        val t = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.currentSystemDefault())
+        fun two(n: Int) = n.toString().padStart(2, '0')
+        return "bis ${t.dayOfMonth}.${t.monthNumber}.${t.year}, ${two(t.hour)}:${two(t.minute)} Uhr"
     }
 }
 
 /** Kleiner HTTP-Helfer; bewusst ohne Logging. */
-private class Http(private val client: OkHttpClient, private val token: String, private val accept: String) {
+private class Http(private val token: String, private val accept: String) {
     private fun paused(url: String): Boolean {
-        val until = MusicLimits.until[hostOf(url)] ?: return false
-        if (System.currentTimeMillis() >= until) return false
+        val until = MusicLimits.get(hostOf(url)) ?: return false
+        if (nowMs() >= until) return false
         lastCode = 429
         lastDetail = "Zu viele Anfragen – der Dienst hat BandPlan ${MusicLimits.untilText(until)} gesperrt."
         return true
@@ -122,10 +128,10 @@ private class Http(private val client: OkHttpClient, private val token: String, 
     private fun hostOf(url: String) = url.substringAfter("://").substringBefore('/')
 
     /** Bei 429 die von Spotify/Tidal genannte Wartezeit einhalten (mindestens 30 s, höchstens 2 Tage). */
-    private fun noteLimit(url: String, r: okhttp3.Response) {
+    private fun noteLimit(url: String, r: HttpResponse) {
         if (r.code != 429) return
         val wait = r.header("Retry-After")?.trim()?.toLongOrNull()?.coerceIn(30, 2 * 86_400) ?: 60
-        MusicLimits.until[hostOf(url)] = System.currentTimeMillis() + wait * 1000
+        MusicLimits.set(hostOf(url), nowMs() + wait * 1000)
         MusicLimits.onChange?.invoke()
     }
 
@@ -133,55 +139,48 @@ private class Http(private val client: OkHttpClient, private val token: String, 
     /** Fehlerbeschreibung des Dienstes (z. B. JSON:API „detail“), nur zur Anzeige. */
     var lastDetail: String? = null
 
+    private fun headers() = mapOf("Authorization" to "Bearer $token", "Accept" to accept)
+
     /** Antwort als Text (für Antworten, die kein JSON-Objekt sind). */
     fun text(url: String): String? {
         if (paused(url)) return null
         MusicLimits.throttle(hostOf(url))
-        val request = Request.Builder().url(url)
-            .header("Authorization", "Bearer $token").header("Accept", accept).get().build()
         return try {
-            client.newCall(request).execute().use { r ->
-                lastCode = r.code
-                noteLimit(url, r)
-                if (r.isSuccessful) r.body?.string() else null
-            }
-        } catch (e: Exception) {
+            val r = Net.request("GET", url, headers())
+            lastCode = r.code
+            noteLimit(url, r)
+            if (r.ok) r.text() else null
+        } catch (e: NetException) {
             lastCode = 0
             null
         }
     }
 
-    fun call(method: String, url: String, body: String? = null, type: okhttp3.MediaType = jsonType): JsonObject? {
+    fun call(method: String, url: String, body: String? = null, type: String = jsonType): JsonObject? {
         if (paused(url)) return null
         MusicLimits.throttle(hostOf(url))
-        val builder = Request.Builder()
-            .url(url)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", accept)
-        when (method) {
-            "GET" -> builder.get()
-            "DELETE" -> builder.delete()
-            "DELETE_BODY" -> builder.delete((body ?: "").toRequestBody(type))
-            else -> builder.method(method, (body ?: "").toRequestBody(type))
+        val (m, b) = when (method) {
+            "GET" -> "GET" to null
+            "DELETE" -> "DELETE" to null
+            "DELETE_BODY" -> "DELETE" to (body ?: "").encodeToByteArray()
+            else -> method to (body ?: "").encodeToByteArray()
         }
-        val request = builder.build()
         return try {
-            client.newCall(request).execute().use { r ->
-                lastCode = r.code
-                noteLimit(url, r)
-                val text = r.body?.string().orEmpty()
-                if (!r.isSuccessful) {
-                    lastDetail = runCatching {
-                        val o = json.parseToJsonElement(text).jsonObject
-                        o["errors"].arr()?.firstOrNull()?.obj()?.let { e -> e["detail"].str() ?: e["code"].str() }
-                            ?: o.path("error", "message").str()
-                    }.getOrNull() ?: text.take(200).ifBlank { null }
-                    return null
-                }
-                if (text.isBlank()) JsonObject(emptyMap())
-                else runCatching { json.parseToJsonElement(text).jsonObject }.getOrDefault(JsonObject(emptyMap()))
+            val r = Net.request(m, url, headers(), b, if (b != null) type else null)
+            lastCode = r.code
+            noteLimit(url, r)
+            val text = r.text()
+            if (!r.ok) {
+                lastDetail = runCatching {
+                    val o = json.parseToJsonElement(text).jsonObject
+                    o["errors"].arr()?.firstOrNull()?.obj()?.let { e -> e["detail"].str() ?: e["code"].str() }
+                        ?: o.path("error", "message").str()
+                }.getOrNull() ?: text.take(200).ifBlank { null }
+                return null
             }
-        } catch (e: Exception) {
+            if (text.isBlank()) JsonObject(emptyMap())
+            else runCatching { json.parseToJsonElement(text).jsonObject }.getOrDefault(JsonObject(emptyMap()))
+        } catch (e: NetException) {
             lastCode = 0
             null
         }
@@ -190,9 +189,9 @@ private class Http(private val client: OkHttpClient, private val token: String, 
 
 // ───────────────────────── Spotify ─────────────────────────
 
-class SpotifyService(client: OkHttpClient, token: String) : MusicService {
+class SpotifyService(token: String) : MusicService {
     override val id = "spotify"
-    private val http = Http(client, token, "application/json")
+    private val http = Http(token, "application/json")
     override val lastError: Int get() = http.lastCode
     override val lastDetail: String? get() = http.lastDetail
     private val base = "https://api.spotify.com/v1"
@@ -343,13 +342,13 @@ class SpotifyService(client: OkHttpClient, token: String) : MusicService {
 
 // ───────────────────────── Tidal ─────────────────────────
 
-class TidalService(client: OkHttpClient, token: String) : MusicService {
+class TidalService(token: String) : MusicService {
     override val id = "tidal"
-    private val http = Http(client, token, "application/vnd.api+json")
+    private val http = Http(token, "application/vnd.api+json")
     override val lastError: Int get() = http.lastCode
     override val lastDetail: String? get() = http.lastDetail
     private val base = "https://openapi.tidal.com/v2"
-    private val cc = Locale.getDefault().country.ifBlank { "DE" }
+    private val cc = countryCode().ifBlank { "DE" }
 
     /** Volle Angaben (inkl. Interpret und ISRC) zu Tidal-Track-IDs. */
     private fun tracks(ids: List<String>): Map<String, SongInfo> = ids.chunked(20).flatMap { chunk ->
@@ -382,7 +381,7 @@ class TidalService(client: OkHttpClient, token: String) : MusicService {
                 key = songKey(isrc, "tidal", id),
                 title = a?.get("title").str() ?: "?",
                 artist = names.joinToString(", "),
-                durationMs = a?.get("duration").str()?.let { runCatching { java.time.Duration.parse(it).toMillis() }.getOrNull() } ?: 0,
+                durationMs = a?.get("duration").str()?.let { runCatching { kotlin.time.Duration.parseIsoString(it).inWholeMilliseconds }.getOrNull() } ?: 0,
                 isrc = isrc,
                 tidalId = id,
                 coverUrl = t.path("relationships", "albums", "data").arr()?.firstOrNull()?.obj()?.get("id").str()
@@ -540,15 +539,11 @@ object MusicAuth {
     const val SPOTIFY = "spotify"
     const val TIDAL = "tidal"
 
-    fun redirect(service: String) = "${io.github.fabiannxt.bandplan.BuildConfig.SCHEME}://auth/$service"
+    fun redirect(service: String) = "${AppConfig.scheme}://auth/$service"
 
-    private val random = SecureRandom()
-    private fun b64(b: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(b)
-
-    fun newVerifier(): String = b64(ByteArray(48).also(random::nextBytes))
-    fun newState(): String = b64(ByteArray(16).also(random::nextBytes))
-    fun challenge(verifier: String): String =
-        b64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+    fun newVerifier(): String = Crypto.b64(Platform.randomBytes(48))
+    fun newState(): String = Crypto.b64(Platform.randomBytes(16))
+    fun challenge(verifier: String): String = Crypto.b64(Platform.sha256(verifier.encodeToByteArray()))
 
     fun authorizeUrl(service: String, clientId: String, verifier: String, state: String): String {
         val common = "response_type=code&client_id=${enc(clientId)}&redirect_uri=${enc(redirect(service))}" +
@@ -571,44 +566,45 @@ object MusicAuth {
     /** Ergebnis einer Token-Anfrage: Token, oder [invalid] = neu anmelden nötig. */
     class Result(val token: MusicToken?, val invalid: Boolean)
 
-    private fun request(client: OkHttpClient, service: String, form: FormBody, oldRefresh: String?): Result {
-        val req = Request.Builder().url(tokenUrl(service)).post(form).build()
+    private fun request(service: String, form: String, oldRefresh: String?): Result {
         return try {
-            client.newCall(req).execute().use { r ->
-                val text = r.body?.string().orEmpty()
-                if (!r.isSuccessful) return Result(null, invalid = r.code in 400..401)
-                val o = json.parseToJsonElement(text).jsonObject
-                val access = o["access_token"].str() ?: return Result(null, false)
-                val refresh = o["refresh_token"].str() ?: oldRefresh ?: ""
-                val expires = (o["expires_in"] as? JsonPrimitive)?.longOrNull ?: 3600
-                Result(MusicToken(access, refresh, System.currentTimeMillis() + (expires - 60) * 1000), false)
-            }
+            val r = Net.request(
+                "POST", tokenUrl(service), body = form.encodeToByteArray(),
+                contentType = "application/x-www-form-urlencoded",
+            )
+            val text = r.text()
+            if (!r.ok) return Result(null, invalid = r.code in 400..401)
+            val o = json.parseToJsonElement(text).jsonObject
+            val access = o["access_token"].str() ?: return Result(null, false)
+            val refresh = o["refresh_token"].str() ?: oldRefresh ?: ""
+            val expires = (o["expires_in"] as? JsonPrimitive)?.longOrNull ?: 3600
+            Result(MusicToken(access, refresh, nowMs() + (expires - 60) * 1000), false)
         } catch (e: Exception) {
             Result(null, false)
         }
     }
 
-    fun exchange(client: OkHttpClient, service: String, clientId: String, code: String, verifier: String): Result =
+    fun exchange(service: String, clientId: String, code: String, verifier: String): Result =
         request(
-            client, service,
-            FormBody.Builder()
-                .add("grant_type", "authorization_code")
-                .add("client_id", clientId)
-                .add("code", code)
-                .add("redirect_uri", redirect(service))
-                .add("code_verifier", verifier)
-                .build(),
+            service,
+            UrlCodec.form(
+                "grant_type" to "authorization_code",
+                "client_id" to clientId,
+                "code" to code,
+                "redirect_uri" to redirect(service),
+                "code_verifier" to verifier,
+            ),
             null,
         )
 
-    fun refresh(client: OkHttpClient, service: String, clientId: String, token: MusicToken): Result =
+    fun refresh(service: String, clientId: String, token: MusicToken): Result =
         request(
-            client, service,
-            FormBody.Builder()
-                .add("grant_type", "refresh_token")
-                .add("client_id", clientId)
-                .add("refresh_token", token.refresh)
-                .build(),
+            service,
+            UrlCodec.form(
+                "grant_type" to "refresh_token",
+                "client_id" to clientId,
+                "refresh_token" to token.refresh,
+            ),
             token.refresh,
         )
 }

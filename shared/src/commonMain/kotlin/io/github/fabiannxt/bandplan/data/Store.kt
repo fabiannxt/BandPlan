@@ -1,20 +1,21 @@
 package io.github.fabiannxt.bandplan.data
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
-import java.io.File
 
-/** Alle Daten der App in einer Datei im privaten App-Ordner. */
-class Store(private val file: File) {
+/** Alle Daten der App in einer Datei im privaten App-Ordner ([path]). */
+class Store(private val path: String) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val lock = SynchronizedObject()
     private val state = MutableStateFlow(load())
     val data: StateFlow<AppData> = state
 
-    @Synchronized
-    fun update(change: (AppData) -> AppData) {
+    fun update(change: (AppData) -> AppData) = synchronized(lock) {
         val new = change(state.value)
-        if (new == state.value) return
+        if (new == state.value) return@synchronized
         state.value = new
         save(new)
     }
@@ -32,19 +33,15 @@ class Store(private val file: File) {
     }
 
     private fun load(): AppData {
-        if (!file.exists()) return AppData()
+        val text = LocalFiles.readText(path) ?: return AppData()
         return try {
-            json.decodeFromString(AppData.serializer(), file.readText())
+            json.decodeFromString(AppData.serializer(), text)
         } catch (e: Exception) {
             // Kaputte Datei nicht überschreiben, sondern beiseitelegen
-            file.renameTo(File(file.path + ".kaputt"))
+            LocalFiles.rename(path, "$path.kaputt")
             AppData()
         }
     }
 
-    private fun save(d: AppData) {
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(json.encodeToString(AppData.serializer(), d))
-        tmp.renameTo(file)
-    }
+    private fun save(d: AppData) = LocalFiles.writeText(path, json.encodeToString(AppData.serializer(), d))
 }
