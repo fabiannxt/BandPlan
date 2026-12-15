@@ -97,6 +97,16 @@ class DemosTest {
         assertTrue(view.tracks.none { it.id == "bass" })
         assertTrue(view.snapshots.isEmpty())
     }
+    @Test
+    fun backupKeepsTitleAndTracksWhenCreatorStateIsGone() {
+        // B hat den Song angelegt, ich (A) lade eine Spur hoch und führe eine Sicherheitskopie mit
+        val creator = Demos.create(emptyList(), "d1", "Testsong", 1)
+        val mine = Demos.backup(band(emptyList(), creator), me, Demos.addUpload(emptyList(), "d1", up("u1", "bass", "f1", 5)))
+        // Stand von B fehlt jetzt (z. B. Handy verloren) – Titel und Spuren bleiben sichtbar
+        val view = Demos.merge(band(mine), me).single()
+        assertEquals("Testsong", view.title)
+        assertEquals(Demos.merge(band(emptyList(), creator), me).single().tracks.map { it.id }, view.tracks.map { it.id })
+    }
 }
 
 class RoomTest {
@@ -128,14 +138,4 @@ class RoomTest {
         )
     }
 
-    @Test
-    fun backupKeepsTitleAndTracksWhenCreatorStateIsGone() {
-        // B hat den Song angelegt, ich (A) lade eine Spur hoch und führe eine Sicherheitskopie mit
-        val creator = Demos.create(emptyList(), "d1", "Testsong", 1)
-        val mine = Demos.backup(band(emptyList(), creator), me, Demos.addUpload(emptyList(), "d1", up("u1", "bass", "f1", 5)))
-        // Stand von B fehlt jetzt (z. B. Handy verloren) – Titel und Spuren bleiben sichtbar
-        val view = Demos.merge(band(mine), me).single()
-        assertEquals("Testsong", view.title)
-        assertEquals(Demos.merge(band(emptyList(), creator), me).single().tracks.map { it.id }, view.tracks.map { it.id })
-    }
 }
