@@ -4,9 +4,9 @@ import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.Invite
 import io.github.fabiannxt.bandplan.data.InviteLink
 import io.github.fabiannxt.bandplan.data.Sign
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.Test
 
 class InviteTest {
     private val invite = Invite("Die Testband & Co. äöü", Crypto.newKey(), Sign.newKeyPair().second)

@@ -1,5 +1,7 @@
 package io.github.fabiannxt.bandplan
 
+import io.github.fabiannxt.bandplan.data.InviteLink
+
 import android.app.Application
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.BandInfo
@@ -49,6 +51,7 @@ class BandPlanApp : Application(), UiActions {
 
     override fun onCreate() {
         super.onCreate()
+        InviteLink.scheme = BuildConfig.SCHEME
         store = Store(File(filesDir, "daten.json"))
         calendar = CalendarReader(this)
         sync = Sync(store, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
