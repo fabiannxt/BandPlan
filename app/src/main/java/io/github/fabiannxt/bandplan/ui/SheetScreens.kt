@@ -46,6 +46,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -85,20 +90,14 @@ fun SheetButtons(demo: DemoView, onOpen: (String) -> Unit) {
         val keys = teKeyColors()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Sheets.forEachIndexed { i, (id, name, icon) ->
-                val count = demo.sheet(id).size
                 val (bg, fg) = keys[i % keys.size]
-                KeyTile(
-                    "%02d".format(i + 1), name, icon, "$count",
-                    if (count == 1) "TEIL" else "TEILE",
-                    bg, fg, Modifier.weight(1f),
-                ) { onOpen(id) }
+                KeyTile("%02d".format(i + 1), name, icon, "", "", bg, fg, Modifier.weight(1f)) { onOpen(id) }
             }
         }
         return
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Sheets.forEach { (id, name, icon) ->
-            val count = demo.sheet(id).size
             Card(
                 onClick = { onOpen(id) },
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -110,11 +109,6 @@ fun SheetButtons(demo: DemoView, onOpen: (String) -> Unit) {
                 ) {
                     Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
                     Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
-                    Text(
-                        if (count == 0) "leer" else "$count Teile",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }
@@ -166,6 +160,11 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
     /** Tab-Teil, für den gerade „Aus Akkorden erzeugen“ offen ist */
     var generateFor by remember { mutableStateOf<String?>(null) }
     val confirm = rememberConfirm()
+    /** Aufgeklappte Teile (gefüllte Teile starten zugeklappt, leere offen) */
+    val open = remember(demo.id, sheet) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    fun isOpen(s: SheetSection) = open[s.id] ?: (sheet == "lyrics" || (s.allParts.isEmpty() && s.text.isBlank()))
+    /** „Übernehmen aus …“: mögliche Quellen und was beim Wählen passiert */
+    var copying by remember { mutableStateOf<Pair<List<SheetSection>, (SheetSection) -> Unit>?>(null) }
     /** Takt in Bearbeitung: Abschnitt, Progression, Takt-Nummer */
     var editingBar by remember { mutableStateOf<Triple<String, String, Int>?>(null) }
 
@@ -236,10 +235,53 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             )
         }
 
+        if (sheet != "lyrics" && draft.size > 1) {
+            val allOpen = draft.all { isOpen(it) }
+            TextButton(onClick = { draft.forEach { open[it.id] = !allOpen } }) {
+                Icon(
+                    if (allOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(if (allOpen) " Alle zuklappen" else " Alle aufklappen")
+            }
+        }
+
         draft.forEachIndexed { index, s ->
+            // Weitere Aktionen dieses Teils (im ⋮-Menü)
+            val more = buildList<Pair<String, () -> Unit>> {
+                when (sheet) {
+                    "tabs" -> {
+                        val src = draft.filter { d -> d.id != s.id && d.allParts.any { it.instrument == instrument } }
+                        if (src.isNotEmpty()) add("Übernehmen aus …" to {
+                            copying = src to { from: SheetSection ->
+                                setParts(
+                                    s.id,
+                                    s.allParts.filter { it.instrument != instrument } +
+                                        from.allParts.filter { it.instrument == instrument }
+                                            .map { it.copy(id = UUID.randomUUID().toString()) },
+                                )
+                            }
+                        })
+                        if (chordSections.isNotEmpty()) add("Aus Akkorden erzeugen …" to { generateFor = s.id })
+                    }
+                    "chords" -> {
+                        val src = draft.filter { it.id != s.id && it.allParts.isNotEmpty() }
+                        if (src.isNotEmpty()) add("Übernehmen aus …" to {
+                            copying = src to { from: SheetSection ->
+                                setParts(s.id, from.allParts.map { it.copy(id = UUID.randomUUID().toString()) })
+                            }
+                        })
+                    }
+                }
+            }
             SectionCard(
                 title = Demos.title(draft, s),
                 section = s,
+                open = isOpen(s),
+                summary = sectionSummary(sheet, s, instrument),
+                onToggle = { open[s.id] = !isOpen(s) },
+                more = more,
                 canUp = index > 0,
                 canDown = index < draft.lastIndex,
                 onUp = { draft.add(index - 1, draft.removeAt(index)) },
@@ -257,27 +299,12 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                         modifier = Modifier.fillMaxWidth(),
                     )
                     "tabs" -> {
-                        // Nur Teile mit Tabs für dieses Instrument als Quelle anbieten
-                        CopyFrom(draft.filter { d -> d.id == s.id || d.allParts.any { it.instrument == instrument } }, s) { from ->
-                            setParts(
-                                s.id,
-                                s.allParts.filter { it.instrument != instrument } +
-                                    from.allParts.filter { it.instrument == instrument }.map { it.copy(id = UUID.randomUUID().toString()) },
-                            )
-                        }
-                        if (chordSections.isNotEmpty()) {
-                            TextButton(onClick = { generateFor = s.id }) {
-                                Icon(Instruments.Chords, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(" Aus Akkorden erzeugen")
-                            }
-                        }
                         // Anschlagmuster des gleichnamigen Akkord-Teils (zum Übernehmen)
                         val chordStrum = chordSections.firstOrNull { Demos.title(demo.sheet("chords"), it) == Demos.title(draft, s) }
                             ?.allParts?.firstOrNull { it.strum.isNotEmpty() }?.strum
                         TabParts(s.allParts, instrument, confirm, chordStrum) { parts -> setParts(s.id, parts) }
                     }
                     else -> {
-                        CopyFrom(draft, s) { from -> setParts(s.id, from.allParts.map { it.copy(id = UUID.randomUUID().toString()) }) }
                         Progressions(
                             parts = s.allParts,
                             confirm = confirm,
@@ -305,6 +332,24 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
             enabled = changed,
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Speichern") }
+    }
+
+    copying?.let { (sources, apply) ->
+        AlertDialog(
+            onDismissRequest = { copying = null },
+            title = { Text("Übernehmen aus …") },
+            text = {
+                Column {
+                    sources.forEach { src ->
+                        TextButton(onClick = { copying = null; apply(src) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(Demos.title(draft, src), modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { copying = null }) { Text("Abbrechen") } },
+        )
     }
 
     generateFor?.let { id ->
@@ -632,10 +677,32 @@ private fun SheetView(
 }
 
 /** Rahmen eines Abschnitts: Überschrift mit Art-Auswahl, Verschieben, Löschen. */
+/** Kurzfassung eines zugeklappten Teils, z. B. „C G Am F ×2“ oder „Rhythmus, Bass“. */
+private fun sectionSummary(sheet: String, s: SheetSection, instrument: String): String = when (sheet) {
+    "lyrics" -> s.text.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "leer"
+    "chords" -> s.allParts.filter { it.bars.isNotEmpty() }.joinToString("  |  ") { p ->
+        p.bars.joinToString(" ") { b -> if (b.isEmpty()) "–" else b.joinToString("/") } +
+            if (p.repeat > 1) " ×${p.repeat}" else ""
+    }.ifBlank { "leer" }
+    else -> {
+        val names = s.allParts.filter { it.text.any(Char::isDigit) }
+            .mapNotNull { p -> Demos.TAB_PARTS.firstOrNull { it.first == p.instrument }?.second }.distinct()
+        if (names.isEmpty()) "leer" else names.joinToString(", ")
+    }
+}
+
+/**
+ * Ein Teil im Bearbeiten: Kopf mit Auf-/Zuklappen und ⋮-Menü (Art, verschieben,
+ * übernehmen, erzeugen, löschen), darunter der Inhalt – zugeklappt nur eine Zeile.
+ */
 @Composable
 private fun SectionCard(
     title: String,
     section: SheetSection,
+    open: Boolean,
+    summary: String,
+    onToggle: () -> Unit,
+    more: List<Pair<String, () -> Unit>>,
     canUp: Boolean,
     canDown: Boolean,
     onUp: () -> Unit,
@@ -646,37 +713,70 @@ private fun SectionCard(
     content: @Composable () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
+    var kinds by remember { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = if (open) 12.dp else 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    TextButton(onClick = { menu = true }) {
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(onClick = onToggle)
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = if (open) "Zuklappen" else "Aufklappen",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Column(Modifier.padding(start = 8.dp)) {
                         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Art ändern")
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        Demos.KINDS.forEach { (kind, label) ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; onKind(kind) })
+                        if (!open) {
+                            Text(
+                                summary,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
-                IconButton(onClick = onUp, enabled = canUp) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Nach oben") }
-                IconButton(onClick = onDown, enabled = canDown) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Nach unten") }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Close, contentDescription = "Teil löschen", tint = MaterialTheme.colorScheme.error)
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Mehr") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Art ändern …") }, onClick = { menu = false; kinds = true })
+                        more.forEach { (label, action) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; action() })
+                        }
+                        if (canUp) DropdownMenuItem(text = { Text("Nach oben") }, onClick = { menu = false; onUp() })
+                        if (canDown) DropdownMenuItem(text = { Text("Nach unten") }, onClick = { menu = false; onDown() })
+                        DropdownMenuItem(
+                            text = { Text("Teil löschen", color = MaterialTheme.colorScheme.error) },
+                            onClick = { menu = false; onDelete() },
+                        )
+                    }
+                    DropdownMenu(expanded = kinds, onDismissRequest = { kinds = false }) {
+                        Demos.KINDS.forEach { (kind, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { kinds = false; onKind(kind) })
+                        }
+                    }
                 }
             }
-            Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (section.kind == "custom") {
-                    OutlinedTextField(
-                        value = section.label,
-                        onValueChange = onLabel,
-                        label = { Text("Name des Teils") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            if (open) {
+                Column(Modifier.padding(start = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (section.kind == "custom") {
+                        OutlinedTextField(
+                            value = section.label,
+                            onValueChange = onLabel,
+                            label = { Text("Name des Teils") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    content()
                 }
-                content()
             }
         }
     }
@@ -1037,9 +1137,25 @@ private fun InstrumentSwitch(selected: String, onSelect: (String) -> Unit) {
 @Composable
 private fun StrumEditor(pattern: String, confirm: Confirm, fromChords: String? = null, onChange: (String) -> Unit) {
     val tools = io.github.fabiannxt.bandplan.data.TabTools
+    // Zugeklappt: nur das Muster (oder „+ Anschlag“); Tasten erst beim Antippen
+    var editing by remember { mutableStateOf(false) }
+    if (!editing) {
+        TextButton(onClick = { editing = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+            if (pattern.isEmpty()) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(" Anschlag")
+            } else {
+                Text("Anschlag  ", style = MaterialTheme.typography.labelLarge)
+                Text(tools.strumText(pattern), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Icon(Icons.Default.Edit, contentDescription = "Anschlag bearbeiten", modifier = Modifier.padding(start = 6.dp).size(16.dp))
+            }
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Anschlag", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = { editing = false }) { Text("Fertig") }
             if (pattern.isNotEmpty()) {
                 IconButton(onClick = { confirm.ask("Anschlagmuster entfernen?") { onChange("") } }) {
                     Icon(Icons.Default.Close, contentDescription = "Anschlag entfernen", modifier = Modifier.size(18.dp))
@@ -1153,18 +1269,34 @@ private fun Progressions(
                             )
                         }
                     }
-                }
-                Row {
-                    TextButton(onClick = { change(p.id) { it.copy(bars = it.bars + listOf(emptyList())) } }) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(" Takt")
+                    // Neuer Takt / letzten Takt wiederholen – direkt hinter den Takten
+                    Surface(
+                        onClick = { change(p.id) { it.copy(bars = it.bars + listOf(emptyList())) } },
+                        shape = MaterialTheme.shapes.small,
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    ) {
+                        Text(
+                            "+ Takt",
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        )
                     }
                     if (p.bars.isNotEmpty()) {
-                        TextButton(onClick = { change(p.id) { it.copy(bars = it.bars + listOf(it.bars.last())) } }) {
-                            Text("Takt wiederholen")
+                        Surface(
+                            onClick = { change(p.id) { it.copy(bars = it.bars + listOf(it.bars.last())) } },
+                            shape = MaterialTheme.shapes.small,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        ) {
+                            Text(
+                                "⟳ wiederholen",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            )
                         }
                     }
                 }
+
                 StrumEditor(p.strum, confirm) { st -> change(p.id) { it.copy(strum = st) } }
             }
         }

@@ -382,10 +382,13 @@ fun KeyTile(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(index, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                if (value.isNotEmpty()) Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             }
             Column {
-                Row(verticalAlignment = Alignment.Bottom) {
+                // Ohne Zahl: großes Symbol statt der Anzeige
+                if (value.isEmpty()) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(34.dp).padding(bottom = 4.dp))
+                } else Row(verticalAlignment = Alignment.Bottom) {
                     Text(value, style = MaterialTheme.typography.displaySmall, maxLines = 1)
                     Text(
                         " $unit",
@@ -559,8 +562,9 @@ fun SegmentMeter(
     val c = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(total) { i ->
-            val on = i < filled
             val col = colors?.getOrNull(i) ?: c.primary
+            // Durchsichtige Farbe = Segment aus
+            val on = i < filled && col != Color.Transparent
             Box(
                 Modifier
                     .weight(1f)

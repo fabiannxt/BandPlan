@@ -39,6 +39,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
@@ -355,6 +358,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     var showAllEvents by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = selected != null) { selectedTrack = null }
 
+    var tracksOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
     // Datei wählen → Notiz → hochladen
     var uploadFor by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<Uri?>(null) }
@@ -399,10 +403,28 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         // Spuren
         val te = isTeDesign
         val keys = teKeyColors()
-        if (te) {
-            SectionTitle("Spuren · ${demo.tracks.count { demo.current[it.id] != null }}/${demo.tracks.size}")
+        // Spuren ein-/ausklappen (Titel antippen)
+        Box(Modifier.clip(MaterialTheme.shapes.small).clickable { tracksOpen = !tracksOpen }) {
+            SectionTitle("Spuren · ${demo.tracks.count { demo.current[it.id] != null }}/${demo.tracks.size}") {
+                Icon(
+                    if (tracksOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (tracksOpen) "Spuren zuklappen" else "Spuren aufklappen",
+                    modifier = Modifier.padding(8.dp),
+                )
+            }
         }
-        TrackContainer {
+        if (!tracksOpen && te) {
+            // Zugeklappt: Pegel zeigt, welche Spuren schon eine Aufnahme haben
+            SegmentMeter(
+                filled = demo.tracks.size,
+                total = demo.tracks.size,
+                colors = demo.tracks.map { t ->
+                    if (demo.current[t.id] == null) Color.Transparent
+                    else if (t.id == Demos.MIX) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+                },
+            )
+        }
+        if (tracksOpen) TrackContainer {
             demo.tracks.forEachIndexed { i, t ->
                 if (i > 0 && !te) HorizontalDivider()
                 val cur = demo.current[t.id]
@@ -498,7 +520,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 }
             }
         }
-        OutlinedButton(onClick = { creatingTrack = true }, modifier = Modifier.fillMaxWidth()) {
+        if (tracksOpen) OutlinedButton(onClick = { creatingTrack = true }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Add, contentDescription = null)
             Text("  Spur")
         }

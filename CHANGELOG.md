@@ -2,6 +2,18 @@
 
 ## Unveröffentlicht
 
+### 15.12.2026 (Demos aufgeräumt)
+- **Spuren einklappen:** Titel „Spuren“ antippen klappt die Spuren zu; zugeklappt zeigt
+  ein Pegel, welche Spuren eine Aufnahme haben.
+- Songtext-, Akkorde- und Tabs-Kacheln ohne Zähler – nur Symbol und Name.
+- **Akkorde und Tabs bearbeiten – übersichtlicher:**
+  - Jeder Teil lässt sich zuklappen und zeigt dann eine Zeile Kurzfassung
+    (z. B. „C G Am F ×2“); gefüllte Teile starten zugeklappt. „Alle auf-/zuklappen“ oben.
+  - Art ändern, Übernehmen aus …, Aus Akkorden erzeugen, Verschieben und Löschen
+    stecken im ⋮-Menü des Teils statt als viele Knöpfe.
+  - „+ Takt“ und „wiederholen“ stehen direkt hinter den Takten.
+  - Das Anschlagmuster zeigt nur das Muster; die Tasten erscheinen erst beim Antippen.
+
 ### 15.12.2026 (Wahlschalter)
 - Umschalter wie Tag/Woche/Monat, Rhythmus/Lead/Bass, Design und Hell/Dunkel sehen
   jetzt aus wie ein Wahlschalter an einem Gerät: Leiste mit Tasten, die gewählte

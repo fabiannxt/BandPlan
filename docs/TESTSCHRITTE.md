@@ -273,3 +273,9 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     Song öffnen → Kanäle, Abspielen/Hochladen/Verlauf funktionieren, Player-Leiste
     erscheint, lange drücken auf eine Spur markiert. Songtext/Akkorde/Tabs-Tasten öffnen
     das Blatt. In Hell und Dunkel nirgends schwarze Schrift auf dunklem Grund.
+85. **Spuren einklappen:** Im Song „Spuren“ antippen → zu (Pegel sichtbar), nochmal → auf.
+86. **Akkorde bearbeiten:** Gefüllte Teile sind zu und zeigen die Akkorde in einer Zeile.
+    Aufklappen, ⋮ → Art ändern, Übernehmen aus …, Nach oben/unten, Löschen (fragt nach).
+    „+ Takt“ und „wiederholen“ hinter den Takten; Anschlag antippen → Tasten, „Fertig“.
+87. **Tabs bearbeiten:** ⋮ → „Aus Akkorden erzeugen …“ und „Übernehmen aus …“ funktionieren
+    wie vorher; Griffbrett und „+ Zeile“ unverändert.
