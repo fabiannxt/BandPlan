@@ -43,6 +43,7 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -1001,7 +1002,7 @@ private fun GenerateDialog(onDone: (List<Pair<String, String>>?) -> Unit) {
 private fun InstrumentSwitch(selected: String, onSelect: (String) -> Unit) {
     androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         Demos.TAB_PARTS.forEachIndexed { i, (id, _) ->
-            androidx.compose.material3.SegmentedButton(
+            SegmentedButton(
                 selected = selected == id,
                 onClick = { onSelect(id) },
                 shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, Demos.TAB_PARTS.size),
