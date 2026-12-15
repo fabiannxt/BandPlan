@@ -745,6 +745,9 @@ class BandPlanApp : Application(), UiActions {
     override fun setTranspose(demoId: String, steps: Int) =
         store.update { it.copy(transpose = if (steps == 0) it.transpose - demoId else it.transpose + (demoId to steps)) }
 
+    override fun expandRepeats() = store.data.value.expandRepeats
+    override fun setExpandRepeats(on: Boolean) = store.update { it.copy(expandRepeats = on) }
+
     override fun musicAutoSync() = !(BuildConfig.DEBUG && store.data.value.musicAutoSyncOff)
 
     override fun setMusicAutoSync(on: Boolean) {

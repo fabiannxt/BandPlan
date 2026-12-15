@@ -219,3 +219,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
     bleibt die Einstellung für diesen Song. Bearbeiten zeigt immer das Original.
 66. **Übernehmen aus …:** Akkorde bearbeiten → Verse 2 → „Übernehmen aus …“ → Verse 1 →
     Progressionen werden kopiert (unabhängig änderbar). Ebenso bei Tabs.
+67. **Einstellungszeile:** Akkord-Ansicht → oben „Einstellungen ▾“ → aufklappen:
+    Transponieren, „Wiederholungen ausschreiben“; einklappen → Zeile zeigt z. B.
+    „Einstellungen · Transponiert +2“. Schalter an → Progression mit ×3 steht dreimal
+    untereinander, ohne „×3“. Tabs: Spur-Auswahl in derselben Zeile.

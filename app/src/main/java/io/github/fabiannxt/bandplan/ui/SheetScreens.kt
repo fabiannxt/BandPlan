@@ -1,6 +1,7 @@
 package io.github.fabiannxt.bandplan.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -439,6 +440,8 @@ private fun SheetView(
         steps = n
         app.setTranspose(demo.id, n)
     }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var expandRepeats by remember { mutableStateOf(app.expandRepeats()) }
     // Tabs: nur eine Spur anzeigen (z. B. nur Bass); null = alle
     var only by remember { mutableStateOf<String?>(null) }
     val present = sections.flatMap { it.allParts.map { p -> p.instrument } }.toSet()
@@ -472,29 +475,79 @@ private fun SheetView(
             IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Bearbeiten") }
         },
     ) {
+      // Einklappbare Einstellungszeile oben (Transponieren, Wiederholungen, Spur)
+      if (sheet != "lyrics") {
+        val summary = listOfNotNull(
+            io.github.fabiannxt.bandplan.data.Transpose.label(steps).takeIf { steps != 0 }?.let { "Transponiert $it" },
+            if (sheet == "chords" && expandRepeats) "Wiederholungen ausgeschrieben" else null,
+            only?.let { o -> Demos.TAB_PARTS.firstOrNull { it.first == o }?.second },
+        ).joinToString(" · ")
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+          Column(Modifier.padding(horizontal = 8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable { settingsOpen = !settingsOpen }.padding(vertical = 6.dp),
+            ) {
+                Text(
+                    "Einstellungen" + if (summary.isNotEmpty() && !settingsOpen) " · $summary" else "",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (summary.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                )
+                Icon(
+                    if (settingsOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (settingsOpen) "Einklappen" else "Ausklappen",
+                )
+            }
+            androidx.compose.animation.AnimatedVisibility(settingsOpen) {
+              Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Transponieren", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                    IconButton(onClick = { setSteps((steps - 1).coerceAtLeast(-11)) }) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                    TextButton(onClick = { setSteps(0) }, enabled = steps != 0) {
+                        Text(
+                            io.github.fabiannxt.bandplan.data.Transpose.label(steps),
+                            fontWeight = FontWeight.Bold,
+                            color = if (steps == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    IconButton(onClick = { setSteps((steps + 1).coerceAtMost(11)) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                }
+                if (sheet == "chords") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Wiederholungen ausschreiben",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f).padding(start = 8.dp),
+                        )
+                        androidx.compose.material3.Switch(checked = expandRepeats, onCheckedChange = {
+                            expandRepeats = it
+                            app.setExpandRepeats(it)
+                        })
+                    }
+                }
+                if (sheet == "tabs" && present.size > 1) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 8.dp, bottom = 8.dp),
+                    ) {
+                        FilterChip(selected = only == null, onClick = { only = null }, label = { Text("Alle") })
+                        Demos.TAB_PARTS.filter { it.first in present }.forEach { (id, label) ->
+                            FilterChip(selected = only == id, onClick = { only = id }, label = { Text(label) })
+                        }
+                    }
+                }
+              }
+            }
+          }
+        }
+      }
       Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (sheet != "lyrics") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Transponieren", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = { setSteps((steps - 1).coerceAtLeast(-11)) }) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                TextButton(onClick = { setSteps(0) }, enabled = steps != 0) {
-                    Text(
-                        io.github.fabiannxt.bandplan.data.Transpose.label(steps),
-                        fontWeight = FontWeight.Bold,
-                        color = if (steps == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                    )
-                }
-                IconButton(onClick = { setSteps((steps + 1).coerceAtMost(11)) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
-            }
-        }
-        if (sheet == "tabs" && present.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = only == null, onClick = { only = null }, label = { Text("Alle") })
-                Demos.TAB_PARTS.filter { it.first in present }.forEach { (id, label) ->
-                    FilterChip(selected = only == id, onClick = { only = id }, label = { Text(label) })
-                }
-            }
-        }
         Column(Modifier.fillMaxWidth()) {
             sections.forEachIndexed { i, s ->
                 Text(
@@ -515,16 +568,21 @@ private fun SheetView(
                         val parts = s.allParts.filter { it.bars.isNotEmpty() }
                         if (parts.isEmpty()) Text("…", fontSize = body.sp)
                         parts.forEach { p ->
-                            Text(
-                                p.bars.joinToString("  |  ", prefix = "|  ", postfix = "  |") { b ->
-                                    b.joinToString("  ") { io.github.fabiannxt.bandplan.data.Transpose.chord(it, steps) }.ifEmpty { "–" }
-                                } +
-                                    if (p.repeat > 1) "   ×${p.repeat}" else "",
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = body.sp,
-                                lineHeight = (body * 1.6f).sp,
-                            )
+                            val line = p.bars.joinToString("  |  ", prefix = "|  ", postfix = "  |") { b ->
+                                b.joinToString("  ") { io.github.fabiannxt.bandplan.data.Transpose.chord(it, steps) }.ifEmpty { "–" }
+                            }
+                            // Ausgeschrieben: jede Wiederholung eine eigene Zeile; sonst einmal mit „×n“
+                            val lines = if (expandRepeats) List(p.repeat) { line }
+                            else listOf(line + if (p.repeat > 1) "   ×${p.repeat}" else "")
+                            lines.forEach { l ->
+                                Text(
+                                    l,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = body.sp,
+                                    lineHeight = (body * 1.6f).sp,
+                                )
+                            }
                         }
                     }
                     else -> {

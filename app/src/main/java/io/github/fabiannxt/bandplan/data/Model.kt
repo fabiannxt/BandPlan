@@ -213,6 +213,8 @@ data class AppData(
     val musicAutoSyncOff: Boolean = false,
     /** Transponierung je Demo (Halbtöne, nur Anzeige auf diesem Handy) */
     val transpose: Map<String, Int> = emptyMap(),
+    /** Akkord-Ansicht: Wiederholungen ausschreiben statt „×n“ */
+    val expandRepeats: Boolean = false,
     /** Die Band, die gerade angezeigt wird. null = die erste. */
     val currentBand: String? = null,
     /** Meine Termine mit Titel (wird nie geteilt). */

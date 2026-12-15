@@ -7,6 +7,13 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Einstellungszeile, Wiederholungen ausschreiben)
+- Akkorde/Tabs-Ansicht: Einstellungen stecken in einer einklappbaren Zeile oben (Pfeil).
+  Eingeklappt zeigt sie kurz, was aktiv ist (z. B. „Transponiert +2“).
+- Neu bei Akkorden: **Wiederholungen ausschreiben** – jede Wiederholung bekommt eine
+  eigene Zeile, statt „×4“ dahinter. Das Handy merkt sich die Wahl.
+- Die Spur-Auswahl der Tabs (Alle/Lead/Rhythmus/Bass) liegt ebenfalls in dieser Zeile.
+
 ### 15.12.2026 (Transponieren, Übernehmen aus …)
 - **Transponieren:** In der Ansicht von Akkorden und Tabs mit − / + in Halbtonschritten.
   Angezeigt wird „Original“ bzw. „+1“, „−2“ …; gespeichert bleibt immer das Original.
