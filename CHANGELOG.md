@@ -7,6 +7,12 @@
   kleine Überschrift („Verse 1“), direkt darunter der Text – gut lesbar beim Singen.
   Art ändern, verschieben, umbenennen und löschen über das ⋮ neben der Überschrift.
 
+### 15.12.2026 (Griffbrett-Optik)
+- Das Griffbrett sieht jetzt aus wie ein echtes: Holz, heller Sattel, Bundstäbchen
+  (zum Korpus hin enger), Saiten unten dicker, Punkte bei 3, 5, 7, 9, 15, 17 und
+  Doppelpunkt bei 12, Bundnummern darunter. Der zuletzt getippte Ton wird markiert.
+  „x“ (gedämpft) liegt jetzt links neben jeder Saite.
+
 ### 15.12.2026 (Umbruch, Songtext-Editor)
 - **Nichts verschwindet mehr am Rand:** Akkorde werden zwischen Takten umgebrochen, Tabs
   hinter Taktstrichen bzw. an Lücken (nie mitten in einer Bundzahl), jeder Abschnitt wieder

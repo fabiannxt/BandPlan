@@ -56,6 +56,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.drawText
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -733,6 +736,103 @@ private fun TabParts(
     }
 }
 
+private val ROW_H = 36.dp
+
+/** Breite eines Bundes – wird zum Korpus hin schmaler, wie auf einer echten Gitarre. */
+private fun fretWidth(fret: Int) = if (fret == 0) 44f else (64f * Math.pow(0.97, fret.toDouble())).toFloat().coerceAtLeast(40f)
+
+/**
+ * Gezeichnetes Griffbrett: Holz, Sattel, Bundstäbchen, Saiten (unten dicker), Punkte bei
+ * 3, 5, 7, 9, 15, 17 und Doppelpunkt bei 12. Tippen auf ein Feld = Saite + Bund.
+ */
+@Composable
+private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onTap: (string: Int, fret: Int) -> Unit) {
+    val widths = (0..frets).map { fretWidth(it) }
+    val total = widths.sum()
+    val height = ROW_H * strings
+    val wood = androidx.compose.ui.graphics.Color(0xFF5D4037)
+    val head = androidx.compose.ui.graphics.Color(0xFF3E2723)
+    val fretWire = androidx.compose.ui.graphics.Color(0xFFCFD8DC)
+    val nut = androidx.compose.ui.graphics.Color(0xFFF5F5F0)
+    val stringColor = androidx.compose.ui.graphics.Color(0xFFE6DCC8)
+    val inlay = androidx.compose.ui.graphics.Color(0xFFF0EDE6)
+    val mark = MaterialTheme.colorScheme.primary
+    val numberColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    Column {
+        androidx.compose.foundation.Canvas(
+            Modifier
+                .size(width = total.dp, height = height)
+                .pointerInput(strings, frets) {
+                    detectTapGestures { pos ->
+                        val string = (pos.y / ROW_H.toPx()).toInt().coerceIn(0, strings - 1)
+                        var x = 0f
+                        var fret = frets
+                        for ((f, w) in widths.withIndex()) {
+                            x += w.dp.toPx()
+                            if (pos.x < x) { fret = f; break }
+                        }
+                        onTap(string, fret)
+                    }
+                },
+        ) {
+            val rowH = ROW_H.toPx()
+            val starts = widths.runningFold(0f) { acc, w -> acc + w.dp.toPx() }
+            // Kopf (leere Saiten) und Holz
+            drawRect(head, size = androidx.compose.ui.geometry.Size(starts[1], size.height))
+            drawRect(wood, topLeft = androidx.compose.ui.geometry.Offset(starts[1], 0f),
+                size = androidx.compose.ui.geometry.Size(size.width - starts[1], size.height))
+            // Punkte (zwischen den Saiten, mittig im Bund)
+            fun dot(f: Int, y: Float) {
+                if (f > frets) return
+                drawCircle(inlay.copy(alpha = 0.85f), radius = 6.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset((starts[f] + starts[f + 1]) / 2, y))
+            }
+            listOf(3, 5, 7, 9, 15, 17).forEach { dot(it, size.height / 2) }
+            dot(12, size.height * 0.27f)
+            dot(12, size.height * 0.73f)
+            // Bundstäbchen und Sattel
+            for (f in 2..frets + 1) {
+                drawLine(fretWire, androidx.compose.ui.geometry.Offset(starts[f], 0f),
+                    androidx.compose.ui.geometry.Offset(starts[f], size.height), strokeWidth = 2.5.dp.toPx())
+            }
+            drawLine(nut, androidx.compose.ui.geometry.Offset(starts[1], 0f),
+                androidx.compose.ui.geometry.Offset(starts[1], size.height), strokeWidth = 6.dp.toPx())
+            // Saiten: oben dünn (hohe e), unten dick
+            for (i in 0 until strings) {
+                val y = rowH * i + rowH / 2
+                val thick = (1f + 2.2f * i / (strings - 1).coerceAtLeast(1)).dp.toPx()
+                drawLine(stringColor, androidx.compose.ui.geometry.Offset(0f, y),
+                    androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = thick)
+            }
+            // Zuletzt getippter Ton
+            last?.let { (s, f) ->
+                if (f in 0..frets) {
+                    val c = androidx.compose.ui.geometry.Offset((starts[f] + starts[f + 1]) / 2, rowH * s + rowH / 2)
+                    drawCircle(mark, radius = 12.dp.toPx(), center = c)
+                    val t = measurer.measure(f.toString(), androidx.compose.ui.text.TextStyle(
+                        color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                    drawText(t, topLeft = androidx.compose.ui.geometry.Offset(c.x - t.size.width / 2f, c.y - t.size.height / 2f))
+                }
+            }
+        }
+        // Bundnummern unter dem Griffbrett
+        Row {
+            widths.forEachIndexed { f, w ->
+                Text(
+                    f.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (f in setOf(3, 5, 7, 9, 12, 15, 17)) FontWeight.Bold else null,
+                    color = numberColor,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.size(width = w.dp, height = 16.dp),
+                )
+            }
+        }
+    }
+}
+
 /**
  * Griffbrett zum Antippen: Saite + Bund tippen → Ton wird ans Tab angehängt, Spalten und
  * Striche setzt die App selbst. Akkord-Modus setzt mehrere Töne übereinander.
@@ -746,6 +846,8 @@ private fun Fretboard(instrument: String, text: String, onText: (String) -> Unit
     /** Letzter Ton (Saite, Spalte, Länge) – für Hammer-on, Slide usw. */
     var last by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
     var pauses by remember { mutableStateOf(0) }
+    /** Zuletzt getippter Bund (für die Markierung auf dem Griffbrett) */
+    var lastFret by remember { mutableStateOf(0) }
     val undo = remember { mutableStateListOf<String>() }
     val tools = io.github.fabiannxt.bandplan.data.TabTools
 
@@ -799,66 +901,24 @@ private fun Fretboard(instrument: String, text: String, onText: (String) -> Unit
                     label = { Text("↶ Zurück") },
                 )
             }
-            // Griffbrett: links die Saitennamen, rechts die Bünde (seitlich wischbar)
+            // Griffbrett: links Saitennamen und „x“ (gedämpft), rechts das gezeichnete Griffbrett
             Row {
                 Column {
-                    Box(Modifier.size(width = 22.dp, height = 18.dp))
-                    names.forEach { n ->
-                        Box(Modifier.size(width = 22.dp, height = 38.dp), contentAlignment = Alignment.Center) {
-                            Text(n, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    names.forEachIndexed { string, n ->
+                        Row(Modifier.size(width = 58.dp, height = ROW_H), verticalAlignment = Alignment.CenterVertically) {
+                            Text(n, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.size(width = 18.dp, height = 20.dp))
+                            Box(
+                                Modifier.size(32.dp).background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.small)
+                                    .clickable { note(string, "x") },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer) }
                         }
                     }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    (0..frets).forEach { fret ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            // Bundnummer, Markierung bei 3, 5, 7, 9, 12, 15, 17
-                            Text(
-                                fret.toString() + if (fret in setOf(3, 5, 7, 9, 15, 17)) "•" else if (fret == 12) "••" else "",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(width = 42.dp, height = 18.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
-                            names.indices.forEach { string ->
-                                Box(
-                                    Modifier
-                                        .size(width = 42.dp, height = 38.dp)
-                                        .padding(1.dp)
-                                        .background(
-                                            if (fret == 0) MaterialTheme.colorScheme.secondaryContainer
-                                            else MaterialTheme.colorScheme.surface,
-                                            MaterialTheme.shapes.extraSmall,
-                                        )
-                                        .clickable { note(string, fret.toString()) },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    // Saite als dünne Linie, Bund als Zahl
-                                    androidx.compose.foundation.layout.Spacer(
-                                        Modifier.fillMaxWidth().height(1.dp)
-                                            .background(MaterialTheme.colorScheme.outlineVariant),
-                                    )
-                                    Text(
-                                        fret.toString(),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    // Gedämpft (x)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("x", style = MaterialTheme.typography.labelSmall, modifier = Modifier.size(width = 42.dp, height = 18.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        names.indices.forEach { string ->
-                            Box(
-                                Modifier.size(width = 42.dp, height = 38.dp).padding(1.dp)
-                                    .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.extraSmall)
-                                    .clickable { note(string, "x") },
-                                contentAlignment = Alignment.Center,
-                            ) { Text("x", fontWeight = FontWeight.Bold) }
-                        }
+                Box(Modifier.horizontalScroll(rememberScrollState())) {
+                    FretboardCanvas(strings = names.size, frets = frets, last = last?.let { (s, _, _) -> s to lastFret }) { string, fret ->
+                        lastFret = fret
+                        note(string, fret.toString())
                     }
                 }
             }
