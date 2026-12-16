@@ -1,6 +1,15 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.12.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Aufnahmen laufen weiter,** wenn du den Song verlässt (solange die App offen ist), mit
+  kleiner Abspiel-Leiste über der Navigation.
+- **Einzelne Aufnahmen löschen** (Spur → „+“ → „Versionen“); gelöschte Aufnahmen und Songs
+  geben auch auf dem Server Speicherplatz frei.
+- **Untere Leisten gleich breit.**
+
+Einzelheiten:
 
 ### 16.12.2026 (Versionen löschen, Leisten gleich breit)
 - **Aufnahmen (Versionen) löschen:** Spur → „+“ → „Versionen“ → Mülleimer an einer Version.
