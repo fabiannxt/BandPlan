@@ -79,9 +79,9 @@ neue Absprachen dort mit eintragen.
   Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
   **Release Android** starten. **Release iPhone** nur, wenn sie es ausdrücklich sagt
   („iPhone-/Apple-Release“, „beide“). In Android Studio muss sie nichts tun.
-- **Ablauf beim iPhone-Release (abgesprochen 16.12.2026):** Nicht auf den Mac warten,
-  sondern weiterarbeiten und per geplanter Nachschau (send_later, ca. 40 min, dann alle
-  20 min) prüfen. Fertig → Besitzerin kurz benachrichtigen. Fehlgeschlagen → selbst
+- **Ablauf bei allen Releases (abgesprochen 16.12.2026):** Nicht warten, sondern
+  weiterarbeiten und per geplanter Nachschau (send_later) prüfen – Android nach 5 min,
+  dann alle 5 min; iPhone nach ca. 40 min, dann alle 20 min. Fertig → Besitzerin kurz benachrichtigen. Fehlgeschlagen → selbst
   beheben und automatisch neu starten; nach 3 Fehlversuchen aufhören und sie über den
   Stand informieren (was schiefging, was versucht wurde).
 - Die letzte Änderung vor einem Android-Release darf nicht `.github/workflows/` betreffen

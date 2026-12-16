@@ -282,7 +282,7 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   iPhone, wann man will – das iPhone-Release baut immer den **Stand des neuesten
   Android-Releases**, damit beide gleich sind, und zeigt alle Änderungen seit dem letzten
   iPhone-Update.
-- **Lange Abläufe nicht abwarten:** Während z. B. das iPhone-Release auf dem Mac läuft,
+- **Releases nicht abwarten:** Während ein Release (Android oder iPhone) läuft,
   wird weitergearbeitet; eine geplante Nachschau prüft das Ergebnis und benachrichtigt.
   Bei Fehlern selbst beheben und neu starten, nach 3 Fehlversuchen aufhören und berichten.
 - **Signieren in der CI** mit Secrets; der Schlüssel kommt nie ins Repo.
