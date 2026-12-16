@@ -25,15 +25,12 @@ actual object Sign {
         )
     }
 
-    actual fun verify(pub: String, text: String, sig: String): Boolean {
-        val r = runCatching {
-            val key = ecdsa.publicKeyDecoder(EC.Curve.P256).decodeFromByteArrayBlocking(EC.PublicKey.Format.DER, Crypto.unb64(pub))
-            key.signatureVerifier(SHA256, ECDSA.SignatureFormat.DER)
-                .verifySignatureBlocking(text.encodeToByteArray(), Crypto.unb64(sig))
-        }
-        // Je nach Version liefert die Prüfung true/false oder wirft bei falscher Unterschrift
-        return r.isSuccess && r.getOrNull() != false
-    }
+    /** Falsche Unterschrift → die Prüfung wirft einen Fehler → false. */
+    actual fun verify(pub: String, text: String, sig: String): Boolean = runCatching {
+        val key = ecdsa.publicKeyDecoder(EC.Curve.P256).decodeFromByteArrayBlocking(EC.PublicKey.Format.DER, Crypto.unb64(pub))
+        key.signatureVerifier(SHA256, ECDSA.SignatureFormat.DER)
+            .verifySignatureBlocking(text.encodeToByteArray(), Crypto.unb64(sig))
+    }.isSuccess
 
     actual fun isValidPublicKey(pub: String): Boolean = runCatching {
         ecdsa.publicKeyDecoder(EC.Curve.P256).decodeFromByteArrayBlocking(EC.PublicKey.Format.DER, Crypto.unb64(pub))
