@@ -1,5 +1,10 @@
 package io.github.fabiannxt.bandplan.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.collectAsState
 import io.github.fabiannxt.bandplan.data.nowMs
 import androidx.compose.runtime.Composable
@@ -286,6 +291,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     LaunchedEffect(Unit) { home() }
                     return@body
                 }
+                SwipeSwitch(onSwipeLeft = { switchSettings(true, band.id) }, onSwipeRight = null) {
                 BandSettingsScreen(
                     app = app,
                     band = band,
@@ -305,6 +311,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                         ModeSwitch(listOf("Band", "App"), 0) { if (it == 1) switchSettings(true, band.id) }
                     },
                 )
+                }
             }
 
             Screen.News -> NewsScreen(app, data, ::back, onSettings = { go(Screen.Settings) }) { band, v, i ->
@@ -433,9 +440,14 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
 
             Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)
 
-            Screen.Settings -> SettingsScreen(app, data, ::back) {
-                current?.let { band ->
-                    ModeSwitch(listOf("Band", "App"), 1) { if (it == 0) switchSettings(false, band.id) }
+            Screen.Settings -> SwipeSwitch(
+                onSwipeLeft = null,
+                onSwipeRight = current?.let { band -> { switchSettings(false, band.id) } },
+            ) {
+                SettingsScreen(app, data, ::back) {
+                    current?.let { band ->
+                        ModeSwitch(listOf("Band", "App"), 1) { if (it == 0) switchSettings(false, band.id) }
+                    }
                 }
             }
         }
@@ -467,4 +479,37 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         }
     }
     }
+}
+
+
+/**
+ * Wischen nach links/rechts wechselt die Seite (z. B. Band- ↔ App-Einstellungen).
+ * Senkrechtes Scrollen bleibt unberührt; erst ein deutlich waagerechter Wisch zählt.
+ */
+@Composable
+private fun SwipeSwitch(
+    onSwipeLeft: (() -> Unit)?,
+    onSwipeRight: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        Modifier.fillMaxSize().pointerInput(onSwipeLeft, onSwipeRight) {
+            val far = 80.dp.toPx()
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var dx = 0f
+                var dy = 0f
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                        .firstOrNull { it.id == down.id } ?: break
+                    dx += change.position.x - change.previousPosition.x
+                    dy += change.position.y - change.previousPosition.y
+                    if (!change.pressed) break
+                }
+                if (kotlin.math.abs(dx) > far && kotlin.math.abs(dx) > 2 * kotlin.math.abs(dy)) {
+                    if (dx < 0) onSwipeLeft?.invoke() else onSwipeRight?.invoke()
+                }
+            }
+        },
+    ) { content() }
 }

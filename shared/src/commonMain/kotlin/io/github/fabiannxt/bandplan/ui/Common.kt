@@ -7,6 +7,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -131,7 +133,7 @@ fun BandPlanTheme(
 // ───────────────────────── Bausteine ─────────────────────────
 
 /** Grundgerüst jeder Unterseite: Titelleiste mit Zurück-Pfeil, scrollbarer Inhalt. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun Page(
     title: String,
@@ -175,6 +177,10 @@ fun Page(
         Column(
             modifier = Modifier
                 .padding(padding)
+                .consumeWindowInsets(padding)
+                // Tastatur: Inhalt wird kürzer, das Feld mit dem Cursor rückt in den sichtbaren Bereich;
+                // geht die Tastatur weg, sieht alles wieder aus wie vorher
+                .imePadding()
                 .fillMaxSize()
                 .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 8.dp),

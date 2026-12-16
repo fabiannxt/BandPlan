@@ -1,0 +1,99 @@
+name: Release iPhone
+
+# Startet nur von Hand: Actions → Release iPhone → Run workflow (auf main).
+# Baut die iPhone-App auf dem Stand des NEUESTEN Android-Releases (gleicher Versions-Tag),
+# prüft sie im iPhone-Simulator und hängt die IPA an dieses Release. Danach meldet
+# SideStore die neue Version auf den iPhones – mit allen Änderungen seit der letzten
+# iPhone-Version, egal wie viele Android-Releases dazwischen lagen.
+# Optional: eine bestimmte Version angeben (z. B. 0.8.0).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (leer = neuestes Release)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  bauen:
+    runs-on: macos-15
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - name: Version bestimmen
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ inputs.version }}"
+          [ -n "$V" ] || V=$(gh api "repos/${{ github.repository }}/releases/latest" -q .tag_name | sed 's/^v//')
+          [ -n "$V" ] || { echo "FEHLER: kein Release gefunden"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "iPhone-Version: $V"
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ steps.v.outputs.version }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'shared/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
+      - name: Tests auf dem iPhone-Simulator
+        run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
+      - name: Simulator-Durchlauf (App starten, darf nicht abstürzen)
+        run: iosApp/build.sh sim
+      - name: Kotlin-Teil für das iPhone übersetzen (Release, dauert am längsten)
+        timeout-minutes: 60
+        run: |
+          ./gradlew --stop || true
+          pkill -f KotlinCompileDaemon || true
+          # Mehr Arbeitsspeicher für den Kotlin-Übersetzer (iPhone-Release braucht viel)
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8" :shared:linkReleaseFrameworkIosArm64
+      - name: iPhone-Datei (IPA) bauen
+        timeout-minutes: 30
+        run: |
+          C=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | grep -oE '[0-9]+')
+          iosApp/build.sh ipa "${{ steps.v.outputs.version }}" "$C"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: iosApp/build/BandPlan.ipa
+          retention-days: 3
+
+  veroeffentlichen:
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa
+      - name: iPhone-Datei ans Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ needs.bauen.outputs.version }}
+          mv BandPlan.ipa "BandPlan-$V.ipa"
+          gh release upload "v$V" "BandPlan-$V.ipa" --clobber
+      - name: SideStore-Quelle aktualisieren (iPhone-Updates)
+        run: |
+          V=${{ needs.bauen.outputs.version }}
+          # Alle Änderungen seit der letzten iPhone-Version (aus dem CHANGELOG)
+          python3 sidestore/notes.py "$V" > notes.md
+          python3 sidestore/update.py "$V" "$(date -u +%Y-%m-%d)" "$(stat -c %s "BandPlan-$V.ipa")" notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add sidestore/source.json
+          git commit -m "SideStore-Quelle: Version $V [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

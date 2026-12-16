@@ -93,6 +93,10 @@ interface UiActions {
         after: List<io.github.fabiannxt.bandplan.data.SheetSection>,
     )
     fun deleteSnapshot(band: Band, demoId: String, snapshotId: String)
+    /** Tonart des Songs ("G", "Em" …; "" = keine) */
+    fun setDemoKey(band: Band, demoId: String, key: String)
+    /** Notiz zum Song anlegen, ändern, abhaken oder löschen (deleted = true) */
+    fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote)
     fun restoreSnapshot(band: Band, demoId: String, snapshotId: String)
     /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */
     fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (path: String?) -> Unit)

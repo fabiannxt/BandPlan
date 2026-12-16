@@ -151,12 +151,14 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
 
     if (!edit) {
         SheetView(
-            app, name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack,
+            app, band, name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack,
             instrument = instrument, onInstrument = ::selectInstrument,
         )
         return
     }
     var adding by remember { mutableStateOf(false) }
+    /** Vorschläge: eigene Teil-Namen aus allen Songs der Band und aus diesem Entwurf */
+    val customLabels = Demos.customLabels(band, draft.toList())
     /** Tab-Teil, für den gerade „Aus Akkorden erzeugen“ offen ist */
     var generateFor by remember { mutableStateOf<String?>(null) }
     val confirm = rememberConfirm()
@@ -189,10 +191,10 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
     /** Progressionen bzw. Tab-Spuren setzen (ältere Felder dabei leeren). */
     fun setParts(id: String, parts: List<SheetPart>) =
         update(id) { it.copy(parts = parts, bars = emptyList(), text = if (sheet == "tabs") "" else it.text, repeat = 1) }
-    fun add(kind: String) {
+    fun add(kind: String, label: String = "") {
         draft += SheetSection(
             id = newId(), sheet = sheet, kind = kind,
-            label = if (kind == "custom") "Eigener Teil" else "", order = draft.size.toDouble(),
+            label = if (kind == "custom") label.ifBlank { Demos.CUSTOM_DEFAULT } else "", order = draft.size.toDouble(),
             // Akkorde: gleich eine leere Progression; Tabs: Instrument wählt man selbst
             parts = if (sheet == "chords") listOf(SheetPart(newId())) else emptyList(),
         )
@@ -218,6 +220,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
         },
     ) {
         if (sheet == "tabs") InstrumentSwitch(instrument, ::selectInstrument)
+        if (sheet == "chords") SongKeyRow(app, band, demo, steps = 0)
 
         val chordSections = demo.sheet("chords").filter { c -> c.allParts.any { it.bars.isNotEmpty() } }
 
@@ -296,7 +299,15 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                 onUp = { draft.add(index - 1, draft.removeAt(index)) },
                 onDown = { draft.add(index + 1, draft.removeAt(index)) },
                 onDelete = { confirm.ask("„${Demos.title(draft, s)}“ löschen?") { draft.remove(s) } },
-                onKind = { kind -> update(s.id) { it.copy(kind = kind, label = if (kind == "custom") it.label.ifBlank { "Eigener Teil" } else "") } },
+                customLabels = customLabels,
+                onKind = { kind, label ->
+                    update(s.id) {
+                        it.copy(
+                            kind = kind,
+                            label = if (kind == "custom") label.ifBlank { it.label.ifBlank { Demos.CUSTOM_DEFAULT } } else "",
+                        )
+                    }
+                },
                 onLabel = { label -> update(s.id) { it.copy(label = label.take(40)) } },
             ) {
                 when (sheet) {
@@ -331,9 +342,14 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
                 Text("  Teil")
             }
             DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                Demos.KINDS.forEach { (kind, label) ->
+                Demos.KINDS.filter { it.first != "custom" }.forEach { (kind, label) ->
                     DropdownMenuItem(text = { Text(label) }, onClick = { adding = false; add(kind) })
                 }
+                // Eigene Namen, die es in der Band schon gibt
+                customLabels.forEach { label ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { adding = false; add("custom", label) })
+                }
+                DropdownMenuItem(text = { Text("Eigener Name …") }, onClick = { adding = false; add("custom") })
             }
         }
         Button(
@@ -440,6 +456,7 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
 @Composable
 private fun SheetView(
     app: UiActions,
+    band: Band,
     name: String,
     demo: DemoView,
     sheet: String,
@@ -493,6 +510,7 @@ private fun SheetView(
             IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Bearbeiten") }
         },
     ) {
+      if (sheet != "lyrics") SongKeyRow(app, band, demo, steps = steps)
       // Einklappbare Einstellungszeile oben (Transponieren, Wiederholungen, Spur)
       if (sheet != "lyrics") {
         val summary = listOfNotNull(
@@ -632,10 +650,13 @@ private fun SheetView(
                                 )
                             }
                             // Nie über den Rand: an Taktstrichen bzw. Lücken umbrechen
+                            val tabText = if (expandRepeats) io.github.fabiannxt.bandplan.data.TabTools.expandRepeats(p.text) else p.text
                             Text(
                                 io.github.fabiannxt.bandplan.data.TabTools.wrapTab(
                                     io.github.fabiannxt.bandplan.data.Transpose.tab(
-                                        if (expandRepeats) io.github.fabiannxt.bandplan.data.TabTools.expandRepeats(p.text) else p.text,
+                                        // Ausgeschrieben: der ganze Tab so oft, wie er gespielt wird
+                                        if (expandRepeats && p.repeat > 1) List(p.repeat) { tabText.trimEnd() }.joinToString("\n\n")
+                                        else tabText,
                                         steps,
                                     ),
                                     tabChars,
@@ -645,6 +666,15 @@ private fun SheetView(
                                 lineHeight = (body * 1.15f).sp,
                                 softWrap = false,
                             )
+                            if (!expandRepeats && p.repeat > 1) {
+                                Text(
+                                    "×${p.repeat}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = body.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 }
@@ -697,7 +727,10 @@ private fun sectionSummary(sheet: String, s: SheetSection, instrument: String): 
     }.ifBlank { "leer" }
     else -> {
         val names = s.allParts.filter { it.text.any(Char::isDigit) }
-            .mapNotNull { p -> Demos.TAB_PARTS.firstOrNull { it.first == p.instrument }?.second }.distinct()
+            .mapNotNull { p ->
+                Demos.TAB_PARTS.firstOrNull { it.first == p.instrument }?.second
+                    ?.let { n -> if (p.repeat > 1) "$n ×${p.repeat}" else n }
+            }.distinct()
         if (names.isEmpty()) "leer" else names.joinToString(", ")
     }
 }
@@ -719,7 +752,9 @@ private fun SectionCard(
     onUp: () -> Unit,
     onDown: () -> Unit,
     onDelete: () -> Unit,
-    onKind: (String) -> Unit,
+    /** Eigene Namen, die es schon gibt (Vorschläge) */
+    customLabels: List<String>,
+    onKind: (kind: String, label: String) -> Unit,
     onLabel: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -769,9 +804,13 @@ private fun SectionCard(
                         )
                     }
                     DropdownMenu(expanded = kinds, onDismissRequest = { kinds = false }) {
-                        Demos.KINDS.forEach { (kind, label) ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = { kinds = false; onKind(kind) })
+                        Demos.KINDS.filter { it.first != "custom" }.forEach { (kind, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { kinds = false; onKind(kind, "") })
                         }
+                        customLabels.forEach { label ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { kinds = false; onKind("custom", label) })
+                        }
+                        DropdownMenuItem(text = { Text("Eigener Name …") }, onClick = { kinds = false; onKind("custom", "") })
                     }
                 }
             }
@@ -828,6 +867,14 @@ private fun TabParts(
     mine.forEach { p ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            // Wiederholung: − ×n +
+            IconButton(onClick = { change(p.id) { it.copy(repeat = (it.repeat - 1).coerceAtLeast(1)) } }, enabled = p.repeat > 1) {
+                Text("−", style = MaterialTheme.typography.titleLarge)
+            }
+            Text("×${p.repeat}", fontWeight = FontWeight.Bold)
+            IconButton(onClick = { change(p.id) { it.copy(repeat = (it.repeat + 1).coerceAtMost(16)) } }) {
+                Text("+", style = MaterialTheme.typography.titleLarge)
+            }
             IconButton(onClick = { confirm.ask("$label-Tab entfernen?") { onParts(parts.filter { it.id != p.id }) } }) {
                 Icon(Icons.Default.Close, contentDescription = "Tab entfernen")
             }
@@ -1435,4 +1482,85 @@ private fun ChordPicker(initial: List<String>, onDone: (List<String>?) -> Unit) 
         confirmButton = { TextButton(onClick = { onDone(chords.toList()) }) { Text("Fertig") } },
         dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Abbrechen") } },
     )
+}
+
+
+/** Tonart als lesbarer Text: "G" → „G-Dur“, "Em" → „E-Moll“. */
+fun keyText(key: String): String =
+    if (key.endsWith("m")) key.dropLast(1) + "-Moll" else "$key-Dur"
+
+private val KEY_ROOTS = listOf("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+
+/**
+ * Tonart des Songs: zeigt sie (transponiert, wenn die Ansicht transponiert ist) und lässt sie
+ * festlegen (Tippen).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SongKeyRow(app: UiActions, band: Band, demo: DemoView, steps: Int) {
+    var choosing by remember { mutableStateOf(false) }
+    val key = demo.songKey
+    val shown = if (key.isBlank()) "" else io.github.fabiannxt.bandplan.data.Transpose.chord(key, steps)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable { choosing = true }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("TONART", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (key.isBlank()) "  nicht festgelegt" else "  " + keyText(shown) +
+                if (steps % 12 != 0) " (Original ${keyText(key)})" else "",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (key.isBlank()) FontWeight.Normal else FontWeight.Bold,
+            color = if (key.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(Icons.Default.Edit, contentDescription = "Tonart festlegen", modifier = Modifier.size(16.dp))
+    }
+    if (choosing) {
+        var root by remember { mutableStateOf(key.removeSuffix("m").ifBlank { "C" }) }
+        var minor by remember { mutableStateOf(key.endsWith("m")) }
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text("Tonart") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        KEY_ROOTS.forEach { r ->
+                            androidx.compose.material3.FilterChip(
+                                selected = r == root,
+                                onClick = { root = r },
+                                label = { Text(r, fontWeight = FontWeight.Bold) },
+                            )
+                        }
+                    }
+                    ModeSwitch(listOf("Dur", "Moll"), if (minor) 1 else 0) { minor = it == 1 }
+                    Text(
+                        keyText(root + if (minor) "m" else ""),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    choosing = false
+                    app.setDemoKey(band, demo.id, root + if (minor) "m" else "")
+                }) { Text("Übernehmen") }
+            },
+            dismissButton = {
+                Row {
+                    if (key.isNotBlank()) {
+                        TextButton(onClick = { choosing = false; app.setDemoKey(band, demo.id, "") }) {
+                            Text("Entfernen", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    TextButton(onClick = { choosing = false }) { Text("Abbrechen") }
+                }
+            },
+        )
+    }
 }

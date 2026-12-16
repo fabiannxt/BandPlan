@@ -400,6 +400,12 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         io.github.fabiannxt.bandplan.data.Demos.saveSheet(it, demoId, before, after, nowMs())
     }
 
+    override fun setDemoKey(band: Band, demoId: String, key: String) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
+
+    override fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = nowMs())) }
+
     override fun deleteSnapshot(band: Band, demoId: String, snapshotId: String) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeSnapshot(it, demoId, snapshotId, nowMs()) }
 

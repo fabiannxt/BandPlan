@@ -141,22 +141,27 @@ fun SetlistsScreen(
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
-    /** Lang gedrückte Liste: oben erscheinen Umbenennen/Löschen. */
-    var selectedId by remember { mutableStateOf<String?>(null) }
-    val selected = lists.firstOrNull { it.id == selectedId }
+    /** Lang gedrückte Listen (Mehrfachauswahl): oben erscheinen Umbenennen (nur bei einer) und Löschen. */
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    val selectedLists = lists.filter { it.id in selectedIds }
+    val selected = selectedLists.singleOrNull()
+    val selecting = selectedLists.isNotEmpty()
+    fun toggle(id: String) { selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    BackHandler(enabled = selected != null) { selectedId = null }
+    BackHandler(enabled = selecting) { selectedIds = emptySet() }
 
     Page(
-        title = selected?.title ?: "Setlists",
-        onBack = if (selected != null) ({ selectedId = null }) else onBack,
+        title = selected?.title ?: if (selecting) "${selectedLists.size} ausgewählt" else "Setlists",
+        onBack = if (selecting) ({ selectedIds = emptySet() }) else onBack,
         actions = {
-            if (selected != null) {
-                IconButton(onClick = { renaming = true }) {
-                    Icon(Icons.Default.Edit, contentDescription = "Umbenennen")
+            if (selecting) {
+                if (selected != null) {
+                    IconButton(onClick = { renaming = true }) {
+                        Icon(Icons.Default.Edit, contentDescription = "Umbenennen")
+                    }
                 }
-                if (canDelete(selected)) {
+                if (selectedLists.all { canDelete(it) }) {
                     IconButton(onClick = { confirmDelete = true }) {
                         Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.error)
                     }
@@ -217,15 +222,15 @@ fun SetlistsScreen(
         } else if (isTeDesign) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 lists.forEachIndexed { i, l ->
-                    val isSelected = l.id == selectedId
+                    val isSelected = l.id in selectedIds
                     SetlistTile(
                         index = i,
                         list = l,
                         services = band.linksFor(l.id).keys.map { serviceName(it) },
                         selected = isSelected,
                         modifier = Modifier.combinedClickable(
-                            onClick = { if (selectedId != null) selectedId = if (isSelected) null else l.id else onOpen(l.id) },
-                            onLongClick = { selectedId = l.id },
+                            onClick = { if (selecting) toggle(l.id) else onOpen(l.id) },
+                            onLongClick = { selectedIds = selectedIds + l.id },
                         ),
                     )
                 }
@@ -234,7 +239,7 @@ fun SetlistsScreen(
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 lists.forEach { l ->
                     val links = band.linksFor(l.id).keys
-                    val isSelected = l.id == selectedId
+                    val isSelected = l.id in selectedIds
                     ListItem(
                         leadingContent = { Cover(l.songs.firstOrNull { it.coverUrl != null }?.coverUrl, 48.dp) },
                         headlineContent = { Text(l.title) },
@@ -245,8 +250,8 @@ fun SetlistsScreen(
                             )
                         },
                         modifier = Modifier.combinedClickable(
-                            onClick = { if (selectedId != null) selectedId = if (isSelected) null else l.id else onOpen(l.id) },
-                            onLongClick = { selectedId = l.id },
+                            onClick = { if (selecting) toggle(l.id) else onOpen(l.id) },
+                            onLongClick = { selectedIds = selectedIds + l.id },
                         ),
                         colors = if (isSelected) {
                             androidx.compose.material3.ListItemDefaults.colors(
@@ -267,19 +272,26 @@ fun SetlistsScreen(
         TitleDialog("Umbenennen", selected.title) { title ->
             renaming = false
             if (title != null && title != selected.title) app.renameSetlist(band, selected.id, title)
-            selectedId = null
+            selectedIds = emptySet()
         }
     }
-    if (confirmDelete && selected != null) {
+    if (confirmDelete && selecting) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("„${selected.title}“ löschen?") },
-            text = { Text("Die Liste verschwindet für alle – auch die verknüpften Playlists werden gelöscht.") },
+            title = {
+                Text(selected?.let { "„${it.title}“ löschen?" } ?: "${selectedLists.size} Listen löschen?")
+            },
+            text = {
+                Text(
+                    if (selected != null) "Die Liste verschwindet für alle – auch die verknüpften Playlists werden gelöscht."
+                    else "Die Listen verschwinden für alle – auch die verknüpften Playlists werden gelöscht.",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    app.deleteSetlist(band, selected.id)
-                    selectedId = null
+                    selectedLists.forEach { app.deleteSetlist(band, it.id) }
+                    selectedIds = emptySet()
                 }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },

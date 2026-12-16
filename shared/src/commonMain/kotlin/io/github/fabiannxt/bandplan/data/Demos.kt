@@ -142,6 +142,24 @@ data class DemoPart(
     val sections: List<SheetSection> = emptyList(),
     /** Verlauf der eigenen Notenblatt-Änderungen (neueste zuletzt, begrenzt) */
     val sheetLog: List<SheetEdit> = emptyList(),
+    /** Tonart wie ein Akkord: "G" = G-Dur, "Em" = e-Moll, "" = keine; neueste Angabe gewinnt */
+    val songKey: String = "",
+    val songKeyAt: Long = 0,
+    /** Notizen und Ideen zum Song (eigene Fassungen; neueste je ID gewinnt) */
+    val notes: List<DemoNote> = emptyList(),
+)
+
+/** Eine Notiz/Idee zu einem Song, abhakbar. */
+@Serializable
+data class DemoNote(
+    val id: String,
+    val text: String,
+    val done: Boolean = false,
+    /** Wer die Notiz angelegt hat (Mitglieds-ID) */
+    val by: String = "",
+    val created: Long = 0,
+    val at: Long = 0,
+    val deleted: Boolean = false,
 )
 
 /** Zusammengesetzte Ansicht eines Demos. */
@@ -160,6 +178,10 @@ data class DemoView(
     val sections: List<SheetSection> = emptyList(),
     /** Notenblatt-Änderungen: Mitglieds-ID → Eintrag, neueste zuerst. */
     val sheetEdits: List<Pair<String, SheetEdit>> = emptyList(),
+    /** Tonart ("G", "Em" …), "" = keine */
+    val songKey: String = "",
+    /** Notizen, offene zuerst (älteste oben), dann erledigte */
+    val notes: List<DemoNote> = emptyList(),
 ) {
     fun sheet(name: String) = sections.filter { it.sheet == name }
 
@@ -227,6 +249,10 @@ object Demos {
                     }
                     log.map { who to it }
                 }.distinct().sortedByDescending { it.second.at },
+                songKey = ps.filter { it.songKeyAt > 0 }.maxByOrNull { it.songKeyAt }?.songKey ?: "",
+                notes = ps.flatMap { it.notes }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
+                    .filter { !it.deleted }
+                    .sortedWith(compareBy({ it.done }, { it.created })),
             )
         }.sortedByDescending { it.created }
 
@@ -270,6 +296,13 @@ object Demos {
             )
         }
     }
+
+    fun setKey(mine: List<DemoPart>, id: String, key: String, now: Long) =
+        upsert(mine, id) { it.copy(songKey = key, songKeyAt = now) }
+
+    /** Notiz anlegen oder ändern (auch fremde: die eigene Fassung mit neuerem Zeitpunkt gewinnt) */
+    fun saveNote(mine: List<DemoPart>, id: String, note: DemoNote) =
+        upsert(mine, id) { p -> p.copy(notes = p.notes.filter { it.id != note.id } + note) }
 
     fun addUpload(mine: List<DemoPart>, id: String, upload: TrackUpload) =
         upsert(mine, id) { it.copy(uploads = it.uploads + upload) }
@@ -333,7 +366,12 @@ object Demos {
 
     /** Überschrift eines Abschnitts: „Verse 1“, „Chorus 2“, „Intro“ … */
     fun title(all: List<SheetSection>, s: SheetSection): String {
-        if (s.kind == "custom") return s.label.ifBlank { "Abschnitt" }
+        if (s.kind == "custom") {
+            val label = s.label.trim().ifBlank { return "Abschnitt" }
+            // Mehrere Teile mit gleichem eigenen Namen werden nummeriert („Prechorus 1“, „Prechorus 2“)
+            val same = all.filter { it.kind == "custom" && it.label.trim().equals(label, ignoreCase = true) }
+            return if (same.size > 1) "$label ${same.indexOfFirst { it.id == s.id } + 1}" else label
+        }
         val name = KINDS.firstOrNull { it.first == s.kind }?.second ?: s.kind
         val same = all.filter { it.kind == s.kind }
         val single = s.kind in setOf("intro", "outro") && same.size == 1
@@ -353,6 +391,24 @@ object Demos {
     fun tabTemplate(instrument: String): String =
         (if (instrument == "bass") listOf("G", "D", "A", "E") else listOf("e", "B", "G", "D", "A", "E"))
             .joinToString("\n") { "$it|----------------|" }
+
+    /** Platzhalter-Name für einen neuen eigenen Teil */
+    const val CUSTOM_DEFAULT = "Eigener Teil"
+
+    /**
+     * Eigene Teil-Namen, die es in der Band gerade gibt (alle Songs, alle Blätter) –
+     * als Vorschläge beim Anlegen. Verschwindet der letzte Teil mit dem Namen, fällt er weg.
+     */
+    fun customLabels(band: Band, extra: List<SheetSection> = emptyList()): List<String> =
+        (band.myDemos + band.members.values.flatMap { it.demos })
+            .flatMap { it.sections }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
+            .filter { !it.deleted }
+            .let { saved -> saved.filter { s -> extra.none { it.id == s.id } } + extra }
+            .filter { it.kind == "custom" }
+            .map { it.label.trim() }
+            .filter { it.isNotBlank() && it != CUSTOM_DEFAULT }
+            .distinctBy { it.lowercase() }
+            .sortedBy { it.lowercase() }
 
     val KINDS = listOf(
         "verse" to "Verse", "chorus" to "Chorus", "bridge" to "Bridge", "interlude" to "Interlude",

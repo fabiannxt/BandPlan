@@ -112,6 +112,13 @@ object Instruments {
 
     val Pause = icon("Pause", 0f, Shape(rect(6f, 5f, 10f, 19f) + rect(14f, 5f, 18f, 19f)))
 
+    /** Notizen: Block mit Zeilen und Haken. */
+    val Notes = icon(
+        "Notizen", 0f,
+        Shape("M6,3 H18 A1.5,1.5 0 0 1 19.5,4.5 V19.5 A1.5,1.5 0 0 1 18,21 H6 A1.5,1.5 0 0 1 4.5,19.5 V4.5 A1.5,1.5 0 0 1 6,3 Z", stroke = 1.8f),
+        Shape("M8,8 L9.3,9.3 L11.5,7 M13.5,8.2 H16.5 M8,12.5 H16.5 M8,16.5 H14", stroke = 1.8f),
+    )
+
     /** Verlauf: Uhr. */
     val History = icon(
         "Verlauf", 0f,

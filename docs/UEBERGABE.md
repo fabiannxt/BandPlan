@@ -102,10 +102,11 @@ nach einer Neuinstallation neu ab.
 pflegt CHANGELOG und diese Datei und startet **Actions → Release**. GitHub baut,
 testet (Unit-Tests, Android-Emulator, iPhone-Simulator), unterschreibt und
 veröffentlicht die APK und die iPhone-Datei (IPA). Obtainium (Android) und SideStore
-(iPhone) melden die neue Version dann bei allen. Android wartet dabei nicht auf das
-iPhone: Die APK ist nach etwa 10 Minuten draußen, die iPhone-Datei folgt, sobald der
-Mac von GitHub fertig ist (je nach Wartezeit 20–60 Minuten). Klappt nur der
-iPhone-Teil nicht, im Release-Lauf auf „Re-run failed jobs“ tippen.
+(iPhone) melden die neue Version dann bei allen. Android und iPhone werden **getrennt**
+veröffentlicht: **Release Android** (APK, etwa 10 Minuten) und, wann immer du willst,
+**Release iPhone**. Das iPhone-Release baut immer den Stand des neuesten
+Android-Releases – das iPhone bekommt damit alle Funktionen, egal wie viele
+Android-Releases dazwischen lagen. Es dauert wegen des Macs von GitHub 30–90 Minuten.
 
 ## Betrieb
 

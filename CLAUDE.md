@@ -65,9 +65,17 @@ Bauplan: `docs/ARCHITEKTUR.md`.
 
 - GitHub-Secrets: `BANDPLAN_KEYSTORE_BASE64`, `BANDPLAN_KEYSTORE_PASSWORD`,
   `BANDPLAN_KEY_ALIAS`, `BANDPLAN_PASSWORD`.
-- Release startet von Hand: Actions → Release → Run workflow (auf `main`).
-  GitHub legt Versions-Tag und Release selbst an.
+- Zwei getrennte Releases, beide von Hand (Actions → … → Run workflow auf `main`,
+  oder `gh workflow run release.yml` bzw. `release-iphone.yml`):
+  - **Release Android** (`release.yml`): baut, testet im Emulator, signiert, legt
+    Versions-Tag und Release mit APK an.
+  - **Release iPhone** (`release-iphone.yml`): baut die iPhone-App auf dem Stand des
+    **neuesten Android-Releases**, prüft sie im iPhone-Simulator, hängt die IPA an dieses
+    Release und aktualisiert die SideStore-Quelle (mit allen Änderungen seit der letzten
+    iPhone-Version). So sind beide danach auf demselben Stand.
 - Wenn die Besitzerin „jetzt neues release“ schreibt:
   Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
-  Release-Workflow starten. GitHub baut, testet im Emulator, signiert
-  und veröffentlicht. In Android Studio muss sie nichts tun.
+  **Release Android** starten. **Release iPhone** nur, wenn sie es ausdrücklich sagt
+  („iPhone-/Apple-Release“, „beide“). In Android Studio muss sie nichts tun.
+- Die letzte Änderung vor einem Android-Release darf nicht `.github/workflows/` betreffen
+  (GitHub verweigert dann den Versions-Tag) – notfalls erst CHANGELOG nachziehen.

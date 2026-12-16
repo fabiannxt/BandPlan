@@ -142,19 +142,25 @@ fun DemosScreen(
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
-    var selectedId by remember { mutableStateOf<String?>(null) }
-    val selected = demos.firstOrNull { it.id == selectedId }
+    /** Lang gedrückte Songs (Mehrfachauswahl) */
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    val selectedDemos = demos.filter { it.id in selectedIds }
+    val selected = selectedDemos.singleOrNull()
+    val selecting = selectedDemos.isNotEmpty()
+    fun toggle(id: String) { selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    BackHandler(enabled = selected != null) { selectedId = null }
+    BackHandler(enabled = selecting) { selectedIds = emptySet() }
 
     Page(
-        title = selected?.title ?: "Demos",
-        onBack = if (selected != null) ({ selectedId = null }) else onBack,
+        title = selected?.title ?: if (selecting) "${selectedDemos.size} ausgewählt" else "Demos",
+        onBack = if (selecting) ({ selectedIds = emptySet() }) else onBack,
         actions = {
-            if (selected != null) {
-                IconButton(onClick = { renaming = true }) { Icon(Icons.Default.Edit, contentDescription = "Umbenennen") }
-                if (canDelete(selected)) {
+            if (selecting) {
+                if (selected != null) {
+                    IconButton(onClick = { renaming = true }) { Icon(Icons.Default.Edit, contentDescription = "Umbenennen") }
+                }
+                if (selectedDemos.all { canDelete(it) }) {
                     IconButton(onClick = { confirmDelete = true }) {
                         Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.error)
                     }
@@ -193,15 +199,15 @@ fun DemosScreen(
             val keys = teKeyColors()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 demos.forEachIndexed { i, d ->
-                    val isSelected = d.id == selectedId
+                    val isSelected = d.id in selectedIds
                     DemoTile(
                         index = i,
                         demo = d,
                         key = keys[i % keys.size],
                         selected = isSelected,
                         modifier = Modifier.combinedClickable(
-                            onClick = { if (selectedId != null) selectedId = if (isSelected) null else d.id else onOpen(d.id) },
-                            onLongClick = { selectedId = d.id },
+                            onClick = { if (selecting) toggle(d.id) else onOpen(d.id) },
+                            onLongClick = { selectedIds = selectedIds + d.id },
                         ),
                     )
                 }
@@ -210,7 +216,7 @@ fun DemosScreen(
         } else {
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 demos.forEach { d ->
-                    val isSelected = d.id == selectedId
+                    val isSelected = d.id in selectedIds
                     val filled = d.tracks.count { d.current[it.id] != null }
                     ListItem(
                         leadingContent = { Icon(Instruments.Mix, contentDescription = null) },
@@ -222,8 +228,8 @@ fun DemosScreen(
                             )
                         },
                         modifier = Modifier.combinedClickable(
-                            onClick = { if (selectedId != null) selectedId = if (isSelected) null else d.id else onOpen(d.id) },
-                            onLongClick = { selectedId = d.id },
+                            onClick = { if (selecting) toggle(d.id) else onOpen(d.id) },
+                            onLongClick = { selectedIds = selectedIds + d.id },
                         ),
                         colors = if (isSelected) {
                             ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
@@ -250,19 +256,24 @@ fun DemosScreen(
         TitleDialog("Umbenennen", selected.title) { title ->
             renaming = false
             if (title != null && title != selected.title) app.renameDemo(band, selected.id, title)
-            selectedId = null
+            selectedIds = emptySet()
         }
     }
-    if (confirmDelete && selected != null) {
+    if (confirmDelete && selecting) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("„${selected.title}“ löschen?") },
-            text = { Text("Der Song verschwindet mit allen Spuren und Versionen für alle.") },
+            title = { Text(selected?.let { "„${it.title}“ löschen?" } ?: "${selectedDemos.size} Songs löschen?") },
+            text = {
+                Text(
+                    if (selected != null) "Der Song verschwindet mit allen Spuren und Versionen für alle."
+                    else "Die Songs verschwinden mit allen Spuren und Versionen für alle.",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    app.deleteDemo(band, selected.id)
-                    selectedId = null
+                    selectedDemos.forEach { app.deleteDemo(band, it.id) }
+                    selectedIds = emptySet()
                 }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
@@ -349,6 +360,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         if (file != null) picked = file else uploadFor = null
     }
 
+    /** Seitenleiste „Notizen & Ideen“ */
+    var notesOpen by remember { mutableStateOf(false) }
+
     Page(
         title = selected?.name ?: demo.title,
         onBack = if (selected != null) ({ selectedTrack = null }) else onBack,
@@ -367,6 +381,14 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 }
                 return@Page
             }
+            IconButton(onClick = { notesOpen = true }) {
+                val openCount = demo.notes.count { !it.done }
+                androidx.compose.material3.BadgedBox(badge = {
+                    if (openCount > 0) androidx.compose.material3.Badge { Text("$openCount") }
+                }) {
+                    Icon(Instruments.Notes, contentDescription = "Notizen")
+                }
+            }
             IconButton(onClick = { savingSnapshot = true }, enabled = demo.current.isNotEmpty()) {
                 Icon(Instruments.Bookmark, contentDescription = "Stand speichern")
             }
@@ -376,7 +398,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     "Aufnahme bleibt im Verlauf (Uhr-Symbol). Lange auf eine Spur drücken zum Herunterladen " +
                     "in einen Ordner deiner Wahl, Umbenennen, Symbol ändern oder Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
                     "aller Spuren unter einem Namen, z. B. „Probe 12.12.“. WAV- und FLAC-Dateien und " +
-                    "Dateien über 20 MB werden automatisch in M4A umgewandelt.",
+                    "Dateien über 20 MB werden automatisch in M4A umgewandelt. Mit dem Notizblock oben (oder vom " +
+                    "rechten Rand nach links wischen) öffnest du Notizen und Ideen zum Song.",
             )
         },
     ) {
@@ -750,6 +773,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             dismissButton = { TextButton(onClick = { openSnapshot = null }) { Text("Schließen") } },
         )
     }
+    // Vom rechten Rand nach links wischen öffnet die Notizen
+    if (!notesOpen) NotesEdgeHandle { notesOpen = true }
+    NotesPanel(app, band, me, demo, notesOpen) { notesOpen = false }
 }
 
 @Composable
