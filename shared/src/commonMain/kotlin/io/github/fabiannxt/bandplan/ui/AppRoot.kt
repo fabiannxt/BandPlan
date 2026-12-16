@@ -198,9 +198,14 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     val openCount = if (!showNav) 0 else {
         val t = nowMs()
         data.bands.sumOf { b ->
-            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, t) } + newSetlists(b, me).size
+            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, t) } + newSetlists(b, me).size +
+                newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me)).size
         }
     }
+    // Demos-Reiter: wie viele Songs etwas Neues haben
+    val newDemos = if (!showNav) 0 else current?.let { b ->
+        io.github.fabiannxt.bandplan.data.Demos.merge(b, me).count { demoBadge(data, me, it) != null }
+    } ?: 0
     fun openTab(i: Int) {
         val band = current ?: return
         stack.clear()
@@ -314,7 +319,11 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 }
             }
 
-            Screen.News -> NewsScreen(app, data, ::back, onSettings = { go(Screen.Settings) }) { band, v, i ->
+            Screen.News -> NewsScreen(
+                app, data, ::back,
+                onSettings = { go(Screen.Settings) },
+                onOpenDemo = { band, demoId -> go(Screen.Demo(band.id, demoId)) },
+            ) { band, v, i ->
                 openProposal(band, v, i)
             }
 
@@ -415,6 +424,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
                     onBack = ::back,
+                    badge = { d -> demoBadge(data, me, d) },
                 ) { demoId -> go(Screen.Demo(band.id, demoId)) }
             }
 
@@ -472,7 +482,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     NavTab(tabScreens[0], Icons.Default.Home),
                     NavTab(tabScreens[1], Icons.Default.DateRange),
                     NavTab(tabScreens[2], Icons.AutoMirrored.Filled.List),
-                    NavTab(tabScreens[3], Instruments.Guitar),
+                    NavTab(tabScreens[3], Instruments.Guitar, newDemos),
                     NavTab(tabScreens[4], Icons.Default.Notifications, openCount),
                 ),
                 selected = tabIndex,

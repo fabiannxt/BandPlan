@@ -77,6 +77,8 @@ fun NotesPanel(
     me: Profile,
     demo: DemoView,
     open: Boolean,
+    /** Was danach von anderen kam, ist „NEU“ */
+    newSince: Long = Long.MAX_VALUE,
     onClose: () -> Unit,
 ) {
     BackHandler(enabled = open) { onClose() }
@@ -111,14 +113,14 @@ fun NotesPanel(
                         ) { _, amount -> drag += amount }
                     },
             ) {
-                NotesContent(app, band, me, demo, onClose)
+                NotesContent(app, band, me, demo, newSince, onClose)
             }
         }
     }
 }
 
 @Composable
-private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView, onClose: () -> Unit) {
+private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView, newSince: Long, onClose: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val notes = demo.notes.filter { it.id !in Undo.hidden }
     val comments = demo.comments.filter { it.id !in Undo.hidden }
@@ -133,14 +135,19 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
     var editing by remember { mutableStateOf<DemoNote?>(null) }
     var editingComment by remember { mutableStateOf<TrackComment?>(null) }
     fun who(id: String) = if (id == me.id) me.name else band.members[id]?.name ?: "?"
+    val names = remember(band) { bandNames(band, me) }
+    val others = remember(band) { band.members.values.map { it.name } }
     /** Ein Eintrag der Liste: Notiz oder Kommentar, nach Anlegezeit sortiert */
     fun entries(notes: List<DemoNote>, comments: List<TrackComment>): List<Pair<Long, Any>> =
         (notes.map { it.created to (it as Any) } + comments.map { it.created to (it as Any) }).sortedBy { it.first }
     @Composable
     fun Entry(e: Any) {
         when (e) {
-            is DemoNote -> NoteRow(e.text, e.done, "${who(e.by).uppercase()} · ${shortDateTimeText(e.created)}",
-                onToggle = { app.saveNote(band, demo.id, e.copy(done = !e.done)) }) { editing = e }
+            is DemoNote -> NoteRow(
+                e.text, e.done, "${who(e.by).uppercase()} · ${shortDateTimeText(e.created)}",
+                names = names, isNew = e.by != me.id && e.created > newSince,
+                onToggle = { app.saveNote(band, demo.id, e.copy(done = !e.done)) },
+            ) { editing = e }
             is TrackComment -> {
                 val u = demo.upload(e.uploadId)
                 val track = demo.tracks.firstOrNull { it.id == u?.trackId }?.name ?: "Spur"
@@ -148,6 +155,8 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                     e.text, e.done,
                     "${track.uppercase()} · ${duration(e.posMs)} · ${who(e.by).uppercase()}",
                     marker = duration(e.posMs),
+                    names = names,
+                    isNew = e.by != me.id && e.created > newSince,
                     onToggle = { app.saveComment(band, demo.id, e.copy(done = !e.done)) },
                 ) { editingComment = e }
             }
@@ -205,7 +214,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                placeholder = { Text("Idee oder Notiz …") },
+                placeholder = { Text("Idee oder Notiz … (@Name erwähnt jemanden)") },
                 modifier = Modifier.weight(1f),
                 maxLines = 4,
                 keyboardOptions = KeyboardOptions(
@@ -228,6 +237,8 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             }
         }
 
+        // Zeigt, dass man jemanden erwähnen kann (@Name); die Person sieht es in den Neuigkeiten
+        MentionChips(others) { n -> text = appendMention(text, n) }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -279,6 +290,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
         CommentDialog(
             posMs = cm.posMs,
             initial = cm,
+            names = others,
             onSave = { t -> app.saveComment(band, demo.id, cm.copy(text = t)) },
             onDelete = {
                 Undo.offer("Kommentar gelöscht", setOf(cm.id)) {
@@ -293,12 +305,15 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             onDismissRequest = { editing = null },
             title = { Text("Notiz") },
             text = {
-                OutlinedTextField(
-                    value = edit,
-                    onValueChange = { edit = it.take(500) },
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = edit,
+                        onValueChange = { edit = it.take(500) },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                    MentionChips(others) { n -> edit = appendMention(edit, n) }
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -329,6 +344,8 @@ internal fun NoteRow(
     done: Boolean,
     meta: String,
     marker: String? = null,
+    names: List<String> = emptyList(),
+    isNew: Boolean = false,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -352,14 +369,14 @@ internal fun NoteRow(
                     Text(" ", style = MaterialTheme.typography.bodyMedium)
                 }
                 Text(
-                    text,
+                    mentionText(text, names, c.primary),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (done) c.onSurfaceVariant else c.onSurface,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                 )
             }
             Text(
-                meta,
+                (if (isNew) "NEU · " else "") + meta,
                 style = MaterialTheme.typography.labelSmall,
                 color = c.onSurfaceVariant,
                 fontWeight = FontWeight.Normal,

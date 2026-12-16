@@ -73,6 +73,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         sync = Sync(store, config.supabaseUrl, config.supabaseKey)
         files = io.github.fabiannxt.bandplan.data.FileStore(config.supabaseUrl, config.supabaseKey, platform.dataDir)
         loadIdCache()
+        // „NEU“ erst ab jetzt zählen (sonst wäre beim ersten Mal alles neu)
+        if (store.data.value.newSince == 0L) store.update { it.copy(newSince = nowMs()) }
         // Sperren von Spotify/Tidal über Neustarts hinweg merken (nur Zeitpunkte, keine persönlichen Daten)
         val limits = "${platform.dataDir}/music_limits.txt"
         runCatching {
@@ -445,7 +447,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
 
     override fun markDemoSeen(demoId: String): Long {
-        val before = store.data.value.seenDemos[demoId] ?: 0
+        val before = store.data.value.seenDemos[demoId] ?: store.data.value.newSince
         store.update { it.copy(seenDemos = it.seenDemos + (demoId to nowMs())) }
         return before
     }

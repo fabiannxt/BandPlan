@@ -219,19 +219,31 @@ private fun urlDecode(s: String) = io.github.fabiannxt.bandplan.data.UrlCodec.de
 
 /** Kommentar anlegen oder ändern (mit Löschen). */
 @Composable
-fun CommentDialog(posMs: Long, initial: TrackComment?, onSave: (String) -> Unit, onDelete: (() -> Unit)?, onClose: () -> Unit) {
+fun CommentDialog(
+    posMs: Long,
+    initial: TrackComment?,
+    /** Andere Bandmitglieder (zum Erwähnen mit @) */
+    names: List<String> = emptyList(),
+    onSave: (String) -> Unit,
+    onDelete: (() -> Unit)?,
+    onClose: () -> Unit,
+) {
     var text by remember { mutableStateOf(initial?.text.orEmpty()) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Kommentar bei ${duration(posMs)}") },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(300) },
-                placeholder = { Text("z. B. Bass hier zu laut") },
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(300) },
+                    placeholder = { Text("z. B. Bass hier zu laut – @Name erwähnt jemanden") },
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                )
+                // Zeigt, dass man jemanden erwähnen kann; die Person sieht es in den Neuigkeiten
+                MentionChips(names) { n -> text = appendMention(text, n) }
+            }
         },
         confirmButton = {
             TextButton(onClick = {

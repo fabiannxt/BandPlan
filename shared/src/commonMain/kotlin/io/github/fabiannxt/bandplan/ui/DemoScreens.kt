@@ -316,6 +316,10 @@ fun DemosScreen(
 fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: () -> Unit, onSheet: (String) -> Unit) {
     // Ein Abspieler für die ganze App: läuft weiter, wenn man die Seite verlässt
     val player = AudioHub.player
+    // „NEU“: was andere seit meinem letzten Besuch gemacht haben (Besuch zählt ab jetzt)
+    val seenBefore = remember(demo.id) { app.markDemoSeen(demo.id) }
+    val names = remember(band) { bandNames(band, me) }
+    val others = remember(band) { band.members.values.map { it.name } }
     /** Upload-ID, deren Datei gerade geladen wird. */
     var loading by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -504,6 +508,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         supportingContent = {
                             if (te) Text(
                                 cur?.let {
+                                    (if (it.at > seenBefore && it.by != me.id) "NEU · " else "") +
                                     "V${versionOf(demo, it)} · ${nameOf(band, me, it.by).uppercase()} · ${date(it.at)}" +
                                         demo.commentsOf(it.id).size.let { n -> if (n > 0) " · $n KOMMENTAR" + (if (n > 1) "E" else "") else "" } +
                                         (if (it.note.isNotBlank()) "\n„${it.note}“" else "")
@@ -609,6 +614,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             comments = demo.commentsOf(cur.id).filter { it.id !in Undo.hidden },
                             foldKey = "comments.done.${cur.id}",
                             nameOf = { nameOf(band, me, it) },
+                            names = names,
+                            isNew = { cm -> cm.created > seenBefore && cm.by != me.id },
                             highlightMs = if (player.playing == cur.id) player.position else null,
                             onOpen = { cm -> playOrPause(cur, cm.posMs.coerceAtLeast(1)) },
                             onToggle = { cm -> app.saveComment(band, demo.id, cm.copy(done = !cm.done)) },
@@ -899,6 +906,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         CommentDialog(
             posMs = pos,
             initial = existing,
+            names = others,
             onSave = { text ->
                 val now = nowMs()
                 app.saveComment(
@@ -917,7 +925,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         ) { commenting = null }
     }
     // Vom rechten Rand nach links wischen öffnet die Notizen
-    NotesPanel(app, band, me, demo, notesOpen) { notesOpen = false }
+    NotesPanel(app, band, me, demo, notesOpen, newSince = seenBefore) { notesOpen = false }
 }
 
 @Composable
@@ -1006,6 +1014,8 @@ private fun TrackComments(
     comments: List<TrackComment>,
     foldKey: String,
     nameOf: (String) -> String,
+    names: List<String>,
+    isNew: (TrackComment) -> Boolean,
     highlightMs: Long?,
     onOpen: (TrackComment) -> Unit,
     onToggle: (TrackComment) -> Unit,
@@ -1038,12 +1048,18 @@ private fun TrackComments(
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    cm.text,
+                    mentionText(cm.text, names, c.primary),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (cm.done) c.onSurfaceVariant else c.onSurface,
                     textDecoration = if (cm.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                 )
-                Text(nameOf(cm.by).uppercase(), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isNew(cm)) {
+                        TeTag("NEU", c.primary, filled = true, onFill = c.onPrimary)
+                        Text(" ", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(nameOf(cm.by).uppercase(), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                }
             }
         }
     }

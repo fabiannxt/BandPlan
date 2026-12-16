@@ -225,6 +225,8 @@ data class AppData(
     val pendingFileRemovals: Map<String, Int> = emptyMap(),
     /** Wann ich einen Song zuletzt geöffnet habe (für „NEU“). Nur auf diesem Handy. */
     val seenDemos: Map<String, Long> = emptyMap(),
+    /** Ab wann „NEU“ zählt, für Songs, die ich noch nie geöffnet habe (beim ersten Start gesetzt). */
+    val newSince: Long = 0,
     /** Songs abspielen in "spotify"/"tidal" ohne Nachfrage; "" = fragen. Nur auf diesem Handy. */
     val playService: String = "",
     /** Transponierung je Demo (Halbtöne, nur Anzeige auf diesem Handy) */

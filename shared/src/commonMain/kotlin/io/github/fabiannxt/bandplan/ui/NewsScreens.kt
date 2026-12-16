@@ -74,12 +74,15 @@ fun repeatText(p: Proposal): String? {
 // ───────────────────────── Neuigkeiten ─────────────────────────
 
 /** Probenvorschläge aller Bands: zustimmen, ablehnen, bearbeiten, Stand sehen. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewsScreen(
     app: UiActions,
     data: AppData,
     onBack: () -> Unit,
     onSettings: () -> Unit = {},
+    /** Song öffnen (z. B. nach einer Erwähnung) */
+    onOpenDemo: (Band, String) -> Unit = { _, _ -> },
     onOpen: (Band, ProposalView, Int) -> Unit,
 ) {
     val me = data.profile ?: return
@@ -103,6 +106,34 @@ fun NewsScreen(
         val linker = rememberLinker(app)
         val newLists = data.bands.flatMap { b -> newSetlists(b, me).map { b to it } }
 
+        // Erwähnungen (@Name) in Kommentaren und Notizen, bis ich den Song öffne
+        val mentions = data.bands.flatMap { b -> newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me)) }
+        mentions.forEach { m ->
+            Card(
+                onClick = { onOpenDemo(m.band, m.demo.id) },
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val who = m.band.members[m.by]?.name ?: "Jemand"
+                    Text(
+                        "@DICH · $who in „${m.demo.title}“" + if (data.bands.size > 1) " · ${m.band.title}" else "",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        mentionText(m.text, bandNames(m.band, me), MaterialTheme.colorScheme.primary),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Antippen öffnet den Song",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         newLists.forEach { (band, list) ->
             Card(
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer),
@@ -125,7 +156,7 @@ fun NewsScreen(
             }
         }
 
-        if (perBand.isEmpty() && newLists.isEmpty()) {
+        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty()) {
             Text(
                 "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
                 textAlign = TextAlign.Center,
