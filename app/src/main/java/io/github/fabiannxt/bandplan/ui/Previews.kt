@@ -108,6 +108,9 @@ private object FakeActions : UiActions {
     override fun chordVariant(chord: String) = 0
     override fun setChordVariant(chord: String, index: Int) = Unit
     override fun setEventIgnored(key: String, ignored: Boolean) = Unit
+    override fun markDemoSeen(demoId: String) = 0L
+    override fun reorderDemos(band: Band, ids: List<String>) = Unit
+    override fun reorderTracks(band: Band, demoId: String, tracks: List<io.github.fabiannxt.bandplan.data.TrackDef>) = Unit
     override fun removeUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) = Unit
     override fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment) = Unit
     override fun setDemoKey(band: Band, demoId: String, key: String) = Unit

@@ -372,7 +372,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     return@body
                 }
                 SetlistsScreen(
-                    app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me),
+                    app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { l -> l.creatorId == me.id || me.pub in band.admins },
                     onBack = ::back,
                 ) { listId ->
@@ -412,7 +412,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     return@body
                 }
                 DemosScreen(
-                    app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me),
+                    app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
                     onBack = ::back,
                 ) { demoId -> go(Screen.Demo(band.id, demoId)) }
@@ -465,6 +465,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
             }
+            UndoHost()
             if (!onPlayingSong) MiniPlayer(openPlaying)
             BottomNav(
                 tabs = listOf(
@@ -485,8 +486,9 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             Box(Modifier.weight(1f)) {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
             }
-            if (!onPlayingSong && AudioHub.now != null) {
-                Box(Modifier.navigationBarsPadding()) { MiniPlayer(openPlaying) }
+            Column(Modifier.navigationBarsPadding()) {
+                UndoHost()
+                if (!onPlayingSong && AudioHub.now != null) MiniPlayer(openPlaying)
             }
         }
     }

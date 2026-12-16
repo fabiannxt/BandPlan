@@ -112,6 +112,9 @@ object Instruments {
 
     val Pause = icon("Pause", 0f, Shape(rect(6f, 5f, 10f, 19f) + rect(14f, 5f, 18f, 19f)))
 
+    /** Griff zum Ziehen: drei Striche. */
+    val Grip = icon("Verschieben", 0f, Shape("M5,8 H19 M5,12 H19 M5,16 H19", stroke = 2f))
+
     /** Aufnehmen: Mikrofon. */
     val Record = icon(
         "Aufnehmen", 0f,

@@ -162,7 +162,14 @@ fun SetlistsScreen(
                     }
                 }
                 if (selectedLists.all { canDelete(it) }) {
-                    IconButton(onClick = { confirmDelete = true }) {
+                    IconButton(onClick = {
+                        val gone = selectedLists
+                        Undo.offer(
+                            if (gone.size == 1) "„${gone[0].title}“ gelöscht" else "${gone.size} Listen gelöscht",
+                            gone.map { it.id }.toSet(),
+                        ) { gone.forEach { app.deleteSetlist(band, it.id) } }
+                        selectedIds = emptySet()
+                    }) {
                         Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.error)
                     }
                 }

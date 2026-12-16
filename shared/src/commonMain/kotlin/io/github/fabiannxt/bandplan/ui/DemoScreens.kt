@@ -151,6 +151,8 @@ fun DemosScreen(
     demos: List<DemoView>,
     canDelete: (DemoView) -> Boolean,
     onBack: () -> Unit,
+    /** Markierung auf der Kachel („NEU“, „@DICH“) */
+    badge: (DemoView) -> String? = { null },
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
@@ -173,7 +175,14 @@ fun DemosScreen(
                     IconButton(onClick = { renaming = true }) { Icon(Icons.Default.Edit, contentDescription = "Umbenennen") }
                 }
                 if (selectedDemos.all { canDelete(it) }) {
-                    IconButton(onClick = { confirmDelete = true }) {
+                    IconButton(onClick = {
+                        val gone = selectedDemos
+                        Undo.offer(
+                            if (gone.size == 1) "„${gone[0].title}“ gelöscht" else "${gone.size} Songs gelöscht",
+                            gone.map { it.id }.toSet(),
+                        ) { gone.forEach { app.deleteDemo(band, it.id) } }
+                        selectedIds = emptySet()
+                    }) {
                         Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -186,7 +195,8 @@ fun DemosScreen(
                     "zusätzlich gespeichert – alte Versionen bleiben im Verlauf („+“ → Verlauf) und lassen sich " +
                     "wiederherstellen. Mit dem Lesezeichen speichert ihr einen benannten Stand aller Spuren. " +
                     "Die Dateien werden auf dem Handy verschlüsselt, bevor sie hochgeladen werden. " +
-                    "Lange auf einen Song drücken zum Umbenennen oder Löschen.",
+                    "Lange auf einen Song drücken zum Umbenennen oder Löschen (mehrere möglich). " +
+                    "Am Griff (≡) ziehst du einen Song an eine andere Stelle – die Reihenfolge gilt für alle.",
             )
         },
     ) {
@@ -209,20 +219,26 @@ fun DemosScreen(
             }
         } else if (isTeDesign) {
             val keys = teKeyColors()
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                demos.forEachIndexed { i, d ->
-                    val isSelected = d.id in selectedIds
-                    DemoTile(
-                        index = i,
-                        demo = d,
-                        key = keys[i % keys.size],
-                        selected = isSelected,
-                        modifier = Modifier.combinedClickable(
-                            onClick = { if (selecting) toggle(d.id) else onOpen(d.id) },
-                            onLongClick = { selectedIds = selectedIds + d.id },
-                        ),
-                    )
-                }
+            // Reihenfolge am Griff (≡) ändern – gilt für die ganze Band
+            ReorderColumn(
+                items = demos,
+                key = { it.id },
+                spacing = 10.dp,
+                onMove = { list -> app.reorderDemos(band, list.map { it.id }) },
+            ) { i, d, handle ->
+                val isSelected = d.id in selectedIds
+                DemoTile(
+                    index = i,
+                    demo = d,
+                    key = keys[i % keys.size],
+                    selected = isSelected,
+                    modifier = Modifier.combinedClickable(
+                        onClick = { if (selecting) toggle(d.id) else onOpen(d.id) },
+                        onLongClick = { selectedIds = selectedIds + d.id },
+                    ),
+                    badge = badge(d),
+                    handle = handle,
+                )
             }
             StorageMeter(demos.sumOf { it.bytes })
         } else {
@@ -439,18 +455,24 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 },
             )
         }
-        if (tracksOpen) TrackContainer {
-            demo.tracks.forEachIndexed { i, t ->
-                if (i > 0 && !te) HorizontalDivider()
+        // Spuren am Griff (≡) verschieben; „Gesamt“ bleibt oben
+        if (tracksOpen) ReorderColumn(
+            items = demo.tracks.filter { it.id !in Undo.hidden },
+            key = { it.id },
+            spacing = 8.dp,
+            canDrag = { it.id != Demos.MIX },
+            onMove = { list -> app.reorderTracks(band, demo.id, list.filter { it.id != Demos.MIX }) },
+        ) { i, t, handle ->
                 val cur = demo.current[t.id]
                 // Alle Aktionen einer Spur stecken im „+“-Menü (kein langes Drücken mehr)
                 Column(
-                    if (te) {
-                        Modifier
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    } else Modifier,
+                    Modifier
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (handle != null) DragGrip(handle) else Box(Modifier.width(28.dp))
+                    Box(Modifier.weight(1f)) {
                     ListItem(
                         leadingContent = {
                             if (te) {
@@ -556,8 +578,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                                     },
                                                     onClick = {
                                                         menu = false
-                                                        selectedTrack = t.id
-                                                        confirmDeleteTrack = true
+                                                        Undo.offer("Spur „${t.name}“ gelöscht", setOf(t.id)) {
+                                                            app.deleteTrack(band, demo.id, t)
+                                                        }
                                                     },
                                                 )
                                             }
@@ -568,6 +591,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         },
                         colors = transparentItem(),
                     )
+                    }
+                  }
                     if (cur != null && player.playing == cur.id) {
                         PlayerBar(
                             player,
@@ -581,7 +606,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     // Kommentare immer sichtbar: offene ausgeklappt, erledigte zugeklappt
                     if (cur != null) {
                         TrackComments(
-                            comments = demo.commentsOf(cur.id),
+                            comments = demo.commentsOf(cur.id).filter { it.id !in Undo.hidden },
                             foldKey = "comments.done.${cur.id}",
                             nameOf = { nameOf(band, me, it) },
                             highlightMs = if (player.playing == cur.id) player.position else null,
@@ -591,7 +616,6 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         )
                     }
                 }
-            }
         }
         if (tracksOpen) OutlinedButton(onClick = { creatingTrack = true }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Add, contentDescription = null)
@@ -605,7 +629,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         if (demo.snapshots.isNotEmpty()) {
             SectionTitle("Gespeicherte Stände")
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                demo.snapshots.forEach { s ->
+                demo.snapshots.filter { it.id !in Undo.hidden }.forEach { s ->
                     ListItem(
                         leadingContent = { Icon(Instruments.Bookmark, contentDescription = null) },
                         headlineContent = { Text(s.name) },
@@ -764,7 +788,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             title = { Text("Verlauf: ${track?.name ?: ""}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    demo.historyOf(trackId).forEach { u ->
+                    demo.historyOf(trackId).filter { it.id !in Undo.hidden }.forEach { u ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             PlayButton(player, loading, u) { playOrPause(u) }
                             Column(Modifier.weight(1f)) {
@@ -803,28 +827,15 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         )
     }
 
+    // Version löschen: sofort ausblenden, „Rückgängig“ für ein paar Sekunden
     removingUpload?.let { u ->
-        val track = demo.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
-        val only = demo.historyOf(u.trackId).size == 1
-        AlertDialog(
-            onDismissRequest = { removingUpload = null },
-            title = { Text("$track v${versionOf(demo, u)} löschen?") },
-            text = {
-                Text(
-                    "Die Aufnahme verschwindet für alle aus dem Verlauf, mit ihren Kommentaren. " +
-                        if (only) "Die Spur ist danach leer." else "Die vorige Version wird wieder die aktuelle.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (player.playing == u.id) AudioHub.stop()
-                    app.removeUpload(band, demo.id, u)
-                    removingUpload = null
-                    if (only) historyOf = null
-                }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { removingUpload = null }) { Text("Abbrechen") } },
-        )
+        LaunchedEffect(u.id) {
+            val track = demo.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
+            if (player.playing == u.id) AudioHub.stop()
+            if (demo.historyOf(u.trackId).size == 1) historyOf = null
+            Undo.offer("$track v${versionOf(demo, u)} gelöscht", setOf(u.id)) { app.removeUpload(band, demo.id, u) }
+            removingUpload = null
+        }
     }
 
     if (savingSnapshot) {
@@ -861,10 +872,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = {
-                            confirmSnap.ask("Stand „${s.name}“ löschen?") {
+                            Undo.offer("Stand „${s.name}“ gelöscht", setOf(s.id)) {
                                 app.deleteSnapshot(band, demo.id, s.id)
-                                openSnapshot = null
                             }
+                            openSnapshot = null
                         }) { Text("Stand löschen", color = MaterialTheme.colorScheme.error) }
                     }
                 }
@@ -896,7 +907,13 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         ?: TrackComment(newId(), upload.id, pos, text, by = me.id, created = now),
                 )
             },
-            onDelete = existing?.let { cm -> { app.saveComment(band, demo.id, cm.copy(text = "", deleted = true)) } },
+            onDelete = existing?.let { cm ->
+                {
+                    Undo.offer("Kommentar gelöscht", setOf(cm.id)) {
+                        app.saveComment(band, demo.id, cm.copy(text = "", deleted = true))
+                    }
+                }
+            },
         ) { commenting = null }
     }
     // Vom rechten Rand nach links wischen öffnet die Notizen
@@ -1102,18 +1119,19 @@ private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, S
 }
 
 /** Spuren: im TE-Design einzelne Kanäle untereinander, sonst eine gemeinsame Karte. */
-@Composable
-private fun TrackContainer(content: @Composable ColumnScope.() -> Unit) {
-    if (isTeDesign) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
-    } else {
-        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) { content() }
-    }
-}
-
 /** TE-Kachel für einen Demo-Song: Taste mit Nummer, Titel und ein Pegel mit einem Segment je Spur. */
 @Composable
-private fun DemoTile(index: Int, demo: DemoView, key: Pair<Color, Color>, selected: Boolean, modifier: Modifier) {
+private fun DemoTile(
+    index: Int,
+    demo: DemoView,
+    key: Pair<Color, Color>,
+    selected: Boolean,
+    modifier: Modifier,
+    /** „NEU“ oder „@DICH“ (seit dem letzten Öffnen) */
+    badge: String? = null,
+    /** Griff zum Verschieben (statt des Pfeils) */
+    handle: Modifier? = null,
+) {
     val c = MaterialTheme.colorScheme
     val (bg, fg) = key
     val filled = demo.tracks.count { demo.current[it.id] != null }
@@ -1159,15 +1177,20 @@ private fun DemoTile(index: Int, demo: DemoView, key: Pair<Color, Color>, select
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (badge != null) TeTag(badge, c.primary, filled = true, onFill = c.onPrimary)
                 TeTag("$filled/${demo.tracks.size} SPUREN", fgText)
                 if (demo.snapshots.isNotEmpty()) TeTag("${demo.snapshots.size} STÄNDE", fgText)
             }
         }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = "Öffnen",
-            tint = if (selected) c.onSecondaryContainer else c.onSurfaceVariant,
-        )
+        if (handle != null) {
+            DragGrip(handle)
+        } else {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Öffnen",
+                tint = if (selected) c.onSecondaryContainer else c.onSurfaceVariant,
+            )
+        }
     }
 }
 

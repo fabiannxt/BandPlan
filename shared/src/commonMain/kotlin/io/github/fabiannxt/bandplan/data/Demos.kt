@@ -151,6 +151,9 @@ data class DemoPart(
     val comments: List<TrackComment> = emptyList(),
     /** Gelöschte Aufnahmen (Versionen): Upload-ID → Zeitpunkt */
     val removedUploads: Map<String, Long> = emptyMap(),
+    /** Platz in der Demo-Liste (per Ziehen geändert; neueste Angabe gewinnt) */
+    val position: Double = 0.0,
+    val positionAt: Long = 0,
 )
 
 /** Kommentar an einer Stelle einer Aufnahme, z. B. „1:23 – Bass hier zu laut“. */
@@ -205,7 +208,17 @@ data class DemoView(
     val notes: List<DemoNote> = emptyList(),
     /** Kommentare an Aufnahmen, nach Stelle sortiert */
     val comments: List<TrackComment> = emptyList(),
+    /** Sortierschlüssel in der Liste (kleiner = weiter oben) */
+    val sortKey: Double = 0.0,
 ) {
+    /** Wann zuletzt jemand anderes als [me] etwas geändert hat (Aufnahme, Kommentar, Notiz, Blatt). */
+    fun lastActivityBy(others: (String) -> Boolean): Long = listOfNotNull(
+        uploads.filter { others(it.by) }.maxOfOrNull { it.at },
+        comments.filter { others(it.by) }.maxOfOrNull { it.created },
+        notes.filter { others(it.by) }.maxOfOrNull { it.created },
+        sheetEdits.filter { others(it.first) }.maxOfOrNull { it.second.at },
+    ).maxOrNull() ?: 0
+
     fun commentsOf(uploadId: String) = comments.filter { it.uploadId == uploadId }
 
     fun sheet(name: String) = sections.filter { it.sheet == name }
@@ -289,8 +302,11 @@ object Demos {
                 comments = ps.flatMap { it.comments }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
                     .filter { !it.deleted && it.uploadId !in goneUploads }
                     .sortedWith(compareBy({ it.posMs }, { it.created })),
+                // Selbst einsortiert: fester Platz; sonst neueste zuerst (vor allen einsortierten)
+                sortKey = ps.filter { it.positionAt > 0 }.maxByOrNull { it.positionAt }?.position
+                    ?: -((creator?.third?.created ?: 0) / 1000.0),
             )
-        }.sortedByDescending { it.created }
+        }.sortedBy { it.sortKey }
 
     // ── Eigene Änderungen ──
 
@@ -332,6 +348,19 @@ object Demos {
             )
         }
     }
+
+    /** Neue Reihenfolge der Demo-Liste (IDs von oben nach unten) */
+    fun setPositions(mine: List<DemoPart>, ids: List<String>, now: Long): List<DemoPart> =
+        ids.foldIndexed(mine) { i, acc, id -> upsert(acc, id) { it.copy(position = i.toDouble(), positionAt = now) } }
+
+    /** Neue Reihenfolge der Spuren (Gesamt bleibt oben) */
+    fun setTrackOrder(mine: List<DemoPart>, id: String, tracks: List<TrackDef>, now: Long): List<DemoPart> =
+        tracks.foldIndexed(mine) { i, acc, t -> setTrack(acc, id, t.copy(order = i + 1.0, at = now)) }
+
+    /** Wird [name] in [text] mit „@Name“ erwähnt? */
+    fun mentions(text: String, name: String): Boolean =
+        name.isNotBlank() && Regex("@" + Regex.escape(name.trim()) + "(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+            .containsMatchIn(text)
 
     fun setKey(mine: List<DemoPart>, id: String, key: String, now: Long) =
         upsert(mine, id) { it.copy(songKey = key, songKeyAt = now) }

@@ -99,6 +99,12 @@ interface UiActions {
     fun setDemoKey(band: Band, demoId: String, key: String)
     /** Notiz zum Song anlegen, ändern, abhaken oder löschen (deleted = true) */
     fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote)
+    /** Song geöffnet: ab jetzt ist nichts mehr „NEU“ (gibt den vorigen Zeitpunkt zurück) */
+    fun markDemoSeen(demoId: String): Long
+    /** Neue Reihenfolge der Demo-Liste */
+    fun reorderDemos(band: Band, ids: List<String>)
+    /** Neue Reihenfolge der Spuren (ohne Gesamt) */
+    fun reorderTracks(band: Band, demoId: String, tracks: List<io.github.fabiannxt.bandplan.data.TrackDef>)
     /** Aufnahme (eine Version einer Spur) löschen – verschwindet aus dem Verlauf */
     fun removeUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload)
     /** Kommentar an einer Stelle einer Aufnahme anlegen, ändern oder löschen */

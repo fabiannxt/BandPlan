@@ -444,6 +444,18 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun setDemoKey(band: Band, demoId: String, key: String) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
 
+    override fun markDemoSeen(demoId: String): Long {
+        val before = store.data.value.seenDemos[demoId] ?: 0
+        store.update { it.copy(seenDemos = it.seenDemos + (demoId to nowMs())) }
+        return before
+    }
+
+    override fun reorderDemos(band: Band, ids: List<String>) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setPositions(it, ids, nowMs()) }
+
+    override fun reorderTracks(band: Band, demoId: String, tracks: List<io.github.fabiannxt.bandplan.data.TrackDef>) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setTrackOrder(it, demoId, tracks, nowMs()) }
+
     override fun removeUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeUpload(it, demoId, upload.id, nowMs()) }
         // Datei auch vom Server löschen – aber nur, wenn keine andere Version sie noch nutzt

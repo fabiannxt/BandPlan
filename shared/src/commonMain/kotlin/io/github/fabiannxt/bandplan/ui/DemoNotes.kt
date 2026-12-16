@@ -120,12 +120,14 @@ fun NotesPanel(
 @Composable
 private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView, onClose: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val openNotes = demo.notes.filter { !it.done }
-    val doneNotes = demo.notes.filter { it.done }
+    val notes = demo.notes.filter { it.id !in Undo.hidden }
+    val comments = demo.comments.filter { it.id !in Undo.hidden }
+    val openNotes = notes.filter { !it.done }
+    val doneNotes = notes.filter { it.done }
     // Kommentare an Aufnahmen gehören mit dazu (abhakbar wie Notizen)
-    val openComments = demo.comments.filter { !it.done }
-    val doneComments = demo.comments.filter { it.done }
-    val total = demo.notes.size + demo.comments.size
+    val openComments = comments.filter { !it.done }
+    val doneComments = comments.filter { it.done }
+    val total = notes.size + comments.size
     val doneCount = doneNotes.size + doneComments.size
     var text by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<DemoNote?>(null) }
@@ -278,7 +280,11 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             posMs = cm.posMs,
             initial = cm,
             onSave = { t -> app.saveComment(band, demo.id, cm.copy(text = t)) },
-            onDelete = { app.saveComment(band, demo.id, cm.copy(text = "", deleted = true)) },
+            onDelete = {
+                Undo.offer("Kommentar gelöscht", setOf(cm.id)) {
+                    app.saveComment(band, demo.id, cm.copy(text = "", deleted = true))
+                }
+            },
         ) { editingComment = null }
     }
     editing?.let { n ->
@@ -304,7 +310,9 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                 Row {
                     TextButton(onClick = {
                         // Gelöscht: Text leeren, damit nichts übrig bleibt
-                        app.saveNote(band, demo.id, n.copy(text = "", deleted = true))
+                        Undo.offer("Notiz gelöscht", setOf(n.id)) {
+                            app.saveNote(band, demo.id, n.copy(text = "", deleted = true))
+                        }
                         editing = null
                     }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
                     TextButton(onClick = { editing = null }) { Text("Abbrechen") }

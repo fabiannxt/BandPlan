@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
+        // Offenes „Rückgängig“ jetzt ausführen, damit nichts verloren geht
+        io.github.fabiannxt.bandplan.ui.Undo.commitNow()
         val power = getSystemService(android.os.PowerManager::class.java)
         val lock = getSystemService(android.app.KeyguardManager::class.java)
         val screenLocked = power?.isInteractive == false || lock?.isKeyguardLocked == true
