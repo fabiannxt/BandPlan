@@ -386,3 +386,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 132. **„+“-Menü:** An einer Spur „+“ → Aufnehmen, Datei hochladen, Verlauf (ab 2 Versionen),
      Herunterladen, Name und Symbol ändern, Spur löschen (nicht bei Gesamt). Langes Drücken
      auf eine Spur macht nichts mehr.
+133. **Weiterspielen:** Spur abspielen → zurück zu Demos/Start → läuft weiter, Leiste über der
+     Navigation erscheint; −10/+10, Pause, Beenden (Leiste verschwindet); Leiste antippen öffnet
+     den Song; auf der Song-Seite selbst keine Leiste; App wechseln → Wiedergabe stoppt.
+     Master eines eigenen Songs in einer Setlist abspielen → ebenso.

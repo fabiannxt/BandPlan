@@ -1,5 +1,15 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 16.12.2026 (Abspielen läuft weiter)
+- **Demo-Aufnahmen laufen weiter**, wenn du die Song-Seite (oder die Setlist) verlässt –
+  solange BandPlan offen ist. Schließt du die App oder wechselst in eine andere, hört die
+  Aufnahme auf. (Spotify/Tidal sind davon nicht betroffen.)
+- **Kleine Abspiel-Leiste** über der unteren Navigation, nur solange etwas läuft: Song und
+  Spur, Zeit, −10 s, Abspielen/Pause, +10 s, Beenden, dünner Fortschritt. Antippen öffnet
+  den Song.
+
 ## 0.11.1 – 16.12.2026
 
 **Kurz zusammengefasst:**

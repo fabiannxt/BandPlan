@@ -454,11 +454,18 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     }
 
     CompositionLocalProvider(LocalFolds provides remember { Folds(app::fold, app::setFold) }) {
+    AudioHubTicker()
+    // Kleine Abspiel-Leiste: überall, außer auf der Seite des Songs, der gerade läuft
+    val onPlayingSong = (top as? Screen.Demo)?.demoId == AudioHub.now?.demoId
+    val openPlaying: (NowPlaying) -> Unit = { n ->
+        if (data.bands.any { it.id == n.bandId }) go(Screen.Demo(n.bandId, n.demoId))
+    }
     if (showNav) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
             }
+            if (!onPlayingSong) MiniPlayer(openPlaying)
             BottomNav(
                 tabs = listOf(
                     NavTab(tabScreens[0], Icons.Default.Home),
@@ -474,8 +481,13 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         }
     } else {
         // Undurchsichtiger Hintergrund, damit nie das helle Fenster durchscheint
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.weight(1f)) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
+            }
+            if (!onPlayingSong && AudioHub.now != null) {
+                Box(Modifier.navigationBarsPadding()) { MiniPlayer(openPlaying) }
+            }
         }
     }
     }

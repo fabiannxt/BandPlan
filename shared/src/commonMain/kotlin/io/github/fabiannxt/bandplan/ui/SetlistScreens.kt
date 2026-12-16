@@ -432,17 +432,17 @@ fun SetlistScreen(
 ) {
     var removing by remember { mutableStateOf<SongInfo?>(null) }
     // Eigene Songs: Master-Spur direkt hier abspielen
-    val demoPlayer = remember { DemoPlayer() }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { demoPlayer.stop() } }
+    // Ein Abspieler für die ganze App: läuft weiter, wenn man die Liste verlässt
+    val demoPlayer = AudioHub.player
     var demoLoading by remember { mutableStateOf<String?>(null) }
-    fun playDemo(u: io.github.fabiannxt.bandplan.data.TrackUpload) {
+    fun playDemo(u: io.github.fabiannxt.bandplan.data.TrackUpload, demoId: String, title: String) {
         if (demoPlayer.playing == u.id) { demoPlayer.toggle(); return }
         demoLoading = u.id
         app.demoAudio(band, u.file) { file ->
             runOnMain {
                 if (demoLoading != u.id) return@runOnMain
                 demoLoading = null
-                if (file != null) demoPlayer.play(u.id, file)
+                if (file != null) AudioHub.play(NowPlaying(band.id, demoId, title, "Gesamt"), u.id, file)
             }
         }
     }
@@ -566,7 +566,7 @@ fun SetlistScreen(
                                             .size(44.dp)
                                             .clip(RoundedCornerShape(6.dp))
                                             .background(MaterialTheme.colorScheme.primary)
-                                            .clickable(enabled = master != null) { master?.let(::playDemo) },
+                                            .clickable(enabled = master != null) { if (master != null && demo != null) playDemo(master, demo.id, demo.title) },
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         when {

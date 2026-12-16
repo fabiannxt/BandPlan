@@ -298,14 +298,8 @@ fun DemosScreen(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: () -> Unit, onSheet: (String) -> Unit) {
-    val player = remember { DemoPlayer() }
-    DisposableEffect(Unit) { onDispose { player.stop() } }
-    LaunchedEffect(player.playing) {
-        while (player.playing != null) {
-            player.tick()
-            kotlinx.coroutines.delay(250)
-        }
-    }
+    // Ein Abspieler für die ganze App: läuft weiter, wenn man die Seite verlässt
+    val player = AudioHub.player
     /** Upload-ID, deren Datei gerade geladen wird. */
     var loading by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -350,7 +344,13 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 if (loading != u.id) return@runOnMain
                 loading = null
                 if (file == null) error = "Die Aufnahme konnte nicht geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler")
-                else player.play(u.id, file, startMs)
+                else {
+                    val track = demo.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
+                    AudioHub.play(
+                        NowPlaying(band.id, demo.id, demo.title, "$track v${versionOf(demo, u)}"),
+                        u.id, file, startMs,
+                    )
+                }
             }
         }
     }
