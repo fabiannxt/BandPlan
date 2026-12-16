@@ -20,7 +20,9 @@ if [ "$1" = "sim" ]; then
   sleep 25
   mkdir -p build/shots
   xcrun simctl io "$UDID" screenshot build/shots/start.png
-  if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "io.github.fabiannxt.bandplan"; then
+  # Erst komplett lesen, dann suchen (grep -q würde die Leitung früh schließen → falscher Fehler)
+  RUNNING=$(xcrun simctl spawn "$UDID" launchctl list || true)
+  if ! grep -q "io.github.fabiannxt.bandplan" <<<"$RUNNING"; then
     echo "FEHLER: iPhone-App läuft nicht (abgestürzt?)"
     ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i bandplan && \
       cat ~/Library/Logs/DiagnosticReports/BandPlan* 2>/dev/null | head -n 120
