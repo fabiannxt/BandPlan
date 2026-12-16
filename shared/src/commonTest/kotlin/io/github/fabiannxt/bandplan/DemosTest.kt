@@ -138,4 +138,26 @@ class RoomTest {
         )
     }
 
+    @Test
+    fun sheetEditsAppearInHistory() {
+        val sec = io.github.fabiannxt.bandplan.data.SheetSection("s1", "chords", "verse", order = 0.0)
+        var mine = Demos.create(emptyList(), "d1", "Testdemo", 1000)
+        mine = Demos.saveSheet(mine, "d1", emptyList(), listOf(sec), 2000)
+        // Gleich danach nochmal: wird zusammengefasst
+        mine = Demos.saveSheet(mine, "d1", listOf(sec.copy(at = 2000)), listOf(sec.copy(label = "x", kind = "custom")), 3000)
+        val tab = io.github.fabiannxt.bandplan.data.SheetSection(
+            "t1", "tabs", "verse", order = 0.0,
+            parts = listOf(io.github.fabiannxt.bandplan.data.SheetPart("p", instrument = "bass", text = "G|--")),
+        )
+        mine = Demos.saveSheet(mine, "d1", emptyList(), listOf(tab), 4000)
+        val view = Demos.merge(band(mine), me).single()
+        assertEquals(2, view.sheetEdits.size)
+        val (who, latest) = view.sheetEdits.first()
+        assertEquals("a", who)
+        assertEquals("tabs", latest.sheet)
+        assertEquals(listOf("bass"), latest.instruments)
+        assertTrue(latest.added)
+        assertEquals(3000, view.sheetEdits[1].second.at)
+        assertTrue(view.sheetEdits[1].second.added)
+    }
 }

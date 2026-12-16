@@ -1,5 +1,22 @@
 # Änderungen
 
+## 0.8.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Demo-Verlauf:** „Was ist passiert?“ zeigt jetzt auch, wer Songtext, Akkorde oder
+  Tabs hinzugefügt oder bearbeitet hat (bei Tabs mit Instrument).
+- **Bandkalender:** Direkt aneinander grenzende „kann nicht“-Zeiten sehen aus wie ein Block;
+  wer wann nicht kann, steht weiter an der richtigen Stelle.
+- **Proberaum:** „Raum reserviert“ lässt sich antippen und öffnet den Buchungsplan.
+- **Setlists:** Mit Spotify und Tidal verbunden steht auf der Kachel „SPOTIFY · TIDAL“
+  statt einer „2“.
+- **Abspielen merken:** Beim Abspielen eines Songs kannst du „Diese Entscheidung merken“
+  ankreuzen. Ändern: Einstellungen → Musikdienste → „Songs abspielen in“.
+- **Aufbau übernehmen:** Ein leeres Notenblatt (Akkorde, Tabs, Songtext) übernimmt auf
+  Wunsch den Aufbau aus einem der anderen Blätter.
+- **Kalender-Hilfe:** Die Kalender-Diagnose sagt jetzt genauer, woran es hakt
+  (Android-Version, Kontoarten, synchronisierte Kalender, Fehlerart; ohne Namen).
+
 ## 0.7.0 – 16.12.2026
 
 **Kurz zusammengefasst:**

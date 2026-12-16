@@ -333,3 +333,14 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      und laden, Einladung teilen, Spotify/Tidal verbinden (Browser → zurück in die App),
      Zurück per Pfeil und per Wischen vom linken Rand, Songtext: Bildschirm bleibt an.
 109. **iPhone – Update:** neue Version in SideStore → Aktualisieren → Daten noch da.
+110. **Demo-Verlauf:** Akkorde/Tabs/Songtext speichern → unter „Was ist passiert?“ steht
+     „… hat die Akkorde hinzugefügt/bearbeitet“ (Tabs mit Instrument).
+111. **Kalenderblöcke:** Zwei Mitglieder direkt nacheinander belegt → eine Fläche, beide
+     Texte an ihrer Zeit.
+112. **Raum reserviert:** Nach „Reserviert“ den Text „Raum reserviert ↗“ antippen →
+     Buchungsplan öffnet sich; „Rückgängig“ geht weiter.
+113. **Setlist-Kachel:** Liste mit Spotify und Tidal → „SPOTIFY · TIDAL“ lesbar.
+114. **Abspielen merken:** Song antippen → „Diese Entscheidung merken“ + Spotify → nächstes
+     Mal ohne Frage; Einstellungen → Musikdienste → „Fragen“ → fragt wieder.
+115. **Aufbau übernehmen:** Leeres Tab-Blatt → „Aufbau von „Akkorde“ übernehmen“ → gleiche
+     Teile in gleicher Reihenfolge.
