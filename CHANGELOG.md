@@ -6,7 +6,9 @@
 - **Aufnahmen (Versionen) löschen:** Spur → „+“ → „Versionen“ → Mülleimer an einer Version.
   Sie verschwindet für alle aus dem Verlauf, samt Kommentaren; die vorige wird wieder aktuell
   (bei der einzigen Version ist die Spur danach leer). Löschen darf, wer sie hochgeladen hat,
-  sowie Gründer und Co-Gründer. Die Datei wird auch vom Handy entfernt.
+  sowie Gründer und Co-Gründer. Die Datei wird auch vom Handy und vom Server entfernt
+  (gibt Speicherplatz frei; beim Löschen eines ganzen Songs ebenso). Dafür ist eine kleine
+  Änderung an der Datenbank nötig (`supabase/migrations/20261216160000_bp_files_delete.sql`).
 - **Untere Leisten gleich breit:** Navigation und Abspiel-Leiste nutzen jetzt beide die
   volle Breite mit gleichem Rand.
 

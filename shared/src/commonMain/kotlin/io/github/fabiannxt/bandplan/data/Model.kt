@@ -221,6 +221,8 @@ data class AppData(
     val ignoredEvents: Set<String> = emptySet(),
     /** Gewählte Griff-Variante je Akkord (Griffbilder). Nur auf diesem Handy. */
     val chordVariants: Map<String, Int> = emptyMap(),
+    /** Dateien, die noch vom Server gelöscht werden müssen: „Raum/Datei-ID“ → Fehlversuche */
+    val pendingFileRemovals: Map<String, Int> = emptyMap(),
     /** Songs abspielen in "spotify"/"tidal" ohne Nachfrage; "" = fragen. Nur auf diesem Handy. */
     val playService: String = "",
     /** Transponierung je Demo (Halbtöne, nur Anzeige auf diesem Handy) */

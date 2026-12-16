@@ -85,6 +85,22 @@ class FileStore(
         return target
     }
 
+    /**
+     * Datei vom Server löschen (abgesprochen am 16.12.2026: gelöschte Aufnahmen geben ihren
+     * Platz frei). true = gelöscht, false = (noch) nicht – später nochmal versuchen.
+     */
+    fun remove(roomId: String, fileId: String): Boolean = try {
+        // „remove“-Schnittstelle (Vorgang object.delete_many – nur dafür gibt es eine Regel)
+        val r = Net.request(
+            "DELETE", "$url/storage/v1/object/$bucket", supabaseHeaders(key),
+            """{"prefixes":["$roomId/$fileId"]}""".encodeToByteArray(), "application/json",
+        )
+        // Antwort: Liste der gelöschten Dateien; leer = nichts gelöscht
+        r.ok && r.text().contains(fileId)
+    } catch (e: NetException) {
+        false
+    }
+
     fun isLocal(file: DemoFile) = LocalFiles.exists(local(file.id, file.ext))
 
     /**

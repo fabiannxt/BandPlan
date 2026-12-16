@@ -26,8 +26,11 @@ neue Absprachen dort mit eintragen.
   **Zusätzlich abgesprochen (14.12.2026):** Supabase Storage (Bucket `bp-files`) für die
   Tonspuren der Demos. Dateien werden auf dem Handy mit dem Bandschlüssel verschlüsselt,
   Pfad = Raum-Kennung/zufällige ID; nicht auflistbar, nur neue Dateien hochladen,
-  kein Überschreiben/Löschen, max. 50 MB. WAV/FLAC und Dateien über 20 MB werden vorher
+  kein Überschreiben, max. 50 MB. WAV/FLAC und Dateien über 20 MB werden vorher
   in M4A umgewandelt.
+  **Geändert (16.12.2026):** Löschen ist erlaubt, damit gelöschte Aufnahmen/Songs ihren
+  Platz freigeben (Regeln SELECT+DELETE nur für Pfade Raum/Datei-ID; Risiko besprochen:
+  (Ex-)Mitglieder mit Bandschlüssel könnten Dateien ihres Raums löschen, nie lesen).
   **Zusätzlich abgesprochen (14.12.2026):** Spotify Web API und TIDAL API
   (nur nach Anmeldung des Mitglieds, OAuth mit PKCE ohne Secret, ohne SDK)
   für Setlists ↔ Playlists. Zugangsdaten bleiben nur auf dem Handy und kommen

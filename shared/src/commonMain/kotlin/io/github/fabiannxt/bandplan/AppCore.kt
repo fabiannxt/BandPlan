@@ -174,6 +174,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         sync.poll()
         syncRehearsals()
         cleanupDemoFiles()
+        if (store.data.value.pendingFileRemovals.isNotEmpty()) removePendingFiles()
         if (nowMs() - lastFullMusic > MUSIC_ALL_MS) syncMusic()
     }
 
@@ -336,8 +337,16 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.rename(it, demoId, title, nowMs()) }
 
     override fun deleteDemo(band: Band, demoId: String) {
+        // Alle Aufnahmen des Songs geben ihren Platz auf dem Server frei
+        val fileIds = demoView(band, demoId)?.uploads?.map { it.file.id }?.toSet().orEmpty()
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.delete(it, demoId, nowMs()) }
-        worker.execute { cleanupDemoFiles() }
+        if (fileIds.isNotEmpty()) {
+            store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + fileIds.map { f -> "${band.id}/$f" to 0 }) }
+        }
+        worker.execute {
+            cleanupDemoFiles()
+            removePendingFiles()
+        }
     }
 
     override fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
@@ -416,8 +425,29 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     override fun removeUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeUpload(it, demoId, upload.id, nowMs()) }
-        // Nicht mehr gebrauchte Datei auch auf dem Handy entfernen
-        worker.execute { cleanupDemoFiles() }
+        // Datei auch vom Server löschen – aber nur, wenn keine andere Version sie noch nutzt
+        // (z. B. „Wiederherstellen“ legt eine neue Version mit derselben Datei an)
+        val stillUsed = demoView(band, demoId)?.uploads?.any { it.file.id == upload.file.id } == true
+        if (!stillUsed) {
+            store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + ("${band.id}/${upload.file.id}" to 0)) }
+        }
+        worker.execute {
+            cleanupDemoFiles()
+            removePendingFiles()
+        }
+    }
+
+    /** Ausstehende Server-Löschungen erledigen (klappt es nicht, beim nächsten Start erneut). */
+    private fun removePendingFiles() {
+        store.data.value.pendingFileRemovals.forEach { (entry, tries) ->
+            val (room, id) = entry.split('/').takeIf { it.size == 2 } ?: return@forEach
+            val done = files.remove(room, id)
+            store.update {
+                // Nach vielen Versuchen aufgeben (Datei schon weg oder Löschen nicht freigeschaltet)
+                if (done || tries >= 20) it.copy(pendingFileRemovals = it.pendingFileRemovals - entry)
+                else it.copy(pendingFileRemovals = it.pendingFileRemovals + (entry to tries + 1))
+            }
+        }
     }
 
     override fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment) =
@@ -1162,6 +1192,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun leave(band: Band) = worker.execute {
         sync.leave(band)
         cleanupDemoFiles()
+        removePendingFiles()
     }
 
     /** Nach Profil-Änderungen: neuen Namen/Bild schicken. */

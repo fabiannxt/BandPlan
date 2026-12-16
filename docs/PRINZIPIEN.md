@@ -59,8 +59,9 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - Echtzeit-Signale sind **inhaltslos** („hier hat sich etwas geändert“) – die Daten
   holt sich die App danach verschlüsselt selbst.
 - Dateien (z. B. Audio) werden **vor dem Hochladen auf dem Handy verschlüsselt**;
-  Dateinamen sind zufällig, Ordner nicht auflistbar, nur neue Dateien anlegen
-  (kein Überschreiben, kein Löschen von außen), Größenbegrenzung.
+  Dateinamen sind zufällig, Ordner für Fremde nicht auflistbar, nur neue Dateien anlegen
+  (kein Überschreiben), Größenbegrenzung. Gelöschtes darf seinen Platz freigeben –
+  das ist eine bewusste Abwägung mit der Besitzerin (wer den Pfad kennt, könnte löschen).
 - Server-Standort möglichst in der EU.
 
 ### 2.3 Externe Dienste mit Konto (z. B. Spotify, Tidal)
