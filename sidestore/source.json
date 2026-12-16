@@ -17,13 +17,28 @@
       "tintColor": "#FF5F00",
       "category": "utilities",
       "screenshots": [],
-      "versions": [],
+      "versions": [
+        {
+          "version": "0.7.0",
+          "buildVersion": "0.7.0",
+          "date": "2026-12-16",
+          "localizedDescription": "## 0.7.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **BandPlan gibt es jetzt auch für das iPhone.** Gleiche Funktionen wie auf Android,\n  gleicher Code. Installation kostenlos über SideStore; Anleitung: `docs/IPHONE.md`.\n- **iPhone-Kalender:** alle in den iPhone-Einstellungen eingerichteten Konten\n  (iCloud, Outlook, Google …). Geteilt wird wie immer nur „belegt von–bis“.\n- **Android:** unverändert.\n\nEinzelheiten:\n\n### 16.12.2026 (iPhone-App)\n- iPhone-App mit allen Funktionen: Profil, Bands, Einladungen, Kalender lesen und feste\n  Proben eintragen (EventKit), Demos hochladen/abspielen/speichern (WAV/FLAC und große\n  Dateien werden in M4A umgewandelt), Setlists mit Spotify/Tidal, Sicherung speichern und\n  laden, Fotos (Fotoauswahl des Systems, ohne Zugriff auf die ganze Mediathek).\n- Zurück auf dem iPhone: Pfeil oben links oder vom linken Rand wischen.\n- Datenschutz wie auf Android: App-Daten sind von der iCloud-Sicherung ausgenommen;\n  Verbindungen nur zur bandeigenen Datenbank und (nach Anmeldung) zu Spotify/Tidal.\n- Jedes Release enthält jetzt auch die iPhone-Datei (`BandPlan-….ipa`). Die\n  SideStore-Quelle (`sidestore/source.json`) wird dabei automatisch aktualisiert, damit\n  iPhones neue Versionen angezeigt bekommen.\n- Prüfung: Die iPhone-App wird bei jeder Änderung und vor jedem Release auf dem Mac von\n  GitHub gebaut und im iPhone-Simulator gestartet.\n\n### 16.12.2026 (iPhone-Umbau: Verschlüsselung)\n- Intern: Verschlüsselung und digitale Unterschriften gibt es jetzt auch für das iPhone\n  (Apple-Krypto über die freie Bibliothek cryptography-kotlin, ohne Netzwerk). Ein Test\n  mit festen Prüfwerten aus der Android-Krypto läuft auf Android und auf dem\n  iPhone-Simulator: beide lesen dieselben Bandschlüssel, Daten und Unterschriften.\n- Intern: Kotlin 2.2.",
+          "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.7.0/BandPlan-0.7.0.ipa",
+          "size": 15491849,
+          "minOSVersion": "15.0"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {
           "NSCalendarsFullAccessUsageDescription": "BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein."
         }
-      }
+      },
+      "version": "0.7.0",
+      "versionDate": "2026-12-16",
+      "versionDescription": "## 0.7.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **BandPlan gibt es jetzt auch für das iPhone.** Gleiche Funktionen wie auf Android,\n  gleicher Code. Installation kostenlos über SideStore; Anleitung: `docs/IPHONE.md`.\n- **iPhone-Kalender:** alle in den iPhone-Einstellungen eingerichteten Konten\n  (iCloud, Outlook, Google …). Geteilt wird wie immer nur „belegt von–bis“.\n- **Android:** unverändert.\n\nEinzelheiten:\n\n### 16.12.2026 (iPhone-App)\n- iPhone-App mit allen Funktionen: Profil, Bands, Einladungen, Kalender lesen und feste\n  Proben eintragen (EventKit), Demos hochladen/abspielen/speichern (WAV/FLAC und große\n  Dateien werden in M4A umgewandelt), Setlists mit Spotify/Tidal, Sicherung speichern und\n  laden, Fotos (Fotoauswahl des Systems, ohne Zugriff auf die ganze Mediathek).\n- Zurück auf dem iPhone: Pfeil oben links oder vom linken Rand wischen.\n- Datenschutz wie auf Android: App-Daten sind von der iCloud-Sicherung ausgenommen;\n  Verbindungen nur zur bandeigenen Datenbank und (nach Anmeldung) zu Spotify/Tidal.\n- Jedes Release enthält jetzt auch die iPhone-Datei (`BandPlan-….ipa`). Die\n  SideStore-Quelle (`sidestore/source.json`) wird dabei automatisch aktualisiert, damit\n  iPhones neue Versionen angezeigt bekommen.\n- Prüfung: Die iPhone-App wird bei jeder Änderung und vor jedem Release auf dem Mac von\n  GitHub gebaut und im iPhone-Simulator gestartet.\n\n### 16.12.2026 (iPhone-Umbau: Verschlüsselung)\n- Intern: Verschlüsselung und digitale Unterschriften gibt es jetzt auch für das iPhone\n  (Apple-Krypto über die freie Bibliothek cryptography-kotlin, ohne Netzwerk). Ein Test\n  mit festen Prüfwerten aus der Android-Krypto läuft auf Android und auf dem\n  iPhone-Simulator: beide lesen dieselben Bandschlüssel, Daten und Unterschriften.\n- Intern: Kotlin 2.2.",
+      "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.7.0/BandPlan-0.7.0.ipa",
+      "size": 15491849
     }
   ],
   "news": []
