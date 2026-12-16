@@ -12,8 +12,8 @@ import platform.EventKit.EKAuthorizationStatusAuthorized
 import platform.EventKit.EKCalendar
 import platform.EventKit.EKEntityType
 import platform.EventKit.EKEvent
-import platform.EventKit.EKEventAvailability
-import platform.EventKit.EKEventStatus
+import platform.EventKit.EKEventAvailabilityFree
+import platform.EventKit.EKEventStatusCanceled
 import platform.EventKit.EKEventStore
 import platform.EventKit.EKSpan
 import platform.Foundation.NSCalendar
@@ -117,20 +117,22 @@ object IosCalendar : CalendarAccess {
         val cals = calendarIds?.let { set -> allCalendars().filter { idFor(it.calendarIdentifier) in set } }
         if (cals != null && cals.isEmpty()) return emptyList()
         val cal = NSCalendar.currentCalendar
-        return find(from, to, cals).filter { it.status != EKEventStatus.EKEventStatusCanceled }.map { e ->
+        return find(from, to, cals).filter { it.status != EKEventStatusCanceled }.map { e ->
             var start = ms(e.startDate)
             var end = ms(e.endDate)
-            if (e.allDay) {
+            val sd = e.startDate
+            val ed = e.endDate
+            if (e.allDay && sd != null && ed != null) {
                 // Ganztägig: von Tagesbeginn bis Beginn des Folgetags (wie auf Android)
-                start = ms(cal.startOfDayForDate(e.startDate))
-                end = ms(cal.dateByAddingUnit(NSCalendarUnitDay, 1, cal.startOfDayForDate(e.endDate), 0u))
+                start = ms(cal.startOfDayForDate(sd))
+                end = ms(cal.dateByAddingUnit(NSCalendarUnitDay, 1, cal.startOfDayForDate(ed), 0u))
             }
             CalendarEvent(
                 start = start,
                 end = end,
                 title = e.title.orEmpty(),
                 allDay = e.allDay,
-                busy = e.availability != EKEventAvailability.EKEventAvailabilityFree,
+                busy = e.availability != EKEventAvailabilityFree,
                 eventId = idFor(e.eventIdentifier),
             )
         }.sortedBy { it.start }
