@@ -42,7 +42,7 @@ data class NowPlaying(
 /**
  * Ein Abspieler für die ganze App (eigene Demo-Aufnahmen, nicht Spotify/Tidal):
  * Die Aufnahme läuft weiter, wenn man die Song-Seite verlässt, solange die App offen ist.
- * Geht die App in den Hintergrund oder wird geschlossen, hört sie auf ([stop]).
+ * Geht die App in den Hintergrund, pausiert sie ([pause]); wird die App beendet, ist sie weg.
  */
 object AudioHub {
     internal val player = DemoPlayer()
@@ -54,7 +54,15 @@ object AudioHub {
         player.play(id, path, startMs)
     }
 
-    /** Anhalten und Leiste ausblenden (z. B. wenn die App in den Hintergrund geht). */
+    /**
+     * App geht in den Hintergrund: nur pausieren. Die Leiste bleibt mit Song und Stelle erhalten,
+     * beim Zurückkommen kann man weiterhören. Wird die App ganz beendet, ist alles weg.
+     */
+    fun pause() {
+        if (player.playing != null && !player.paused) player.toggle()
+    }
+
+    /** Anhalten und Leiste ausblenden. */
     fun stop() {
         player.stop()
         now = null

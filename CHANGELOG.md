@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (Pause statt Stopp im Hintergrund)
+- Verlässt du die App, **pausiert** eine laufende Aufnahme nur. Kommst du zurück, steht die
+  Abspiel-Leiste noch mit Song und Stelle da und du kannst weiterhören. Wird die App ganz
+  beendet, ist die Leiste weg.
+
 ### 16.12.2026 (Keine verwaisten Dateien)
 - Beim Löschen einer **Spur** werden ihre Aufnahmen auch vom Server gelöscht – außer sie
   gehören zu einem gespeicherten Stand (dort bleiben sie abspielbar).

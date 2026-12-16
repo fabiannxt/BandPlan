@@ -77,8 +77,8 @@ object BandPlanIos {
         visible?.cancel()
         visible = null
         core.liveStop()
-        // Eigene Aufnahmen hören auf, wenn die App nicht mehr sichtbar ist
-        io.github.fabiannxt.bandplan.ui.AudioHub.stop()
+        // Eigene Aufnahmen pausieren, wenn die App nicht mehr sichtbar ist (Stelle bleibt)
+        io.github.fabiannxt.bandplan.ui.AudioHub.pause()
     }
 }
 

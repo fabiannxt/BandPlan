@@ -394,3 +394,6 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      Rückfrage → v2 weg, v1 aktuell, anderes Handy ebenso; Spur mit nur 1 Version → löschen →
      „LEER“. Als normales Mitglied fremde Version: kein Mülleimer.
 135. **Leisten:** Etwas abspielen → Abspiel-Leiste und Navigation unten gleich breit.
+136. **Pause im Hintergrund:** Aufnahme abspielen → Home-Taste → Ton stoppt → App wieder
+     öffnen → Leiste zeigt Song und dieselbe Stelle, Abspielen geht weiter; App ganz beenden
+     (aus „Zuletzt verwendet“ wischen) → beim Öffnen keine Leiste.

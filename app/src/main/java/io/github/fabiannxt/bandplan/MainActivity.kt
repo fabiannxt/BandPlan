@@ -67,10 +67,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** App nicht mehr sichtbar (geschlossen oder gewechselt): eigene Aufnahmen hören auf. */
+    /** App nicht mehr sichtbar: eigene Aufnahmen pausieren (Stelle bleibt zum Weiterhören). */
     override fun onStop() {
         super.onStop()
-        io.github.fabiannxt.bandplan.ui.AudioHub.stop()
+        io.github.fabiannxt.bandplan.ui.AudioHub.pause()
     }
 
     override fun onNewIntent(intent: Intent) {
