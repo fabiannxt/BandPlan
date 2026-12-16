@@ -16,6 +16,8 @@
   Wunsch den Aufbau aus einem der anderen Blätter.
 - **Kalender-Hilfe:** Die Kalender-Diagnose sagt jetzt genauer, woran es hakt
   (Android-Version, Kontoarten, synchronisierte Kalender, Fehlerart; ohne Namen).
+- **Schnellere Releases:** Android wartet nicht mehr auf den Mac von GitHub; die
+  iPhone-Datei wird ans selbe Release nachgereicht, sobald sie fertig ist.
 
 ## 0.7.0 – 16.12.2026
 
