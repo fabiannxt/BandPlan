@@ -1,6 +1,15 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.13.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Mischpult:** alle Spuren eines Songs gleichzeitig, mit Lautstärke, Stumm und Solo.
+- **„NEU“-Markierungen** für Songs, Aufnahmen, Kommentare und Notizen.
+- **Rückfrage und Rückgängig** beim Löschen.
+- **Songs und Spuren per Ziehen** sortieren.
+- **@Name erwähnen** in Kommentaren und Notizen – die Person sieht es in den Neuigkeiten.
+
+Einzelheiten:
 
 ### 16.12.2026 (Mischpult, NEU, Rückgängig, Ziehen, Erwähnen)
 - **Mischpult:** Im Song alle Spuren gleichzeitig abspielen (ohne „Gesamt“). Je Spur ein
