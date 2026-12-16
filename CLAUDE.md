@@ -3,6 +3,8 @@
 Planungs-App für Bands (Android). Erste Funktionen: eigenes Profil,
 Band gründen und einladen, gemeinsamer Kalender zur Probenzeitfindung.
 Bauplan: `docs/ARCHITEKTUR.md`.
+Alle Prinzipien ausführlich (auch als Vorlage für neue Apps): `docs/PRINZIPIEN.md` –
+neue Absprachen dort mit eintragen.
 
 ## Datenschutz (nicht verhandelbar)
 
