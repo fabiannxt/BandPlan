@@ -1,8 +1,14 @@
 name: Release
 
 # Startet nur von Hand: Actions → Release → Run workflow (auf main).
-# Baut, testet (Unit-Tests + Emulator), signiert und veröffentlicht die APK
-# als GitHub-Release mit Versions-Tag. Obtainium findet neue Versionen dort.
+# Android und iPhone laufen gleichzeitig:
+#  - android: baut, testet (Unit-Tests + Emulator), signiert und veröffentlicht die APK
+#    sofort als GitHub-Release mit Versions-Tag (Obtainium findet sie dort).
+#    Wartet NICHT auf den Mac von GitHub (der hat oft lange Wartezeiten).
+#  - iphone: testet im iPhone-Simulator, startet die App dort, baut die IPA.
+#  - iphone-veroeffentlichen: hängt die IPA an dasselbe Release an und aktualisiert die
+#    SideStore-Quelle. Schlägt nur der iPhone-Teil fehl, ist Android trotzdem draußen;
+#    dann reicht „Re-run failed jobs“.
 on:
   workflow_dispatch:
 
@@ -41,8 +47,7 @@ jobs:
           path: iosApp/build/BandPlan.ipa
           retention-days: 3
 
-  release:
-    needs: iphone
+  android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -101,26 +106,42 @@ jobs:
             if adb logcat -d -b crash | grep -q "io.github.fabiannxt.bandplan"; then adb logcat -d -b crash; exit 1; fi
             echo "Emulator-Durchlauf in Ordnung"
 
+      - name: Veröffentlichen (Android)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          # Änderungen seit dem letzten Release aus dem CHANGELOG (Abschnitt bis zum vorigen Release)
+          awk '/^## /{n++} n==1' CHANGELOG.md > notes.md || true
+          [ -s notes.md ] || echo "Siehe CHANGELOG.md" > notes.md
+          echo "" >> notes.md
+          echo "_Die iPhone-Datei wird nachgereicht, sobald sie fertig gebaut und geprüft ist._" >> notes.md
+          gh release create "v$V" "BandPlan-$V.apk" --target "$GITHUB_SHA" --title "BandPlan $V" --notes-file notes.md
+
+  iphone-veroeffentlichen:
+    needs: [android, iphone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: ipa
 
-      - name: Veröffentlichen
+      - name: iPhone-Datei ans Release hängen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=${{ steps.v.outputs.version }}
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           mv BandPlan.ipa "BandPlan-$V.ipa"
-          # Änderungen seit dem letzten Release aus dem CHANGELOG (Abschnitt bis zum vorigen Release)
+          gh release upload "v$V" "BandPlan-$V.ipa" --clobber
           awk '/^## /{n++} n==1' CHANGELOG.md > notes.md || true
           [ -s notes.md ] || echo "Siehe CHANGELOG.md" > notes.md
-          gh release create "v$V" "BandPlan-$V.apk" "BandPlan-$V.ipa" --target main --title "BandPlan $V" --notes-file notes.md
+          gh release edit "v$V" --notes-file notes.md
 
       - name: SideStore-Quelle aktualisieren (iPhone-Updates)
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          V=${{ steps.v.outputs.version }}
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           python3 sidestore/update.py "$V" "$(date -u +%Y-%m-%d)" "$(stat -c %s "BandPlan-$V.ipa")" notes.md
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
