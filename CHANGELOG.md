@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (iPhone-Release robuster)
+- Intern: Das iPhone-Release kann bei Engpässen auf einem anderen Mac von GitHub laufen.
+
 ### 16.12.2026 (iPhone: Sperren)
 - **iPhone:** Beim Sperren des Bildschirms läuft eine eigene Aufnahme jetzt weiter, wie auf
   Android. Verlässt du die App, pausiert sie (Stelle bleibt). Voraussetzung: Das iPhone hat
