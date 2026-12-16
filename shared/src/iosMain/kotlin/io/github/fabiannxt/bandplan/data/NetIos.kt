@@ -69,7 +69,7 @@ actual object Net {
         long: Boolean,
     ): HttpResponse {
         val nsUrl = NSURL.URLWithString(url) ?: throw NetException()
-        val req = NSMutableURLRequest.requestWithURL(nsUrl)
+        val req = NSMutableURLRequest(uRL = nsUrl)
         req.setHTTPMethod(method)
         req.timeoutInterval = if (long) 300.0 else 20.0
         headers.forEach { (k, v) -> req.setValue(v, forHTTPHeaderField = k) }
