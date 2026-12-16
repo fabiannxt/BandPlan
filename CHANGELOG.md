@@ -1,6 +1,13 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.10.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Kommentare mit Zeitmarke** an Demo-Spuren („1:23 – Bass hier zu laut“).
+- **Griffbilder** für Akkorde, mehrere Griffe pro Akkord zum Durchwechseln.
+- **Direkt in der App aufnehmen** (neue Berechtigung: Mikrofon, nur beim Aufnehmen).
+
+Einzelheiten:
 
 ### 16.12.2026 (Kommentare, Griffbilder, Aufnehmen)
 - **Kommentare mit Zeitmarke an Demo-Spuren:** Beim Abspielen „Kommentar bei 1:23“ tippen,
