@@ -1,9 +1,65 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+
 package io.github.fabiannxt.bandplan.data
 
-/**
- * iPhone: Internet (NSURLSession), Dateien (NSFileManager), Warten und Land.
- * Kommt in Schritt 3 des iPhone-Umbaus – dann mit Mac-Build auf GitHub geprüft.
- */
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import platform.Foundation.NSData
+import platform.Foundation.NSDate
+import platform.Foundation.NSError
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileModificationDate
+import platform.Foundation.NSFileSize
+import platform.Foundation.NSHTTPURLResponse
+import platform.Foundation.NSLocale
+import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.NSMutableURLRequest
+import platform.Foundation.NSNumber
+import platform.Foundation.NSThread
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLSession
+import platform.Foundation.NSURLSessionWebSocketMessage
+import platform.Foundation.NSURLSessionWebSocketTask
+import platform.Foundation.create
+import platform.Foundation.currentLocale
+import platform.Foundation.dataTaskWithRequest
+import platform.Foundation.dataWithContentsOfFile
+import platform.Foundation.setHTTPBody
+import platform.Foundation.setHTTPMethod
+import platform.Foundation.setTimeoutInterval
+import platform.Foundation.setValue
+import platform.Foundation.timeIntervalSince1970
+import platform.Foundation.writeToFile
+import platform.darwin.DISPATCH_TIME_FOREVER
+import platform.darwin.dispatch_semaphore_create
+import platform.darwin.dispatch_semaphore_signal
+import platform.darwin.dispatch_semaphore_wait
+import platform.posix.memcpy
+
+// iPhone: Internet (NSURLSession), Dateien (NSFileManager), Warten und Land.
+
+fun ByteArray.toNSData(): NSData =
+    if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
+
+fun NSData.toByteArray(): ByteArray {
+    val n = length.toInt()
+    if (n == 0) return ByteArray(0)
+    val out = ByteArray(n)
+    out.usePinned { memcpy(it.addressOf(0), bytes, length) }
+    return out
+}
+
+private class Holder {
+    var response: HttpResponse? = null
+    var error: NetException? = null
+}
+
+private fun netError(e: NSError): NetException = when (e.code) {
+    -1009L, -1003L, -1004L, -1005L -> NetException(noInternet = true) // kein Internet / Server unbekannt
+    -1001L -> NetException(timeout = true)
+    else -> NetException()
+}
+
 actual object Net {
     actual fun request(
         method: String,
@@ -12,24 +68,104 @@ actual object Net {
         body: ByteArray?,
         contentType: String?,
         long: Boolean,
-    ): HttpResponse = TODO("iPhone: folgt in Schritt 3")
+    ): HttpResponse {
+        val nsUrl = NSURL.URLWithString(url) ?: throw NetException()
+        val req = NSMutableURLRequest.requestWithURL(nsUrl)
+        req.setHTTPMethod(method)
+        req.setTimeoutInterval(if (long) 300.0 else 20.0)
+        headers.forEach { (k, v) -> req.setValue(v, forHTTPHeaderField = k) }
+        if (contentType != null) req.setValue(contentType, forHTTPHeaderField = "Content-Type")
+        if (body != null) req.setHTTPBody(body.toNSData())
+        val done = dispatch_semaphore_create(0)
+        val holder = Holder()
+        NSURLSession.sharedSession.dataTaskWithRequest(req) { data, response, error ->
+            if (error != null) {
+                holder.error = netError(error)
+            } else {
+                val http = response as? NSHTTPURLResponse
+                val hdrs = http?.allHeaderFields?.entries
+                    ?.associate { (k, v) -> k.toString().lowercase() to v.toString() } ?: emptyMap()
+                holder.response = HttpResponse(http?.statusCode?.toInt() ?: 0, data?.toByteArray() ?: ByteArray(0), hdrs)
+            }
+            dispatch_semaphore_signal(done)
+        }.resume()
+        dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER)
+        holder.error?.let { throw it }
+        return holder.response ?: throw NetException()
+    }
 
-    actual fun webSocket(url: String, listener: WebSocketListener): WebSocketConnection =
-        TODO("iPhone: folgt in Schritt 3")
+    actual fun webSocket(url: String, listener: WebSocketListener): WebSocketConnection {
+        val task: NSURLSessionWebSocketTask = NSURLSession.sharedSession.webSocketTaskWithURL(NSURL.URLWithString(url)!!)
+        var closed = false
+        fun close() {
+            if (closed) return
+            closed = true
+            listener.onClosed()
+        }
+        fun receive() {
+            task.receiveMessageWithCompletionHandler { message, error ->
+                if (error != null) {
+                    close()
+                } else {
+                    message?.string?.let(listener::onMessage)
+                    receive()
+                }
+            }
+        }
+        task.resume()
+        receive()
+        // Nachrichten vor dem Verbindungsaufbau stellt URLSession selbst hinten an
+        listener.onOpen()
+        return object : WebSocketConnection {
+            override fun send(text: String) {
+                task.sendMessage(NSURLSessionWebSocketMessage(text)) { error -> if (error != null) close() }
+            }
+            override fun close() {
+                closed = true
+                task.cancel()
+            }
+        }
+    }
 }
 
 actual object LocalFiles {
-    actual fun exists(path: String): Boolean = TODO("iPhone: folgt in Schritt 3")
-    actual fun length(path: String): Long = TODO("iPhone: folgt in Schritt 3")
-    actual fun readBytes(path: String): ByteArray? = TODO("iPhone: folgt in Schritt 3")
-    actual fun writeAtomic(path: String, data: ByteArray): Unit = TODO("iPhone: folgt in Schritt 3")
-    actual fun append(path: String, text: String): Unit = TODO("iPhone: folgt in Schritt 3")
-    actual fun rename(from: String, to: String): Boolean = TODO("iPhone: folgt in Schritt 3")
-    actual fun delete(path: String): Unit = TODO("iPhone: folgt in Schritt 3")
-    actual fun mkdirs(dir: String): Unit = TODO("iPhone: folgt in Schritt 3")
-    actual fun list(dir: String): Map<String, Long> = TODO("iPhone: folgt in Schritt 3")
+    private val fm get() = NSFileManager.defaultManager
+
+    actual fun exists(path: String): Boolean = fm.fileExistsAtPath(path)
+
+    actual fun length(path: String): Long =
+        (fm.attributesOfItemAtPath(path, null)?.get(NSFileSize) as? NSNumber)?.longLongValue ?: 0L
+
+    actual fun readBytes(path: String): ByteArray? = NSData.dataWithContentsOfFile(path)?.toByteArray()
+
+    actual fun writeAtomic(path: String, data: ByteArray) {
+        data.toNSData().writeToFile(path, atomically = true)
+    }
+
+    actual fun append(path: String, text: String) {
+        writeAtomic(path, (readBytes(path) ?: ByteArray(0)) + text.encodeToByteArray())
+    }
+
+    actual fun rename(from: String, to: String): Boolean {
+        if (fm.fileExistsAtPath(to)) fm.removeItemAtPath(to, null)
+        return fm.moveItemAtPath(from, toPath = to, error = null)
+    }
+
+    actual fun delete(path: String) {
+        fm.removeItemAtPath(path, null)
+    }
+
+    actual fun mkdirs(dir: String) {
+        fm.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)
+    }
+
+    actual fun list(dir: String): Map<String, Long> =
+        (fm.contentsOfDirectoryAtPath(dir, null) ?: emptyList<Any?>()).mapNotNull { it as? String }.associateWith { name ->
+            val date = fm.attributesOfItemAtPath("$dir/$name", null)?.get(NSFileModificationDate) as? NSDate
+            ((date?.timeIntervalSince1970 ?: 0.0) * 1000).toLong()
+        }
 }
 
-actual fun sleepMs(ms: Long): Unit = TODO("iPhone: folgt in Schritt 3")
+actual fun sleepMs(ms: Long) = NSThread.sleepForTimeInterval(ms / 1000.0)
 
-actual fun countryCode(): String = TODO("iPhone: folgt in Schritt 3")
+actual fun countryCode(): String = NSLocale.currentLocale.objectForKey(NSLocaleCountryCode) as? String ?: ""
