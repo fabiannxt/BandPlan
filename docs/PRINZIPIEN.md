@@ -167,6 +167,8 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   Netzwerk, Abgleich **und die gesamte Oberfläche** liegen in einem gemeinsamen Modul
   (`shared`). Android und iPhone sind nur dünne Rahmen mit Gerätefunktionen
   (Kalender, Dateien, Audio, Teilen …) über `expect/actual`.
+- **Beide Plattformen immer gleich:** Jede Funktion wird für Android und iPhone gebaut;
+  die iPhone-Prüfung läuft bei jeder Änderung mit und wird nicht abgebrochen.
 - **Eine Steuerung (`AppCore`)** hinter einer Schnittstelle (`UiActions`) – die Oberfläche
   ruft nur diese auf. So lässt sich die Oberfläche auch mit Vorschau-Daten zeigen.
 - **Verschlüsselung plattformübergreifend testen:** feste Prüfwerte (mit der einen

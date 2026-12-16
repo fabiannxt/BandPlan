@@ -1,5 +1,12 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 16.12.2026 (iPhone: Sperren)
+- **iPhone:** Beim Sperren des Bildschirms läuft eine eigene Aufnahme jetzt weiter, wie auf
+  Android. Verlässt du die App, pausiert sie (Stelle bleibt). Voraussetzung: Das iPhone hat
+  einen Code; ohne Code pausiert sie auch beim Sperren.
+
 ## 0.13.0 – 16.12.2026
 
 **Kurz zusammengefasst:**

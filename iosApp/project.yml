@@ -38,6 +38,8 @@ targets:
         UILaunchScreen:
           UIColorName: StartFarbe
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Eigene Aufnahmen spielen bei gesperrtem Bildschirm weiter (nur solange sie laufen)
+        UIBackgroundModes: [audio]
         UIApplicationSupportsIndirectInputEvents: true
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false

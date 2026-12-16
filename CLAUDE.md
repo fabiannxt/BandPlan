@@ -61,6 +61,11 @@ neue Absprachen dort mit eintragen.
 - Sparsam sein, sowohl bei Claude-Token als auch bei GitHub-Minuten
   (CI nur bei Push auf `main` und beim Release, Caches nutzen).
 - Auf sinnvolle und schöne Zeilenumbrüche achten.
+- **Android und iPhone immer auf demselben Stand (abgesprochen 16.12.2026):** Jede Funktion
+  wird für beide umgesetzt – Gemeinsames in `shared/`, Gerätefunktionen jeweils für Android
+  *und* iPhone. Die iPhone-Prüfung (Workflow „iPhone“) wird bei Änderungen nicht mehr
+  abgebrochen; schlägt sie fehl, wird es sofort behoben. Nur das Bauen/Veröffentlichen
+  ist getrennt.
 - **Keine bestehende Funktion entfernen**, solange die Besitzerin das nicht ausdrücklich
   sagt – auch nicht beim Umbauen oder Aufräumen. Vor jedem Commit im Diff prüfen,
   ob etwas Bedienbares wegfällt.

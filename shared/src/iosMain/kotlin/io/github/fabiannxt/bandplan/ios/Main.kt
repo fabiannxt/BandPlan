@@ -72,14 +72,36 @@ object BandPlanIos {
         }
     }
 
+    /** Bildschirm gesperrt? (iOS meldet das über „geschützte Daten nicht mehr verfügbar“) */
+    private var locked = false
+    private var lockObservers: List<Any>? = null
+
+    private fun watchLock() {
+        if (lockObservers != null) return
+        val center = platform.Foundation.NSNotificationCenter.defaultCenter
+        lockObservers = listOf(
+            center.addObserverForName(
+                platform.UIKit.UIApplicationProtectedDataWillBecomeUnavailable, null, null,
+            ) { _ -> locked = true },
+            center.addObserverForName(
+                platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable, null, null,
+            ) { _ -> locked = false },
+        )
+    }
+
     /** App im Hintergrund: nichts mehr tun (keine Hintergrund-Arbeit). */
     fun background() {
+        watchLock()
         visible?.cancel()
         visible = null
         core.liveStop()
         io.github.fabiannxt.bandplan.ui.Undo.commitNow()
-        // Eigene Aufnahmen pausieren, wenn die App nicht mehr sichtbar ist (Stelle bleibt)
-        io.github.fabiannxt.bandplan.ui.AudioHub.pause()
+        // Eigene Aufnahmen pausieren, wenn die App verlassen wurde (Stelle bleibt).
+        // Beim Sperren des Bildschirms läuft die Wiedergabe weiter (wie auf Android).
+        scope.launch {
+            delay(1_500) // die Sperr-Meldung kommt kurz nach dem Wechsel in den Hintergrund
+            if (!locked) io.github.fabiannxt.bandplan.ui.AudioHub.pause()
+        }
     }
 }
 
