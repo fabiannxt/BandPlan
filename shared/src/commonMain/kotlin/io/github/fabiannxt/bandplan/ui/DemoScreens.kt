@@ -365,7 +365,6 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     var openSnapshot by remember { mutableStateOf<DemoSnapshot?>(null) }
     val confirmSnap = rememberConfirm()
     var showAllEvents by remember { mutableStateOf(false) }
-    BackHandler(enabled = selected != null) { selectedTrack = null }
 
     var tracksOpen by rememberFold("demo.tracks", true)
     // Datei wählen → Notiz → hochladen
@@ -383,25 +382,11 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     var commenting by remember { mutableStateOf<Triple<TrackUpload, Long, TrackComment?>?>(null) }
 
     Page(
-        title = selected?.name ?: demo.title,
-        onBack = if (selected != null) ({ selectedTrack = null }) else onBack,
+        title = demo.title,
+        onBack = onBack,
         // Nach links wischen öffnet die Notizen
         modifier = Modifier.onSwipeLeft { notesOpen = true },
         actions = {
-            if (selected != null) {
-                demo.current[selected.id]?.let { cur ->
-                    IconButton(onClick = { selectedTrack = null; download(cur) }) {
-                        Icon(Instruments.Download, contentDescription = "Herunterladen")
-                    }
-                }
-                IconButton(onClick = { editing = selected }) { Icon(Icons.Default.Edit, contentDescription = "Bearbeiten") }
-                if (selected.id != Demos.MIX) {
-                    IconButton(onClick = { confirmDeleteTrack = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Löschen", tint = MaterialTheme.colorScheme.error)
-                    }
-                }
-                return@Page
-            }
             IconButton(onClick = { notesOpen = true }) {
                 val openCount = demo.notes.count { !it.done }
                 androidx.compose.material3.BadgedBox(badge = {
@@ -417,8 +402,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 "Spuren und Versionen",
                 "Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
                     "Verlauf zu sehen. Die vorige Aufnahme bleibt im Verlauf. Kommentare an Aufnahmen " +
-                    "stehen unter der Spur und bei den Notizen. Lange auf eine Spur drücken zum Herunterladen " +
-                    "in einen Ordner deiner Wahl, Umbenennen, Symbol ändern oder Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
+                    "stehen unter der Spur und bei den Notizen. Im „+“-Menü findest du außerdem " +
+                    "Herunterladen, Name und Symbol ändern und Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
                     "aller Spuren unter einem Namen, z. B. „Probe 12.12.“. WAV- und FLAC-Dateien und " +
                     "Dateien über 20 MB werden automatisch in M4A umgewandelt. Mit dem Notizblock oben (oder " +
                     "nach links wischen) öffnest du Notizen und Ideen zum Song.",
@@ -456,21 +441,13 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             demo.tracks.forEachIndexed { i, t ->
                 if (i > 0 && !te) HorizontalDivider()
                 val cur = demo.current[t.id]
-                val isSelected = t.id == selectedTrack
+                // Alle Aktionen einer Spur stecken im „+“-Menü (kein langes Drücken mehr)
                 Column(
-                    (
-                        if (te) {
-                            Modifier
-                                .clip(MaterialTheme.shapes.medium)
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainerLow,
-                                )
-                        } else Modifier
-                        ).combinedClickable(
-                        onClick = { if (selectedTrack != null) selectedTrack = if (isSelected) null else t.id },
-                        onLongClick = { selectedTrack = t.id },
-                    ),
+                    if (te) {
+                        Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    } else Modifier,
                 ) {
                     ListItem(
                         leadingContent = {
@@ -555,16 +532,38 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                                     onClick = { menu = false; historyOf = t.id },
                                                 )
                                             }
+                                            if (cur != null) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Herunterladen") },
+                                                    leadingIcon = { Icon(Instruments.Download, contentDescription = null) },
+                                                    onClick = { menu = false; download(cur) },
+                                                )
+                                            }
+                                            HorizontalDivider()
+                                            DropdownMenuItem(
+                                                text = { Text("Name und Symbol ändern") },
+                                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                                onClick = { menu = false; editing = t },
+                                            )
+                                            if (t.id != Demos.MIX) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Spur löschen", color = MaterialTheme.colorScheme.error) },
+                                                    leadingIcon = {
+                                                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                                    },
+                                                    onClick = {
+                                                        menu = false
+                                                        selectedTrack = t.id
+                                                        confirmDeleteTrack = true
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         },
-                        colors = if (isSelected) {
-                            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                        } else {
-                            transparentItem()
-                        },
+                        colors = transparentItem(),
                     )
                     if (cur != null && player.playing == cur.id) {
                         PlayerBar(
@@ -740,7 +739,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     }
     if (confirmDeleteTrack && selected != null) {
         AlertDialog(
-            onDismissRequest = { confirmDeleteTrack = false },
+            onDismissRequest = { confirmDeleteTrack = false; selectedTrack = null },
             title = { Text("Spur „${selected.name}“ löschen?") },
             text = { Text("Die Spur verschwindet für alle. Ihre Aufnahmen bleiben in gespeicherten Ständen erhalten.") },
             confirmButton = {
@@ -750,7 +749,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     selectedTrack = null
                 }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDeleteTrack = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmDeleteTrack = false; selectedTrack = null }) { Text("Abbrechen") } },
         )
     }
 
@@ -916,7 +915,8 @@ private fun PlayerBar(
                 Slider(
                     value = player.position.coerceIn(0, len).toFloat() / len,
                     onValueChange = { player.seek((it * len).toLong()) },
-                    modifier = Modifier.fillMaxWidth(),
+                    // Regler ziehen öffnet nicht die Notizen
+                    modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
                 )
                 // Marken der Kommentare unter dem Regler (erledigte blasser)
                 if (comments.isNotEmpty() && player.length > 0) {

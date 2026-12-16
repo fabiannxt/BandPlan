@@ -381,3 +381,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      Zeit; dort abhaken → an der Spur unter „✓ 1 erledigt“ zugeklappt; an der Spur wieder
      abhaken/aufheben geht auch; Kommentar antippen (ohne Abspielen) startet ab der Stelle.
 130. **Spurzeile:** Master-Spur: Name gut lesbar; „+“ → Aufnehmen / Datei hochladen / Verlauf.
+131. **Wischen überall:** Song öffnen → auf einer Spurkarte, einem Text oder einem Knopf
+     beginnend nach links wischen → Notizen gehen auf; Regler ziehen → keine Notizen.
+132. **„+“-Menü:** An einer Spur „+“ → Aufnehmen, Datei hochladen, Verlauf (ab 2 Versionen),
+     Herunterladen, Name und Symbol ändern, Spur löschen (nicht bei Gesamt). Langes Drücken
+     auf eine Spur macht nichts mehr.

@@ -409,24 +409,40 @@ fun ToastHost(toast: Toast, modifier: Modifier = Modifier) {
 
 
 /**
- * Nach links wischen irgendwo auf der Seite löst [onSwipe] aus. Wischbewegungen, die schon
- * ein Bedienelement benutzt (z. B. ein Regler), zählen nicht.
+ * Bereiche, in denen Wischen etwas anderes bedeutet (z. B. Abspiel-Regler). Sie melden eine
+ * Berührung hier, damit die Seiten-Wischgeste sie nicht als „nach links wischen“ deutet.
+ */
+object SwipeGuard {
+    internal var blockedAt = -1L
+
+    /** Für Regler und Ähnliches: Berührungen hier lösen keine Seiten-Wischgeste aus. */
+    fun Modifier.blocksPageSwipe(): Modifier = pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            blockedAt = down.uptimeMillis
+        }
+    }
+}
+
+/**
+ * Nach links wischen irgendwo auf der Seite löst [onSwipe] aus – egal ob der Finger auf einer
+ * Karte, einem Text oder dem Hintergrund beginnt. Nur Bereiche mit [SwipeGuard] sind ausgenommen.
  */
 fun Modifier.onSwipeLeft(onSwipe: () -> Unit): Modifier = pointerInput(onSwipe) {
-    val far = 80.dp.toPx()
+    val far = 70.dp.toPx()
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Final)
+        // Vor den Kindern mitlesen (Initial), ohne etwas zu verbrauchen
+        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
         var dx = 0f
         var dy = 0f
-        var used = false
         while (true) {
-            val change = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final).changes
+            val change = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes
                 .firstOrNull { it.id == down.id } ?: break
-            if (change.isConsumed) used = true
             dx += change.position.x - change.previousPosition.x
             dy += change.position.y - change.previousPosition.y
             if (!change.pressed) break
         }
-        if (!used && dx < -far && kotlin.math.abs(dx) > 2 * kotlin.math.abs(dy)) onSwipe()
+        val guarded = SwipeGuard.blockedAt == down.uptimeMillis
+        if (!guarded && dx < -far && kotlin.math.abs(dx) > 1.5f * kotlin.math.abs(dy)) onSwipe()
     }
 }

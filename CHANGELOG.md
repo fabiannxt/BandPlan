@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.11.1 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Nach links wischen für die Notizen klappt jetzt überall** – auch wenn der Finger auf einer
+  Spur, einem Text oder einem Knopf beginnt (nur der Abspiel-Regler ist ausgenommen).
+- **Spuren: alles im „+“-Menü.** Aufnehmen, Datei hochladen, Verlauf, Herunterladen, Name und
+  Symbol ändern und Löschen stehen jetzt gemeinsam im „+“ an jeder Spur – kein langes
+  Drücken mehr nötig.
+
 ## 0.11.0 – 16.12.2026
 
 **Kurz zusammengefasst:**
