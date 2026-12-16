@@ -4,6 +4,8 @@
 
 ### 16.12.2026 (iPhone-Release robuster)
 - Intern: Das iPhone-Release kann bei Engpässen auf einem anderen Mac von GitHub laufen.
+  Standard ist jetzt der neuere `macos-26`, weil auf `macos-15` oft keine Macs frei waren.
+- Die iPhone-Version 0.13.0 ist jetzt in SideStore verfügbar.
 
 ### 16.12.2026 (iPhone: Sperren)
 - **iPhone:** Beim Sperren des Bildschirms läuft eine eigene Aufnahme jetzt weiter, wie auf
