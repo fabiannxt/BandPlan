@@ -26,7 +26,6 @@ import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
-import platform.Foundation.setTimeoutInterval
 import platform.Foundation.setValue
 import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.writeToFile
@@ -72,7 +71,7 @@ actual object Net {
         val nsUrl = NSURL.URLWithString(url) ?: throw NetException()
         val req = NSMutableURLRequest.requestWithURL(nsUrl)
         req.setHTTPMethod(method)
-        req.setTimeoutInterval(if (long) 300.0 else 20.0)
+        req.timeoutInterval = if (long) 300.0 else 20.0
         headers.forEach { (k, v) -> req.setValue(v, forHTTPHeaderField = k) }
         if (contentType != null) req.setValue(contentType, forHTTPHeaderField = "Content-Type")
         if (body != null) req.setHTTPBody(body.toNSData())
