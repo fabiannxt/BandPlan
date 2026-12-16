@@ -222,6 +222,8 @@ fun JoinScreen(initial: String, bands: List<Band>, onBack: () -> Unit, onJoin: (
 fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     var week by rememberSaveable { mutableIntStateOf(0) }
     val loader = rememberCalendarLoader(app) { done -> app.loadCalendar(done) }
+    /** Angetippter Termin: zählt er als belegt? */
+    var asking by remember { mutableStateOf<io.github.fabiannxt.bandplan.data.OwnEvent?>(null) }
 
     Page(
         title = "Mein Kalender",
@@ -230,7 +232,9 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
             InfoButton(
                 "Mein Kalender",
                 "Hier siehst nur du deine Termine mit Titel. BandPlan liest deinen Kalender " +
-                    "nur, wenn du auf Aktualisieren tippst. Dabei wird nichts geteilt.",
+                    "nur, wenn du auf Aktualisieren tippst. Dabei wird nichts geteilt. Tippe auf einen " +
+                    "Termin, wenn er für die Band nicht als belegt zählen soll (z. B. eine Erinnerung " +
+                    "oder etwas Verschiebbares) – er bleibt in deinem Kalender, blockiert aber keine Probe.",
             )
             if (loader.loading) {
                 CircularProgressIndicator(Modifier.size(48.dp).padding(12.dp), strokeWidth = 3.dp)
@@ -281,8 +285,15 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                             Text("–", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         today.forEach { e ->
-                            val alpha = if (e.busy) 1f else 0.5f
-                            Row {
+                            val counts = e.busy && !e.ignored
+                            val alpha = if (counts) 1f else 0.5f
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.small)
+                                    .clickable { asking = e },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
                                     if (e.allDay) "ganztägig"
                                     else "${timeText(e.s)}–${timeText(e.e, isEnd = true)}",
@@ -295,13 +306,42 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
                                     e.title.ifBlank { "(ohne Titel)" },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                                    modifier = Modifier.weight(1f),
                                 )
+                                if (e.ignored) TeTag("ZÄHLT NICHT", MaterialTheme.colorScheme.primary)
+                                else if (!e.busy) TeTag("FREI", MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
             }
         }
+    }
+    asking?.let { e ->
+        AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text(e.title.ifBlank { "(ohne Titel)" }) },
+            text = {
+                Text(
+                    when {
+                        e.ignored -> "Dieser Termin zählt für die Band gerade nicht als belegt. Wieder als belegt zählen?"
+                        !e.busy -> "Dieser Termin ist in deinem Kalender als „frei“ markiert und zählt deshalb nicht " +
+                            "als belegt."
+                        else -> "Soll dieser Termin für die Band nicht als belegt zählen? Er bleibt in deinem " +
+                            "Kalender; die anderen sehen zu der Zeit, dass du kannst. Gilt nur für diesen einen Termin."
+                    },
+                )
+            },
+            confirmButton = {
+                if (e.busy || e.ignored) {
+                    TextButton(onClick = {
+                        app.setEventIgnored(e.key, !e.ignored)
+                        asking = null
+                    }) { Text(if (e.ignored) "Wieder als belegt zählen" else "Zählt nicht als belegt") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { asking = null }) { Text("Abbrechen") } },
+        )
     }
 }
 

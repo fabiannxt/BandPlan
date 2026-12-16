@@ -106,6 +106,17 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     override fun setRespectFree(on: Boolean) = store.update { it.copy(respectFree = on) }
 
+    /** Eigenen Termin (nicht) als belegt zählen und die geteilten Zeiten gleich aktualisieren. */
+    override fun setEventIgnored(key: String, ignored: Boolean) {
+        store.update { d ->
+            d.copy(
+                ignoredEvents = if (ignored) d.ignoredEvents + key else d.ignoredEvents - key,
+                ownEvents = d.ownEvents.map { if (it.key == key) it.copy(ignored = ignored) else it },
+            )
+        }
+        autoShare()
+    }
+
     private fun currentInfo(band: Band): BandInfo {
         val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
         val old = fresh.info ?: BandInfo(name = fresh.name)
@@ -1220,15 +1231,26 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val data = store.data.value
         val events = calendar.events(now - 7 * day, now + SHARE_DAYS * day, data.calendars)
             .map { if (data.respectFree) it else it.copy(busy = true) }
+        fun key(e: io.github.fabiannxt.bandplan.data.CalendarEvent) = "${e.eventId}@${e.start}"
         store.update {
             it.copy(
-                ownEvents = events.map { e -> OwnEvent(e.start, e.end, e.title, e.allDay, e.busy) },
+                ownEvents = events.map { e ->
+                    OwnEvent(e.start, e.end, e.title, e.allDay, e.busy, e.eventId, key(e) in it.ignoredEvents)
+                },
                 ownSynced = now,
+                // Markierungen vergangener Termine aufräumen
+                ignoredEvents = it.ignoredEvents.filter { k ->
+                    (k.substringAfter('@').toLongOrNull() ?: 0) > now - 8 * day
+                }.toSet(),
             )
         }
         // Von BandPlan eingetragene Proben nicht als „belegt“ teilen – sie stehen ja schon im Bandkalender
         val own = data.written.values.map { it.eventId }.toSet()
-        return FreeTime.merge(events.filter { it.busy && it.eventId !in own }.map { Busy(it.start, it.end) })
+        // Von mir als „zählt nicht“ markierte Termine auch nicht
+        val ignored = store.data.value.ignoredEvents
+        return FreeTime.merge(
+            events.filter { it.busy && it.eventId !in own && key(it) !in ignored }.map { Busy(it.start, it.end) },
+        )
     }
 
     // Erst hier starten: Kotlin legt Felder in der Reihenfolge an, in der sie oben stehen

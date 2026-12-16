@@ -124,7 +124,13 @@ data class OwnEvent(
     val title: String,
     val allDay: Boolean,
     val busy: Boolean,
-)
+    val eventId: Long = 0,
+    /** Von mir als „zählt nicht als belegt“ markiert */
+    val ignored: Boolean = false,
+) {
+    /** Kennung dieses einen Termins (bei Serien: dieses Vorkommens) */
+    val key: String get() = "$eventId@$s"
+}
 
 /** Ernennung zum Co-Gründer: [key] wurde von [by] ernannt, mit Unterschrift [sig]. */
 @Serializable
@@ -211,6 +217,8 @@ data class AppData(
     val respectFree: Boolean = false,
     /** Nur Test-App: automatischen Abgleich mit Spotify/Tidal ausschalten (schont das Kontingent). */
     val musicAutoSyncOff: Boolean = false,
+    /** Eigene Termine, die nicht als belegt zählen ([OwnEvent.key]). Nur auf diesem Handy. */
+    val ignoredEvents: Set<String> = emptySet(),
     /** Songs abspielen in "spotify"/"tidal" ohne Nachfrage; "" = fragen. Nur auf diesem Handy. */
     val playService: String = "",
     /** Transponierung je Demo (Halbtöne, nur Anzeige auf diesem Handy) */

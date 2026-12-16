@@ -105,6 +105,7 @@ private object FakeActions : UiActions {
     override fun setExpandRepeats(on: Boolean) = Unit
     override fun musicAutoSync() = true
     override fun playService() = ""
+    override fun setEventIgnored(key: String, ignored: Boolean) = Unit
     override fun setDemoKey(band: Band, demoId: String, key: String) = Unit
     override fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote) = Unit
     override fun setPlayService(service: String) = Unit

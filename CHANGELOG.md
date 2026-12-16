@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (Termine „zählt nicht als belegt“)
+- **Mein Kalender:** Tippe auf einen eigenen Termin → „Zählt nicht als belegt“. Er bleibt in
+  deinem Kalender, blockiert aber keine Probe mehr (gut für Erinnerungen oder Verschiebbares).
+  Funktioniert mit jedem Kalender, auch wenn die Kalender-App „frei/beschäftigt“ nicht anbietet.
+  Gilt nur für diesen einen Termin und nur auf deinem Handy.
+
 ### 16.12.2026 (Notizen, Tonart, Mehrfachauswahl)
 - **Notizen & Ideen zu jedem Song:** Seitenleiste von rechts (Notizblock oben oder vom
   rechten Rand wischen). Alle in der Band sehen die Notizen, können sie abhaken, ändern

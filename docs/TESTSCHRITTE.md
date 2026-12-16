@@ -360,3 +360,6 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 121. **Tastatur:** Tab-Text unten im Bildschirm antippen → Feld rückt über die Tastatur;
      eigener Teil-Name ebenso; Tastatur zu → alles wie vorher.
 122. **Einstellungen wischen:** Band-Einstellungen nach links wischen → App; nach rechts → Band.
+123. **Zählt nicht als belegt:** Mein Kalender → Termin antippen → „Zählt nicht als belegt“ →
+     Etikett „ZÄHLT NICHT“; im Bandkalender (anderes Handy) ist die Zeit frei; erneut
+     antippen → „Wieder als belegt zählen“ → wieder belegt.

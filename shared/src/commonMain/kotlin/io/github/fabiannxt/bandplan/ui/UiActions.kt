@@ -35,6 +35,8 @@ interface UiActions {
     fun shareCalendar(band: Band, done: (String?) -> Unit)
     /** Kurze Diagnose (Berechtigungen, Anzahl Kalender), ohne persönliche Daten. */
     fun calendarDiagnosis(): String
+    /** Eigenen Termin [key] nicht (mehr) als belegt zählen; teilt danach neu. */
+    fun setEventIgnored(key: String, ignored: Boolean)
     /** Grund, warum der Server zuletzt nicht erreichbar war (null = alles gut). */
     fun serverProblem(): String?
     /** Eigenen Kalender mit den Proben abgleichen; null = Eintragen ist ausgeschaltet. */
