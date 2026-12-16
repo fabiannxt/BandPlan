@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.9.0",
+          "buildVersion": "0.9.0",
+          "date": "2026-12-16",
+          "localizedDescription": "## 0.9.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Notizen & Ideen** zu jedem Song in einer Seitenleiste – abhakbar, für die ganze Band.\n- **Tonart** für Songs (wird beim Transponieren mit umgerechnet).\n- **Tabs mit Wiederholungen** (− ×n +).\n- **Eigene Teil-Namen** wie „Prechorus“ werden vorgeschlagen und nummeriert.\n- **Mehrere Demos oder Setlists auf einmal löschen.**\n- **Tastatur verdeckt nichts mehr.**\n- **Einstellungen:** Wischen wechselt zwischen Band und App.\n- **Mein Kalender:** Termine können „nicht als belegt“ zählen.\n- **Releases:** Android und iPhone werden getrennt veröffentlicht.",
+          "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.9.0/BandPlan-0.9.0.ipa",
+          "size": 15680084,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.8.0",
           "buildVersion": "0.8.0",
           "date": "2026-12-16",
@@ -43,11 +52,11 @@
           "NSCalendarsFullAccessUsageDescription": "BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein."
         }
       },
-      "version": "0.8.0",
+      "version": "0.9.0",
       "versionDate": "2026-12-16",
-      "versionDescription": "## 0.8.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Demo-Verlauf:** „Was ist passiert?“ zeigt jetzt auch, wer Songtext, Akkorde oder\n  Tabs hinzugefügt oder bearbeitet hat (bei Tabs mit Instrument).\n- **Bandkalender:** Direkt aneinander grenzende „kann nicht“-Zeiten sehen aus wie ein Block;\n  wer wann nicht kann, steht weiter an der richtigen Stelle.\n- **Proberaum:** „Raum reserviert“ lässt sich antippen und öffnet den Buchungsplan.\n- **Setlists:** Mit Spotify und Tidal verbunden steht auf der Kachel „SPOTIFY · TIDAL“\n  statt einer „2“.\n- **Abspielen merken:** Beim Abspielen eines Songs kannst du „Diese Entscheidung merken“\n  ankreuzen. Ändern: Einstellungen → Musikdienste → „Songs abspielen in“.\n- **Aufbau übernehmen:** Ein leeres Notenblatt (Akkorde, Tabs, Songtext) übernimmt auf\n  Wunsch den Aufbau aus einem der anderen Blätter.\n- **Kalender-Hilfe:** Die Kalender-Diagnose sagt jetzt genauer, woran es hakt\n  (Android-Version, Kontoarten, synchronisierte Kalender, Fehlerart; ohne Namen).\n- **Schnellere Releases:** Android wartet nicht mehr auf den Mac von GitHub; die\n  iPhone-Datei wird ans selbe Release nachgereicht, sobald sie fertig ist.",
-      "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.8.0/BandPlan-0.8.0.ipa",
-      "size": 15536768
+      "versionDescription": "## 0.9.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Notizen & Ideen** zu jedem Song in einer Seitenleiste – abhakbar, für die ganze Band.\n- **Tonart** für Songs (wird beim Transponieren mit umgerechnet).\n- **Tabs mit Wiederholungen** (− ×n +).\n- **Eigene Teil-Namen** wie „Prechorus“ werden vorgeschlagen und nummeriert.\n- **Mehrere Demos oder Setlists auf einmal löschen.**\n- **Tastatur verdeckt nichts mehr.**\n- **Einstellungen:** Wischen wechselt zwischen Band und App.\n- **Mein Kalender:** Termine können „nicht als belegt“ zählen.\n- **Releases:** Android und iPhone werden getrennt veröffentlicht.",
+      "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.9.0/BandPlan-0.9.0.ipa",
+      "size": 15680084
     }
   ],
   "news": []
