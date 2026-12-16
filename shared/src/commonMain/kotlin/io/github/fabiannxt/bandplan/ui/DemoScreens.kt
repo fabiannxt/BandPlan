@@ -1,5 +1,7 @@
 package io.github.fabiannxt.bandplan.ui
 
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
