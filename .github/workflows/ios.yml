@@ -1,6 +1,7 @@
 name: iPhone
 
-# Prüft den gemeinsamen Teil auf dem iPhone-Simulator (Mac von GitHub).
+# Prüft den gemeinsamen Teil auf dem iPhone-Simulator (Mac von GitHub),
+# baut die iPhone-App und startet sie im Simulator.
 # Sparsam: nur wenn sich gemeinsamer/iPhone-Code ändert, und beim Release.
 on:
   push:
@@ -30,3 +31,12 @@ jobs:
           restore-keys: konan-${{ runner.os }}-
       - name: Tests auf dem iPhone-Simulator
         run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
+      - name: iPhone-App bauen und im Simulator starten
+        run: iosApp/build.sh sim
+      - name: Bildschirmfoto aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-bildschirm
+          path: iosApp/build/shots/
+          retention-days: 5

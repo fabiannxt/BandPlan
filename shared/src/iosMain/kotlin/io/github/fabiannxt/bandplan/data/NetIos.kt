@@ -17,6 +17,7 @@ import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSNumber
 import platform.Foundation.NSThread
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionWebSocketMessage
 import platform.Foundation.NSURLSessionWebSocketTask
@@ -69,9 +70,12 @@ actual object Net {
         long: Boolean,
     ): HttpResponse {
         val nsUrl = NSURL.URLWithString(url) ?: throw NetException()
-        val req = NSMutableURLRequest(uRL = nsUrl)
+        val req = NSMutableURLRequest(
+            uRL = nsUrl,
+            cachePolicy = NSURLRequestReloadIgnoringLocalCacheData,
+            timeoutInterval = if (long) 300.0 else 20.0,
+        )
         req.setHTTPMethod(method)
-        req.timeoutInterval = if (long) 300.0 else 20.0
         headers.forEach { (k, v) -> req.setValue(v, forHTTPHeaderField = k) }
         if (contentType != null) req.setValue(contentType, forHTTPHeaderField = "Content-Type")
         if (body != null) req.setHTTPBody(body.toNSData())

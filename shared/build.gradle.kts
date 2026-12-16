@@ -15,8 +15,13 @@ kotlin {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     // iPhone (echtes Gerät) und iPhone-Simulator auf Mac mit Apple-Chip
-    iosArm64()
-    iosSimulatorArm64()
+    // Programmteil „Shared“ für die Xcode-App (iosApp/)
+    listOf(iosArm64(), iosSimulatorArm64()).forEach {
+        it.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+        }
+    }
 
     compilerOptions {
         // expect/actual-Klassen (z. B. Sign) ohne Beta-Warnung
@@ -70,3 +75,29 @@ compose.resources {
     publicResClass = true
     packageOfResClass = "io.github.fabiannxt.bandplan.res"
 }
+
+// Feste Einstellungen für die iPhone-App aus gradle.properties und der Android-Version erzeugen
+val iosConfigDir = layout.buildDirectory.dir("generated/iosConfig")
+val generateIosConfig by tasks.registering {
+    val props = mapOf(
+        "SUPABASE_URL" to "https://gyalqpcdlpnljnyfgyoq.supabase.co",
+        "SUPABASE_KEY" to providers.gradleProperty("bandplan.supabaseKey").getOrElse(""),
+        "SPOTIFY_CLIENT_ID" to providers.gradleProperty("bandplan.spotifyClientId").getOrElse(""),
+        "TIDAL_CLIENT_ID" to providers.gradleProperty("bandplan.tidalClientId").getOrElse(""),
+        "VERSION" to (Regex("versionName = \"([^\"]+)\"")
+            .find(rootProject.file("app/build.gradle.kts").readText())?.groupValues?.get(1) ?: "0"),
+    )
+    inputs.properties(props)
+    val out = iosConfigDir
+    outputs.dir(out)
+    doLast {
+        val f = out.get().file("io/github/fabiannxt/bandplan/ios/IosConfig.kt").asFile
+        f.parentFile.mkdirs()
+        f.writeText(
+            "package io.github.fabiannxt.bandplan.ios\n\n// Automatisch erzeugt (shared/build.gradle.kts)\n" +
+                "internal object IosConfig {\n" +
+                props.entries.joinToString("") { "    const val ${it.key} = \"${it.value}\"\n" } + "}\n",
+        )
+    }
+}
+kotlin.sourceSets.named("iosMain") { kotlin.srcDir(generateIosConfig) }

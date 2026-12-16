@@ -1,0 +1,62 @@
+# Xcode-Projekt der iPhone-App, erzeugt mit XcodeGen (auf dem Mac von GitHub):
+#   cd iosApp && xcodegen
+# Die eigentliche App steckt im gemeinsamen Kotlin-Teil (shared/).
+name: BandPlan
+options:
+  bundleIdPrefix: io.github.fabiannxt
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  BandPlan:
+    type: application
+    platform: iOS
+    sources:
+      - BandPlan
+    info:
+      path: BandPlan/Info.plist
+      properties:
+        CFBundleDisplayName: BandPlan
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.fabiannxt.bandplan
+            CFBundleURLSchemes: [bandplan]
+        NSCalendarsUsageDescription: >-
+          BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen
+          (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein.
+        NSCalendarsFullAccessUsageDescription: >-
+          BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen
+          (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein.
+        NSCalendarsWriteOnlyAccessUsageDescription: BandPlan trägt auf Wunsch feste Proben in deinen Kalender ein.
+        UILaunchScreen:
+          UIColorName: StartFarbe
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSupportsIndirectInputEvents: true
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.fabiannxt.bandplan
+        PRODUCT_NAME: BandPlan
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ENABLE_BITCODE: NO
+        # Signiert wird erst auf dem iPhone durch SideStore
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: [$(inherited), -framework, Shared]
+    preBuildScripts:
+      - name: Kotlin-Teil bauen
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew --no-daemon :shared:embedAndSignAppleFrameworkForXcode

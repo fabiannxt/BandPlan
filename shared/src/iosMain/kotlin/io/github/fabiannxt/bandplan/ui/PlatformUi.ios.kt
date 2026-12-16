@@ -4,6 +4,35 @@ package io.github.fabiannxt.bandplan.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import io.github.fabiannxt.bandplan.ios.IosCalendar
+import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.NSData
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.base64EncodedStringWithOptions
+import platform.Foundation.writeToURL
+import platform.PhotosUI.PHPickerConfiguration
+import platform.PhotosUI.PHPickerFilter
+import platform.PhotosUI.PHPickerResult
+import platform.PhotosUI.PHPickerViewController
+import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
+import platform.UIKit.UIApplicationOpenSettingsURLString
+import platform.UIKit.UIDocumentPickerDelegateProtocol
+import platform.UIKit.UIDocumentPickerViewController
+import platform.UIKit.UIGraphicsBeginImageContextWithOptions
+import platform.UIKit.UIGraphicsEndImageContext
+import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
+import platform.UIKit.UIImage
+import platform.UIKit.UIImageJPEGRepresentation
+import platform.UIKit.UIViewController
+import platform.UniformTypeIdentifiers.UTTypeAudio
+import platform.UniformTypeIdentifiers.UTTypeFolder
+import platform.UniformTypeIdentifiers.UTTypeItem
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.jetbrains.skia.Image
@@ -20,11 +49,28 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
-// iPhone-Umsetzungen: folgen in Schritt 3 des iPhone-Umbaus (mit Mac-Build auf GitHub geprüft).
+// iPhone-Umsetzungen der Gerätefunktionen für die Oberfläche.
+
+/** Zurück-Ziele (das zuletzt angemeldete gewinnt) – ausgelöst durch Wischen vom linken Rand. */
+internal object BackStack {
+    private val handlers = mutableStateListOf<Pair<Any, () -> Unit>>()
+    fun add(key: Any, block: () -> Unit) { handlers += key to block }
+    fun remove(key: Any) { handlers.removeAll { it.first === key } }
+    fun back(): Boolean {
+        val top = handlers.lastOrNull() ?: return false
+        top.second()
+        return true
+    }
+}
 
 @Composable
 actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {
-    // iPhone: Zurück über den Knopf oben links (Wischgeste folgt in Schritt 3)
+    val current by rememberUpdatedState(onBack)
+    val key = remember { Any() }
+    DisposableEffect(enabled) {
+        if (enabled) BackStack.add(key) { current() }
+        onDispose { BackStack.remove(key) }
+    }
 }
 
 @Composable
@@ -41,23 +87,150 @@ actual fun runOnMain(block: () -> Unit) {
 
 actual fun newId(): String = NSUUID().UUIDString().lowercase()
 
-@Composable
-actual fun rememberOpenFile(mimeTypes: List<String>, onResult: (PickedFile?) -> Unit): () -> Unit =
-    TODO("iPhone: folgt in Schritt 3")
+/** Oberste sichtbare Ansicht (zum Einblenden von Auswahl-Dialogen). */
+internal fun topController(): UIViewController? {
+    var c = UIApplication.sharedApplication.keyWindow?.rootViewController
+    while (c?.presentedViewController != null) c = c.presentedViewController
+    return c
+}
+
+/**
+ * Gewählte Dateien/Ordner mit ihrer Zugriffs-Erlaubnis. iOS gibt die Erlaubnis nur am
+ * Original-Objekt mit, deshalb hier merken (Schlüssel = [PickedFile.uri]).
+ */
+object PickedUrls {
+    private val urls = HashMap<String, NSURL>()
+    fun put(url: NSURL): PickedFile {
+        val key = url.absoluteString ?: url.path ?: ""
+        urls[key] = url
+        return PickedFile(key)
+    }
+    fun get(file: PickedFile): NSURL? = urls[file.uri] ?: NSURL.URLWithString(file.uri)
+
+    /** [block] mit Zugriff auf die gewählte Datei ausführen. */
+    fun <T> access(file: PickedFile, block: (NSURL) -> T): T? {
+        val url = get(file) ?: return null
+        val scoped = url.startAccessingSecurityScopedResource()
+        return try {
+            block(url)
+        } finally {
+            if (scoped) url.stopAccessingSecurityScopedResource()
+        }
+    }
+}
+
+private class DocDelegate(val onPick: (NSURL?) -> Unit) : NSObject(), UIDocumentPickerDelegateProtocol {
+    override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+        onPick(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
+    }
+    override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = onPick(null)
+}
+
+/** Der Dialog hält seinen Empfänger nicht fest → hier festhalten, bis gewählt wurde. */
+private var activeDelegate: NSObject? = null
+
+private fun present(picker: UIDocumentPickerViewController, onPick: (NSURL?) -> Unit) {
+    val d = DocDelegate { url ->
+        activeDelegate = null
+        onPick(url)
+    }
+    activeDelegate = d
+    picker.delegate = d
+    topController()?.presentViewController(picker, animated = true, completion = null)
+}
 
 @Composable
-actual fun rememberCreateFile(mimeType: String, onResult: (PickedFile?) -> Unit): (String) -> Unit =
-    TODO("iPhone: folgt in Schritt 3")
+actual fun rememberOpenFile(mimeTypes: List<String>, onResult: (PickedFile?) -> Unit): () -> Unit {
+    val current by rememberUpdatedState(onResult)
+    return {
+        val types = if (mimeTypes.any { it.startsWith("audio") }) listOf(UTTypeAudio) else listOf(UTTypeItem)
+        // Als Kopie öffnen: Die App bekommt eine eigene Kopie und braucht keine Dauer-Erlaubnis
+        present(UIDocumentPickerViewController(forOpeningContentTypes = types, asCopy = true)) { url ->
+            current(url?.let { PickedUrls.put(it) })
+        }
+    }
+}
 
 @Composable
-actual fun rememberFolderPicker(onResult: (PickedFile?) -> Unit): () -> Unit = TODO("iPhone: folgt in Schritt 3")
+actual fun rememberCreateFile(mimeType: String, onResult: (PickedFile?) -> Unit): (String) -> Unit {
+    val current by rememberUpdatedState(onResult)
+    return { name ->
+        // Leere Datei vorbereiten, Nutzerin wählt den Ort; danach wird hineingeschrieben
+        val tmp = NSURL.fileURLWithPath(NSTemporaryDirectory() + name)
+        NSData().writeToURL(tmp, atomically = true)
+        present(UIDocumentPickerViewController(forExportingURLs = listOf(tmp), asCopy = false)) { url ->
+            current(url?.let { PickedUrls.put(it) })
+        }
+    }
+}
 
 @Composable
-actual fun rememberPhotoPicker(onResult: (String?) -> Unit): () -> Unit = TODO("iPhone: folgt in Schritt 3")
+actual fun rememberFolderPicker(onResult: (PickedFile?) -> Unit): () -> Unit {
+    val current by rememberUpdatedState(onResult)
+    return {
+        present(UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeFolder), asCopy = false)) { url ->
+            current(url?.let { PickedUrls.put(it) })
+        }
+    }
+}
+
+private class PhotoDelegate(val onPick: (String?) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
+    override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
+        picker.dismissViewControllerAnimated(true, completion = null)
+        val provider = (didFinishPicking.firstOrNull() as? PHPickerResult)?.itemProvider
+        if (provider == null) {
+            onPick(null)
+            return
+        }
+        provider.loadDataRepresentationForTypeIdentifier("public.image") { data, _ ->
+            val result = data?.let { smallPhoto(it) }
+            runOnMain { onPick(result) }
+        }
+    }
+}
+
+/** Foto → 160×160, mittig quadratisch zugeschnitten, richtig gedreht, JPEG, Base64 (wie auf Android). */
+private fun smallPhoto(data: NSData): String? {
+    val image = UIImage.imageWithData(data) ?: return null
+    val (w, h) = image.size.useContents { width to height }
+    if (w <= 0.0 || h <= 0.0) return null
+    val side = 160.0
+    val scale = side / minOf(w, h)
+    val dw = w * scale
+    val dh = h * scale
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), true, 1.0)
+    // drawInRect beachtet die Drehung aus der Kamera
+    image.drawInRect(CGRectMake((side - dw) / 2, (side - dh) / 2, dw, dh))
+    val small = UIGraphicsGetImageFromCurrentImageContext()
+    UIGraphicsEndImageContext()
+    val jpeg = small?.let { UIImageJPEGRepresentation(it, 0.8) } ?: return null
+    return jpeg.base64EncodedStringWithOptions(0u)
+}
 
 @Composable
-actual fun rememberCalendarPermission(write: Boolean, onResult: (Boolean) -> Unit): () -> Unit =
-    TODO("iPhone: folgt in Schritt 3")
+actual fun rememberPhotoPicker(onResult: (String?) -> Unit): () -> Unit {
+    val current by rememberUpdatedState(onResult)
+    return {
+        // Fotoauswahl des Systems: braucht keine Erlaubnis für die ganze Mediathek
+        val config = PHPickerConfiguration()
+        config.selectionLimit = 1
+        config.filter = PHPickerFilter.imagesFilter
+        val picker = PHPickerViewController(configuration = config)
+        val d = PhotoDelegate { result ->
+            activeDelegate = null
+            current(result)
+        }
+        activeDelegate = d
+        picker.delegate = d
+        topController()?.presentViewController(picker, animated = true, completion = null)
+    }
+}
+
+@Composable
+actual fun rememberCalendarPermission(write: Boolean, onResult: (Boolean) -> Unit): () -> Unit {
+    val current by rememberUpdatedState(onResult)
+    return { IosCalendar.requestAccess { granted -> runOnMain { current(granted) } } }
+}
 
 actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
     runCatching { Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()
@@ -102,4 +275,9 @@ actual class NativePlayer actual constructor() {
 }
 
 @Composable
-actual fun rememberSystemSettings(): () -> Unit = TODO("iPhone: folgt in Schritt 3")
+actual fun rememberSystemSettings(): () -> Unit = {
+    // iPhone: Kalender-Konten stehen in den Einstellungen; direkt öffnen lässt sich nur die Seite der App
+    NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let {
+        UIApplication.sharedApplication.openURL(it, options = emptyMap<Any?, Any>(), completionHandler = null)
+    }
+}
