@@ -1,0 +1,30 @@
+{
+  "name": "BandPlan",
+  "identifier": "io.github.fabiannxt.bandplan.source",
+  "subtitle": "Planungs-App für Bands",
+  "description": "Offizielle Quelle der iPhone-App BandPlan. Neue Versionen erscheinen hier automatisch.",
+  "website": "https://github.com/fabiannxt/BandPlan",
+  "iconURL": "https://raw.githubusercontent.com/fabiannxt/BandPlan/main/iosApp/icon.png",
+  "tintColor": "#FF5F00",
+  "apps": [
+    {
+      "name": "BandPlan",
+      "bundleIdentifier": "io.github.fabiannxt.bandplan",
+      "developerName": "BandPlan",
+      "subtitle": "Proben planen, Demos, Setlists",
+      "localizedDescription": "Planungs-App für Bands: gemeinsamer Kalender zur Probenzeitfindung (nur „belegt von–bis“), Demos, Setlists und Neuigkeiten. Ende-zu-Ende-verschlüsselt, ohne Tracking, ohne Werbung. Quellcode offen (GPLv3).",
+      "iconURL": "https://raw.githubusercontent.com/fabiannxt/BandPlan/main/iosApp/icon.png",
+      "tintColor": "#FF5F00",
+      "category": "utilities",
+      "screenshots": [],
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCalendarsFullAccessUsageDescription": "BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein."
+        }
+      }
+    }
+  ],
+  "news": []
+}

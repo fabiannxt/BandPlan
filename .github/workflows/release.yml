@@ -10,7 +10,39 @@ permissions:
   contents: write
 
 jobs:
+  # iPhone-App (unsigniert; SideStore signiert sie auf dem iPhone) auf dem Mac von GitHub bauen
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'shared/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
+      - name: Tests auf dem iPhone-Simulator
+        run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
+      - name: Simulator-Durchlauf (App starten, darf nicht abstürzen)
+        run: iosApp/build.sh sim
+      - name: iPhone-Datei (IPA) bauen
+        run: |
+          V=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)
+          C=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | grep -oE '[0-9]+')
+          iosApp/build.sh ipa "$V" "$C"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: iosApp/build/BandPlan.ipa
+          retention-days: 3
+
   release:
+    needs: iphone
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -69,12 +101,30 @@ jobs:
             if adb logcat -d -b crash | grep -q "io.github.fabiannxt.bandplan"; then adb logcat -d -b crash; exit 1; fi
             echo "Emulator-Durchlauf in Ordnung"
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa
+
       - name: Veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=${{ steps.v.outputs.version }}
+          mv BandPlan.ipa "BandPlan-$V.ipa"
           # Änderungen seit dem letzten Release aus dem CHANGELOG (Abschnitt bis zum vorigen Release)
           awk '/^## /{n++} n==1' CHANGELOG.md > notes.md || true
           [ -s notes.md ] || echo "Siehe CHANGELOG.md" > notes.md
-          gh release create "v$V" "BandPlan-$V.apk" --target main --title "BandPlan $V" --notes-file notes.md
+          gh release create "v$V" "BandPlan-$V.apk" "BandPlan-$V.ipa" --target main --title "BandPlan $V" --notes-file notes.md
+
+      - name: SideStore-Quelle aktualisieren (iPhone-Updates)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          python3 sidestore/update.py "$V" "$(date -u +%Y-%m-%d)" "$(stat -c %s "BandPlan-$V.ipa")" notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add sidestore/source.json
+          git commit -m "SideStore-Quelle: Version $V [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
