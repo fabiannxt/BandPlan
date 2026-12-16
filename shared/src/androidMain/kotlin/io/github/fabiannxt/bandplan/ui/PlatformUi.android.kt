@@ -92,12 +92,15 @@ actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
 actual class NativePlayer actual constructor() {
     private var mp: MediaPlayer? = null
 
-    actual fun start(path: String, onReady: (Long) -> Unit, onEnd: () -> Unit) {
+    private var volume = 1f
+
+    actual fun start(path: String, onReady: (Long) -> Unit, onEnd: () -> Unit, autoPlay: Boolean) {
         release()
         mp = MediaPlayer().apply {
+            setVolume(volume, volume)
             setOnPreparedListener {
                 onReady(it.duration.toLong())
-                it.start()
+                if (autoPlay) it.start()
             }
             setOnCompletionListener { onEnd() }
             setOnErrorListener { _, _, _ -> onEnd(); true }
@@ -106,6 +109,11 @@ actual class NativePlayer actual constructor() {
                 prepareAsync()
             }.onFailure { onEnd() }
         }
+    }
+
+    actual fun setVolume(volume: Float) {
+        this.volume = volume
+        mp?.setVolume(volume, volume)
     }
 
     actual fun pause() { mp?.pause() }

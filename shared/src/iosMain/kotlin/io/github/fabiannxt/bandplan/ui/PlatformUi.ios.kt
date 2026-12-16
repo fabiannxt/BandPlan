@@ -244,7 +244,14 @@ actual class NativePlayer actual constructor() {
     private var player: AVAudioPlayer? = null
     private var delegate: PlayerDelegate? = null
 
-    actual fun start(path: String, onReady: (Long) -> Unit, onEnd: () -> Unit) {
+    private var volume = 1f
+
+    actual fun setVolume(volume: Float) {
+        this.volume = volume
+        player?.volume = volume
+    }
+
+    actual fun start(path: String, onReady: (Long) -> Unit, onEnd: () -> Unit, autoPlay: Boolean) {
         release()
         // Auch bei stummgeschaltetem iPhone hörbar (wie eine Musik-App)
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, null)
@@ -258,8 +265,9 @@ actual class NativePlayer actual constructor() {
             runOnMain(onEnd)
             return
         }
+        p.volume = volume
         runOnMain { onReady((p.duration * 1000).toLong()) }
-        p.play()
+        if (autoPlay) p.play()
     }
 
     actual fun pause() { player?.pause() }

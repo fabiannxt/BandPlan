@@ -399,3 +399,16 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      (aus „Zuletzt verwendet“ wischen) → beim Öffnen keine Leiste.
 137. **Sperren:** Aufnahme abspielen → Bildschirm sperren → Ton läuft weiter; entsperren →
      App zeigt weiter die Leiste.
+138. **Mischpult:** Song mit ≥ 2 Spuren (ohne Gesamt) → „Mischpult“ ▶ → alle Spuren laufen
+     synchron; Lautstärke ziehen, M stummt, S nur diese Spur(en); Regler spulen; Song
+     verlassen → Leiste unten zeigt „Mischpult“, Pause/±10 s gehen; ✕ beendet.
+139. **NEU:** Handy B lädt eine Aufnahme hoch / kommentiert → auf Handy A trägt der Song „NEU“,
+     Demos-Reiter zeigt 1; Song öffnen → neue Aufnahme/Kommentar mit „NEU“; zurück → Kachel
+     ohne „NEU“.
+140. **Rückgängig:** Song löschen → verschwindet, unten „Rückgängig“ → antippen → wieder da;
+     nochmal löschen und 5 s warten → endgültig weg (auch am anderen Handy). Ebenso Liste,
+     Spur, Version, Stand, Notiz, Kommentar.
+141. **Ziehen:** Songs am ≡ verschieben → neue Reihenfolge, anderes Handy gleich; Spuren
+     ebenso, „Gesamt“ lässt sich nicht verschieben.
+142. **@Name:** Kommentar/Notiz → Knopf „@Paul“ fügt „@Paul “ ein → speichern → bei Paul:
+     Neuigkeiten-Karte „@DICH …“, Kachel „@DICH“, Text hervorgehoben; Song öffnen → weg.

@@ -459,6 +459,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 },
             )
         }
+        // Mischpult: alle Spuren zusammen (ohne „Gesamt“), mit Lautstärke, Stumm und Solo
+        val mixable = demo.tracks.filter { it.id != Demos.MIX && it.id !in Undo.hidden && demo.current[it.id] != null }
+        if (tracksOpen && mixable.size >= 2) MixerPanel(app, band, demo, mixable) { error = it }
+
         // Spuren am Griff (≡) verschieben; „Gesamt“ bleibt oben
         if (tracksOpen) ReorderColumn(
             items = demo.tracks.filter { it.id !in Undo.hidden },
@@ -1135,6 +1139,137 @@ private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, S
 }
 
 /** Spuren: im TE-Design einzelne Kanäle untereinander, sonst eine gemeinsame Karte. */
+/**
+ * Mischpult: spielt alle Spuren gleichzeitig. Je Spur ein Lautstärke-Regler, M (stumm)
+ * und S (solo – nur Solo-Spuren sind zu hören). Läuft wie Einzel-Aufnahmen in der App weiter.
+ */
+@Composable
+private fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<TrackDef>, onError: (String) -> Unit) {
+    val mixer = AudioHub.mixer
+    val mine = mixer.active && mixer.demoId == demo.id
+    var loading by remember { mutableStateOf(false) }
+    val c = MaterialTheme.colorScheme
+    fun start() {
+        loading = true
+        val sources = arrayOfNulls<MixPlayer.Source>(tracks.size)
+        var left = tracks.size
+        var failed = false
+        tracks.forEachIndexed { i, t ->
+            val u = demo.current[t.id] ?: return@forEachIndexed
+            app.demoAudio(band, u.file) { path ->
+                runOnMain {
+                    if (path == null) failed = true else sources[i] = MixPlayer.Source(t.id, t.name, path)
+                    left--
+                    if (left == 0) {
+                        loading = false
+                        if (failed) {
+                            onError("Nicht alle Spuren konnten geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler"))
+                        } else {
+                            AudioHub.playMix(
+                                NowPlaying(band.id, demo.id, demo.title, "Mischpult · ${tracks.size} Spuren"),
+                                demo.id, sources.filterNotNull(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Surface(color = c.surfaceContainerLow, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Instruments.Mix, contentDescription = null, tint = c.primary, modifier = Modifier.size(22.dp))
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text("MISCHPULT", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = c.onSurfaceVariant)
+                    Text(
+                        if (mine && mixer.ready) "${duration(mixer.position)} / ${duration(mixer.length)}"
+                        else "Alle ${tracks.size} Spuren zusammen anhören",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (loading || (mine && !mixer.ready)) {
+                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    if (mine) {
+                        IconButton(onClick = { AudioHub.stop() }) { Icon(Icons.Default.Close, contentDescription = "Mischpult beenden") }
+                    }
+                    androidx.compose.material3.FilledIconButton(
+                        onClick = { if (mine) mixer.toggle() else start() },
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
+                        Icon(
+                            if (mine && !mixer.paused) Instruments.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (mine && !mixer.paused) "Pause" else "Alle abspielen",
+                        )
+                    }
+                }
+            }
+            if (mine && mixer.ready) {
+                val len = mixer.length.coerceAtLeast(1)
+                Slider(
+                    value = (mixer.position.toFloat() / len).coerceIn(0f, 1f),
+                    onValueChange = { mixer.seek((it * len).toLong()) },
+                    modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
+                )
+                mixer.channels.forEach { ch ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            ch.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(84.dp),
+                        )
+                        Slider(
+                            value = ch.volume,
+                            onValueChange = {
+                                ch.volume = it
+                                mixer.applyVolumes()
+                            },
+                            modifier = with(SwipeGuard) { Modifier.weight(1f).blocksPageSwipe() },
+                        )
+                        MixToggle("M", ch.mute, c.error) {
+                            ch.mute = !ch.mute
+                            mixer.applyVolumes()
+                        }
+                        MixToggle("S", ch.solo, c.tertiary) {
+                            ch.solo = !ch.solo
+                            mixer.applyVolumes()
+                        }
+                    }
+                }
+                Text(
+                    "M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = c.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Kleine Taste fürs Mischpult (M/S), leuchtet wenn an. */
+@Composable
+private fun MixToggle(label: String, on: Boolean, color: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .padding(start = 6.dp)
+            .size(34.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (on) color else Color.Transparent)
+            .border(1.5.dp, color, RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (on) MaterialTheme.colorScheme.surface else color,
+        )
+    }
+}
+
 /** TE-Kachel für einen Demo-Song: Taste mit Nummer, Titel und ein Pegel mit einem Segment je Spur. */
 @Composable
 private fun DemoTile(

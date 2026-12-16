@@ -47,8 +47,13 @@ expect fun decodeImage(bytes: ByteArray): ImageBitmap?
 
 /** Abspieler für eine Tonspur. Rückmeldungen kommen im Haupt-Thread. */
 expect class NativePlayer() {
-    /** Datei [path] laden und starten. [onReady] mit Länge (ms), [onEnd] bei Ende oder Fehler. */
-    fun start(path: String, onReady: (Long) -> Unit, onEnd: () -> Unit)
+    /**
+     * Datei [path] laden und starten. [onReady] mit Länge (ms), [onEnd] bei Ende oder Fehler.
+     * [autoPlay] false: nur laden (für das Mischpult, das alle Spuren gleichzeitig startet).
+     */
+    fun start(path: String, onReady: (Long) -> Unit, onEnd: () -> Unit, autoPlay: Boolean = true)
+    /** Lautstärke 0..1 */
+    fun setVolume(volume: Float)
     fun pause()
     fun resume()
     fun isPlaying(): Boolean

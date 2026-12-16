@@ -46,13 +46,25 @@ data class NowPlaying(
  */
 object AudioHub {
     internal val player = DemoPlayer()
+    /** Mischpult: alle Spuren eines Songs gleichzeitig */
+    internal val mixer = MixPlayer()
     var now by mutableStateOf<NowPlaying?>(null)
         internal set
 
     internal fun play(info: NowPlaying, id: String, path: String, startMs: Long = 0) {
+        mixer.stop()
         now = info
         player.play(id, path, startMs)
     }
+
+    internal fun playMix(info: NowPlaying, demoId: String, tracks: List<MixPlayer.Source>) {
+        player.stop()
+        now = info
+        mixer.load(demoId, tracks)
+    }
+
+    /** Läuft gerade das Mischpult (statt einer einzelnen Aufnahme)? */
+    internal val mixing: Boolean get() = mixer.active
 
     /**
      * App geht in den Hintergrund: nur pausieren. Die Leiste bleibt mit Song und Stelle erhalten,
@@ -60,11 +72,13 @@ object AudioHub {
      */
     fun pause() {
         if (player.playing != null && !player.paused) player.toggle()
+        if (mixer.active && !mixer.paused) mixer.toggle()
     }
 
     /** Anhalten und Leiste ausblenden. */
     fun stop() {
         player.stop()
+        mixer.stop()
         now = null
     }
 }
@@ -73,12 +87,143 @@ object AudioHub {
 @Composable
 internal fun AudioHubTicker() {
     val player = AudioHub.player
-    LaunchedEffect(player.playing) {
-        while (player.playing != null) {
+    val mixer = AudioHub.mixer
+    LaunchedEffect(player.playing, mixer.active) {
+        while (player.playing != null || mixer.active) {
             player.tick()
+            mixer.tick()
             kotlinx.coroutines.delay(250)
         }
-        if (player.playing == null) AudioHub.now = null
+        AudioHub.now = null
+    }
+}
+
+/**
+ * Mischpult: spielt alle Spuren eines Songs gleichzeitig, jede mit eigener Lautstärke,
+ * Stumm (M) und Solo (S). Die Spuren werden laufend aneinander ausgerichtet.
+ */
+internal class MixPlayer {
+    /** Eine Spur fürs Mischpult: Kennung, Name, Datei */
+    data class Source(val trackId: String, val name: String, val path: String)
+
+    class Channel(val trackId: String, val name: String) {
+        var volume by mutableStateOf(1f)
+        var mute by mutableStateOf(false)
+        var solo by mutableStateOf(false)
+        internal var native: NativePlayer? = null
+        internal var length = 0L
+    }
+
+    var channels by mutableStateOf<List<Channel>>(emptyList())
+        private set
+    /** Mischpult läuft (auch pausiert) */
+    var active by mutableStateOf(false)
+        private set
+    /** Alle Spuren geladen */
+    var ready by mutableStateOf(false)
+        private set
+    var paused by mutableStateOf(false)
+        private set
+    var position by mutableStateOf(0L)
+    var length by mutableStateOf(0L)
+        private set
+    var demoId: String? = null
+        private set
+
+    fun load(demoId: String, sources: List<Source>) {
+        stop()
+        this.demoId = demoId
+        active = true
+        val chans = sources.map { Channel(it.trackId, it.name) }
+        channels = chans
+        var loaded = 0
+        sources.forEachIndexed { i, src ->
+            val ch = chans[i]
+            val p = NativePlayer()
+            ch.native = p
+            p.start(src.path, onReady = { len ->
+                runOnMain {
+                    if (channels !== chans) return@runOnMain
+                    ch.length = len
+                    loaded++
+                    if (loaded == chans.size) begin()
+                }
+            }, onEnd = {
+                runOnMain {
+                    // Ende der längsten Spur = Song zu Ende
+                    if (channels === chans && ready && ch.length >= length) stop()
+                }
+            }, autoPlay = false)
+        }
+        applyVolumes()
+    }
+
+    private fun begin() {
+        length = channels.maxOfOrNull { it.length } ?: 0
+        ready = true
+        paused = false
+        channels.forEach { it.native?.seekTo(0) }
+        channels.forEach { it.native?.resume() }
+    }
+
+    fun toggle() {
+        if (!ready) return
+        if (paused) {
+            seek(position)
+            channels.filter { position < it.length }.forEach { it.native?.resume() }
+            paused = false
+        } else {
+            channels.forEach { it.native?.pause() }
+            paused = true
+        }
+    }
+
+    fun seek(ms: Long) {
+        position = ms
+        channels.forEach { ch ->
+            if (ms < ch.length) {
+                ch.native?.seekTo(ms)
+                if (!paused && ch.native?.isPlaying() == false) ch.native?.resume()
+            } else {
+                ch.native?.pause()
+            }
+        }
+    }
+
+    fun tick() {
+        if (!ready || paused) return
+        val lead = channels.maxByOrNull { it.length } ?: return
+        position = lead.native?.position() ?: position
+        // Auseinanderlaufen ausgleichen (über 120 ms Abstand)
+        channels.forEach { ch ->
+            if (ch !== lead && position < ch.length - 500) {
+                val p = ch.native?.position() ?: return@forEach
+                if (kotlin.math.abs(p - position) > 120) ch.native?.seekTo(position)
+            }
+        }
+    }
+
+    fun applyVolumes() {
+        val anySolo = channels.any { it.solo }
+        channels.forEach { ch ->
+            val v = when {
+                anySolo -> if (ch.solo) ch.volume else 0f
+                ch.mute -> 0f
+                else -> ch.volume
+            }
+            ch.native?.setVolume(v)
+        }
+    }
+
+    fun stop() {
+        channels.forEach { it.native?.release() }
+        channels = emptyList()
+        active = false
+        ready = false
+        paused = false
+        position = 0
+        length = 0
+        demoId = null
     }
 }
 
@@ -89,11 +234,19 @@ internal fun AudioHubTicker() {
  */
 @Composable
 internal fun MiniPlayer(onOpen: (NowPlaying) -> Unit) {
-    val player = AudioHub.player
+    val single = AudioHub.player
+    val mixer = AudioHub.mixer
     val info = AudioHub.now ?: return
-    if (player.playing == null) return
+    if (single.playing == null && !mixer.active) return
+    // Einheitliche Bedienung für Einzel-Aufnahme und Mischpult
+    val mix = mixer.active
+    val paused = if (mix) mixer.paused else single.paused
+    val position = if (mix) mixer.position else single.position
+    val total = if (mix) mixer.length else single.length
+    fun toggle() = if (mix) mixer.toggle() else single.toggle()
+    fun seek(ms: Long) = if (mix) mixer.seek(ms) else single.seek(ms)
     val c = MaterialTheme.colorScheme
-    val len = player.length.coerceAtLeast(1)
+    val len = total.coerceAtLeast(1)
     Surface(
         color = c.surfaceContainerHigh,
         shape = RoundedCornerShape(14.dp),
@@ -105,7 +258,7 @@ internal fun MiniPlayer(onOpen: (NowPlaying) -> Unit) {
                 Box(
                     Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth((player.position.toFloat() / len).coerceIn(0f, 1f))
+                        .fillMaxWidth((position.toFloat() / len).coerceIn(0f, 1f))
                         .background(c.primary),
                 )
             }
@@ -128,27 +281,27 @@ internal fun MiniPlayer(onOpen: (NowPlaying) -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "${info.track.uppercase()} · ${duration(player.position)} / ${duration(player.length)}",
+                        "${info.track.uppercase()} · ${duration(position)} / ${duration(total)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = c.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                IconButton(onClick = { player.seek((player.position - 10_000).coerceAtLeast(0)) }) {
+                IconButton(onClick = { seek((position - 10_000).coerceAtLeast(0)) }) {
                     Text("−10", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
                 IconButton(
-                    onClick = { player.toggle() },
+                    onClick = { toggle() },
                     modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(c.primary),
                 ) {
                     Icon(
-                        if (player.paused) Icons.Default.PlayArrow else Instruments.Pause,
-                        contentDescription = if (player.paused) "Abspielen" else "Pause",
+                        if (paused) Icons.Default.PlayArrow else Instruments.Pause,
+                        contentDescription = if (paused) "Abspielen" else "Pause",
                         tint = c.onPrimary,
                     )
                 }
-                IconButton(onClick = { player.seek((player.position + 10_000).coerceAtMost(player.length)) }) {
+                IconButton(onClick = { seek((position + 10_000).coerceAtMost(total)) }) {
                     Text("+10", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
                 IconButton(onClick = { AudioHub.stop() }) {
