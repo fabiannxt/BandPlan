@@ -373,3 +373,11 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      aufnehmen (Zeit läuft, Pegel bewegt sich) → stoppen → anhören → Notiz → hochladen →
      neue Version erscheint, anderes Handy kann sie abspielen. „Neu aufnehmen“ und
      „Verwerfen“ prüfen. Ohne Erlaubnis: verständliche Meldung.
+127. **Proben-Karussell:** Startseite mit mehreren festen Proben → nach links wischen zeigt die
+     nächste („DANACH“), Punkte wandern mit; Karte antippen öffnet die Neuigkeiten.
+128. **Notizen wischen:** Song öffnen → irgendwo nach links wischen → Notizen gehen auf; den
+     Abspiel-Regler ziehen öffnet sie nicht.
+129. **Kommentare = Notizen:** Kommentar an einer Spur → erscheint in den Notizen mit Spur und
+     Zeit; dort abhaken → an der Spur unter „✓ 1 erledigt“ zugeklappt; an der Spur wieder
+     abhaken/aufheben geht auch; Kommentar antippen (ohne Abspielen) startet ab der Stelle.
+130. **Spurzeile:** Master-Spur: Name gut lesbar; „+“ → Aufnehmen / Datei hochladen / Verlauf.

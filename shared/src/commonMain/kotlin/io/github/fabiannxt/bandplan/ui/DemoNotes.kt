@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.DemoNote
 import io.github.fabiannxt.bandplan.data.DemoView
+import io.github.fabiannxt.bandplan.data.TrackComment
 import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.nowMs
 
@@ -68,31 +69,6 @@ import io.github.fabiannxt.bandplan.data.nowMs
  * Seitenleiste „Notizen & Ideen“ zu einem Song: kommt von rechts herein,
  * Notizen lassen sich anlegen, abhaken, ändern und löschen – für die ganze Band.
  */
-
-/**
- * Schmaler, unsichtbarer Streifen am rechten Rand: nach links wischen öffnet die Notizen.
- * Gehört als letztes Element über den Inhalt (in einer Box).
- */
-@Composable
-fun NotesEdgeHandle(onOpen: () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-        Box(
-            Modifier
-                .width(14.dp)
-                .fillMaxHeight(0.7f)
-                .pointerInput(Unit) {
-                    var dx = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { dx = 0f },
-                        onDragEnd = { if (dx < -40.dp.toPx()) onOpen() },
-                    ) { change, amount ->
-                        change.consume()
-                        dx += amount
-                    }
-                },
-        )
-    }
-}
 
 @Composable
 fun NotesPanel(
@@ -146,8 +122,35 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
     val c = MaterialTheme.colorScheme
     val openNotes = demo.notes.filter { !it.done }
     val doneNotes = demo.notes.filter { it.done }
+    // Kommentare an Aufnahmen gehören mit dazu (abhakbar wie Notizen)
+    val openComments = demo.comments.filter { !it.done }
+    val doneComments = demo.comments.filter { it.done }
+    val total = demo.notes.size + demo.comments.size
+    val doneCount = doneNotes.size + doneComments.size
     var text by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<DemoNote?>(null) }
+    var editingComment by remember { mutableStateOf<TrackComment?>(null) }
+    fun who(id: String) = if (id == me.id) me.name else band.members[id]?.name ?: "?"
+    /** Ein Eintrag der Liste: Notiz oder Kommentar, nach Anlegezeit sortiert */
+    fun entries(notes: List<DemoNote>, comments: List<TrackComment>): List<Pair<Long, Any>> =
+        (notes.map { it.created to (it as Any) } + comments.map { it.created to (it as Any) }).sortedBy { it.first }
+    @Composable
+    fun Entry(e: Any) {
+        when (e) {
+            is DemoNote -> NoteRow(e.text, e.done, "${who(e.by).uppercase()} · ${shortDateTimeText(e.created)}",
+                onToggle = { app.saveNote(band, demo.id, e.copy(done = !e.done)) }) { editing = e }
+            is TrackComment -> {
+                val u = demo.upload(e.uploadId)
+                val track = demo.tracks.firstOrNull { it.id == u?.trackId }?.name ?: "Spur"
+                NoteRow(
+                    e.text, e.done,
+                    "${track.uppercase()} · ${duration(e.posMs)} · ${who(e.by).uppercase()}",
+                    marker = duration(e.posMs),
+                    onToggle = { app.saveComment(band, demo.id, e.copy(done = !e.done)) },
+                ) { editingComment = e }
+            }
+        }
+    }
     var showDone by rememberFold("notes.done", false)
 
     fun add() {
@@ -157,7 +160,6 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
         app.saveNote(band, demo.id, DemoNote(newId(), t.take(500), by = me.id, created = now))
         text = ""
     }
-    fun who(id: String) = if (id == me.id) me.name else band.members[id]?.name ?: "?"
 
     Column(
         Modifier
@@ -183,15 +185,15 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                     maxLines = 1,
                 )
             }
-            TeTag("${openNotes.size} OFFEN", c.onSurfaceVariant)
+            TeTag("${openNotes.size + openComments.size} OFFEN", c.onSurfaceVariant)
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Schließen") }
         }
         // Zähler als Pegel: wie viel ist erledigt?
-        if (demo.notes.isNotEmpty()) {
-            val total = demo.notes.size.coerceIn(1, 12)
+        if (total > 0) {
+            val segs = total.coerceIn(1, 12)
             SegmentMeter(
-                filled = (doneNotes.size * total + demo.notes.size / 2) / demo.notes.size,
-                total = total,
+                filled = (doneCount * segs + total / 2) / total,
+                total = segs,
                 height = 8.dp,
                 modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
             )
@@ -228,19 +230,18 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (demo.notes.isEmpty()) {
+            if (total == 0) {
                 Text(
                     "Noch keine Notizen. Schreib Ideen zum Song auf – z. B. „Bridge halbes Tempo?“ " +
-                        "oder „Bass im Refrain höher“. Alle in der Band sehen sie und können sie abhaken.",
+                        "oder „Bass im Refrain höher“. Kommentare an Aufnahmen erscheinen hier auch. " +
+                        "Alle in der Band sehen sie und können sie abhaken.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                 )
             }
-            openNotes.forEach { n ->
-                NoteRow(n, who(n.by), onToggle = { app.saveNote(band, demo.id, n.copy(done = true)) }) { editing = n }
-            }
-            if (doneNotes.isNotEmpty()) {
+            entries(openNotes, openComments).forEach { (_, e) -> Entry(e) }
+            if (doneCount > 0) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -250,7 +251,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "ERLEDIGT · ${doneNotes.size}",
+                        "ERLEDIGT · $doneCount",
                         style = MaterialTheme.typography.labelMedium,
                         color = c.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
@@ -261,11 +262,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                         tint = c.onSurfaceVariant,
                     )
                 }
-                if (showDone) {
-                    doneNotes.forEach { n ->
-                        NoteRow(n, who(n.by), onToggle = { app.saveNote(band, demo.id, n.copy(done = false)) }) { editing = n }
-                    }
-                }
+                if (showDone) entries(doneNotes, doneComments).forEach { (_, e) -> Entry(e) }
             }
         }
         Text(
@@ -276,6 +273,14 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
         )
     }
 
+    editingComment?.let { cm ->
+        CommentDialog(
+            posMs = cm.posMs,
+            initial = cm,
+            onSave = { t -> app.saveComment(band, demo.id, cm.copy(text = t)) },
+            onDelete = { app.saveComment(band, demo.id, cm.copy(text = "", deleted = true)) },
+        ) { editingComment = null }
+    }
     editing?.let { n ->
         var edit by remember(n.id) { mutableStateOf(n.text) }
         AlertDialog(
@@ -309,48 +314,69 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
     }
 }
 
-/** Eine Notiz: eckiges Kästchen zum Abhaken, Text (antippen zum Ändern), wer/wann. */
+/** Eine Notiz oder ein Kommentar: eckiges Kästchen zum Abhaken, Text (antippen zum Ändern), Herkunft. */
 @Composable
-private fun NoteRow(n: DemoNote, who: String, onToggle: () -> Unit, onEdit: () -> Unit) {
+internal fun NoteRow(
+    text: String,
+    done: Boolean,
+    meta: String,
+    marker: String? = null,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxWidth()
             .padding(end = 8.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (n.done) Color.Transparent else c.surfaceContainerHigh)
+            .background(if (done) Color.Transparent else c.surfaceContainerHigh)
             .clickable(onClick = onEdit)
             .padding(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(
-            Modifier
-                .padding(top = 1.dp)
-                .size(22.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .then(
-                    if (n.done) Modifier.background(c.primary)
-                    else Modifier.border(2.dp, c.primary, RoundedCornerShape(5.dp)),
-                )
-                .clickable(onClick = onToggle),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (n.done) Icon(Icons.Default.Check, contentDescription = "Erledigt", tint = c.onPrimary, modifier = Modifier.size(16.dp))
-        }
+        CheckSquare(done, onToggle)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (marker != null) {
+                    // Kommentar an einer Aufnahme: Zeitmarke wie ein Etikett
+                    TeTag(marker, c.tertiary)
+                    Text(" ", style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (done) c.onSurfaceVariant else c.onSurface,
+                    textDecoration = if (done) TextDecoration.LineThrough else null,
+                )
+            }
             Text(
-                n.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (n.done) c.onSurfaceVariant else c.onSurface,
-                textDecoration = if (n.done) TextDecoration.LineThrough else null,
-            )
-            Text(
-                "${who.uppercase()} · ${shortDateTimeText(n.created)}",
+                meta,
                 style = MaterialTheme.typography.labelSmall,
                 color = c.onSurfaceVariant,
                 fontWeight = FontWeight.Normal,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
+    }
+}
+
+/** Eckiges Kästchen zum Abhaken (Notizen und Kommentare). */
+@Composable
+internal fun CheckSquare(done: Boolean, onToggle: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .padding(top = 1.dp)
+            .size(22.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .then(
+                if (done) Modifier.background(c.primary)
+                else Modifier.border(2.dp, c.primary, RoundedCornerShape(5.dp)),
+            )
+            .clickable(onClick = onToggle),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (done) Icon(Icons.Default.Check, contentDescription = "Erledigt", tint = c.onPrimary, modifier = Modifier.size(16.dp))
     }
 }

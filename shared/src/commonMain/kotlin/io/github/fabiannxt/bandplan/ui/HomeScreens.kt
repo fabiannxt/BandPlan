@@ -556,27 +556,82 @@ private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDism
     )
 }
 
-/** Karte mit der nächsten bestätigten Probe (falls es eine gibt). */
+/**
+ * Karten mit den nächsten festen Proben als Karussell: immer eine sichtbar,
+ * nach links/rechts wischen zeigt die nächste bzw. vorige. Punkte darunter zeigen die Stelle.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NextRehearsalCard(app: UiActions, band: Band, me: Profile, onOpen: () -> Unit) {
     val now = nowMs()
-    val (proposal, p) = Proposals.views(band, me)
+    val upcoming = Proposals.views(band, me)
         .filter { it.status == ProposalStatus.ACCEPTED }
-        .mapNotNull { v -> Proposals.next(v.proposal, now)?.let { v.proposal to it } }
-        .minByOrNull { it.second.s } ?: return
-    // Dezent: Karte in Grau, nur ein oranger Streifen und die Uhrzeit leuchten
+        .flatMap { v -> Proposals.occurrences(v.proposal, now, now + 120L * 24 * 3600 * 1000).map { v.proposal to it } }
+        .sortedBy { it.second.s }
+        .take(12)
+    if (upcoming.isEmpty()) return
+    val pager = androidx.compose.foundation.pager.rememberPagerState { upcoming.size }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pager,
+            pageSpacing = 10.dp,
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier.fillMaxWidth(),
+        ) { page ->
+            val (proposal, p) = upcoming[page]
+            RehearsalPage(app, band, me, proposal, p, first = page == 0, onOpen = onOpen)
+        }
+        if (upcoming.size > 1) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                upcoming.indices.forEach { i ->
+                    val on = i == pager.currentPage
+                    Box(
+                        Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(width = if (on) 16.dp else 6.dp, height = 6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(
+                                if (on) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Eine Probe im Karussell. Dezent: Karte in Grau, nur ein oranger Streifen und die Uhrzeit leuchten. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RehearsalPage(
+    app: UiActions,
+    band: Band,
+    me: Profile,
+    proposal: io.github.fabiannxt.bandplan.data.Proposal,
+    p: io.github.fabiannxt.bandplan.data.Occurrence,
+    first: Boolean,
+    onOpen: () -> Unit,
+) {
     Card(
         onClick = onOpen,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-            Box(Modifier.width(6.dp).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
+            Box(
+                Modifier.width(6.dp).fillMaxHeight().background(
+                    if (first) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                ),
+            )
             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "NÄCHSTE PROBE",
+                        if (first) "NÄCHSTE PROBE" else "DANACH",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -592,7 +647,7 @@ private fun NextRehearsalCard(app: UiActions, band: Band, me: Profile, onOpen: (
                     Text(
                         timeText(p.s),
                         style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (first) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         "  bis ${timeText(p.e, isEnd = true)} · ${p.title}",

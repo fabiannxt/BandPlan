@@ -1,5 +1,8 @@
 package io.github.fabiannxt.bandplan.ui
 
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -141,10 +144,11 @@ fun Page(
     actions: @Composable RowScope.() -> Unit = {},
     /** false: Inhalt scrollt nicht selbst (z. B. wenn ein Teil eigenen Bildlauf hat). */
     scroll: Boolean = true,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
-        modifier = Modifier.background(MaterialTheme.colorScheme.background).dotGrid(),
+        modifier = modifier.background(MaterialTheme.colorScheme.background).dotGrid(),
         containerColor = if (isNewDesign) Color.Transparent else MaterialTheme.colorScheme.background,
         // Bei durchsichtigem Hintergrund würde Android sonst schwarze Schrift wählen
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -400,5 +404,29 @@ fun ToastHost(toast: Toast, modifier: Modifier = Modifier) {
                 Text(text ?: "", style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
+}
+
+
+/**
+ * Nach links wischen irgendwo auf der Seite löst [onSwipe] aus. Wischbewegungen, die schon
+ * ein Bedienelement benutzt (z. B. ein Regler), zählen nicht.
+ */
+fun Modifier.onSwipeLeft(onSwipe: () -> Unit): Modifier = pointerInput(onSwipe) {
+    val far = 80.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Final)
+        var dx = 0f
+        var dy = 0f
+        var used = false
+        while (true) {
+            val change = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final).changes
+                .firstOrNull { it.id == down.id } ?: break
+            if (change.isConsumed) used = true
+            dx += change.position.x - change.previousPosition.x
+            dy += change.position.y - change.previousPosition.y
+            if (!change.pressed) break
+        }
+        if (!used && dx < -far && kotlin.math.abs(dx) > 2 * kotlin.math.abs(dy)) onSwipe()
     }
 }

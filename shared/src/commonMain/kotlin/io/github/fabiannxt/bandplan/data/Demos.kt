@@ -164,6 +164,8 @@ data class TrackComment(
     val created: Long = 0,
     val at: Long = 0,
     val deleted: Boolean = false,
+    /** Abgehakt (erscheint auch bei den Notizen) */
+    val done: Boolean = false,
 )
 
 /** Eine Notiz/Idee zu einem Song, abhakbar. */

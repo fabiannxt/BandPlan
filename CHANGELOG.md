@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.11.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Nächste Proben als Karussell:** Auf der Startseite nach links/rechts wischen zeigt die
+  folgenden Proben; Punkte darunter zeigen, wo du bist.
+- **Notizen per Wischen:** In einem Song irgendwo nach links wischen öffnet die Notizen.
+- **Kommentare und Notizen verbunden:** Kommentare an Aufnahmen stehen jetzt auch bei den
+  Notizen (mit Spur und Zeit) und lassen sich überall abhaken. An der Spur sind sie immer
+  sichtbar – offene ausgeklappt, erledigte zugeklappt. Antippen spielt ab dieser Stelle.
+- **Ruhigere Spuren:** Statt vieler Symbole nur noch Abspielen und „+“ (Aufnehmen, Datei
+  hochladen, Verlauf). Dadurch wird der Spurname nicht mehr zusammengequetscht.
+- **Verlauf:** „Diese Version wieder verwenden“ steht in einer eigenen Zeile statt gequetscht.
+
 ## 0.10.0 – 16.12.2026
 
 **Kurz zusammengefasst:**

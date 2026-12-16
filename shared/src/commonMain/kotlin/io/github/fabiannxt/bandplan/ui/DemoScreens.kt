@@ -1,5 +1,8 @@
 package io.github.fabiannxt.bandplan.ui
 
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
@@ -98,14 +101,18 @@ internal class DemoPlayer {
     private var native: NativePlayer? = null
 
     /** Spur [id] aus der Datei [path] abspielen. */
-    fun play(id: String, path: String) {
+    fun play(id: String, path: String, startMs: Long = 0) {
         stop()
         playing = id
         paused = false
-        position = 0
+        position = startMs
         val p = NativePlayer()
         native = p
-        p.start(path, onReady = { length = it }, onEnd = { runOnMain { if (native === p) stop() } })
+        p.start(path, onReady = {
+            length = it
+            // Direkt an eine Stelle springen (z. B. Kommentar angetippt)
+            if (startMs > 0) runOnMain { if (native === p) p.seekTo(startMs) }
+        }, onEnd = { runOnMain { if (native === p) stop() } })
     }
 
     fun toggle() {
@@ -176,7 +183,7 @@ fun DemosScreen(
             InfoButton(
                 "Demos",
                 "Hier sammelt ihr eure eigenen Songs mit Tonspuren. Jede neue Aufnahme einer Spur wird " +
-                    "zusätzlich gespeichert – alte Versionen bleiben im Verlauf (Uhr-Symbol) und lassen sich " +
+                    "zusätzlich gespeichert – alte Versionen bleiben im Verlauf („+“ → Verlauf) und lassen sich " +
                     "wiederherstellen. Mit dem Lesezeichen speichert ihr einen benannten Stand aller Spuren. " +
                     "Die Dateien werden auf dem Handy verschlüsselt, bevor sie hochgeladen werden. " +
                     "Lange auf einen Song drücken zum Umbenennen oder Löschen.",
@@ -332,15 +339,18 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     // Laufende Uploads kommen von der App (bleiben sichtbar, auch nach Verlassen der Seite)
     val running by app.uploads().collectAsState()
 
-    fun playOrPause(u: TrackUpload) {
-        if (player.playing == u.id) { player.toggle(); return }
+    fun playOrPause(u: TrackUpload, startMs: Long = 0) {
+        if (player.playing == u.id) {
+            if (startMs > 0) player.seek(startMs) else player.toggle()
+            return
+        }
         loading = u.id
         app.demoAudio(band, u.file) { file ->
             runOnMain {
                 if (loading != u.id) return@runOnMain
                 loading = null
                 if (file == null) error = "Die Aufnahme konnte nicht geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler")
-                else player.play(u.id, file)
+                else player.play(u.id, file, startMs)
             }
         }
     }
@@ -375,6 +385,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     Page(
         title = selected?.name ?: demo.title,
         onBack = if (selected != null) ({ selectedTrack = null }) else onBack,
+        // Nach links wischen öffnet die Notizen
+        modifier = Modifier.onSwipeLeft { notesOpen = true },
         actions = {
             if (selected != null) {
                 demo.current[selected.id]?.let { cur ->
@@ -403,12 +415,13 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             }
             InfoButton(
                 "Spuren und Versionen",
-                "Tipp aufs Hochladen-Symbol, um eine Aufnahme für eine Spur hochzuladen. Die vorige " +
-                    "Aufnahme bleibt im Verlauf (Uhr-Symbol). Lange auf eine Spur drücken zum Herunterladen " +
+                "Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
+                    "Verlauf zu sehen. Die vorige Aufnahme bleibt im Verlauf. Kommentare an Aufnahmen " +
+                    "stehen unter der Spur und bei den Notizen. Lange auf eine Spur drücken zum Herunterladen " +
                     "in einen Ordner deiner Wahl, Umbenennen, Symbol ändern oder Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
                     "aller Spuren unter einem Namen, z. B. „Probe 12.12.“. WAV- und FLAC-Dateien und " +
-                    "Dateien über 20 MB werden automatisch in M4A umgewandelt. Mit dem Notizblock oben (oder vom " +
-                    "rechten Rand nach links wischen) öffnest du Notizen und Ideen zum Song.",
+                    "Dateien über 20 MB werden automatisch in M4A umgewandelt. Mit dem Notizblock oben (oder " +
+                    "nach links wischen) öffnest du Notizen und Ideen zum Song.",
             )
         },
     ) {
@@ -507,6 +520,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             )
                         },
                         trailingContent = {
+                            // Ruhig: nur Abspielen und „+“ (Aufnehmen, Datei, Verlauf im Menü)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (cur != null) {
                                     PlayButton(player, loading, cur) { playOrPause(cur) }
@@ -514,17 +528,34 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                 if ("${demo.id}/${t.id}" in running) {
                                     CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                                 } else {
-                                    IconButton(onClick = { recordFor = t }) {
-                                        Icon(Instruments.Record, contentDescription = "Direkt aufnehmen")
-                                    }
-                                    IconButton(onClick = {
-                                        uploadFor = t.id
-                                        picker()
-                                    }) { Icon(Instruments.Upload, contentDescription = "Aufnahme hochladen") }
-                                }
-                                if (demo.historyOf(t.id).size > 1) {
-                                    IconButton(onClick = { historyOf = t.id }) {
-                                        Icon(Instruments.History, contentDescription = "Verlauf")
+                                    Box {
+                                        var menu by remember { mutableStateOf(false) }
+                                        IconButton(onClick = { menu = true }) {
+                                            Icon(Icons.Default.Add, contentDescription = "Neue Aufnahme")
+                                        }
+                                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text("Aufnehmen") },
+                                                leadingIcon = { Icon(Instruments.Record, contentDescription = null) },
+                                                onClick = { menu = false; recordFor = t },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Datei hochladen") },
+                                                leadingIcon = { Icon(Instruments.Upload, contentDescription = null) },
+                                                onClick = {
+                                                    menu = false
+                                                    uploadFor = t.id
+                                                    picker()
+                                                },
+                                            )
+                                            if (demo.historyOf(t.id).size > 1) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Verlauf (${demo.historyOf(t.id).size} Versionen)") },
+                                                    leadingIcon = { Icon(Instruments.History, contentDescription = null) },
+                                                    onClick = { menu = false; historyOf = t.id },
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -539,11 +570,21 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         PlayerBar(
                             player,
                             comments = demo.commentsOf(cur.id),
-                            nameOf = { nameOf(band, me, it) },
                             onAdd = { pos ->
                                 if (!player.paused) player.toggle()
                                 commenting = Triple(cur, pos, null)
                             },
+                        )
+                    }
+                    // Kommentare immer sichtbar: offene ausgeklappt, erledigte zugeklappt
+                    if (cur != null) {
+                        TrackComments(
+                            comments = demo.commentsOf(cur.id),
+                            foldKey = "comments.done.${cur.id}",
+                            nameOf = { nameOf(band, me, it) },
+                            highlightMs = if (player.playing == cur.id) player.position else null,
+                            onOpen = { cm -> playOrPause(cur, cm.posMs.coerceAtLeast(1)) },
+                            onToggle = { cm -> app.saveComment(band, demo.id, cm.copy(done = !cm.done)) },
                             onEdit = { cm -> commenting = Triple(cur, cm.posMs, cm) },
                         )
                     }
@@ -739,9 +780,13 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             IconButton(onClick = { download(u) }) {
                                 Icon(Instruments.Download, contentDescription = "Herunterladen")
                             }
-                            if (u.id != current?.id && u.file.id != current?.file?.id) {
-                                TextButton(onClick = { app.restoreUpload(band, demo.id, u) }) { Text("Zurück-\nsetzen") }
-                            }
+                        }
+                        // Eigene Zeile, damit nichts gequetscht wird
+                        if (u.id != current?.id && u.file.id != current?.file?.id) {
+                            TextButton(
+                                onClick = { app.restoreUpload(band, demo.id, u) },
+                                modifier = Modifier.align(Alignment.End),
+                            ) { Text("Diese Version wieder verwenden") }
                         }
                         if (player.playing == u.id) PlayerBar(player)
                     }
@@ -824,7 +869,6 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         ) { commenting = null }
     }
     // Vom rechten Rand nach links wischen öffnet die Notizen
-    if (!notesOpen) NotesEdgeHandle { notesOpen = true }
     NotesPanel(app, band, me, demo, notesOpen) { notesOpen = false }
 }
 
@@ -861,13 +905,11 @@ private fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, onC
 private fun PlayerBar(
     player: DemoPlayer,
     comments: List<TrackComment> = emptyList(),
-    nameOf: (String) -> String = { "" },
     onAdd: ((Long) -> Unit)? = null,
-    onEdit: (TrackComment) -> Unit = {},
 ) {
     val len = player.length.coerceAtLeast(1)
     val c = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(duration(player.position), style = MaterialTheme.typography.labelSmall)
             Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
@@ -876,7 +918,7 @@ private fun PlayerBar(
                     onValueChange = { player.seek((it * len).toLong()) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                // Marken der Kommentare unter dem Regler
+                // Marken der Kommentare unter dem Regler (erledigte blasser)
                 if (comments.isNotEmpty() && player.length > 0) {
                     androidx.compose.foundation.layout.BoxWithConstraints(
                         Modifier.fillMaxWidth().align(Alignment.BottomStart).padding(horizontal = 10.dp),
@@ -888,7 +930,7 @@ private fun PlayerBar(
                                     .offset(x = maxWidth * f - 2.dp)
                                     .size(width = 4.dp, height = 8.dp)
                                     .clip(RoundedCornerShape(1.dp))
-                                    .background(c.tertiary),
+                                    .background(if (cm.done) c.outline else c.tertiary),
                             )
                         }
                     }
@@ -902,37 +944,86 @@ private fun PlayerBar(
                 Text("  Kommentar bei ${duration(player.position)}")
             }
         }
-        comments.forEach { cm ->
-            // Gerade gespielte Stelle hervorheben (±2 s)
-            val near = kotlin.math.abs(player.position - cm.posMs) < 2_000
+    }
+}
+
+/**
+ * Kommentare einer Aufnahme – immer sichtbar. Offene stehen da, erledigte sind zugeklappt
+ * („✓ 2 erledigt“). Antippen spielt ab der Stelle, Kästchen hakt ab, lange drücken ändert.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TrackComments(
+    comments: List<TrackComment>,
+    foldKey: String,
+    nameOf: (String) -> String,
+    highlightMs: Long?,
+    onOpen: (TrackComment) -> Unit,
+    onToggle: (TrackComment) -> Unit,
+    onEdit: (TrackComment) -> Unit,
+) {
+    if (comments.isEmpty()) return
+    val c = MaterialTheme.colorScheme
+    val open = comments.filter { !it.done }
+    val done = comments.filter { it.done }
+    var showDone by rememberFold(foldKey, false)
+    @Composable
+    fun Item(cm: TrackComment) {
+        val near = highlightMs != null && kotlin.math.abs(highlightMs - cm.posMs) < 2_000
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (near) c.tertiaryContainer else Color.Transparent)
+                .combinedClickable(onClick = { onOpen(cm) }, onLongClick = { onEdit(cm) })
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            CheckSquare(cm.done) { onToggle(cm) }
+            Text(
+                duration(cm.posMs),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (cm.done) c.onSurfaceVariant else c.primary,
+                modifier = Modifier.padding(start = 10.dp, top = 2.dp).width(42.dp),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    cm.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (cm.done) c.onSurfaceVariant else c.onSurface,
+                    textDecoration = if (cm.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                )
+                Text(nameOf(cm.by).uppercase(), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+        open.forEach { Item(it) }
+        if (done.isNotEmpty()) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (near) c.tertiaryContainer else Color.Transparent)
-                    .combinedClickable(onClick = { player.seek(cm.posMs) }, onLongClick = { onEdit(cm) })
+                    .clickable { showDone = !showDone }
                     .padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 Text(
-                    duration(cm.posMs),
+                    "  ${done.size} erledigt",
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = c.primary,
-                    modifier = Modifier.width(44.dp),
+                    color = c.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
-                Column(Modifier.weight(1f)) {
-                    Text(cm.text, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        nameOf(cm.by).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { onEdit(cm) }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Edit, contentDescription = "Kommentar bearbeiten", modifier = Modifier.size(16.dp))
-                }
+                Icon(
+                    if (showDone) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (showDone) "Zuklappen" else "Aufklappen",
+                    tint = c.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
             }
+            if (showDone) done.forEach { Item(it) }
         }
     }
 }
