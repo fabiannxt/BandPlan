@@ -287,6 +287,8 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   iPhone-Update.
 - **Releases nicht abwarten:** Während ein Release (Android oder iPhone) läuft,
   wird weitergearbeitet; eine geplante Nachschau prüft das Ergebnis und benachrichtigt.
+  So selten wie sinnvoll nachschauen (spart Claude-Kontingent): Android nach 5 min, dann
+  alle 5 min; iPhone nach ca. 45 min, dann alle 20 min.
   Bei Fehlern selbst beheben und neu starten, nach 3 Fehlversuchen aufhören und berichten.
 - **Signieren in der CI** mit Secrets; der Schlüssel kommt nie ins Repo.
 - **GitHub-Eigenheit:** Die letzte Änderung vor einem Release darf nicht nur die

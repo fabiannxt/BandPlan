@@ -90,7 +90,8 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   („iPhone-/Apple-Release“, „beide“). In Android Studio muss sie nichts tun.
 - **Ablauf bei allen Releases (abgesprochen 16.12.2026):** Nicht warten, sondern
   weiterarbeiten und per geplanter Nachschau (send_later) prüfen – Android nach 5 min,
-  dann alle 5 min; iPhone nach ca. 40 min, dann alle 20 min. Fertig → Besitzerin kurz
+  dann alle 5 min; iPhone nach ca. 45 min, dann alle 20 min (geändert 16.12.2026:
+  so wenige Nachschauen wie möglich, spart Claude-Kontingent). Fertig → Besitzerin kurz
   benachrichtigen. Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
   3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
   versucht wurde).
