@@ -405,7 +405,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 139. **NEU:** Handy B lädt eine Aufnahme hoch / kommentiert → auf Handy A trägt der Song „NEU“,
      Demos-Reiter zeigt 1; Song öffnen → neue Aufnahme/Kommentar mit „NEU“; zurück → Kachel
      ohne „NEU“.
-140. **Rückgängig:** Song löschen → verschwindet, unten „Rückgängig“ → antippen → wieder da;
+140. **Rückfrage + Rückgängig:** Song löschen → Rückfrage → „Löschen“ → verschwindet, unten
+     „Rückgängig“ → antippen → wieder da;
      nochmal löschen und 5 s warten → endgültig weg (auch am anderen Handy). Ebenso Liste,
      Spur, Version, Stand, Notiz, Kommentar.
 141. **Ziehen:** Songs am ≡ verschieben → neue Reihenfolge, anderes Handy gleich; Spuren

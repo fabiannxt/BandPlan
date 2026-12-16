@@ -48,6 +48,8 @@ fun <T> ReorderColumn(
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         order.forEachIndexed { index, item ->
             val k = key(item)
+            // Eigene Identität je Eintrag: beim Tauschen läuft die Ziehbewegung weiter
+            androidx.compose.runtime.key(k) {
             val handle = if (!canDrag(item)) null else Modifier.pointerInput(k) {
                 detectDragGestures(
                     onDragStart = {
@@ -98,6 +100,7 @@ fun <T> ReorderColumn(
                     },
             ) {
                 content(index, item, handle)
+            }
             }
         }
     }

@@ -134,6 +134,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
     var text by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<DemoNote?>(null) }
     var editingComment by remember { mutableStateOf<TrackComment?>(null) }
+    val noteConfirm = rememberConfirm()
     fun who(id: String) = if (id == me.id) me.name else band.members[id]?.name ?: "?"
     val names = remember(band) { bandNames(band, me) }
     val others = remember(band) { band.members.values.map { it.name } }
@@ -293,7 +294,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             names = others,
             onSave = { t -> app.saveComment(band, demo.id, cm.copy(text = t)) },
             onDelete = {
-                Undo.offer("Kommentar gelöscht", setOf(cm.id)) {
+                noteConfirm.delete("Kommentar löschen?", undoText = "Kommentar gelöscht", ids = setOf(cm.id)) {
                     app.saveComment(band, demo.id, cm.copy(text = "", deleted = true))
                 }
             },
@@ -325,7 +326,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                 Row {
                     TextButton(onClick = {
                         // Gelöscht: Text leeren, damit nichts übrig bleibt
-                        Undo.offer("Notiz gelöscht", setOf(n.id)) {
+                        noteConfirm.delete("Notiz löschen?", undoText = "Notiz gelöscht", ids = setOf(n.id)) {
                             app.saveNote(band, demo.id, n.copy(text = "", deleted = true))
                         }
                         editing = null

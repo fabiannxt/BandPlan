@@ -149,6 +149,7 @@ fun SetlistsScreen(
     fun toggle(id: String) { selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val listConfirm = rememberConfirm()
     BackHandler(enabled = selecting) { selectedIds = emptySet() }
 
     Page(
@@ -164,9 +165,11 @@ fun SetlistsScreen(
                 if (selectedLists.all { canDelete(it) }) {
                     IconButton(onClick = {
                         val gone = selectedLists
-                        Undo.offer(
-                            if (gone.size == 1) "„${gone[0].title}“ gelöscht" else "${gone.size} Listen gelöscht",
-                            gone.map { it.id }.toSet(),
+                        listConfirm.delete(
+                            if (gone.size == 1) "„${gone[0].title}“ löschen?" else "${gone.size} Listen löschen?",
+                            detail = "Für alle – auch die verknüpften Playlists werden gelöscht.",
+                            undoText = if (gone.size == 1) "„${gone[0].title}“ gelöscht" else "${gone.size} Listen gelöscht",
+                            ids = gone.map { it.id }.toSet(),
                         ) { gone.forEach { app.deleteSetlist(band, it.id) } }
                         selectedIds = emptySet()
                     }) {

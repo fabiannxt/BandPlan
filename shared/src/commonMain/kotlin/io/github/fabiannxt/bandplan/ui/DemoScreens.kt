@@ -166,6 +166,7 @@ fun DemosScreen(
     fun toggle(id: String) { selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val listConfirm = rememberConfirm()
     BackHandler(enabled = selecting) { selectedIds = emptySet() }
 
     Page(
@@ -179,9 +180,11 @@ fun DemosScreen(
                 if (selectedDemos.all { canDelete(it) }) {
                     IconButton(onClick = {
                         val gone = selectedDemos
-                        Undo.offer(
-                            if (gone.size == 1) "„${gone[0].title}“ gelöscht" else "${gone.size} Songs gelöscht",
-                            gone.map { it.id }.toSet(),
+                        listConfirm.delete(
+                            if (gone.size == 1) "„${gone[0].title}“ löschen?" else "${gone.size} Songs löschen?",
+                            detail = "Mit allen Spuren und Versionen, für alle in der Band.",
+                            undoText = if (gone.size == 1) "„${gone[0].title}“ gelöscht" else "${gone.size} Songs gelöscht",
+                            ids = gone.map { it.id }.toSet(),
                         ) { gone.forEach { app.deleteDemo(band, it.id) } }
                         selectedIds = emptySet()
                     }) {
@@ -589,9 +592,12 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                                     },
                                                     onClick = {
                                                         menu = false
-                                                        Undo.offer("Spur „${t.name}“ gelöscht", setOf(t.id)) {
-                                                            app.deleteTrack(band, demo.id, t)
-                                                        }
+                                                        confirmSnap.delete(
+                                                            "Spur „${t.name}“ löschen?",
+                                                            detail = "Die Spur verschwindet für alle. Aufnahmen in gespeicherten Ständen bleiben erhalten.",
+                                                            undoText = "Spur „${t.name}“ gelöscht",
+                                                            ids = setOf(t.id),
+                                                        ) { app.deleteTrack(band, demo.id, t) }
                                                     },
                                                 )
                                             }
@@ -844,9 +850,18 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     removingUpload?.let { u ->
         LaunchedEffect(u.id) {
             val track = demo.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
-            if (player.playing == u.id) AudioHub.stop()
-            if (demo.historyOf(u.trackId).size == 1) historyOf = null
-            Undo.offer("$track v${versionOf(demo, u)} gelöscht", setOf(u.id)) { app.removeUpload(band, demo.id, u) }
+            val only = demo.historyOf(u.trackId).size == 1
+            confirmSnap.delete(
+                "$track v${versionOf(demo, u)} löschen?",
+                detail = "Die Aufnahme verschwindet für alle, mit ihren Kommentaren. " +
+                    if (only) "Die Spur ist danach leer." else "Die vorige Version wird wieder die aktuelle.",
+                undoText = "$track v${versionOf(demo, u)} gelöscht",
+                ids = setOf(u.id),
+            ) {
+                if (player.playing == u.id) AudioHub.stop()
+                app.removeUpload(band, demo.id, u)
+            }
+            if (only) historyOf = null
             removingUpload = null
         }
     }
@@ -885,10 +900,12 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = {
-                            Undo.offer("Stand „${s.name}“ gelöscht", setOf(s.id)) {
-                                app.deleteSnapshot(band, demo.id, s.id)
-                            }
                             openSnapshot = null
+                            confirmSnap.delete(
+                                "Stand „${s.name}“ löschen?",
+                                undoText = "Stand „${s.name}“ gelöscht",
+                                ids = setOf(s.id),
+                            ) { app.deleteSnapshot(band, demo.id, s.id) }
                         }) { Text("Stand löschen", color = MaterialTheme.colorScheme.error) }
                     }
                 }
@@ -923,7 +940,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             },
             onDelete = existing?.let { cm ->
                 {
-                    Undo.offer("Kommentar gelöscht", setOf(cm.id)) {
+                    confirmSnap.delete("Kommentar löschen?", undoText = "Kommentar gelöscht", ids = setOf(cm.id)) {
                         app.saveComment(band, demo.id, cm.copy(text = "", deleted = true))
                     }
                 }

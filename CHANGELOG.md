@@ -9,11 +9,11 @@
 - **„NEU“-Markierung:** Songs, in denen seit deinem letzten Besuch jemand etwas hochgeladen,
   kommentiert, notiert oder am Blatt geändert hat, tragen „NEU“; im Song selbst sind neue
   Aufnahmen, Kommentare und Notizen markiert. Der Demos-Reiter zeigt die Anzahl.
-- **Rückgängig statt Rückfrage:** Beim Löschen von Songs, Listen, Spuren, Versionen,
-  Ständen, Notizen und Kommentaren erscheint unten ein paar Sekunden lang „Rückgängig“.
-  (Band auflösen, Mitglied entfernen u. Ä. fragen weiterhin nach.)
-- **Reihenfolge per Ziehen:** Songs und Spuren am Griff (≡) verschieben; gilt für die ganze
-  Band. „Gesamt“ bleibt oben.
+- **Rückfrage und Rückgängig:** Beim Löschen von Songs, Listen, Spuren, Versionen, Ständen,
+  Notizen und Kommentaren kommt erst die Rückfrage, danach unten ein paar Sekunden lang
+  „Rückgängig“ – erst dann wird wirklich gelöscht.
+- **Reihenfolge per Ziehen:** Songs und Spuren am Griff (≡) verschieben (flüssig, ohne
+  Hängenbleiben); gilt für die ganze Band. „Gesamt“ bleibt oben.
 - **Erwähnen mit @Name:** In Kommentaren und Notizen jemanden erwähnen – unter dem Eingabefeld
   stehen Knöpfe „@Name“. Die erwähnte Person sieht es in den Neuigkeiten und auf der
   Song-Kachel („@DICH“); Erwähnungen sind farbig hervorgehoben.

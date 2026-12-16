@@ -197,9 +197,25 @@ fun Page(
 /** Rückfrage vor jedem Entfernen (Mülleimer oder ✕). */
 class Confirm {
     var pending by mutableStateOf<Pair<String, () -> Unit>?>(null)
+    /** Text des Bestätigen-Knopfs */
+    var button by mutableStateOf("Entfernen")
+    /** Erklärung unter der Frage (optional) */
+    var detail by mutableStateOf<String?>(null)
     /** [what] z. B. „Verse 2 löschen?“ */
     fun ask(what: String, action: () -> Unit) {
+        button = "Entfernen"
+        detail = null
         pending = what to action
+    }
+
+    /**
+     * Löschen mit Rückfrage UND danach „Rückgängig“: erst fragen, dann ausblenden und nach ein
+     * paar Sekunden wirklich löschen ([Undo]).
+     */
+    fun delete(what: String, detail: String? = null, undoText: String, ids: Set<String>, action: () -> Unit) {
+        button = "Löschen"
+        this.detail = detail
+        pending = what to { Undo.offer(undoText, ids, action) }
     }
 }
 
@@ -210,9 +226,10 @@ fun rememberConfirm(): Confirm {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { c.pending = null },
             title = { Text(what) },
+            text = c.detail?.let { d -> { Text(d) } },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = { c.pending = null; action() }) {
-                    Text("Entfernen", color = MaterialTheme.colorScheme.error)
+                    Text(c.button, color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { c.pending = null }) { Text("Abbrechen") } },
