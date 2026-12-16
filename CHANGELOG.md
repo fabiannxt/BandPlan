@@ -1,6 +1,29 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.7.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **BandPlan gibt es jetzt auch für das iPhone.** Gleiche Funktionen wie auf Android,
+  gleicher Code. Installation kostenlos über SideStore; Anleitung: `docs/IPHONE.md`.
+- **iPhone-Kalender:** alle in den iPhone-Einstellungen eingerichteten Konten
+  (iCloud, Outlook, Google …). Geteilt wird wie immer nur „belegt von–bis“.
+- **Android:** unverändert.
+
+Einzelheiten:
+
+### 16.12.2026 (iPhone-App)
+- iPhone-App mit allen Funktionen: Profil, Bands, Einladungen, Kalender lesen und feste
+  Proben eintragen (EventKit), Demos hochladen/abspielen/speichern (WAV/FLAC und große
+  Dateien werden in M4A umgewandelt), Setlists mit Spotify/Tidal, Sicherung speichern und
+  laden, Fotos (Fotoauswahl des Systems, ohne Zugriff auf die ganze Mediathek).
+- Zurück auf dem iPhone: Pfeil oben links oder vom linken Rand wischen.
+- Datenschutz wie auf Android: App-Daten sind von der iCloud-Sicherung ausgenommen;
+  Verbindungen nur zur bandeigenen Datenbank und (nach Anmeldung) zu Spotify/Tidal.
+- Jedes Release enthält jetzt auch die iPhone-Datei (`BandPlan-….ipa`). Die
+  SideStore-Quelle (`sidestore/source.json`) wird dabei automatisch aktualisiert, damit
+  iPhones neue Versionen angezeigt bekommen.
+- Prüfung: Die iPhone-App wird bei jeder Änderung und vor jedem Release auf dem Mac von
+  GitHub gebaut und im iPhone-Simulator gestartet.
 
 ### 16.12.2026 (iPhone-Umbau: Verschlüsselung)
 - Intern: Verschlüsselung und digitale Unterschriften gibt es jetzt auch für das iPhone

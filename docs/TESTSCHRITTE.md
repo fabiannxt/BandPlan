@@ -320,3 +320,16 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 102. **Keine Doppelten:** Spotify trennen, neu verbinden → keine neue Playlist, Abgleich läuft
      weiter. Liste mit Namen einer vorhandenen Spotify-Playlist verbinden → Hinweis, keine zweite.
 103. **Meldung:** Song hinzufügen → unten „„Titel“ hinzugefügt“ für 2 Sekunden.
+104. **iPhone – Installation:** nach `docs/IPHONE.md` installieren → BandPlan startet,
+     Profil anlegen, Startbildschirm ohne Weiß.
+105. **iPhone – Band:** Einladung einfügen → Band erscheint, Daten der anderen kommen;
+     Änderung am Android-Handy → iPhone sieht sie nach Sekunden (und umgekehrt).
+106. **iPhone – Kalender:** Kalender erlauben → iCloud- und Outlook-Kalender werden
+     angeboten; eigene Termine erscheinen als „belegt“ bei den anderen (ohne Titel);
+     feste Probe eintragen → steht im iPhone-Kalender, Änderung/Löschen kommt mit.
+107. **iPhone – Demos:** MP3/M4A und WAV hochladen (WAV wird umgewandelt), am Android
+     abspielen; Android-Spur am iPhone abspielen, spulen, Pause; in Ordner speichern.
+108. **iPhone – Sonstiges:** Profilfoto wählen (steht richtig herum), Sicherung speichern
+     und laden, Einladung teilen, Spotify/Tidal verbinden (Browser → zurück in die App),
+     Zurück per Pfeil und per Wischen vom linken Rand, Songtext: Bildschirm bleibt an.
+109. **iPhone – Update:** neue Version in SideStore → Aktualisieren → Daten noch da.

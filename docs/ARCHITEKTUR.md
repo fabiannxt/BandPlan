@@ -152,3 +152,23 @@ keine reinen Java-/Android-Funktionen landen.
 
 - Probentermin direkt in den Kalender eintragen (Schreibrecht)
 - QR-Code zum Einladen
+
+## iPhone-App (`iosApp/` und `shared/src/iosMain/`)
+
+- `iosApp/project.yml` beschreibt das Xcode-Projekt (erzeugt mit XcodeGen auf dem Mac
+  von GitHub, nicht im Repository). `BandPlanApp.swift` ist nur der Rahmen: zeigt die
+  Compose-Oberfläche (`MainViewController`), reicht `bandplan://`-Adressen weiter und
+  meldet Vorder-/Hintergrund (`BandPlanIos.foreground/background`).
+- Der Kotlin-Teil wird beim Xcode-Bau als statisches Framework „Shared“ gebaut
+  (`embedAndSignAppleFrameworkForXcode`, kopiert auch Schriften/Bilder).
+- `ios/IosPlatform.kt`: Dateien (Application Support, von iCloud-Sicherung
+  ausgenommen), Audio-Umwandlung (AVAssetExportSession → M4A), Teilen, Adressen öffnen.
+- `ios/IosCalendar.kt`: EventKit. iOS-Kennungen (Text) werden auf feste Zahlen
+  abgebildet und in `kalender-kennungen.txt` gemerkt.
+- `ui/PlatformUi.ios.kt`: Dateiauswahl (UIDocumentPicker), Foto (PHPicker),
+  Abspielen (AVAudioPlayer), Zurück per Wischen vom linken Rand.
+- `data/NetIos.kt`: Internet über NSURLSession, Sofort-Signal über
+  NSURLSessionWebSocketTask.
+- Einstellungen (Supabase, Client-IDs, Version) erzeugt `shared/build.gradle.kts`
+  als `IosConfig` aus `gradle.properties` und `app/build.gradle.kts`.
+- Bauen/Prüfen: `iosApp/build.sh sim` (Simulator-Start), `iosApp/build.sh ipa` (Release).

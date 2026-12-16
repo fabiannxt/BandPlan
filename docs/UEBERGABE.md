@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.6.0** (16.12.2026)
+Aktuelle Version: **0.7.0** (16.12.2026)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -24,6 +24,15 @@ auf GitHub: <https://github.com/fabiannxt/BandPlan/releases>
 herunterladen und öffnen. Für Updates dasselbe mit der neuen Version.
 
 Danach: BandPlan öffnen → Profil anlegen → Einladungslink der Band antippen.
+
+**iPhone:** über SideStore (kostenlos, mit normaler Apple-ID). Ausführliche
+Schritt-für-Schritt-Anleitung mit Pflege und Hilfe bei Problemen:
+[`docs/IPHONE.md`](IPHONE.md). Kurzfassung: einmalig am Computer mit *iloader*
+SideStore installieren, auf dem iPhone LocalDevVPN verbinden, in SideStore die Quelle
+`https://raw.githubusercontent.com/fabiannxt/BandPlan/main/sidestore/source.json`
+hinzufügen und BandPlan laden. Updates: SideStore → Meine Apps → Aktualisieren.
+Apps mit kostenloser Apple-ID gelten 7 Tage; SideStore verlängert automatisch,
+solange LocalDevVPN verbunden ist.
 
 ## Für die Besitzerin: einmalige Einrichtung
 
@@ -91,8 +100,9 @@ nach einer Neuinstallation neu ab.
 
 „jetzt neues release“ an Claude schreiben. Claude erhöht die Versionsnummer,
 pflegt CHANGELOG und diese Datei und startet **Actions → Release**. GitHub baut,
-testet (Unit-Tests und Emulator), unterschreibt und veröffentlicht die APK.
-Obtainium meldet die neue Version dann bei allen.
+testet (Unit-Tests, Android-Emulator, iPhone-Simulator), unterschreibt und
+veröffentlicht die APK und die iPhone-Datei (IPA). Obtainium (Android) und SideStore
+(iPhone) melden die neue Version dann bei allen.
 
 ## Betrieb
 
@@ -106,6 +116,11 @@ Obtainium meldet die neue Version dann bei allen.
   Spotify-Entwicklerbereich unter **User Management** mit Namen und
   Spotify-E-Mail eintragen.
 - **Tidal:** keine Freischaltung einzelner Personen nötig.
+- **iPhone (SideStore):** kostenlos, kein Apple-Entwicklerkonto nötig. Die IPA ist
+  unsigniert; SideStore unterschreibt sie auf dem iPhone mit der Apple-ID des Mitglieds.
+  Die SideStore-Quelle liegt in `sidestore/source.json` und wird beim Release
+  automatisch aktualisiert. Die iPhone-App wird auf dem Mac von GitHub gebaut
+  (Ablauf **iPhone**; bei öffentlichem Repository kostenlos).
 - **Android-Entwicklerbestätigung (ab 2027 auch in Deutschland geplant):** Für
   Apps außerhalb des Play Stores gibt es ein **kostenloses Konto für begrenzte
   Verteilung** (bis 50 Geräte). Rechtzeitig vorher anlegen; Claude erinnert daran.
