@@ -107,6 +107,26 @@ class DemosTest {
         assertEquals("Testsong", view.title)
         assertEquals(Demos.merge(band(emptyList(), creator), me).single().tracks.map { it.id }, view.tracks.map { it.id })
     }
+
+    @Test
+    fun removedVersionDisappearsAndPreviousBecomesCurrent() {
+        var mine = Demos.create(emptyList(), "d1", "Testdemo", 1000)
+        mine = Demos.addUpload(mine, "d1", up("u1", "bass", "f1", 2000))
+        mine = Demos.addUpload(mine, "d1", up("u2", "bass", "f2", 3000))
+        mine = Demos.removeUpload(mine, "d1", "u2", 4000)
+        val view = Demos.merge(Band(id = "x", name = "Testband", key = "", myDemos = mine), me).single()
+        assertEquals(listOf("u1"), view.uploads.map { it.id })
+        assertEquals("u1", view.current["bass"]?.id)
+    }
+
+    @Test
+    fun memberCannotRemoveSomeoneElsesVersion() {
+        val mine = Demos.create(emptyList(), "d1", "Testdemo", 1000).let { Demos.addUpload(it, "d1", up("u1", "bass", "f1", 2000)) }
+        // Mitglied B (keine Gründer-Rolle) versucht, A's Aufnahme zu löschen
+        val other = listOf(io.github.fabiannxt.bandplan.data.DemoPart("d1", removedUploads = mapOf("u1" to 3000L)))
+        val view = Demos.merge(band(mine, other), me).single()
+        assertEquals(listOf("u1"), view.uploads.map { it.id })
+    }
 }
 
 class RoomTest {

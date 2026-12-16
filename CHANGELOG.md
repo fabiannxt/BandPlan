@@ -2,6 +2,14 @@
 
 ## Unveröffentlicht
 
+### 16.12.2026 (Versionen löschen, Leisten gleich breit)
+- **Aufnahmen (Versionen) löschen:** Spur → „+“ → „Versionen“ → Mülleimer an einer Version.
+  Sie verschwindet für alle aus dem Verlauf, samt Kommentaren; die vorige wird wieder aktuell
+  (bei der einzigen Version ist die Spur danach leer). Löschen darf, wer sie hochgeladen hat,
+  sowie Gründer und Co-Gründer. Die Datei wird auch vom Handy entfernt.
+- **Untere Leisten gleich breit:** Navigation und Abspiel-Leiste nutzen jetzt beide die
+  volle Breite mit gleichem Rand.
+
 ### 16.12.2026 (Abspielen läuft weiter)
 - **Demo-Aufnahmen laufen weiter**, wenn du die Song-Seite (oder die Setlist) verlässt –
   solange BandPlan offen ist. Schließt du die App oder wechselst in eine andere, hört die

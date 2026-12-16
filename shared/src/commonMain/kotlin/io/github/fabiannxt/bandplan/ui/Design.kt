@@ -429,11 +429,12 @@ fun BottomNav(tabs: List<NavTab>, selected: Int, modifier: Modifier = Modifier, 
     val c = MaterialTheme.colorScheme
     val outer = if (isTeDesign) RoundedCornerShape(14.dp) else CircleShape
     val inner = if (isTeDesign) RoundedCornerShape(9.dp) else CircleShape
-    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Surface(color = c.inverseSurface, contentColor = c.inverseOnSurface, shape = outer) {
+    // Volle Breite mit gleichem Rand wie die Abspiel-Leiste darüber
+    Box(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+        Surface(color = c.inverseSurface, contentColor = c.inverseOnSurface, shape = outer, modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxWidth().padding(6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { i, tab ->

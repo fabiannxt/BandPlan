@@ -376,6 +376,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
 
     /** Seitenleiste „Notizen & Ideen“ */
     var notesOpen by remember { mutableStateOf(false) }
+    /** Version, die gelöscht werden soll (Rückfrage) */
+    var removingUpload by remember { mutableStateOf<TrackUpload?>(null) }
     /** Spur, für die gerade direkt aufgenommen wird */
     var recordFor by remember { mutableStateOf<TrackDef?>(null) }
     /** Kommentar anlegen/ändern: Aufnahme, Stelle, bestehender Kommentar */
@@ -525,9 +527,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                                     picker()
                                                 },
                                             )
-                                            if (demo.historyOf(t.id).size > 1) {
+                                            if (demo.historyOf(t.id).isNotEmpty()) {
+                                                val n = demo.historyOf(t.id).size
                                                 DropdownMenuItem(
-                                                    text = { Text("Verlauf (${demo.historyOf(t.id).size} Versionen)") },
+                                                    text = { Text("Versionen ($n) – anhören, zurücksetzen, löschen") },
                                                     leadingIcon = { Icon(Instruments.History, contentDescription = null) },
                                                     onClick = { menu = false; historyOf = t.id },
                                                 )
@@ -779,6 +782,11 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             IconButton(onClick = { download(u) }) {
                                 Icon(Instruments.Download, contentDescription = "Herunterladen")
                             }
+                            if (Demos.canRemoveUpload(band, me.id, me.pub, u)) {
+                                IconButton(onClick = { removingUpload = u }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Version löschen")
+                                }
+                            }
                         }
                         // Eigene Zeile, damit nichts gequetscht wird
                         if (u.id != current?.id && u.file.id != current?.file?.id) {
@@ -792,6 +800,30 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 }
             },
             confirmButton = { TextButton(onClick = { historyOf = null }) { Text("Fertig") } },
+        )
+    }
+
+    removingUpload?.let { u ->
+        val track = demo.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
+        val only = demo.historyOf(u.trackId).size == 1
+        AlertDialog(
+            onDismissRequest = { removingUpload = null },
+            title = { Text("$track v${versionOf(demo, u)} löschen?") },
+            text = {
+                Text(
+                    "Die Aufnahme verschwindet für alle aus dem Verlauf, mit ihren Kommentaren. " +
+                        if (only) "Die Spur ist danach leer." else "Die vorige Version wird wieder die aktuelle.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (player.playing == u.id) AudioHub.stop()
+                    app.removeUpload(band, demo.id, u)
+                    removingUpload = null
+                    if (only) historyOf = null
+                }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { removingUpload = null }) { Text("Abbrechen") } },
         )
     }
 

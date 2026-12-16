@@ -414,6 +414,12 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun setDemoKey(band: Band, demoId: String, key: String) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
 
+    override fun removeUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeUpload(it, demoId, upload.id, nowMs()) }
+        // Nicht mehr gebrauchte Datei auch auf dem Handy entfernen
+        worker.execute { cleanupDemoFiles() }
+    }
+
     override fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveComment(it, demoId, comment.copy(at = nowMs())) }
 

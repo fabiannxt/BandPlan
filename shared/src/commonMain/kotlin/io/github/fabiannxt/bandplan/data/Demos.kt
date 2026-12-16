@@ -149,6 +149,8 @@ data class DemoPart(
     val notes: List<DemoNote> = emptyList(),
     /** Kommentare mit Zeitmarke an Aufnahmen (eigene Fassungen; neueste je ID gewinnt) */
     val comments: List<TrackComment> = emptyList(),
+    /** Gelöschte Aufnahmen (Versionen): Upload-ID → Zeitpunkt */
+    val removedUploads: Map<String, Long> = emptyMap(),
 )
 
 /** Kommentar an einer Stelle einer Aufnahme, z. B. „1:23 – Bass hier zu laut“. */
@@ -251,13 +253,21 @@ object Demos {
                 .filter { it.deletedAt == 0L }
                 .sortedWith(compareBy({ it.order }, { it.name }))
             val removed = ps.flatMap { it.removedSnapshots.keys }.toSet()
+            // Gelöschte Aufnahmen: zählt von dem, der sie hochgeladen hat, oder von Gründer/Co-Gründer
+            val allUploads = ps.flatMap { it.uploads }.distinctBy { it.id }
+            val goneUploads = all.flatMap { (who, pub, p) ->
+                p.removedUploads.keys.filter { id ->
+                    val u = allUploads.firstOrNull { it.id == id }
+                    u != null && (u.by == who || band.roleOf(pub) != Role.MEMBER)
+                }
+            }.toSet()
             DemoView(
                 id = id,
                 title = title,
                 creatorId = creatorId,
                 created = creator?.third?.created ?: 0,
                 tracks = tracks,
-                uploads = ps.flatMap { it.uploads }.distinctBy { it.id }.sortedByDescending { it.at },
+                uploads = allUploads.filter { it.id !in goneUploads }.sortedByDescending { it.at },
                 snapshots = ps.flatMap { it.snapshots }.distinctBy { it.id }
                     .filter { it.id !in removed }.sortedByDescending { it.at },
                 sections = ps.flatMap { it.sections }.groupBy { it.id }
@@ -277,7 +287,7 @@ object Demos {
                     .filter { !it.deleted }
                     .sortedWith(compareBy({ it.done }, { it.created })),
                 comments = ps.flatMap { it.comments }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
-                    .filter { !it.deleted }
+                    .filter { !it.deleted && it.uploadId !in goneUploads }
                     .sortedWith(compareBy({ it.posMs }, { it.created })),
             )
         }.sortedByDescending { it.created }
@@ -329,6 +339,14 @@ object Demos {
     /** Notiz anlegen oder ändern (auch fremde: die eigene Fassung mit neuerem Zeitpunkt gewinnt) */
     fun saveNote(mine: List<DemoPart>, id: String, note: DemoNote) =
         upsert(mine, id) { p -> p.copy(notes = p.notes.filter { it.id != note.id } + note) }
+
+    /** Aufnahme (Version) löschen: verschwindet aus dem Verlauf; die vorige wird wieder aktuell. */
+    fun removeUpload(mine: List<DemoPart>, id: String, uploadId: String, now: Long) =
+        upsert(mine, id) { it.copy(removedUploads = it.removedUploads + (uploadId to now)) }
+
+    /** Darf [memberId] (mit Schlüssel [pub]) die Aufnahme [u] löschen? Eigene immer, sonst Gründer/Co-Gründer. */
+    fun canRemoveUpload(band: Band, memberId: String, pub: String, u: TrackUpload) =
+        u.by == memberId || band.roleOf(pub) != Role.MEMBER
 
     /** Kommentar anlegen, ändern oder löschen (deleted = true) */
     fun saveComment(mine: List<DemoPart>, id: String, comment: TrackComment) =

@@ -390,3 +390,7 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      Navigation erscheint; −10/+10, Pause, Beenden (Leiste verschwindet); Leiste antippen öffnet
      den Song; auf der Song-Seite selbst keine Leiste; App wechseln → Wiedergabe stoppt.
      Master eines eigenen Songs in einer Setlist abspielen → ebenso.
+134. **Version löschen:** Spur mit 2 Versionen → „+“ → „Versionen“ → Mülleimer bei v2 →
+     Rückfrage → v2 weg, v1 aktuell, anderes Handy ebenso; Spur mit nur 1 Version → löschen →
+     „LEER“. Als normales Mitglied fremde Version: kein Mülleimer.
+135. **Leisten:** Etwas abspielen → Abspiel-Leiste und Navigation unten gleich breit.
