@@ -47,7 +47,7 @@ private class AndroidPlatform(private val app: Application) : AppPlatform {
             app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
-        }.getOrNull()
+        }.getOrNull() ?: uri.lastPathSegment // Aufnahme aus der App (file://…/aufnahme.m4a)
         return Audio.prepare(app, uri, name)
     }
 

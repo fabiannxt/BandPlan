@@ -414,6 +414,9 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun setDemoKey(band: Band, demoId: String, key: String) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
 
+    override fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment) =
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveComment(it, demoId, comment.copy(at = nowMs())) }
+
     override fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = nowMs())) }
 
@@ -844,6 +847,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun setTabInstrument(instrument: String) = store.update { it.copy(tabInstrument = instrument) }
     override fun expandRepeats() = store.data.value.expandRepeats
     override fun setExpandRepeats(on: Boolean) = store.update { it.copy(expandRepeats = on) }
+
+    override fun chordVariant(chord: String) = store.data.value.chordVariants[chord] ?: 0
+    override fun setChordVariant(chord: String, index: Int) =
+        store.update { it.copy(chordVariants = it.chordVariants + (chord to index)) }
 
     override fun playService() = store.data.value.playService
     override fun setPlayService(service: String) = store.update { it.copy(playService = service) }

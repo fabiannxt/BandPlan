@@ -147,6 +147,23 @@ data class DemoPart(
     val songKeyAt: Long = 0,
     /** Notizen und Ideen zum Song (eigene Fassungen; neueste je ID gewinnt) */
     val notes: List<DemoNote> = emptyList(),
+    /** Kommentare mit Zeitmarke an Aufnahmen (eigene Fassungen; neueste je ID gewinnt) */
+    val comments: List<TrackComment> = emptyList(),
+)
+
+/** Kommentar an einer Stelle einer Aufnahme, z. B. „1:23 – Bass hier zu laut“. */
+@Serializable
+data class TrackComment(
+    val id: String,
+    /** Aufnahme (Version), zu der der Kommentar gehört */
+    val uploadId: String,
+    /** Stelle in Millisekunden */
+    val posMs: Long,
+    val text: String,
+    val by: String = "",
+    val created: Long = 0,
+    val at: Long = 0,
+    val deleted: Boolean = false,
 )
 
 /** Eine Notiz/Idee zu einem Song, abhakbar. */
@@ -182,7 +199,11 @@ data class DemoView(
     val songKey: String = "",
     /** Notizen, offene zuerst (älteste oben), dann erledigte */
     val notes: List<DemoNote> = emptyList(),
+    /** Kommentare an Aufnahmen, nach Stelle sortiert */
+    val comments: List<TrackComment> = emptyList(),
 ) {
+    fun commentsOf(uploadId: String) = comments.filter { it.uploadId == uploadId }
+
     fun sheet(name: String) = sections.filter { it.sheet == name }
 
     /** Aktuelle Version je Spur. */
@@ -253,6 +274,9 @@ object Demos {
                 notes = ps.flatMap { it.notes }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
                     .filter { !it.deleted }
                     .sortedWith(compareBy({ it.done }, { it.created })),
+                comments = ps.flatMap { it.comments }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
+                    .filter { !it.deleted }
+                    .sortedWith(compareBy({ it.posMs }, { it.created })),
             )
         }.sortedByDescending { it.created }
 
@@ -303,6 +327,10 @@ object Demos {
     /** Notiz anlegen oder ändern (auch fremde: die eigene Fassung mit neuerem Zeitpunkt gewinnt) */
     fun saveNote(mine: List<DemoPart>, id: String, note: DemoNote) =
         upsert(mine, id) { p -> p.copy(notes = p.notes.filter { it.id != note.id } + note) }
+
+    /** Kommentar anlegen, ändern oder löschen (deleted = true) */
+    fun saveComment(mine: List<DemoPart>, id: String, comment: TrackComment) =
+        upsert(mine, id) { p -> p.copy(comments = p.comments.filter { it.id != comment.id } + comment) }
 
     fun addUpload(mine: List<DemoPart>, id: String, upload: TrackUpload) =
         upsert(mine, id) { it.copy(uploads = it.uploads + upload) }

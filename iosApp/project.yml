@@ -31,6 +31,9 @@ targets:
         NSCalendarsFullAccessUsageDescription: >-
           BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen
           (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein.
+        NSMicrophoneUsageDescription: >-
+          BandPlan nimmt nur auf, wenn du bei einer Demo-Spur „Aufnehmen“ tippst –
+          die Aufnahme wird verschlüsselt mit deiner Band geteilt.
         NSCalendarsWriteOnlyAccessUsageDescription: BandPlan trägt auf Wunsch feste Proben in deinen Kalender ein.
         UILaunchScreen:
           UIColorName: StartFarbe

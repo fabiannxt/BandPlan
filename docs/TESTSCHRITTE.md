@@ -363,3 +363,13 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 123. **Zählt nicht als belegt:** Mein Kalender → Termin antippen → „Zählt nicht als belegt“ →
      Etikett „ZÄHLT NICHT“; im Bandkalender (anderes Handy) ist die Zeit frei; erneut
      antippen → „Wieder als belegt zählen“ → wieder belegt.
+124. **Kommentare:** Spur abspielen → „Kommentar bei …“ → Text → Marke am Regler, Eintrag
+     darunter; antippen springt hin; lange drücken → ändern/löschen; anderes Handy sieht ihn;
+     „Was ist passiert?“ zeigt ihn.
+125. **Griffbilder:** Akkorde → Einstellungen → „Griffbilder (Gitarre)“ an → Leiste mit allen
+     Akkorden; antippen/‹ › wechselt Griffe (1/n); transponieren → Griffe passen; Wahl bleibt
+     nach Neustart.
+126. **Aufnehmen:** Mikrofon-Knopf an einer Spur → beim ersten Mal Mikrofon erlauben → 10 s
+     aufnehmen (Zeit läuft, Pegel bewegt sich) → stoppen → anhören → Notiz → hochladen →
+     neue Version erscheint, anderes Handy kann sie abspielen. „Neu aufnehmen“ und
+     „Verwerfen“ prüfen. Ohne Erlaubnis: verständliche Meldung.

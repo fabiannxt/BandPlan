@@ -99,6 +99,8 @@ interface UiActions {
     fun setDemoKey(band: Band, demoId: String, key: String)
     /** Notiz zum Song anlegen, ändern, abhaken oder löschen (deleted = true) */
     fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote)
+    /** Kommentar an einer Stelle einer Aufnahme anlegen, ändern oder löschen */
+    fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment)
     fun restoreSnapshot(band: Band, demoId: String, snapshotId: String)
     /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */
     fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (path: String?) -> Unit)
@@ -140,6 +142,9 @@ interface UiActions {
     fun setExpandRepeats(on: Boolean)
     /** Nur Test-App: automatischer Abgleich mit Spotify/Tidal an/aus. */
     /** Gemerkter Dienst zum Abspielen ("spotify"/"tidal"), "" = jedes Mal fragen. */
+    /** Gewählte Griff-Variante für [chord] (0 = einfachste) */
+    fun chordVariant(chord: String): Int
+    fun setChordVariant(chord: String, index: Int)
     fun playService(): String
     fun setPlayService(service: String)
     fun musicAutoSync(): Boolean

@@ -1,5 +1,10 @@
 package io.github.fabiannxt.bandplan.ui
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
+import io.github.fabiannxt.bandplan.data.nowMs
+import io.github.fabiannxt.bandplan.data.TrackComment
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -362,6 +367,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
 
     /** Seitenleiste „Notizen & Ideen“ */
     var notesOpen by remember { mutableStateOf(false) }
+    /** Spur, für die gerade direkt aufgenommen wird */
+    var recordFor by remember { mutableStateOf<TrackDef?>(null) }
+    /** Kommentar anlegen/ändern: Aufnahme, Stelle, bestehender Kommentar */
+    var commenting by remember { mutableStateOf<Triple<TrackUpload, Long, TrackComment?>?>(null) }
 
     Page(
         title = selected?.name ?: demo.title,
@@ -482,6 +491,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             if (te) Text(
                                 cur?.let {
                                     "V${versionOf(demo, it)} · ${nameOf(band, me, it.by).uppercase()} · ${date(it.at)}" +
+                                        demo.commentsOf(it.id).size.let { n -> if (n > 0) " · $n KOMMENTAR" + (if (n > 1) "E" else "") else "" } +
                                         (if (it.note.isNotBlank()) "\n„${it.note}“" else "")
                                 } ?: "LEER",
                                 style = MaterialTheme.typography.labelSmall,
@@ -504,6 +514,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                 if ("${demo.id}/${t.id}" in running) {
                                     CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                                 } else {
+                                    IconButton(onClick = { recordFor = t }) {
+                                        Icon(Instruments.Record, contentDescription = "Direkt aufnehmen")
+                                    }
                                     IconButton(onClick = {
                                         uploadFor = t.id
                                         picker()
@@ -522,7 +535,18 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             transparentItem()
                         },
                     )
-                    if (cur != null && player.playing == cur.id) PlayerBar(player)
+                    if (cur != null && player.playing == cur.id) {
+                        PlayerBar(
+                            player,
+                            comments = demo.commentsOf(cur.id),
+                            nameOf = { nameOf(band, me, it) },
+                            onAdd = { pos ->
+                                if (!player.paused) player.toggle()
+                                commenting = Triple(cur, pos, null)
+                            },
+                            onEdit = { cm -> commenting = Triple(cur, cm.posMs, cm) },
+                        )
+                    }
                 }
             }
         }
@@ -560,6 +584,11 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     Triple(u.at, "${nameOf(band, me, u.by)} $what", u.note)
                 } + demo.snapshots.map { s ->
                     Triple(s.at, "${nameOf(band, me, s.by)} hat den Stand „${s.name}“ gespeichert", "")
+                } + demo.comments.map { cm ->
+                    val u = demo.upload(cm.uploadId)
+                    val track = demo.tracks.firstOrNull { it.id == u?.trackId }?.name ?: "einer Spur"
+                    val v = u?.let { " v${versionOf(demo, it)}" } ?: ""
+                    Triple(cm.created, "${nameOf(band, me, cm.by)} hat $track$v bei ${duration(cm.posMs)} kommentiert", cm.text)
                 } + demo.sheetEdits.map { (who, e) ->
                     val what = when (e.sheet) {
                         "lyrics" -> "den Songtext"
@@ -773,6 +802,27 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             dismissButton = { TextButton(onClick = { openSnapshot = null }) { Text("Schließen") } },
         )
     }
+    recordFor?.let { t ->
+        RecordDialog(t.name, onUpload = { file, note ->
+            error = null
+            app.uploadTrack(band, demo.id, t.id, file, note) { }
+        }) { recordFor = null }
+    }
+    commenting?.let { (upload, pos, existing) ->
+        CommentDialog(
+            posMs = pos,
+            initial = existing,
+            onSave = { text ->
+                val now = nowMs()
+                app.saveComment(
+                    band, demo.id,
+                    existing?.copy(text = text)
+                        ?: TrackComment(newId(), upload.id, pos, text, by = me.id, created = now),
+                )
+            },
+            onDelete = existing?.let { cm -> { app.saveComment(band, demo.id, cm.copy(text = "", deleted = true)) } },
+        ) { commenting = null }
+    }
     // Vom rechten Rand nach links wischen öffnet die Notizen
     if (!notesOpen) NotesEdgeHandle { notesOpen = true }
     NotesPanel(app, band, me, demo, notesOpen) { notesOpen = false }
@@ -806,20 +856,84 @@ private fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, onC
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PlayerBar(player: DemoPlayer) {
+private fun PlayerBar(
+    player: DemoPlayer,
+    comments: List<TrackComment> = emptyList(),
+    nameOf: (String) -> String = { "" },
+    onAdd: ((Long) -> Unit)? = null,
+    onEdit: (TrackComment) -> Unit = {},
+) {
     val len = player.length.coerceAtLeast(1)
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(duration(player.position), style = MaterialTheme.typography.labelSmall)
-        Slider(
-            value = player.position.coerceIn(0, len).toFloat() / len,
-            onValueChange = { player.seek((it * len).toLong()) },
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-        )
-        Text(duration(player.length), style = MaterialTheme.typography.labelSmall)
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(duration(player.position), style = MaterialTheme.typography.labelSmall)
+            Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                Slider(
+                    value = player.position.coerceIn(0, len).toFloat() / len,
+                    onValueChange = { player.seek((it * len).toLong()) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // Marken der Kommentare unter dem Regler
+                if (comments.isNotEmpty() && player.length > 0) {
+                    androidx.compose.foundation.layout.BoxWithConstraints(
+                        Modifier.fillMaxWidth().align(Alignment.BottomStart).padding(horizontal = 10.dp),
+                    ) {
+                        comments.forEach { cm ->
+                            val f = (cm.posMs.toFloat() / len).coerceIn(0f, 1f)
+                            Box(
+                                Modifier
+                                    .offset(x = maxWidth * f - 2.dp)
+                                    .size(width = 4.dp, height = 8.dp)
+                                    .clip(RoundedCornerShape(1.dp))
+                                    .background(c.tertiary),
+                            )
+                        }
+                    }
+                }
+            }
+            Text(duration(player.length), style = MaterialTheme.typography.labelSmall)
+        }
+        if (onAdd != null) {
+            TextButton(onClick = { onAdd(player.position) }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Icon(Instruments.Comment, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("  Kommentar bei ${duration(player.position)}")
+            }
+        }
+        comments.forEach { cm ->
+            // Gerade gespielte Stelle hervorheben (±2 s)
+            val near = kotlin.math.abs(player.position - cm.posMs) < 2_000
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (near) c.tertiaryContainer else Color.Transparent)
+                    .combinedClickable(onClick = { player.seek(cm.posMs) }, onLongClick = { onEdit(cm) })
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    duration(cm.posMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = c.primary,
+                    modifier = Modifier.width(44.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(cm.text, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        nameOf(cm.by).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = c.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { onEdit(cm) }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Edit, contentDescription = "Kommentar bearbeiten", modifier = Modifier.size(16.dp))
+                }
+            }
+        }
     }
 }
 

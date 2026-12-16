@@ -1,5 +1,19 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 16.12.2026 (Kommentare, Griffbilder, Aufnehmen)
+- **Kommentare mit Zeitmarke an Demo-Spuren:** Beim Abspielen „Kommentar bei 1:23“ tippen,
+  z. B. „Bass hier zu laut“. Marken erscheinen am Regler, die Liste darunter springt beim
+  Antippen an die Stelle; die gerade gespielte Stelle leuchtet. Lange drücken oder Stift:
+  ändern/löschen. Steht auch unter „Was ist passiert?“.
+- **Griffbilder (Gitarre):** In den Akkorden unter „Einstellungen“ einschalten. Für jeden
+  Akkord gibt es mehrere Griffe (offen, Barré, weiter oben) – antippen oder ‹ › wechselt,
+  die Wahl merkt sich die App. Transponieren rechnet die Griffe mit um.
+- **Direkt aufnehmen:** Mikrofon-Knopf an jeder Spur → aufnehmen (mit Zeit und Pegel),
+  anhören, Notiz dazu, hochladen – oder neu aufnehmen. Neue Berechtigung: Mikrofon
+  (nur während der Aufnahme, Android/iPhone fragen beim ersten Mal).
+
 ## 0.9.0 – 16.12.2026
 
 **Kurz zusammengefasst:**

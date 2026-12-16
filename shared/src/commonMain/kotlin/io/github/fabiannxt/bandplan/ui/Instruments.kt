@@ -112,6 +112,19 @@ object Instruments {
 
     val Pause = icon("Pause", 0f, Shape(rect(6f, 5f, 10f, 19f) + rect(14f, 5f, 18f, 19f)))
 
+    /** Aufnehmen: Mikrofon. */
+    val Record = icon(
+        "Aufnehmen", 0f,
+        Shape("M9,5.5 A3,3 0 0 1 15,5.5 V11 A3,3 0 0 1 9,11 Z", stroke = 1.9f),
+        Shape("M5.5,10.5 A6.5,6.5 0 0 0 18.5,10.5 M12,17 V21 M8.5,21 H15.5", stroke = 1.9f),
+    )
+
+    /** Kommentar: Sprechblase. */
+    val Comment = icon(
+        "Kommentar", 0f,
+        Shape("M4,5 H20 V16 H10 L6,20 V16 H4 Z", stroke = 1.8f),
+    )
+
     /** Notizen: Block mit Zeilen und Haken. */
     val Notes = icon(
         "Notizen", 0f,

@@ -60,3 +60,18 @@ expect class NativePlayer() {
 /** Öffnet die Konto-/Synchronisierungs-Einstellungen des Handys (für Kalender-Probleme). */
 @Composable
 expect fun rememberSystemSettings(): () -> Unit
+
+/** Aufnahme über das Mikrofon – nur solange der Bildschirm offen ist. */
+interface Recorder {
+    /** Fragt bei Bedarf nach dem Mikrofon und startet; [onStarted] false = keine Erlaubnis oder Fehler. */
+    fun start(onStarted: (Boolean) -> Unit)
+    /** Beenden: die Aufnahme als Datei (M4A) oder null bei Fehler. */
+    fun stop(): PickedFile?
+    /** Abbrechen und verwerfen. */
+    fun cancel()
+    /** Aktuelle Lautstärke 0..1 (für die Anzeige). */
+    fun level(): Float
+}
+
+@Composable
+expect fun rememberRecorder(): Recorder

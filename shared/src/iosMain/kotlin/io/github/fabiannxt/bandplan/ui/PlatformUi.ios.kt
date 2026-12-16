@@ -281,3 +281,67 @@ actual fun rememberSystemSettings(): () -> Unit = {
         UIApplication.sharedApplication.openURL(it, options = emptyMap<Any?, Any>(), completionHandler = null)
     }
 }
+
+/** Aufnahme mit AVAudioRecorder (AAC in M4A, mono) in den Zwischenspeicher. */
+private class IosRecorder : Recorder {
+    private var rec: platform.AVFAudio.AVAudioRecorder? = null
+    private var path: String? = null
+
+    override fun start(onStarted: (Boolean) -> Unit) {
+        AVAudioSession.sharedInstance().requestRecordPermission { granted ->
+            runOnMain { onStarted(granted && begin()) }
+        }
+    }
+
+    private fun begin(): Boolean {
+        cancel()
+        val session = AVAudioSession.sharedInstance()
+        session.setCategory(platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord, null)
+        session.setActive(true, null)
+        val p = NSTemporaryDirectory() + "aufnahme-" + NSUUID().UUIDString() + ".m4a"
+        val settings = mapOf<Any?, Any?>(
+            platform.AVFAudio.AVFormatIDKey to platform.Foundation.NSNumber(unsignedInt = platform.CoreAudioTypes.kAudioFormatMPEG4AAC),
+            platform.AVFAudio.AVSampleRateKey to platform.Foundation.NSNumber(double = 44_100.0),
+            platform.AVFAudio.AVNumberOfChannelsKey to platform.Foundation.NSNumber(int = 1),
+            platform.AVFAudio.AVEncoderBitRateKey to platform.Foundation.NSNumber(int = 160_000),
+        )
+        val r = platform.AVFAudio.AVAudioRecorder(uRL = NSURL.fileURLWithPath(p), settings = settings, error = null)
+        r.meteringEnabled = true
+        if (!r.record()) return false
+        rec = r
+        path = p
+        return true
+    }
+
+    override fun stop(): PickedFile? {
+        val r = rec ?: return null
+        r.stop()
+        rec = null
+        val p = path ?: return null
+        path = null // gehört jetzt dem Hochladen
+        return PickedUrls.put(NSURL.fileURLWithPath(p))
+    }
+
+    override fun cancel() {
+        rec?.let {
+            it.stop()
+            it.deleteRecording()
+        }
+        rec = null
+        path = null
+    }
+
+    override fun level(): Float {
+        val r = rec ?: return 0f
+        r.updateMeters()
+        // -50 dB (leise) … 0 dB (laut) → 0 … 1
+        return ((r.averagePowerForChannel(0u) + 50f) / 50f).coerceIn(0f, 1f)
+    }
+}
+
+@Composable
+actual fun rememberRecorder(): Recorder {
+    val r = remember { IosRecorder() }
+    DisposableEffect(Unit) { onDispose { r.cancel() } }
+    return r
+}

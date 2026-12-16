@@ -172,3 +172,85 @@ actual fun rememberSystemSettings(): () -> Unit {
         }
     }
 }
+
+/** Aufnahme mit MediaRecorder (AAC in M4A, mono) in den Zwischenspeicher der App. */
+private class AndroidRecorder(private val context: android.content.Context) {
+    private var rec: android.media.MediaRecorder? = null
+    private var file: java.io.File? = null
+
+    fun begin(): Boolean = runCatching {
+        cancel()
+        // Alte, nicht mehr gebrauchte Aufnahmen aufräumen (älter als eine Stunde)
+        val hour = System.currentTimeMillis() - 3_600_000
+        context.cacheDir.listFiles { f -> f.name.startsWith("aufnahme-") && f.lastModified() < hour }
+            ?.forEach { it.delete() }
+        val f = java.io.File(context.cacheDir, "aufnahme-${System.currentTimeMillis()}.m4a")
+        val r = if (android.os.Build.VERSION.SDK_INT >= 31) android.media.MediaRecorder(context)
+        else @Suppress("DEPRECATION") android.media.MediaRecorder()
+        rec = r
+        r.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+        r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+        r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+        r.setAudioSamplingRate(44_100)
+        r.setAudioEncodingBitRate(160_000)
+        r.setAudioChannels(1)
+        r.setOutputFile(f.absolutePath)
+        file = f
+        r.prepare()
+        r.start()
+        true
+    }.getOrElse {
+        cancel()
+        false
+    }
+
+    fun stop(): java.io.File? {
+        val r = rec ?: return null
+        rec = null
+        val ok = runCatching { r.stop() }.isSuccess
+        r.release()
+        val f = file
+        file = null // gehört jetzt dem Hochladen, nicht mehr löschen
+        return f?.takeIf { ok && it.length() > 0 }
+    }
+
+    fun cancel() {
+        rec?.let { r ->
+            runCatching { r.stop() }
+            r.release()
+        }
+        rec = null
+        file?.delete()
+        file = null
+    }
+
+    fun level(): Float = runCatching { (rec?.maxAmplitude ?: 0) / 32767f }.getOrDefault(0f)
+}
+
+@Composable
+actual fun rememberRecorder(): Recorder {
+    val context = LocalContext.current
+    val holder = androidx.compose.runtime.remember { AndroidRecorder(context.applicationContext) }
+    val pending = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<((Boolean) -> Unit)?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val done = pending.value
+        pending.value = null
+        done?.invoke(granted && holder.begin())
+    }
+    DisposableEffect(Unit) { onDispose { holder.cancel() } }
+    return androidx.compose.runtime.remember {
+        object : Recorder {
+            override fun start(onStarted: (Boolean) -> Unit) {
+                if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    onStarted(holder.begin())
+                } else {
+                    pending.value = onStarted
+                    launcher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+            override fun stop(): PickedFile? = holder.stop()?.let { PickedFile(Uri.fromFile(it).toString()) }
+            override fun cancel() = holder.cancel()
+            override fun level(): Float = holder.level()
+        }
+    }
+}

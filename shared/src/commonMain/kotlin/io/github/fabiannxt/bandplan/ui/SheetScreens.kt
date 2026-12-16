@@ -478,6 +478,8 @@ private fun SheetView(
     }
     var settingsOpen by rememberFold("sheet.settings", false)
     var expandRepeats by remember { mutableStateOf(app.expandRepeats()) }
+    /** Akkorde: Griffbilder oben einblenden (gemerkt) */
+    var showDiagrams by rememberFold("sheet.diagrams", false)
     // Tabs: nur eine Spur anzeigen (z. B. nur Bass); null = alle
 
     // Automatisch scrollen (nur wenn der Inhalt länger als der Bildschirm ist)
@@ -516,6 +518,7 @@ private fun SheetView(
         val summary = listOfNotNull(
             io.github.fabiannxt.bandplan.data.Transpose.label(steps).takeIf { steps != 0 }?.let { "Transponiert $it" },
             if (expandRepeats) "Wiederholungen ausgeschrieben" else null,
+            if (sheet == "chords" && showDiagrams) "Griffbilder" else null,
         ).joinToString(" · ")
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -553,6 +556,16 @@ private fun SheetView(
                     }
                     IconButton(onClick = { setSteps((steps + 1).coerceAtMost(11)) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
                 }
+                if (sheet == "chords") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Griffbilder (Gitarre)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f).padding(start = 8.dp),
+                        )
+                        androidx.compose.material3.Switch(checked = showDiagrams, onCheckedChange = { showDiagrams = it })
+                    }
+                }
                 // Akkorde und Tabs: „×n“ einmal zeigen oder n-mal ausschreiben
                 run {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -573,6 +586,14 @@ private fun SheetView(
         }
       }
       if (sheet == "tabs") InstrumentSwitch(instrument, onInstrument)
+      if (sheet == "chords" && showDiagrams) {
+          // Griffbilder aller Akkorde (transponiert), Antippen wechselt die Variante
+          ChordDiagramStrip(
+              distinctChords(sections.flatMap { s -> s.allParts.flatMap { it.bars } })
+                  .map { io.github.fabiannxt.bandplan.data.Transpose.chord(it, steps) }.distinct(),
+              app,
+          )
+      }
       Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Wie viele Festbreiten-Zeichen passen in eine Zeile? (für Akkorde und Tabs)

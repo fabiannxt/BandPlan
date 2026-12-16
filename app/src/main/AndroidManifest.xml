@@ -10,6 +10,10 @@
          ausschließlich Termine an, die es selbst angelegt hat. -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
+    <!-- Mikrofon: nur für „Direkt aufnehmen“ bei Demo-Spuren, nur solange die
+         Aufnahme-Ansicht offen ist; Android fragt beim ersten Mal nach. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Nur für die Verbindung zur bandeigenen Supabase-Datenbank
          (mit der Besitzerin abgesprochen). Alles ist Ende-zu-Ende-verschlüsselt. -->
     <uses-permission android:name="android.permission.INTERNET" />
