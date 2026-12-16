@@ -150,7 +150,7 @@ class RoomTest {
             parts = listOf(io.github.fabiannxt.bandplan.data.SheetPart("p", instrument = "bass", text = "G|--")),
         )
         mine = Demos.saveSheet(mine, "d1", emptyList(), listOf(tab), 4000)
-        val view = Demos.merge(band(mine), me).single()
+        val view = Demos.merge(Band(id = "x", name = "Testband", key = "", myDemos = mine), me).single()
         assertEquals(2, view.sheetEdits.size)
         val (who, latest) = view.sheetEdits.first()
         assertEquals("a", who)
