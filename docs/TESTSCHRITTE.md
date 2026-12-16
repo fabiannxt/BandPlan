@@ -344,3 +344,19 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      Mal ohne Frage; Einstellungen → Musikdienste → „Fragen“ → fragt wieder.
 115. **Aufbau übernehmen:** Leeres Tab-Blatt → „Aufbau von „Akkorde“ übernehmen“ → gleiche
      Teile in gleicher Reihenfolge.
+116. **Notizen:** Demo öffnen → Notizblock oben (Zahl = offene Notizen) bzw. vom rechten Rand
+     nach links wischen → Notiz anlegen, abhaken (wandert zu „Erledigt“), antippen → ändern
+     und löschen; nach rechts wischen / außerhalb tippen / Zurück schließt. Anderes Handy
+     sieht die Notizen.
+117. **Tonart:** Akkorde → „Tonart“ antippen → G + Moll → „G-Moll“; transponieren +2 →
+     „A-Moll (Original G-Moll)“; auch in Tabs sichtbar; „Entfernen“ geht.
+118. **Tab-Wiederholung:** Tab bearbeiten → − ×2 + → Ansicht zeigt „×2“; mit
+     „Wiederholungen ausschreiben“ steht der Tab zweimal da.
+119. **Eigene Teil-Namen:** Teil „Prechorus“ anlegen, speichern → in einem anderen Song bei
+     „+ Teil“ und „Art ändern“ vorgeschlagen; zwei „Prechorus“ → „Prechorus 1/2“; alle
+     löschen → Vorschlag weg.
+120. **Mehrfachauswahl:** Demos bzw. Setlists lange drücken, zweite antippen → „2 ausgewählt“,
+     kein Stift, Löschen löscht beide (Playlists wie gewohnt mit).
+121. **Tastatur:** Tab-Text unten im Bildschirm antippen → Feld rückt über die Tastatur;
+     eigener Teil-Name ebenso; Tastatur zu → alles wie vorher.
+122. **Einstellungen wischen:** Band-Einstellungen nach links wischen → App; nach rechts → Band.

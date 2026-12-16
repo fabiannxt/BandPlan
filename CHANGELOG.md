@@ -1,5 +1,26 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 16.12.2026 (Notizen, Tonart, Mehrfachauswahl)
+- **Notizen & Ideen zu jedem Song:** Seitenleiste von rechts (Notizblock oben oder vom
+  rechten Rand wischen). Alle in der Band sehen die Notizen, können sie abhaken, ändern
+  und löschen; Erledigtes klappt unten zusammen.
+- **Tonart:** In Akkorden (und Tabs) lässt sich die Tonart des Songs festlegen, z. B.
+  „G-Dur“ oder „E-Moll“. Beim Transponieren wird sie mit umgerechnet.
+- **Tabs mit Wiederholungen:** Jeder Tab hat jetzt − ×n + wie die Akkorde; die Ansicht
+  zeigt „×n“ oder schreibt den Tab aus („Wiederholungen ausschreiben“).
+- **Eigene Teil-Namen:** Ein selbst benannter Teil (z. B. „Prechorus“) wird beim Anlegen
+  neuer Teile vorgeschlagen, solange es ihn irgendwo in euren Songs gibt. Mehrere Teile mit
+  gleichem Namen werden nummeriert („Prechorus 1“, „Prechorus 2“).
+- **Mehrere Demos oder Listen auf einmal löschen:** Lange drücken, weitere antippen;
+  Umbenennen gibt es nur bei einem ausgewählten Eintrag.
+- **Tastatur verdeckt nichts mehr:** Das Feld, in das du tippst, rückt über die Tastatur;
+  danach sieht alles wieder aus wie vorher.
+- **Einstellungen:** Nach links/rechts wischen wechselt zwischen Band und App.
+- **Releases getrennt:** Android und iPhone lassen sich einzeln veröffentlichen; das
+  iPhone-Release bringt das iPhone immer auf den Stand des neuesten Android-Releases.
+
 ## 0.8.0 – 16.12.2026
 
 **Kurz zusammengefasst:**
