@@ -8,7 +8,8 @@
   (bei der einzigen Version ist die Spur danach leer). Löschen darf, wer sie hochgeladen hat,
   sowie Gründer und Co-Gründer. Die Datei wird auch vom Handy und vom Server entfernt
   (gibt Speicherplatz frei; beim Löschen eines ganzen Songs ebenso). Dafür ist eine kleine
-  Änderung an der Datenbank nötig (`supabase/migrations/20261216160000_bp_files_delete.sql`).
+  Änderung an der Datenbank nötig (`supabase/migrations/20261216160000_bp_files_delete.sql`,
+  eingespielt am 16.12.2026; die automatische Prüfung testet das Löschen jetzt mit).
 - **Untere Leisten gleich breit:** Navigation und Abspiel-Leiste nutzen jetzt beide die
   volle Breite mit gleichem Rand.
 
