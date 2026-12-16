@@ -181,11 +181,51 @@ class CalendarReader(private val context: Context) : CalendarAccess {
     override fun diagnosis(): String {
         val read = hasPermission()
         val write = canWrite()
-        val all = calendars()
-        val accounts = all.map { it.account }.distinct().size
         fun yn(b: Boolean) = if (b) "ja" else "nein"
-        return "Diagnose: Lesen ${yn(read)} · Schreiben ${yn(write)} · Kalender ${all.size} " +
-            "(ausgeblendet ${all.count { !it.visible }}, beschreibbar ${all.count { it.writable }}) · Konten $accounts"
+        val out = StringBuilder("Diagnose: Android ${android.os.Build.VERSION.SDK_INT} · Lesen ${yn(read)} · Schreiben ${yn(write)}")
+        if (!read) return out.toString()
+        // Direkt beim Kalenderspeicher nachfragen, Fehler nicht verschlucken (nur Arten/Zahlen, keine Namen)
+        try {
+            var total = 0
+            var visible = 0
+            var synced = 0
+            val types = sortedSetOf<String>()
+            context.contentResolver.query(
+                Calendars.CONTENT_URI,
+                arrayOf(Calendars.ACCOUNT_TYPE, Calendars.VISIBLE, Calendars.SYNC_EVENTS),
+                null, null, null,
+            ).let { c ->
+                if (c == null) out.append(" · Kalenderspeicher antwortet nicht (null)")
+                c?.use {
+                    while (it.moveToNext()) {
+                        total++
+                        if (it.getInt(1) == 1) visible++
+                        if (it.getInt(2) == 1) synced++
+                        types += it.getString(0).orEmpty().ifBlank { "?" }
+                    }
+                }
+            }
+            out.append(" · Kalender $total (sichtbar $visible, synchronisiert $synced)")
+            if (types.isNotEmpty()) out.append(" · Kontoarten ${types.joinToString(", ")}")
+        } catch (e: Exception) {
+            out.append(" · Fehler Kalender: ${e.javaClass.simpleName}")
+        }
+        try {
+            val now = System.currentTimeMillis()
+            val uri = Instances.CONTENT_URI.buildUpon().also {
+                ContentUris.appendId(it, now)
+                ContentUris.appendId(it, now + 56L * 24 * 3600 * 1000)
+            }.build()
+            val n = context.contentResolver.query(uri, arrayOf(Instances.BEGIN), null, null, null)?.use { it.count }
+            out.append(" · Termine 8 Wochen ${n ?: "null"}")
+        } catch (e: Exception) {
+            out.append(" · Fehler Termine: ${e.javaClass.simpleName}")
+        }
+        val reachable = runCatching {
+            context.contentResolver.acquireUnstableContentProviderClient("com.android.calendar")?.let { it.close(); true }
+        }.getOrNull() == true
+        out.append(" · Kalenderspeicher ${if (reachable) "erreichbar" else "nicht erreichbar"}")
+        return out.toString()
     }
 
     /** Termine zwischen [from] und [to]. [calendarIds] null = alle. */

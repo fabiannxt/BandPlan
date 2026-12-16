@@ -449,6 +449,8 @@ fun SetlistScreen(
         when {
             song.key.startsWith("manual:") || playable.isEmpty() -> Unit
             playable.size == 1 -> app.playSong(band, list.id, song, playable.single().first)
+            // Gemerkte Wahl (änderbar in den Einstellungen unter „Musikdienste“)
+            playable.any { it.first == app.playService() } -> app.playSong(band, list.id, song, app.playService())
             else -> choosing = song
         }
     }
@@ -634,14 +636,40 @@ fun SetlistScreen(
     }
 
     choosing?.let { song ->
+        var keep by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { choosing = null },
             title = { Text("Abspielen in …") },
-            text = { Text(song.title) },
+            text = {
+                Column {
+                    Text(song.title)
+                    Row(
+                        Modifier
+                            .padding(top = 12.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { keep = !keep },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = keep, onCheckedChange = { keep = it })
+                        Text("Diese Entscheidung merken")
+                    }
+                    if (keep) {
+                        Text(
+                            "Ändern kannst du das in den Einstellungen unter „Musikdienste“.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
             confirmButton = {
                 Row {
                     playable.forEach { (id, name) ->
-                        TextButton(onClick = { choosing = null; app.playSong(band, list.id, song, id) }) { Text(name) }
+                        TextButton(onClick = {
+                            choosing = null
+                            if (keep) app.setPlayService(id)
+                            app.playSong(band, list.id, song, id)
+                        }) { Text(name) }
                     }
                 }
             },
@@ -867,6 +895,7 @@ fun SongSearchScreen(
  * TE-Kachel für eine Liste: links ein Cover-Mosaik (oder eine farbige Taste mit Nummer),
  * daneben Titel und kleine Etiketten wie auf einem Gerät.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SetlistTile(
     index: Int,
@@ -922,14 +951,15 @@ private fun SetlistTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Etiketten brechen um, statt abgeschnitten zu werden (z. B. „SPOTIFY · TIDAL“)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Tag("${list.songs.size} ${if (list.songs.size == 1) "SONG" else "SONGS"}", fg)
                 if (list.songs.isNotEmpty()) Tag(duration(Setlists.totalMs(list)), fg)
                 if (services.isNotEmpty()) {
-                    Tag(
-                        if (services.size == 1) services[0].uppercase() else "${services.size} DIENSTE",
-                        keyBg, filled = true, onFill = keyFg,
-                    )
+                    Tag(services.joinToString(" · ") { it.uppercase() }, keyBg, filled = true, onFill = keyFg)
                 }
             }
         }

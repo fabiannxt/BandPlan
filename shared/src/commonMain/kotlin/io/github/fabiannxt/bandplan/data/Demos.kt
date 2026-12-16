@@ -113,6 +113,18 @@ data class SheetSection(
         }
 }
 
+/** Eintrag im Verlauf: ein Mitglied hat ein Notenblatt bearbeitet. */
+@Serializable
+data class SheetEdit(
+    /** "lyrics", "chords" oder "tabs" */
+    val sheet: String,
+    val at: Long,
+    /** true = Blatt war vorher leer */
+    val added: Boolean = false,
+    /** Tabs: betroffene Instrumente ("rhythm", "lead", "bass") */
+    val instruments: List<String> = emptyList(),
+)
+
 /** Beitrag eines Mitglieds zu einem Demo. */
 @Serializable
 data class DemoPart(
@@ -128,6 +140,8 @@ data class DemoPart(
     val removedSnapshots: Map<String, Long> = emptyMap(),
     /** Songtext, Akkorde, Tabs (eigene zuletzt gespeicherte Abschnitte) */
     val sections: List<SheetSection> = emptyList(),
+    /** Verlauf der eigenen Notenblatt-Änderungen (neueste zuletzt, begrenzt) */
+    val sheetLog: List<SheetEdit> = emptyList(),
 )
 
 /** Zusammengesetzte Ansicht eines Demos. */
@@ -144,6 +158,8 @@ data class DemoView(
     val snapshots: List<DemoSnapshot>,
     /** Alle sichtbaren Notenblatt-Abschnitte (alle Blätter), sortiert. */
     val sections: List<SheetSection> = emptyList(),
+    /** Notenblatt-Änderungen: Mitglieds-ID → Eintrag, neueste zuerst. */
+    val sheetEdits: List<Pair<String, SheetEdit>> = emptyList(),
 ) {
     fun sheet(name: String) = sections.filter { it.sheet == name }
 
@@ -203,6 +219,14 @@ object Demos {
                     .map { (_, all) -> all.maxBy { it.at } }
                     .filter { !it.deleted }
                     .sortedBy { it.order },
+                sheetEdits = all.flatMap { (who, _, p) ->
+                    // Ältere Stände ohne Verlauf: letzte Änderung je Blatt aus den Abschnitten
+                    val log = p.sheetLog.ifEmpty {
+                        p.sections.filter { it.at > 0 }.groupBy { it.sheet }
+                            .map { (sheet, list) -> SheetEdit(sheet, list.maxOf { it.at }) }
+                    }
+                    log.map { who to it }
+                }.distinct().sortedByDescending { it.second.at },
             )
         }.sortedByDescending { it.created }
 
@@ -271,7 +295,40 @@ object Demos {
         }
         val gone = before.filter { b -> after.none { it.id == b.id } }.map { it.copy(deleted = true, at = now) }
         val updates = (changed + gone).associateBy { it.id }
-        part.copy(sections = part.sections.filter { it.id !in updates } + updates.values)
+        if (updates.isEmpty()) return@upsert part
+        part.copy(
+            sections = part.sections.filter { it.id !in updates } + updates.values,
+            sheetLog = logEdit(part.sheetLog, before, changed + gone, now),
+        )
+    }
+
+    /** Wie lange Änderungen am selben Blatt zu einem Verlaufseintrag zusammengefasst werden */
+    private const val LOG_MERGE_MS = 30 * 60 * 1000L
+    private const val LOG_MAX = 40
+
+    private fun logEdit(
+        log: List<SheetEdit>, before: List<SheetSection>, changes: List<SheetSection>, now: Long,
+    ): List<SheetEdit> {
+        var out = log
+        changes.groupBy { it.sheet }.forEach { (sheet, list) ->
+            val wasEmpty = before.none { it.sheet == sheet && !it.deleted }
+            val instruments = if (sheet != "tabs") emptyList() else {
+                val old = before.associateBy { it.id }
+                list.flatMap { s ->
+                    val prev = old[s.id]?.allParts.orEmpty()
+                    s.allParts.filter { p -> prev.none { it.instrument == p.instrument && it.text == p.text } }
+                        .map { it.instrument } +
+                        prev.filter { p -> s.allParts.none { it.instrument == p.instrument } }.map { it.instrument }
+                }.filter { it.isNotBlank() }.distinct()
+            }
+            val last = out.lastOrNull()
+            out = if (last != null && last.sheet == sheet && now - last.at < LOG_MERGE_MS) {
+                out.dropLast(1) + last.copy(at = now, instruments = (last.instruments + instruments).distinct())
+            } else {
+                out + SheetEdit(sheet, now, wasEmpty, instruments)
+            }
+        }
+        return out.takeLast(LOG_MAX)
     }
 
     /** Überschrift eines Abschnitts: „Verse 1“, „Chorus 2“, „Intro“ … */

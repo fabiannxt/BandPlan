@@ -828,6 +828,9 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun expandRepeats() = store.data.value.expandRepeats
     override fun setExpandRepeats(on: Boolean) = store.update { it.copy(expandRepeats = on) }
 
+    override fun playService() = store.data.value.playService
+    override fun setPlayService(service: String) = store.update { it.copy(playService = service) }
+
     override fun musicAutoSync() = !(config.isTestApp && store.data.value.musicAutoSyncOff)
 
     override fun setMusicAutoSync(on: Boolean) {

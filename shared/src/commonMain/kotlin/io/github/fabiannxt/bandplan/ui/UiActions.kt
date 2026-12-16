@@ -133,6 +133,9 @@ interface UiActions {
     fun expandRepeats(): Boolean
     fun setExpandRepeats(on: Boolean)
     /** Nur Test-App: automatischer Abgleich mit Spotify/Tidal an/aus. */
+    /** Gemerkter Dienst zum Abspielen ("spotify"/"tidal"), "" = jedes Mal fragen. */
+    fun playService(): String
+    fun setPlayService(service: String)
     fun musicAutoSync(): Boolean
     fun setMusicAutoSync(on: Boolean)
     fun unlinkSetlist(band: Band, listId: String, service: String)

@@ -635,14 +635,22 @@ fun RoomRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (by != null) {
-            Icon(Icons.Default.Check, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-            Text(
-                "  Raum reserviert" + if (by != me.id) " (${band.members[by]?.name ?: "?"})" else "",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = color,
+            // Auch reserviert noch antippbar: öffnet den Buchungsplan (z. B. zum Nachsehen)
+            TextButton(
+                onClick = { runCatching { uri.openUri(io.github.fabiannxt.bandplan.data.Room.link(band.roomUrl, occ.s)) } },
                 modifier = Modifier.weight(1f),
-            )
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                Text(
+                    "  Raum reserviert" + (if (by != me.id) " (${band.members[by]?.name ?: "?"})" else "") + " ↗",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = color,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             TextButton(onClick = { app.setRoomBooked(band, key, false) }) { Text("Rückgängig", color = color) }
         } else {
             TextButton(onClick = {

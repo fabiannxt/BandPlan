@@ -465,6 +465,18 @@ fun SettingsScreen(
                     colors = transparentItem(),
                 )
             }
+            // Beide verbunden: wo Songs aus Setlists abgespielt werden
+            val both = MusicServices.filter { app.musicConnected(it.first) }
+            if (both.size > 1) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Songs abspielen in", style = MaterialTheme.typography.labelLarge)
+                    val options = listOf("" to "Fragen") + both
+                    ModeSwitch(
+                        options.map { it.second },
+                        options.indexOfFirst { it.first == data.playService }.coerceAtLeast(0),
+                    ) { app.setPlayService(options[it].first) }
+                }
+            }
         }
 
         SectionTitle("Anzeige")

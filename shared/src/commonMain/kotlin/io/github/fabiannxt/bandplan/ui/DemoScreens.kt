@@ -537,6 +537,18 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     Triple(u.at, "${nameOf(band, me, u.by)} $what", u.note)
                 } + demo.snapshots.map { s ->
                     Triple(s.at, "${nameOf(band, me, s.by)} hat den Stand „${s.name}“ gespeichert", "")
+                } + demo.sheetEdits.map { (who, e) ->
+                    val what = when (e.sheet) {
+                        "lyrics" -> "den Songtext"
+                        "chords" -> "die Akkorde"
+                        else -> {
+                            val names = e.instruments.mapNotNull { i ->
+                                io.github.fabiannxt.bandplan.data.Demos.TAB_PARTS.firstOrNull { it.first == i }?.second
+                            }
+                            "die Tabs" + if (names.isNotEmpty()) " (${names.joinToString(", ")})" else ""
+                        }
+                    }
+                    Triple(e.at, "${nameOf(band, me, who)} hat $what ${if (e.added) "hinzugefügt" else "bearbeitet"}", "")
                 }
                 ).sortedByDescending { it.first }
         }

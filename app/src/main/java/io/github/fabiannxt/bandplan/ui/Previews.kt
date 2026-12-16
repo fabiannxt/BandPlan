@@ -104,6 +104,8 @@ private object FakeActions : UiActions {
     override fun expandRepeats() = false
     override fun setExpandRepeats(on: Boolean) = Unit
     override fun musicAutoSync() = true
+    override fun playService() = ""
+    override fun setPlayService(service: String) = Unit
     override fun setMusicAutoSync(on: Boolean) = Unit
     override fun playSong(band: Band, listId: String, song: io.github.fabiannxt.bandplan.data.SongInfo, service: String) = Unit
     override fun musicLoginUrl(service: String, thenLink: String?): String? = null

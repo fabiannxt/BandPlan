@@ -221,18 +221,21 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
 
         val chordSections = demo.sheet("chords").filter { c -> c.allParts.any { it.bars.isNotEmpty() } }
 
-        // Leeres Akkord- oder Tab-Blatt: Aufbau aus dem Songtext übernehmen
-        val lyrics = demo.sheet("lyrics")
-        if (draft.isEmpty() && sheet != "lyrics" && lyrics.isNotEmpty()) {
-            OutlinedButton(onClick = {
-                lyrics.forEach { l ->
-                    draft += l.copy(
-                        id = newId(), sheet = sheet, text = "",
-                        bars = emptyList(), repeat = 1, at = 0,
-                        parts = if (sheet == "chords") listOf(SheetPart(newId())) else emptyList(),
-                    )
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Aufbau vom Songtext übernehmen") }
+        // Leeres Blatt: Aufbau (Verse, Chorus …) aus einem anderen Blatt übernehmen
+        if (draft.isEmpty()) {
+            Sheets.filter { it.first != sheet }.forEach { (other, otherName) ->
+                val src = demo.sheet(other)
+                if (src.isEmpty()) return@forEach
+                OutlinedButton(onClick = {
+                    src.forEach { l ->
+                        draft += l.copy(
+                            id = newId(), sheet = sheet, text = "",
+                            bars = emptyList(), repeat = 1, at = 0, deleted = false,
+                            parts = if (sheet == "chords") listOf(SheetPart(newId())) else emptyList(),
+                        )
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Aufbau von „$otherName“ übernehmen") }
+            }
         }
         if (draft.isEmpty()) {
             Text(

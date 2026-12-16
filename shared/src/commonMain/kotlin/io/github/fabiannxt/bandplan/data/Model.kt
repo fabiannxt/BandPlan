@@ -211,6 +211,8 @@ data class AppData(
     val respectFree: Boolean = false,
     /** Nur Test-App: automatischen Abgleich mit Spotify/Tidal ausschalten (schont das Kontingent). */
     val musicAutoSyncOff: Boolean = false,
+    /** Songs abspielen in "spotify"/"tidal" ohne Nachfrage; "" = fragen. Nur auf diesem Handy. */
+    val playService: String = "",
     /** Transponierung je Demo (Halbtöne, nur Anzeige auf diesem Handy) */
     val transpose: Map<String, Int> = emptyMap(),
     /** Akkord-Ansicht: Wiederholungen ausschreiben statt „×n“ */

@@ -474,22 +474,41 @@ private fun DayColumn(
     fun y(ms: Long) = hour * ((ms - dayStartMs) / HOUR.toFloat())
     val gap = if (compact) 1.dp else 3.dp
 
-    model.segments(day).forEach { seg ->
-        if (REHEARSAL in seg.blocked) return@forEach
-        val past = seg.end <= model.now
-        val top = y(seg.start)
-        val height = y(seg.end) - top
+    // Direkt aneinander grenzende „kann nicht“-Abschnitte sehen aus wie ein Block;
+    // die Texte (wer wann nicht kann) bleiben an ihrer Stelle.
+    val groups = mutableListOf<MutableList<Segment>>()
+    model.segments(day).filter { REHEARSAL !in it.blocked }.forEach { seg ->
+        val last = groups.lastOrNull()?.last()
+        val joins = last != null && last.end == seg.start && !last.free && !seg.free &&
+            model.hasData(day) && (last.end <= model.now) == (seg.end <= model.now)
+        if (joins) groups.last() += seg else groups += mutableListOf(seg)
+    }
+    groups.forEach { group ->
+        val first = group.first()
+        val past = group.last().end <= model.now
+        val top = y(first.start)
         Box(
             Modifier
                 .padding(horizontal = gap)
                 .offset(y = top + 1.dp)
                 .fillMaxWidth()
-                .height(height - 2.dp)
+                .height(y(group.last().end) - top - 2.dp)
                 .clip(RoundedCornerShape(if (compact) 4.dp else 6.dp))
-                .background(segmentColor(seg, model, day).copy(alpha = if (past) 0.5f else 0.75f))
-                .padding(horizontal = if (compact) 2.dp else 8.dp, vertical = 2.dp),
-        ) {
-            if (!compact && height >= 22.dp && !past) {
+                .background(segmentColor(first, model, day).copy(alpha = if (past) 0.5f else 0.75f)),
+        )
+        if (compact || past) return@forEach
+        group.forEach { seg ->
+            val segTop = y(seg.start)
+            val height = y(seg.end) - segTop
+            if (height < 22.dp) return@forEach
+            Box(
+                Modifier
+                    .padding(horizontal = gap)
+                    .offset(y = segTop + 1.dp)
+                    .fillMaxWidth()
+                    .height(height - 2.dp)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
                 Text(
                     when {
                         !model.hasData(day) -> "noch keine Kalenderdaten"
