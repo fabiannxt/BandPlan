@@ -1,6 +1,19 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.9.0 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **Notizen & Ideen** zu jedem Song in einer Seitenleiste – abhakbar, für die ganze Band.
+- **Tonart** für Songs (wird beim Transponieren mit umgerechnet).
+- **Tabs mit Wiederholungen** (− ×n +).
+- **Eigene Teil-Namen** wie „Prechorus“ werden vorgeschlagen und nummeriert.
+- **Mehrere Demos oder Setlists auf einmal löschen.**
+- **Tastatur verdeckt nichts mehr.**
+- **Einstellungen:** Wischen wechselt zwischen Band und App.
+- **Mein Kalender:** Termine können „nicht als belegt“ zählen.
+- **Releases:** Android und iPhone werden getrennt veröffentlicht.
+
+Einzelheiten:
 
 ### 16.12.2026 (Termine „zählt nicht als belegt“)
 - **Mein Kalender:** Tippe auf einen eigenen Termin → „Zählt nicht als belegt“. Er bleibt in
