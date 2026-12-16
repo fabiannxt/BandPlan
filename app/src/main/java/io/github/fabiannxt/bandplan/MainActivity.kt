@@ -67,10 +67,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** App nicht mehr sichtbar: eigene Aufnahmen pausieren (Stelle bleibt zum Weiterhören). */
+    /**
+     * App nicht mehr sichtbar: eigene Aufnahmen pausieren (Stelle bleibt zum Weiterhören).
+     * Ausnahme: Bildschirm gesperrt/aus – dann läuft die Wiedergabe weiter.
+     */
     override fun onStop() {
         super.onStop()
-        io.github.fabiannxt.bandplan.ui.AudioHub.pause()
+        val power = getSystemService(android.os.PowerManager::class.java)
+        val lock = getSystemService(android.app.KeyguardManager::class.java)
+        val screenLocked = power?.isInteractive == false || lock?.isKeyguardLocked == true
+        if (!screenLocked) io.github.fabiannxt.bandplan.ui.AudioHub.pause()
     }
 
     override fun onNewIntent(intent: Intent) {

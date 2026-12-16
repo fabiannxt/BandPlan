@@ -6,6 +6,8 @@
 - Verlässt du die App, **pausiert** eine laufende Aufnahme nur. Kommst du zurück, steht die
   Abspiel-Leiste noch mit Song und Stelle da und du kannst weiterhören. Wird die App ganz
   beendet, ist die Leiste weg.
+- **Bildschirm sperren:** Die Wiedergabe läuft weiter (Android). Auf dem iPhone pausiert sie
+  beim Sperren vorerst noch.
 
 ### 16.12.2026 (Keine verwaisten Dateien)
 - Beim Löschen einer **Spur** werden ihre Aufnahmen auch vom Server gelöscht – außer sie
