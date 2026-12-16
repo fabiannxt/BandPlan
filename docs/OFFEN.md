@@ -8,10 +8,11 @@ Stand: 16.12.2026
 ## Offen
 
 - **iPhone-Release 0.13.0:** Android 0.13.0 ist draußen. Das iPhone-Release
-  scheiterte dreimal an GitHub (kein Mac verfügbar bzw. falscher Mac-Typ),
-  nicht am Code: Die iPhone-Prüfung vom 16.12. lief durch.
-  4. Start am 16.12. um 19:15 Uhr (Lauf 49869310117). Prüfen, ob die IPA an
-  v0.13.0 hängt und `sidestore/source.json` auf 0.13.0 steht.
+  ist jetzt viermal gescheitert, jedes Mal an GitHub und nicht am Code: Es war kein Mac
+  frei (`macos-15`, „not acquired … capacity constraints“). Die iPhone-Prüfung vom 16.12.
+  lief durch. Wegen der 3-Fehlversuche-Regel wurde angehalten und die Besitzerin informiert.
+  Nächster Versuch nur nach ihrem Okay, dann mit Mac-Typ `macos-14`:
+  `gh workflow run release-iphone.yml -f mac=macos-14`.
 - **Noch nicht veröffentlicht (auf `main`):** Wiedergabe läuft beim Sperren
   des iPhones weiter; Mac-Typ beim iPhone-Release wählbar.
   Kommt mit dem nächsten Release.
