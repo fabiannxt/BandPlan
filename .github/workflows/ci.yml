@@ -54,6 +54,19 @@ jobs:
           C=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" -H "Content-Type: application/octet-stream" \
             --data-binary x $S/object/bp-files/nicht-erlaubt.txt)
           if [ "$C" = 200 ]; then echo "FEHLER: falscher Dateiname angenommen"; exit 1; fi
+          # Löschen (abgesprochen 16.12.2026): neue Testdatei hochladen, löschen, muss weg sein
+          DID=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+          DP=$ROOM/$DID
+          curl -fsS -o /dev/null -H "apikey: $KEY" -H "Content-Type: application/octet-stream" \
+            --data-binary 'ci-loeschen' $S/object/bp-files/$DP
+          R=$(curl -s -X DELETE -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -d "{\"prefixes\":[\"$DP\"]}" $S/object/bp-files)
+          if ! echo "$R" | grep -q "$DID"; then echo "FEHLER: Löschen klappt nicht: $R"; exit 1; fi
+          C=$(curl -s -o /dev/null -w '%{http_code}' $S/object/public/bp-files/$DP)
+          if [ "$C" = 200 ]; then echo "FEHLER: gelöschte Datei ist noch da"; exit 1; fi
+          # Auflisten muss weiterhin leer bleiben – auch mit bekanntem Raum
+          L=$(curl -s -H "apikey: $KEY" -H "Content-Type: application/json" -d "{\"prefix\":\"$ROOM\"}" $S/object/list/bp-files)
+          if echo "$L" | grep -q '"name"'; then echo "FEHLER: Dateien sind auflistbar"; exit 1; fi
           echo "Datenbank in Ordnung"
       - name: Bauen und Unit-Tests
         run: ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :app:testDebugUnitTest :app:assembleDebug
