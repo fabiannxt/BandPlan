@@ -1,5 +1,14 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 16.12.2026 (iPhone-Umbau: Verschlüsselung)
+- Intern: Verschlüsselung und digitale Unterschriften gibt es jetzt auch für das iPhone
+  (Apple-Krypto über die freie Bibliothek cryptography-kotlin, ohne Netzwerk). Ein Test
+  mit festen Prüfwerten aus der Android-Krypto läuft auf Android und auf dem
+  iPhone-Simulator: beide lesen dieselben Bandschlüssel, Daten und Unterschriften.
+- Intern: Kotlin 2.2.
+
 ## 0.6.0 – 16.12.2026
 
 **Kurz zusammengefasst:**

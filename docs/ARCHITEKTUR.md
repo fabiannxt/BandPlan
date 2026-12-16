@@ -69,6 +69,9 @@ Steuerung: `AppCore` (gemeinsam) setzt `UiActions` um und bekommt Gerätefunktio
 Android-App: `BandPlanApp` erzeugt `AppCore` mit `AndroidPlatform`, `CalendarReader`, `Audio`;
 `MainActivity` zeigt `AppRoot` und steuert den Abgleich-Takt. Dazu die Vorschauen.
 Formate sind auf allen Systemen gleich; `CompatTest` prüft das gegen die alte Android-Umsetzung.
+iPhone-Krypto: `cryptography-kotlin` (Provider „optimal“ → CryptoKit/Security), nur in `iosMain`.
+`CrossPlatformTest` (commonTest) enthält feste Prüfwerte aus der Android-Krypto und läuft auf
+Android und im iPhone-Simulator (Workflow „iPhone“, Mac von GitHub, nur bei Änderungen an `shared/`).
 Die CI prüft mit `compileCommonMainKotlinMetadata`, dass im gemeinsamen Teil
 keine reinen Java-/Android-Funktionen landen.
 
