@@ -1,6 +1,15 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.12.1 – 16.12.2026
+
+**Kurz zusammengefasst:**
+- **App verlassen pausiert nur:** Beim Zurückkommen steht die Abspiel-Leiste noch an der
+  gleichen Stelle.
+- **Bildschirm sperren:** Die Wiedergabe läuft weiter (Android).
+- **Keine verwaisten Dateien:** Spur löschen und Band auflösen geben auch den Speicher auf
+  dem Server frei.
+
+Einzelheiten:
 
 ### 16.12.2026 (Pause statt Stopp im Hintergrund)
 - Verlässt du die App, **pausiert** eine laufende Aufnahme nur. Kommst du zurück, steht die
