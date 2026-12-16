@@ -14,16 +14,16 @@ on:
         type: string
         default: ""
       mac:
-        description: "Mac von GitHub (bei Engpässen z. B. macos-14 versuchen)"
+        description: "Mac von GitHub (bei Engpässen z. B. macos-15 versuchen)"
         type: string
-        default: "macos-15"
+        default: "macos-26"
 
 permissions:
   contents: write
 
 jobs:
   bauen:
-    runs-on: ${{ inputs.mac || 'macos-15' }}
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 90
     outputs:
       version: ${{ steps.v.outputs.version }}
