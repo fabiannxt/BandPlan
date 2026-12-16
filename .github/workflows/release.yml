@@ -11,6 +11,11 @@ name: Release
 #    dann reicht „Re-run failed jobs“.
 on:
   workflow_dispatch:
+    inputs:
+      nur_iphone:
+        description: "Nur die iPhone-Datei für das bestehende Release nachreichen"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -36,7 +41,15 @@ jobs:
         run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
       - name: Simulator-Durchlauf (App starten, darf nicht abstürzen)
         run: iosApp/build.sh sim
+      - name: Kotlin-Teil für das iPhone übersetzen (Release, dauert am längsten)
+        run: |
+          ./gradlew --stop || true
+          pkill -f KotlinCompileDaemon || true
+          # Mehr Arbeitsspeicher für den Kotlin-Übersetzer (iPhone-Release braucht viel)
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8" :shared:linkReleaseFrameworkIosArm64
+        timeout-minutes: 45
       - name: iPhone-Datei (IPA) bauen
+        timeout-minutes: 30
         run: |
           V=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)
           C=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | grep -oE '[0-9]+')
@@ -48,6 +61,7 @@ jobs:
           retention-days: 3
 
   android:
+    if: ${{ !inputs.nur_iphone }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -120,6 +134,8 @@ jobs:
 
   iphone-veroeffentlichen:
     needs: [android, iphone]
+    # Auch wenn Android übersprungen wurde (nur iPhone nachreichen)
+    if: ${{ always() && needs.iphone.result == 'success' && (needs.android.result == 'success' || inputs.nur_iphone) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
