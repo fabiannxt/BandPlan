@@ -1,5 +1,13 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 16.12.2026 (Keine verwaisten Dateien)
+- Beim Löschen einer **Spur** werden ihre Aufnahmen auch vom Server gelöscht – außer sie
+  gehören zu einem gespeicherten Stand (dort bleiben sie abspielbar).
+- Wird eine **Band aufgelöst**, werden alle ihre Aufnahmen vom Server gelöscht.
+  (Beim Löschen eines Songs passierte das schon.)
+
 ## 0.12.0 – 16.12.2026
 
 **Kurz zusammengefasst:**

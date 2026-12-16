@@ -155,6 +155,11 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     }
 
     override fun deleteBand(band: Band) {
+        // Aufgelöste Band: alle Aufnahmen aller Songs geben ihren Platz frei
+        val me = store.data.value.profile
+        val fileIds = if (me == null) emptyList() else
+            io.github.fabiannxt.bandplan.data.Demos.merge(band, me).flatMap { v -> v.uploads.map { it.file.id } }
+        queueFileRemovals(band.id, fileIds.toSet())
         worker.execute {
             sync.publishInfo(band, currentInfo(band).copy(deleted = true))
             sync.leave(band)
@@ -352,8 +357,24 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setTrack(it, demoId, track.copy(at = nowMs())) }
 
-    override fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
+    override fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) {
+        // Aufnahmen der Spur, die kein gespeicherter Stand mehr braucht, geben ihren Platz frei
+        val view = demoView(band, demoId)
+        val inSnapshots = view?.snapshots?.flatMap { it.picks.values }?.toSet().orEmpty()
+        val fileIds = view?.historyOf(track.id)?.filter { it.id !in inSnapshots }?.map { it.file.id }?.toSet().orEmpty()
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.deleteTrack(it, demoId, track, nowMs()) }
+        queueFileRemovals(band.id, fileIds)
+    }
+
+    /** Dateien zum Löschen vom Server vormerken und gleich versuchen. */
+    private fun queueFileRemovals(roomId: String, fileIds: Collection<String>) {
+        if (fileIds.isEmpty()) return
+        store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + fileIds.map { f -> "$roomId/$f" to 0 }) }
+        worker.execute {
+            cleanupDemoFiles()
+            removePendingFiles()
+        }
+    }
 
     override fun uploadTrack(
         band: Band, demoId: String, trackId: String, file: io.github.fabiannxt.bandplan.ui.PickedFile, note: String, done: (String?) -> Unit,
