@@ -81,7 +81,7 @@ private sealed interface DPage {
 }
 
 @Composable
-internal fun DesktopRoot(app: AppCore) {
+internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
     val data by app.store.data.collectAsState()
     val stack = remember { mutableStateListOf<DPage>(DPage.Start) }
     fun go(p: DPage) { stack.add(p) }
@@ -113,6 +113,15 @@ internal fun DesktopRoot(app: AppCore) {
     // Nur eine Band: gleich ihre Demos zeigen
     LaunchedEffect(data.bands.size) {
         if (stack.size == 1 && data.bands.size == 1) go(DPage.Demos(data.bands.single().id))
+    }
+
+    // Nur Fenstertest (GitHub): ersten Song öffnen, dann zurück
+    LaunchedEffect(testStep) {
+        val band = data.bands.firstOrNull() ?: return@LaunchedEffect
+        when (testStep) {
+            2 -> Demos.merge(band, me).firstOrNull()?.let { go(DPage.Demo(band.id, it.id)) }
+            3 -> back()
+        }
     }
 
     /** Datei ins Fenster gezogen → fragen, wohin sie soll. */

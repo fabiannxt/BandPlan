@@ -3,6 +3,9 @@ package io.github.fabiannxt.bandplan.desktop
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -28,9 +31,9 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.system.exitProcess
 
-/** Feste Einstellungen der Windows-App. */
-private fun config() = CoreConfig(
-    supabaseUrl = DesktopConfig.SUPABASE_URL,
+/** Feste Einstellungen der Windows-App ([offline]: Fenstertest ohne Server). */
+private fun config(offline: Boolean = false) = CoreConfig(
+    supabaseUrl = if (offline) "https://offline.invalid" else DesktopConfig.SUPABASE_URL,
     supabaseKey = DesktopConfig.SUPABASE_KEY,
     // Spotify/Tidal gibt es in der Windows-App nicht
     spotifyClientId = "",
@@ -48,9 +51,15 @@ fun runDesktopApp(args: Array<String>) {
     val i = args.indexOf("--selbsttest")
     if (i >= 0) exitProcess(selfTest(File(args.getOrElse(i + 1) { "selbsttest.txt" })))
     val windowTest = args.contains("--fenstertest")
+    // Fenstertest: eigener leerer Ordner, künstliche Testdaten, keine Verbindung zum Server
+    if (windowTest) {
+        val dir = File(System.getProperty("java.io.tmpdir"), "bandplan-fenstertest").apply { deleteRecursively() }
+        System.setProperty("bandplan.data", dir.path)
+    }
 
     DesktopPaths.clearTemp()
-    val core = AppCore(DesktopPlatform, config())
+    val core = AppCore(DesktopPlatform, config(offline = windowTest))
+    if (windowTest) fillTestData(core)
     val icon = DesktopApp::class.java.getResourceAsStream("/bandplan-icon.png")
         ?.use { it.readBytes() }?.let(::decodeImage)?.let(::BitmapPainter)
 
@@ -79,21 +88,46 @@ fun runDesktopApp(args: Array<String>) {
                     delay(30_000)
                 }
             }
+            var testStep by remember { mutableStateOf(0) }
             if (windowTest) {
                 LaunchedEffect(Unit) {
-                    delay(8_000)
-                    File(DesktopPaths.data, "fenstertest.txt").writeText("Fenster OK\n")
+                    // Start → Demos der Band (automatisch) → Song → Gesamt-Blatt → zurück
+                    for (step in 1..3) {
+                        delay(3_000)
+                        testStep = step
+                    }
+                    delay(3_000)
+                    val out = System.getProperty("bandplan.fenstertest") ?: File(DesktopPaths.data, "fenstertest.txt").path
+                    File(out).writeText("Fenster OK (Demos, Song, zurück)\n")
                     exitApplication()
                 }
             }
             BandPlanTheme(mode = data.theme, slotColors = data.teSlotColors, signal = data.teSignal) {
-                DesktopRoot(core)
+                DesktopRoot(core, testStep)
             }
         }
     }
 }
 
 private object DesktopApp
+
+/** Künstliche Testdaten für den Fenstertest: Profil, eine Band, ein Song. */
+private fun fillTestData(core: AppCore) {
+    val (priv, pub) = Sign.newKeyPair()
+    val key = Crypto.newKey()
+    val now = io.github.fabiannxt.bandplan.data.nowMs()
+    val band = io.github.fabiannxt.bandplan.data.Band(
+        id = Crypto.roomId(key), name = "Testband", key = key, founderKey = pub,
+        myDemos = io.github.fabiannxt.bandplan.data.Demos.create(emptyList(), "test-song", "Testsong", now),
+    )
+    core.store.update {
+        it.copy(
+            profile = io.github.fabiannxt.bandplan.data.Profile("test-pc", "Testperson (PC)", pub = pub, priv = priv, demosOnly = true),
+            bands = listOf(band),
+            currentBand = band.id,
+        )
+    }
+}
 
 /** Selbsttest ohne Fenster: 0 = alles in Ordnung. */
 private fun selfTest(out: File): Int {

@@ -53,12 +53,11 @@ jobs:
           if ($p.ExitCode -ne 0) { exit 1 }
       - name: Fenstertest (App startet und öffnet ihr Fenster)
         shell: pwsh
-        continue-on-error: true
         run: |
           $exe = "desktopApp/build/compose/binaries/main/app/BandPlan/BandPlan.exe"
           $p = Start-Process -FilePath $exe -ArgumentList "--fenstertest" -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host "Fenster hat sich nicht beendet"; exit 1 }
-          Get-Content "$env:LOCALAPPDATA\BandPlan\fenstertest.txt"
+          Get-Content "$env:TEMP\bandplan-fenstertest\fenstertest.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: bandplan-windows
