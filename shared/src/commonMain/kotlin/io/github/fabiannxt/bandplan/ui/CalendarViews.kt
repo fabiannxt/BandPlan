@@ -169,7 +169,7 @@ fun SharedCalendarScreen(
 
     val model = CalModel(
         band = band,
-        people = listOf(me.name to band.myBusy) + band.members.values.map { it.name to it.busy },
+        people = listOf(me.name to band.myBusy) + band.calendarMembers.map { it.name to it.busy },
         views = Proposals.views(band, me).filter { it.status != ProposalStatus.DECLINED },
         now = now,
         lastDay = today.plusDays(io.github.fabiannxt.bandplan.data.SHARE_DAYS - 1L),

@@ -223,7 +223,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             id = newId(),
             title = draft.title, place = draft.place, notes = draft.notes,
             s = draft.s, e = draft.e, repeat = draft.repeat, created = now,
-            invitees = listOf(me.id) + fresh.members.keys,
+            invitees = listOf(me.id) + fresh.calendarMembers.map { it.id },
         )
         // Alte Vorschläge (seit über 30 Tagen ohne Termin) aufräumen
         val cutoff = now - 30L * 24 * 60 * 60 * 1000

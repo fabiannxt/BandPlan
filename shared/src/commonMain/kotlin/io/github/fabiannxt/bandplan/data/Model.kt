@@ -13,6 +13,8 @@ data class Profile(
     val pub: String = "",
     /** Geheimer Unterschrift-Schlüssel. Verlässt das Handy nie (außer in der eigenen Sicherung). */
     val priv: String = "",
+    /** Windows-App: dieses Mitglied ist ein Computer nur für Demos (kein Kalender, keine Proben). */
+    val demosOnly: Boolean = false,
 )
 
 /** Ein belegter Zeitraum (Millisekunden seit 1970). Ohne Grund, ohne Titel. */
@@ -42,6 +44,11 @@ data class MemberState(
     val demos: List<DemoPart> = emptyList(),
     /** Markierungen „Proberaum reserviert“: Termin-Schlüssel → Markierung. */
     val rooms: Map<String, RoomMark> = emptyMap(),
+    /**
+     * Computer (Windows-App) nur für Demos: zählt nicht bei Proben (muss nicht zustimmen)
+     * und nicht im Bandkalender.
+     */
+    val demosOnly: Boolean = false,
 )
 
 /** Ein Probenvorschlag. Gilt als Probe, sobald alle [invitees] zugestimmt haben. */
@@ -204,6 +211,8 @@ data class Band(
     val photo get() = info?.photo
     val admins get() = Roles.admins(id, founderKey, info?.grants ?: emptyList())
     fun roleOf(pub: String) = Roles.role(pub, founderKey, admins)
+    /** Mitglieder mit Kalender und Proben (ohne Computer, die nur für Demos da sind). */
+    val calendarMembers get() = members.values.filter { !it.demosOnly }
 }
 
 @Serializable

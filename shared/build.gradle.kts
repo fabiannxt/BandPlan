@@ -10,8 +10,16 @@ plugins {
     id("org.jetbrains.compose")
 }
 
+// FFmpeg für die Windows-App (Versionen auch in desktopApp/build.gradle.kts)
+val javacppVersion = "1.5.11"
+val ffmpegVersion = "7.1-$javacppVersion"
+
 kotlin {
     androidTarget {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    // Windows-App (nur Demos, abgesprochen 17.12.2026): läuft auf Java, Modul desktopApp/
+    jvm("desktop") {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     // iPhone (echtes Gerät) und iPhone-Simulator auf Mac mit Apple-Chip
@@ -48,6 +56,24 @@ kotlin {
             implementation("com.squareup.okhttp3:okhttp:4.12.0")
             // Zurück-Taste, Dateiauswahl, Berechtigungen (AndroidX, ohne Netzwerk)
             implementation("androidx.activity:activity-compose:1.10.1")
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation(compose.desktop.common)
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+                implementation("com.squareup.okhttp3:okhttp:4.12.0")
+                // Ton umwandeln und abspielen: FFmpeg (freie Software, läuft nur auf dem PC,
+                // keine Verbindung ins Internet). Die Windows-Teile liegen in desktopApp/.
+                implementation("org.bytedeco:javacpp:$javacppVersion")
+                implementation("org.bytedeco:ffmpeg:$ffmpegVersion")
+            }
+        }
+        val desktopTest by getting {
+            dependencies {
+                // Tests laufen auf Linux (GitHub): dafür die Linux-Teile von FFmpeg
+                implementation("org.bytedeco:javacpp:$javacppVersion:linux-x86_64")
+                implementation("org.bytedeco:ffmpeg:$ffmpegVersion:linux-x86_64")
+            }
         }
         iosMain.dependencies {
             // iPhone: Apple-Krypto (CryptoKit/Security) – ohne Netzwerk
@@ -101,3 +127,27 @@ val generateIosConfig by tasks.registering {
     }
 }
 kotlin.sourceSets.named("iosMain") { kotlin.srcDir(generateIosConfig) }
+
+// Feste Einstellungen für die Windows-App (nur, was sie braucht: Supabase und Version)
+val desktopConfigDir = layout.buildDirectory.dir("generated/desktopConfig")
+val generateDesktopConfig by tasks.registering {
+    val props = mapOf(
+        "SUPABASE_URL" to "https://gyalqpcdlpnljnyfgyoq.supabase.co",
+        "SUPABASE_KEY" to providers.gradleProperty("bandplan.supabaseKey").getOrElse(""),
+        "VERSION" to (Regex("versionName = \"([^\"]+)\"")
+            .find(rootProject.file("app/build.gradle.kts").readText())?.groupValues?.get(1) ?: "0"),
+    )
+    inputs.properties(props)
+    val out = desktopConfigDir
+    outputs.dir(out)
+    doLast {
+        val f = out.get().file("io/github/fabiannxt/bandplan/desktop/DesktopConfig.kt").asFile
+        f.parentFile.mkdirs()
+        f.writeText(
+            "package io.github.fabiannxt.bandplan.desktop\n\n// Automatisch erzeugt (shared/build.gradle.kts)\n" +
+                "internal object DesktopConfig {\n" +
+                props.entries.joinToString("") { "    const val ${it.key} = \"${it.value}\"\n" } + "}\n",
+        )
+    }
+}
+kotlin.sourceSets.named("desktopMain") { kotlin.srcDir(generateDesktopConfig) }

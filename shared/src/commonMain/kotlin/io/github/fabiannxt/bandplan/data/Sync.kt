@@ -171,6 +171,7 @@ class Sync(
             setlists = band.mySetlists,
             demos = band.myDemos,
             rooms = band.myRooms,
+            demosOnly = me.demosOnly,
         )
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
         if (secret.length > MAX_STATE) {

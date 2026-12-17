@@ -44,8 +44,9 @@ object Proposals {
             band.members.values.flatMap { m -> m.proposals.map { m.id to it } }
         val cancelled = band.info?.cancelled.orEmpty().toSet()
         return all.filter { it.second.id !in cancelled }.map { (by, p) ->
-            // Nur wer noch in der Band ist, muss zustimmen
-            val needed = p.invitees.filter { it in names }
+            // Nur wer noch in der Band ist, muss zustimmen (Computer nur für Demos nie)
+            val demosOnly = band.members.filterValues { it.demosOnly }.keys
+            val needed = p.invitees.filter { it in names && it !in demosOnly }
             val state = needed.associateWith { id -> if (id == by) true else answers[id]?.get(p.answerKey) }
             fun named(v: Boolean?) = state.filterValues { it == v }.keys.map { names.getValue(it) }.sorted()
             val no = named(false)

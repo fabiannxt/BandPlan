@@ -1,0 +1,155 @@
+package io.github.fabiannxt.bandplan.desktop
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import io.github.fabiannxt.bandplan.AppCore
+import io.github.fabiannxt.bandplan.data.AudioResult
+import io.github.fabiannxt.bandplan.data.CoreConfig
+import io.github.fabiannxt.bandplan.data.Crypto
+import io.github.fabiannxt.bandplan.data.Sign
+import io.github.fabiannxt.bandplan.ui.BandPlanTheme
+import io.github.fabiannxt.bandplan.ui.DesktopBack
+import io.github.fabiannxt.bandplan.ui.PickedFile
+import io.github.fabiannxt.bandplan.ui.Undo
+import io.github.fabiannxt.bandplan.ui.decodeImage
+import kotlinx.coroutines.delay
+import java.io.File
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.system.exitProcess
+
+/** Feste Einstellungen der Windows-App. */
+private fun config() = CoreConfig(
+    supabaseUrl = DesktopConfig.SUPABASE_URL,
+    supabaseKey = DesktopConfig.SUPABASE_KEY,
+    // Spotify/Tidal gibt es in der Windows-App nicht
+    spotifyClientId = "",
+    tidalClientId = "",
+    scheme = "bandplan",
+    version = DesktopConfig.VERSION,
+    isTestApp = false,
+)
+
+/**
+ * Start der Windows-App. „--selbsttest DATEI“: prüft Verschlüsselung und Ton (für GitHub)
+ * und schreibt das Ergebnis in DATEI, ohne Fenster.
+ */
+fun runDesktopApp(args: Array<String>) {
+    val i = args.indexOf("--selbsttest")
+    if (i >= 0) exitProcess(selfTest(File(args.getOrElse(i + 1) { "selbsttest.txt" })))
+    val windowTest = args.contains("--fenstertest")
+
+    DesktopPaths.clearTemp()
+    val core = AppCore(DesktopPlatform, config())
+    val icon = DesktopApp::class.java.getResourceAsStream("/bandplan-icon.png")
+        ?.use { it.readBytes() }?.let(::decodeImage)?.let(::BitmapPainter)
+
+    application {
+        val state = rememberWindowState(width = 560.dp, height = 900.dp)
+        Window(
+            onCloseRequest = {
+                core.liveStop()
+                Undo.commitNow()
+                exitApplication()
+            },
+            state = state,
+            title = "BandPlan",
+            icon = icon,
+            onPreviewKeyEvent = { e ->
+                e.type == KeyEventType.KeyDown && e.key == Key.Escape && DesktopBack.back()
+            },
+        ) {
+            DesktopDialogs.owner = window
+            val data by core.store.data.collectAsState()
+            // Solange das Fenster offen ist: Sofort-Signale empfangen und regelmäßig abgleichen
+            LaunchedEffect(Unit) {
+                core.liveStart()
+                while (true) {
+                    core.poll()
+                    delay(30_000)
+                }
+            }
+            if (windowTest) {
+                LaunchedEffect(Unit) {
+                    delay(8_000)
+                    File(DesktopPaths.data, "fenstertest.txt").writeText("Fenster OK\n")
+                    exitApplication()
+                }
+            }
+            BandPlanTheme(mode = data.theme, slotColors = data.teSlotColors, signal = data.teSignal) {
+                DesktopRoot(core)
+            }
+        }
+    }
+}
+
+private object DesktopApp
+
+/** Selbsttest ohne Fenster: 0 = alles in Ordnung. */
+private fun selfTest(out: File): Int {
+    val lines = mutableListOf<String>()
+    var failed = false
+    fun check(name: String, ok: Boolean, detail: String = "") {
+        lines += (if (ok) "OK     " else "FEHLER ") + name + if (detail.isNotEmpty()) " ($detail)" else ""
+        if (!ok) failed = true
+    }
+    try {
+        // Verschlüsselung und Unterschriften wie auf dem Handy
+        val key = Crypto.newKey()
+        check("Verschlüsselung", Crypto.decrypt(key, Crypto.encrypt(key, "Probe äöü")) == "Probe äöü")
+        val (priv, pub) = Sign.newKeyPair()
+        check("Unterschrift", Sign.verify(pub, "x", Sign.sign(priv, "x")))
+        // Ton: künstliche WAV-Datei (2 s Sinuston) → M4A → wieder lesen
+        val dir = File(DesktopPaths.temp).apply { mkdirs() }
+        val wav = File(dir, "selbsttest.wav")
+        writeSineWav(wav, seconds = 2)
+        check("FFmpeg vorhanden", DesktopAudio.available())
+        val r = DesktopAudio.prepare(wav.path, dir.path)
+        check("WAV → M4A", r is AudioResult.Ok && r.ext == "m4a" && r.bytes.size > 1000, r.toString())
+        if (r is AudioResult.Ok) {
+            check("Länge erkannt", r.durationMs in 1900..2100, "${r.durationMs} ms")
+            val m4a = File(dir, "selbsttest.m4a").apply { writeBytes(r.bytes) }
+            check("M4A lesbar", DesktopAudio.durationMs(m4a.path) in 1900..2200)
+            val p = DesktopAudio.decoder(m4a.path, 500)
+            val pcm = p?.inputStream?.readBytes()?.size ?: 0
+            p?.waitFor()
+            // ab 0,5 s: etwa 1,5 s × 44100 × 4 Byte
+            check("Abspielen (Rohdaten)", pcm in 200_000..300_000, "$pcm Byte")
+        }
+        check("Fehlende Datei erkannt", DesktopAudio.prepare(File(dir, "fehlt.wav").path, dir.path) is AudioResult.Failed)
+        check("Datei-Rechte", DesktopPlatform.prepareAudio(PickedFile(wav.path)) is AudioResult.Ok)
+    } catch (e: Throwable) {
+        check("Ablauf", false, e.toString())
+    }
+    out.parentFile?.mkdirs()
+    out.writeText(lines.joinToString("\n") + "\n" + (if (failed) "ERGEBNIS: FEHLER" else "ERGEBNIS: OK") + "\n")
+    return if (failed) 1 else 0
+}
+
+/** Künstliche Testdatei: Sinuston 440 Hz, 44,1 kHz, 16 Bit, Stereo. */
+internal fun writeSineWav(file: File, seconds: Int) {
+    val rate = 44_100
+    val frames = rate * seconds
+    val data = ByteArray(frames * 4)
+    for (n in 0 until frames) {
+        val v = (sin(2 * PI * 440 * n / rate) * 12_000).toInt()
+        for (ch in 0 until 2) {
+            data[n * 4 + ch * 2] = (v and 0xff).toByte()
+            data[n * 4 + ch * 2 + 1] = ((v shr 8) and 0xff).toByte()
+        }
+    }
+    val format = javax.sound.sampled.AudioFormat(rate.toFloat(), 16, 2, true, false)
+    javax.sound.sampled.AudioInputStream(java.io.ByteArrayInputStream(data), format, frames.toLong()).use {
+        javax.sound.sampled.AudioSystem.write(it, javax.sound.sampled.AudioFileFormat.Type.WAVE, file)
+    }
+}

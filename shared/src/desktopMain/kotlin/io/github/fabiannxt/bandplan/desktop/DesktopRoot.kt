@@ -1,0 +1,440 @@
+package io.github.fabiannxt.bandplan.desktop
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.awtTransferable
+import androidx.compose.ui.unit.dp
+import io.github.fabiannxt.bandplan.AppCore
+import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.Crypto
+import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.Sign
+import io.github.fabiannxt.bandplan.data.TrackDef
+import io.github.fabiannxt.bandplan.ui.AudioHub
+import io.github.fabiannxt.bandplan.ui.AudioHubTicker
+import io.github.fabiannxt.bandplan.ui.Avatar
+import io.github.fabiannxt.bandplan.ui.DemoScreen
+import io.github.fabiannxt.bandplan.ui.DemosScreen
+import io.github.fabiannxt.bandplan.ui.Folds
+import io.github.fabiannxt.bandplan.ui.JoinScreen
+import io.github.fabiannxt.bandplan.ui.LocalFolds
+import io.github.fabiannxt.bandplan.ui.MiniPlayer
+import io.github.fabiannxt.bandplan.ui.NowPlaying
+import io.github.fabiannxt.bandplan.ui.Page
+import io.github.fabiannxt.bandplan.ui.PickedFile
+import io.github.fabiannxt.bandplan.ui.ProfileScreen
+import io.github.fabiannxt.bandplan.ui.SheetScreen
+import io.github.fabiannxt.bandplan.ui.Undo
+import io.github.fabiannxt.bandplan.ui.UndoHost
+import io.github.fabiannxt.bandplan.ui.demoBadge
+import io.github.fabiannxt.bandplan.ui.newId
+import java.awt.datatransfer.DataFlavor
+import java.io.File
+
+/** Seiten der Windows-App (nur Demos, abgesprochen 17.12.2026). */
+private sealed interface DPage {
+    data object Start : DPage
+    data object Profile : DPage
+    data class Join(val text: String = "") : DPage
+    data class Demos(val bandId: String) : DPage
+    data class Demo(val bandId: String, val demoId: String) : DPage
+    data class Sheet(val bandId: String, val demoId: String, val sheet: String) : DPage
+}
+
+@Composable
+internal fun DesktopRoot(app: AppCore) {
+    val data by app.store.data.collectAsState()
+    val stack = remember { mutableStateListOf<DPage>(DPage.Start) }
+    fun go(p: DPage) { stack.add(p) }
+    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun home() { stack.clear(); stack.add(DPage.Start) }
+    io.github.fabiannxt.bandplan.ui.BackHandler(enabled = stack.size > 1) { back() }
+
+    val me = data.profile
+    if (me == null) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Card(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text(
+                    "Dieser Computer tritt deiner Band als eigenes Mitglied bei – nur für Demos " +
+                        "(kein Kalender, keine Proben). Gib ihm einen Namen, an dem die anderen ihn " +
+                        "erkennen, z. B. „Fabian (PC)“.",
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                ProfileScreen(initial = null, onBack = null) { profile ->
+                    val (priv, pub) = Sign.newKeyPair()
+                    app.store.update { it.copy(profile = profile.copy(priv = priv, pub = pub, demosOnly = true)) }
+                }
+            }
+        }
+        return
+    }
+
+    // Nur eine Band: gleich ihre Demos zeigen
+    LaunchedEffect(data.bands.size) {
+        if (stack.size == 1 && data.bands.size == 1) go(DPage.Demos(data.bands.single().id))
+    }
+
+    /** Datei ins Fenster gezogen → fragen, wohin sie soll. */
+    var dropped by remember { mutableStateOf<List<File>>(emptyList()) }
+    val bandOfPage = when (val top = stack.last()) {
+        is DPage.Demos -> top.bandId
+        is DPage.Demo -> top.bandId
+        is DPage.Sheet -> top.bandId
+        else -> null
+    }
+    val dropBand = data.bands.firstOrNull { it.id == bandOfPage } ?: data.bands.singleOrNull()
+    val dropDemo = (stack.last() as? DPage.Demo)?.demoId ?: (stack.last() as? DPage.Sheet)?.demoId
+
+    val body: @Composable () -> Unit = body@{
+        when (val page = stack.last()) {
+            DPage.Start -> StartPage(
+                app = app,
+                bands = data.bands,
+                onOpen = { go(DPage.Demos(it.id)) },
+                onJoin = { go(DPage.Join()) },
+                onProfile = { go(DPage.Profile) },
+            )
+
+            DPage.Profile -> ProfileScreen(me, ::back) { profile ->
+                app.store.update { it.copy(profile = profile.copy(demosOnly = true)) }
+                app.publish()
+                back()
+            }
+
+            is DPage.Join -> JoinScreen(page.text, data.bands, ::back) { inv ->
+                val band = Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, founderKey = inv.founderKey)
+                app.store.update { it.copy(bands = it.bands + band, currentBand = band.id) }
+                app.joined(band)
+                app.liveStart()
+                home()
+                go(DPage.Demos(band.id))
+            }
+
+            is DPage.Demos -> {
+                val band = data.bands.firstOrNull { it.id == page.bandId }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                DemosScreen(
+                    app, band, Demos.merge(band, me).filter { it.id !in Undo.hidden },
+                    canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
+                    onBack = ::home,
+                    badge = { d -> demoBadge(data, me, d) },
+                ) { demoId -> go(DPage.Demo(band.id, demoId)) }
+            }
+
+            is DPage.Demo -> {
+                val band = data.bands.firstOrNull { it.id == page.bandId }
+                val demo = band?.let { Demos.merge(it, me).firstOrNull { d -> d.id == page.demoId } }
+                if (band == null || demo == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                DemoScreen(app, band, me, demo, ::back) { sheet -> go(DPage.Sheet(band.id, demo.id, sheet)) }
+            }
+
+            is DPage.Sheet -> {
+                val band = data.bands.firstOrNull { it.id == page.bandId }
+                val demo = band?.let { Demos.merge(it, me).firstOrNull { d -> d.id == page.demoId } }
+                if (band == null || demo == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                SheetScreen(app, band, demo, page.sheet, ::back)
+            }
+        }
+    }
+
+    data.notice?.let { text ->
+        AlertDialog(
+            onDismissRequest = { app.store.update { it.copy(notice = null) } },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { app.store.update { it.copy(notice = null) } }) { Text("OK") } },
+        )
+    }
+
+    if (dropped.isNotEmpty()) {
+        val band = dropBand
+        if (band == null) {
+            AlertDialog(
+                onDismissRequest = { dropped = emptyList() },
+                text = { Text("Öffne zuerst die Demos einer Band und ziehe die Datei dann ins Fenster.") },
+                confirmButton = { TextButton(onClick = { dropped = emptyList() }) { Text("OK") } },
+            )
+        } else {
+            DropDialog(app, band, me.id, dropped, preselected = dropDemo) { dropped = emptyList() }
+        }
+    }
+
+    CompositionLocalProvider(LocalFolds provides remember { Folds(app::fold, app::setFold) }) {
+        AudioHubTicker()
+        val top = stack.last()
+        val onPlayingSong = (top as? DPage.Demo)?.demoId == AudioHub.now?.demoId
+        val openPlaying: (NowPlaying) -> Unit = { n ->
+            if (data.bands.any { it.id == n.bandId }) go(DPage.Demo(n.bandId, n.demoId))
+        }
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).fileDrop { dropped = it },
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            // Handy-Oberfläche: auf breiten Fenstern mittig und nicht zu breit
+            Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
+                }
+                UndoHost()
+                if (!onPlayingSong && AudioHub.now != null) MiniPlayer(openPlaying)
+            }
+        }
+    }
+}
+
+/** Dateien aus dem Explorer (z. B. ein Ableton-Export) ins Fenster ziehen. */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun Modifier.fileDrop(onFiles: (List<File>) -> Unit): Modifier {
+    val target = remember {
+        object : DragAndDropTarget {
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                val t = event.awtTransferable
+                if (!t.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return false
+                val files = (t.getTransferData(DataFlavor.javaFileListFlavor) as? List<*>)
+                    ?.filterIsInstance<File>()
+                    ?.filter { it.isFile && it.extension.lowercase() in DesktopDialogs.AUDIO }
+                    .orEmpty()
+                if (files.isEmpty()) return false
+                onFiles(files)
+                return true
+            }
+        }
+    }
+    return dragAndDropTarget(shouldStartDragAndDrop = { true }, target = target)
+}
+
+@Composable
+private fun StartPage(
+    app: AppCore,
+    bands: List<Band>,
+    onOpen: (Band) -> Unit,
+    onJoin: () -> Unit,
+    onProfile: () -> Unit,
+) {
+    var leaving by remember { mutableStateOf<Band?>(null) }
+    Page(title = "BandPlan", onBack = null) {
+        if (bands.isEmpty()) {
+            Text(
+                "Lass dir von einem Bandmitglied eine Einladung schicken (in der App: Start → Einladen) " +
+                    "und füge sie hier ein. Danach kannst du Demos hören und hochladen.",
+            )
+        }
+        bands.forEach { band ->
+            Card(Modifier.fillMaxWidth().clickable { onOpen(band) }) {
+                Row(
+                    Modifier.padding(16.dp).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Avatar(band.title, band.photo, 48.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(band.title, style = MaterialTheme.typography.titleMedium)
+                        Text("Demos öffnen", style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { leaving = band }) { Text("Verlassen") }
+                }
+            }
+        }
+        Button(onClick = onJoin, modifier = Modifier.fillMaxWidth()) { Text("Band beitreten") }
+        OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Name und Bild") }
+        Text(
+            "Tipp: Exportierte Tonspuren (z. B. aus Ableton) einfach ins Fenster ziehen.\n" +
+                "Windows-App, Version ${io.github.fabiannxt.bandplan.data.AppConfig.version} – nur Demos.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    leaving?.let { band ->
+        AlertDialog(
+            onDismissRequest = { leaving = null },
+            title = { Text("„${band.title}“ verlassen?") },
+            text = { Text("Dieser Computer ist dann kein Mitglied mehr. Hochgeladene Demos bleiben erhalten.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    leaving = null
+                    app.leave(band)
+                    app.store.update { d ->
+                        d.copy(bands = d.bands.filterNot { it.id == band.id }, currentBand = d.currentBand.takeIf { it != band.id })
+                    }
+                }) { Text("Verlassen", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { leaving = null }) { Text("Abbrechen") } },
+        )
+    }
+}
+
+/**
+ * Hereingezogene Dateien hochladen: Song wählen (oder neu anlegen), Spur wählen, Notiz.
+ * Mehrere Dateien landen als neue Fassungen auf derselben Spur (in der gezogenen Reihenfolge).
+ */
+@Composable
+private fun DropDialog(
+    app: AppCore,
+    band: Band,
+    myId: String,
+    files: List<File>,
+    preselected: String?,
+    onClose: () -> Unit,
+) {
+    val me = app.store.data.collectAsState().value.profile ?: return
+    val demos = remember(band) { Demos.merge(band, me).filter { it.id !in Undo.hidden } }
+    /** null = neuer Song */
+    var demoId by remember { mutableStateOf(preselected?.takeIf { id -> demos.any { it.id == id } }) }
+    var newTitle by remember { mutableStateOf(files.first().nameWithoutExtension.take(60)) }
+    val demo = demos.firstOrNull { it.id == demoId }
+    var trackId by remember(demoId) { mutableStateOf<String?>(Demos.MIX) }
+    var newTrack by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+
+    val tracks = demo?.tracks.orEmpty()
+    val ok = (demo != null || newTitle.isNotBlank()) && (trackId != null || newTrack.isNotBlank())
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = {
+            Text(if (files.size == 1) "„${files.first().name}“ hochladen" else "${files.size} Dateien hochladen")
+        },
+        text = {
+            Column(
+                Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Song", style = MaterialTheme.typography.labelLarge)
+                Choice("Neuer Song", demoId == null) { demoId = null }
+                if (demoId == null) {
+                    OutlinedTextField(
+                        value = newTitle,
+                        onValueChange = { newTitle = it.take(60) },
+                        label = { Text("Name des Songs") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                demos.forEach { d -> Choice(d.title, demoId == d.id) { demoId = d.id } }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Text("Spur", style = MaterialTheme.typography.labelLarge)
+                if (demo == null) {
+                    Choice("Gesamt", trackId == Demos.MIX) { trackId = Demos.MIX }
+                } else {
+                    tracks.forEach { t -> Choice(t.name, trackId == t.id) { trackId = t.id } }
+                }
+                Choice("Neue Spur", trackId == null) { trackId = null }
+                if (trackId == null) {
+                    OutlinedTextField(
+                        value = newTrack,
+                        onValueChange = { newTrack = it.take(40) },
+                        label = { Text("Name der Spur, z. B. Gitarre") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(200) },
+                    label = { Text("Notiz (freiwillig)") },
+                    placeholder = { Text("z. B. neuer Mix") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "WAV, AIFF und FLAC werden vorher in M4A umgewandelt (kleiner, spielt überall).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = ok, onClick = {
+                onClose()
+                val song = demoId ?: app.createDemo(band, newTitle.trim())
+                // Frischen Stand der Band holen (der neue Song ist gerade erst angelegt)
+                val fresh = app.store.data.value.bands.firstOrNull { it.id == band.id } ?: band
+                val track = trackId ?: run {
+                    val current = Demos.merge(fresh, me).firstOrNull { it.id == song }?.tracks.orEmpty()
+                    val order = (current.maxOfOrNull { it.order } ?: 0.0) + 1
+                    val t = TrackDef(newId(), newTrack.trim(), guessIcon(newTrack), order, 0)
+                    app.saveTrack(fresh, song, t)
+                    t.id
+                }
+                val target = app.store.data.value.bands.firstOrNull { it.id == band.id } ?: fresh
+                files.forEach { f -> app.uploadTrack(target, song, track, PickedFile(f.path), note) { } }
+            }) { Text("Hochladen") }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Abbrechen") } },
+    )
+}
+
+/** Symbol für eine neue Spur aus ihrem Namen raten (sonst „Sonstiges“). */
+private fun guessIcon(name: String): String {
+    val n = name.lowercase()
+    return when {
+        "bass" in n -> "bass"
+        "git" in n -> "guitar"
+        "drum" in n || "schlag" in n -> "drums"
+        "gesang" in n || "voc" in n || "stimme" in n -> "vocals"
+        "key" in n || "piano" in n || "klavier" in n || "synth" in n || "orgel" in n -> "keys"
+        "bläser" in n || "horn" in n || "trompete" in n || "sax" in n || "posaune" in n -> "horns"
+        else -> "note"
+    }
+}
+
+@Composable
+private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label)
+    }
+}

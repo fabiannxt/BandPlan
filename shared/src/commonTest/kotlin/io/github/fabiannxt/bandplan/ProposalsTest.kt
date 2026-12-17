@@ -38,6 +38,15 @@ class ProposalsTest {
     }
 
     @Test
+    fun computerForDemosNeverNeedsToAgree() {
+        // C ist ein Computer nur für Demos (Windows-App) und antwortet nie
+        val b = band(true, null).let { it.copy(members = it.members + ("c" to it.members.getValue("c").copy(demosOnly = true))) }
+        val v = Proposals.views(b, me).single()
+        assertEquals(ProposalStatus.ACCEPTED, v.status)
+        assertEquals(listOf("b"), b.calendarMembers.map { it.id })
+    }
+
+    @Test
     fun declinedWhenAnyoneSaysNo() {
         val v = Proposals.views(band(true, false), me).single()
         assertEquals(ProposalStatus.DECLINED, v.status)

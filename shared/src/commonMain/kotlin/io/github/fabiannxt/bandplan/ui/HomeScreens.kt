@@ -479,8 +479,11 @@ private fun BandContent(
                 headlineContent = { Text(m.name) },
                 supportingContent = {
                     Text(
-                        if (m.synced > 0) "Kalender geteilt ${relativeText(m.synced)}"
-                        else "Kalender noch nicht geteilt",
+                        when {
+                            m.demosOnly -> "Computer, nur für Demos"
+                            m.synced > 0 -> "Kalender geteilt ${relativeText(m.synced)}"
+                            else -> "Kalender noch nicht geteilt"
+                        },
                     )
                 },
                 leadingContent = { Avatar(m.name, m.photo, 40.dp) },

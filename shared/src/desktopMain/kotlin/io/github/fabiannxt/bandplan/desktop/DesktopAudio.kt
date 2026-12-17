@@ -1,0 +1,107 @@
+package io.github.fabiannxt.bandplan.desktop
+
+import io.github.fabiannxt.bandplan.data.AudioResult
+import io.github.fabiannxt.bandplan.data.FileStore
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Ton in der Windows-App: FFmpeg (freie Software, steckt in der App, läuft nur auf dem PC,
+ * keine Verbindung ins Internet). Liest jedes übliche Format (WAV, AIFF, FLAC, MP3, M4A …),
+ * wandelt in M4A (AAC, 256 kbit/s wie auf Android) und liefert Rohdaten zum Abspielen.
+ */
+object DesktopAudio {
+    /** Bleiben unverändert, wenn sie nicht zu groß sind (spielen auf Android und iPhone). */
+    private val KEEP = setOf("mp3", "m4a", "aac")
+
+    /** Ab dieser Größe wird auch ein komprimiertes Format umgewandelt (wie auf dem Handy). */
+    private const val CONVERT_ABOVE = 20L * 1024 * 1024
+
+    /** Format zum Abspielen: 44,1 kHz, 16 Bit, Stereo. */
+    const val RATE = 44_100
+    const val CHANNELS = 2
+
+    /** Pfad zum Programm (beim ersten Mal von JavaCPP aus der App entpackt). */
+    private val program: String? by lazy {
+        runCatching { org.bytedeco.javacpp.Loader.load(org.bytedeco.ffmpeg.ffmpeg::class.java) }.getOrNull()
+    }
+
+    fun available() = program != null
+
+    /** FFmpeg ausführen; Ergebnis: Rückgabewert und Ausgabe (Text). */
+    private fun run(args: List<String>, timeoutSec: Long = 900): Pair<Int, String> {
+        val exe = program ?: return -1 to ""
+        val p = ProcessBuilder(listOf(exe, "-hide_banner", "-nostdin") + args)
+            .redirectErrorStream(true)
+            .start()
+        val out = StringBuilder()
+        val reader = Thread { runCatching { p.inputStream.bufferedReader().forEachLine { out.appendLine(it) } } }
+        reader.isDaemon = true
+        reader.start()
+        if (!p.waitFor(timeoutSec, TimeUnit.SECONDS)) {
+            p.destroyForcibly()
+            return -1 to ""
+        }
+        reader.join(2_000)
+        return p.exitValue() to out.toString()
+    }
+
+    private val DURATION = Regex("""Duration: (\d+):(\d{2}):(\d{2})\.(\d+)""")
+
+    /** Länge in ms; -1 = keine lesbare Tonspur. */
+    fun durationMs(path: String): Long {
+        val (_, text) = run(listOf("-i", path), 60)
+        if (!Regex("""Stream #.*Audio""").containsMatchIn(text)) return -1
+        val m = DURATION.find(text) ?: return 0
+        val (h, min, s, frac) = m.destructured
+        return ((h.toLong() * 60 + min.toLong()) * 60 + s.toLong()) * 1000 +
+            (frac.padEnd(3, '0').take(3).toLong())
+    }
+
+    /** In M4A (AAC, 256 kbit/s) umwandeln. */
+    fun toM4a(input: String, output: String): Boolean {
+        File(output).delete()
+        val (code, _) = run(
+            listOf(
+                "-y", "-loglevel", "error", "-i", input,
+                "-map", "0:a:0", "-vn", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", output,
+            ),
+        )
+        return code == 0 && File(output).length() > 0
+    }
+
+    /** Läuft im Hintergrund: Rohdaten (16 Bit, Stereo, 44,1 kHz) ab Stelle [fromMs] auf stdout. */
+    fun decoder(path: String, fromMs: Long): Process? {
+        val exe = program ?: return null
+        val args = buildList {
+            addAll(listOf(exe, "-hide_banner", "-nostdin", "-loglevel", "error"))
+            if (fromMs > 0) addAll(listOf("-ss", "%.3f".format(java.util.Locale.ROOT, fromMs / 1000.0)))
+            addAll(listOf("-i", path, "-vn", "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "$CHANNELS", "-ar", "$RATE", "-"))
+        }
+        return runCatching {
+            ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        }.getOrNull()
+    }
+
+    /** Tonspur zum Hochladen vorbereiten (wie auf dem Handy). */
+    fun prepare(path: String, tempDir: String): AudioResult {
+        val file = File(path)
+        if (!file.isFile) return AudioResult.Failed
+        val ext = file.extension.lowercase()
+        val duration = durationMs(path)
+        if (duration < 0) return if (available()) AudioResult.Unsupported else AudioResult.Failed
+        if (ext in KEEP && file.length() <= CONVERT_ABOVE) {
+            return runCatching { AudioResult.Ok(file.readBytes(), ext, duration) }.getOrDefault(AudioResult.Failed)
+        }
+        val out = File(tempDir, "umwandeln.m4a")
+        return try {
+            if (!toM4a(path, out.path)) return AudioResult.Failed
+            val bytes = out.readBytes()
+            if (bytes.size + 28 > FileStore.MAX_BYTES) AudioResult.TooLarge else AudioResult.Ok(bytes, "m4a", duration)
+        } catch (e: Exception) {
+            AudioResult.Failed
+        } finally {
+            out.delete()
+        }
+    }
+}
