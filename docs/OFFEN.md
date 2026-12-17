@@ -19,7 +19,10 @@ Stand: 17.12.2026
 - **Benachrichtigungen umgesetzt (17.12.2026, auf `main`, noch nicht veröffentlicht):**
   Hintergrund-Abfrage (Android WorkManager, iPhone BGAppRefreshTask), Abstand einstellbar
   (Standard 30 min), aus = keine Abfrage. Standard an: neue Songs, Erwähnungen; alles andere
-  aus, aber einschaltbar. Am echten Handy noch nicht ausprobiert (Testschritte 153–158).
+  aus, aber einschaltbar. Im App-Design (BP-Symbol, Signalfarbe), Knopf
+  „Test-Benachrichtigung“ (5 s verzögert). Am echten Handy noch nicht ausprobiert
+  (Testschritte 153–158). iPhone-Teil (BGTaskScheduler, UNUserNotificationCenter) nur per
+  CI gebaut – iPhone-Prüfung für dacf777 lief am 17.12. um 08:45.
   iPhone: Antippen öffnet nur die App (nicht die Stelle).
 - **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
   was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
