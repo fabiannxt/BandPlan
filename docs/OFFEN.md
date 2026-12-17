@@ -32,8 +32,7 @@ der Besitzerin vorher erklärt: Ordner `BandPlan` in `%LOCALAPPDATA%` kopieren u
 `BandPlan-Daten` nennen, dann aktualisieren. Am PC prüfen (Testschritt 167).
 
 **Stand der Veröffentlichung:**
-- **Android 0.16.3 und Windows 0.16.3:** Release gestartet 17.12. ~12:45 (Windows erst nach
-  Android, weil es auf dem neuesten Android-Release aufbaut). Bei HTTP 403 „Resource not
+- **Android 0.16.3 und Windows 0.16.3** sind veröffentlicht (17.12., APK und MSI an v0.16.3). Bei HTTP 403 „Resource not
   accessible by integration“: einfach neu starten; hilft das nicht, Settings → Actions → General →
   Workflow permissions = „Read and write“ prüfen.
 - **iPhone/SideStore 0.15.0.** Alles danach ist auf `main`, aber nicht veröffentlicht:
