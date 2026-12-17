@@ -1048,7 +1048,7 @@ private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onT
                 drawCircle(inlay.copy(alpha = 0.85f), radius = 6.dp.toPx(),
                     center = androidx.compose.ui.geometry.Offset((starts[f] + starts[f + 1]) / 2, y))
             }
-            listOf(3, 5, 7, 9, 15, 17).forEach { dot(it, size.height / 2) }
+            listOf(3, 5, 7, 9, 15, 17, 19).forEach { dot(it, size.height / 2) }
             dot(12, size.height * 0.27f)
             dot(12, size.height * 0.73f)
             // Bundstäbchen und Sattel
@@ -1082,7 +1082,7 @@ private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onT
                 Text(
                     f.toString(),
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (f in setOf(3, 5, 7, 9, 12, 15, 17)) FontWeight.Bold else null,
+                    fontWeight = if (f in setOf(3, 5, 7, 9, 12, 15, 17, 19)) FontWeight.Bold else null,
                     color = numberColor,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.size(width = w.dp, height = 16.dp),
@@ -1099,7 +1099,8 @@ private fun FretboardCanvas(strings: Int, frets: Int, last: Pair<Int, Int>?, onT
 @Composable
 private fun Fretboard(instrument: String, text: String, onText: (String) -> Unit) {
     val names = io.github.fabiannxt.bandplan.data.TabTools.strings(instrument)
-    val frets = if (instrument == "bass") 15 else 17
+    // Bis zum 20. Bund (für alle Instrumente, gewünscht 17.12.2026)
+    val frets = 20
     var chord by remember { mutableStateOf(false) }
     var chordCol by remember { mutableStateOf<Int?>(null) }
     /** Letzter Ton (Saite, Spalte, Länge) – für Hammer-on, Slide usw. */

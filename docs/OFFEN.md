@@ -7,7 +7,8 @@ Stand: 17.12.2026
 
 ## Offen
 
-Stand der Veröffentlichung: Android und Windows **0.16.0**, iPhone/SideStore **0.15.0**.
+Stand der Veröffentlichung: Android **0.16.1** (Griffbrett bis Bund 20), Windows **0.16.0**,
+iPhone/SideStore **0.15.0**.
 iPhone-Prüfung für 05bb303 bekam keinen Mac (GitHub-Engpass) → am 17.12. 11:31 von Hand neu
 gestartet; Ergebnis prüfen.
 

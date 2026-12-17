@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.16.1 – 17.12.2026 (Android; iPhone folgt später)
+
+### 17.12.2026 (Tabs: Griffbrett)
+- **Tabs:** Das Griffbrett zum Eintippen reicht jetzt bei allen Instrumenten bis zum 20. Bund
+  (vorher Gitarre 17, Bass 15), mit Punkt beim 19. Bund.
+
 ## 0.16.0 – 17.12.2026 (Android und Windows; iPhone folgt später)
 
 **Kurz zusammengefasst:**
