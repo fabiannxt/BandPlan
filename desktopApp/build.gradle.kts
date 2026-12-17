@@ -3,7 +3,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 // Windows-App von BandPlan (nur Demos, abgesprochen 17.12.2026).
 // Bauen: ./gradlew :desktopApp:packageMsi (nur auf Windows, siehe .github/workflows/release-windows.yml)
 plugins {
-    id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlin.multiplatform")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.compose")
 }
@@ -12,11 +12,16 @@ plugins {
 val javacppVersion = "1.5.11"
 val ffmpegVersion = "7.1-$javacppVersion"
 
-dependencies {
-    implementation(project(":shared"))
-    implementation(compose.desktop.currentOs)
-    implementation("org.bytedeco:javacpp:$javacppVersion:windows-x86_64")
-    implementation("org.bytedeco:ffmpeg:$ffmpegVersion:windows-x86_64")
+kotlin {
+    jvm()
+    sourceSets {
+        jvmMain.dependencies {
+            implementation(project(":shared"))
+            implementation(compose.desktop.currentOs)
+            implementation("org.bytedeco:javacpp:$javacppVersion:windows-x86_64")
+            implementation("org.bytedeco:ffmpeg:$ffmpegVersion:windows-x86_64")
+        }
+    }
 }
 
 /** Versionsnummer wie die Android-App (app/build.gradle.kts). */
