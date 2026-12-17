@@ -37,7 +37,7 @@ Entfernende sie (`Demos.adopt`), Namen in `BandInfo.formerNames`. Konkret: alter
 entfernt werden – erst, wenn die Besitzerin 0.16.4 installiert hat.
 
 **Stand der Veröffentlichung:**
-- **Android und Windows 0.16.4:** Release gestartet 17.12. ~13:46 (Windows nach Android). Bei HTTP 403 „Resource not
+- **Android und Windows 0.16.4** sind veröffentlicht (17.12.). **0.16.5** (nur iPhone-Fix) für das iPhone-Release gestartet ~15:01. Bei HTTP 403 „Resource not
   accessible by integration“: einfach neu starten; hilft das nicht, Settings → Actions → General →
   Workflow permissions = „Read and write“ prüfen.
 - **iPhone/SideStore 0.15.0.** Alles danach ist auf `main`, aber nicht veröffentlicht:

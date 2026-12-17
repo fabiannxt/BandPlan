@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.16.5 – 17.12.2026 (iPhone-Vorbereitung; für Android keine Änderung)
+
+- **iPhone:** Korrektur am neuen Mischpult, damit die iPhone-App mit allen Neuerungen seit 0.15.0
+  gebaut werden kann.
+
 ## 0.16.4 – 17.12.2026 (Android und Windows; iPhone folgt später)
 
 - **Mitglied entfernen** behält seine Songs, Aufnahmen und Kommentare für die Band.
