@@ -10,7 +10,7 @@ import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVAudioTime
 import platform.AVFAudio.setActive
 import platform.Foundation.NSURL
-import platform.darwin.mach_absolute_time
+import platform.QuartzCore.CACurrentMediaTime
 
 /**
  * iPhone: AVAudioEngine mit einem Abspiel-Knoten je Spur. Alle Knoten hängen am selben Mischer
@@ -78,7 +78,7 @@ actual class MixEngine actual constructor() {
 
     /** Alle Knoten zum selben Zeitpunkt (kurz in der Zukunft) starten. */
     private fun startNodes() {
-        val at = AVAudioTime(hostTime = mach_absolute_time() + AVAudioTime.hostTimeForSeconds(0.05))
+        val at = AVAudioTime(hostTime = AVAudioTime.hostTimeForSeconds(CACurrentMediaTime() + 0.05))
         nodes.forEach { it?.playAtTime(at) }
         started = true
     }
