@@ -24,6 +24,9 @@ Stand: 17.12.2026
   (Testschritte 153–158). iPhone-Teil (BGTaskScheduler, UNUserNotificationCenter) nur per
   CI gebaut – iPhone-Prüfung für dacf777 lief am 17.12. um 08:45.
   iPhone: Antippen öffnet nur die App (nicht die Stelle).
+- **iPhone-Fehler gefunden (17.12.2026, behoben auf `main`):** Erwähnungen (@Name) nutzten
+  einen regulären Ausdruck mit `\p{L}`, den das iPhone nicht kennt → Absturzgefahr bei Songs
+  mit Kommentaren/Notizen anderer (seit 0.13.0). Jetzt ohne Regex. iPhone-Release empfohlen.
 - **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
   was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
 - **Noch nicht veröffentlicht (auf `main`):** Benachrichtigungen; Wischen in „Mein Kalender“,
