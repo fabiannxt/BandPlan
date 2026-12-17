@@ -108,9 +108,9 @@ object IosPlatform : AppPlatform {
     override fun notify(key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String) {
         val content = platform.UserNotifications.UNMutableNotificationContent()
         // iOS kennt kein „auf dem Sperrbildschirm verbergen“ je Mitteilung → dann allgemein halten
-        content.title = if (hideOnLock) "BandPlan" else title
-        content.body = if (hideOnLock) lockText else text
-        content.userInfo = mapOf<Any?, Any?>("target" to target)
+        content.setTitle(if (hideOnLock) "BandPlan" else title)
+        content.setBody(if (hideOnLock) lockText else text)
+        content.setUserInfo(mapOf<Any?, Any?>("target" to target))
         val request = platform.UserNotifications.UNNotificationRequest.requestWithIdentifier(
             identifier = key, content = content, trigger = null,
         )

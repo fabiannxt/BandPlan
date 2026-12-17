@@ -68,7 +68,7 @@ import io.github.fabiannxt.bandplan.data.Segment
 
 private const val MAX_WEEK = io.github.fabiannxt.bandplan.data.SHARE_DAYS / 7 - 1
 
-private val cardColor @Composable get() = MaterialTheme.colorScheme.surfaceContainerLow
+internal val cardColor @Composable get() = MaterialTheme.colorScheme.surfaceContainerLow
 
 // ───────────────────────── Profil ─────────────────────────
 
