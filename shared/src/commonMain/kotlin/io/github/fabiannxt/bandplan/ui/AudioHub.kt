@@ -41,8 +41,9 @@ data class NowPlaying(
 
 /**
  * Ein Abspieler für die ganze App (eigene Demo-Aufnahmen, nicht Spotify/Tidal):
- * Die Aufnahme läuft weiter, wenn man die Song-Seite verlässt, solange die App offen ist.
- * Geht die App in den Hintergrund, pausiert sie ([pause]); wird die App beendet, ist sie weg.
+ * Die Aufnahme läuft weiter, wenn man die Song-Seite verlässt – seit 17.12.2026 auch, wenn
+ * man die App verlässt (Android: Abspiel-Benachrichtigung, iPhone: Sperrbildschirm und
+ * Kontrollzentrum). Wird die App ganz geschlossen (weggewischt), stoppt sie.
  */
 object AudioHub {
     internal val player = DemoPlayer()
@@ -74,6 +75,40 @@ object AudioHub {
         if (player.playing != null && !player.paused) player.toggle()
         if (mixer.active && !mixer.paused) mixer.toggle()
     }
+
+    // ── Für die Steuerung von außen (Abspiel-Benachrichtigung, Sperrbildschirm, Kopfhörer) ──
+
+    /** Läuft gerade Ton (nicht pausiert)? */
+    val isPlaying: Boolean
+        get() = if (mixer.active) mixer.ready && !mixer.paused else player.playing != null && !player.paused
+
+    /** Stelle und Länge in ms */
+    fun position(): Long = if (mixer.active) mixer.position else player.position
+    fun length(): Long = if (mixer.active) mixer.length else player.length
+
+    /** Abspielen/Pause umschalten */
+    fun toggle() {
+        if (mixer.active) mixer.toggle() else if (player.playing != null) player.toggle()
+    }
+
+    fun seekTo(ms: Long) {
+        val t = ms.coerceIn(0, maxOf(0, length()))
+        if (mixer.active) mixer.seek(t) else player.seek(t)
+    }
+
+    /**
+     * Stelle aktualisieren und Mischpult-Spuren aneinander ausrichten – für Abspieler ohne
+     * sichtbare Oberfläche (App geschlossen); sonst übernimmt das [AudioHubTicker].
+     */
+    fun tick() {
+        player.tick()
+        mixer.tick()
+        // Zu Ende gespielt: Leiste bzw. Abspiel-Benachrichtigung verschwinden
+        if (player.playing == null && !mixer.active) now = null
+    }
+
+    /** ±[deltaMs] springen (z. B. 10 s) */
+    fun skip(deltaMs: Long) = seekTo(position() + deltaMs)
 
     /** Anhalten und Leiste ausblenden. */
     fun stop() {

@@ -55,6 +55,7 @@ object BandPlanIos {
 
     /** App ist sichtbar: wie auf Android Sofort-Signale, Kalender teilen, regelmäßig abgleichen. */
     fun foreground() {
+        IosNowPlaying.start()
         if (visible?.isActive == true) return
         visible = scope.launch {
             core.liveStart()
@@ -72,23 +73,6 @@ object BandPlanIos {
         }
     }
 
-    /** Bildschirm gesperrt? (iOS meldet das über „geschützte Daten nicht mehr verfügbar“) */
-    private var locked = false
-    private var lockObservers: List<Any>? = null
-
-    private fun watchLock() {
-        if (lockObservers != null) return
-        val center = platform.Foundation.NSNotificationCenter.defaultCenter
-        lockObservers = listOf(
-            center.addObserverForName(
-                platform.UIKit.UIApplicationProtectedDataWillBecomeUnavailable, null, null,
-            ) { _ -> locked = true },
-            center.addObserverForName(
-                platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable, null, null,
-            ) { _ -> locked = false },
-        )
-    }
-
     /** Benachrichtigungen an? (Swift plant dann die Hintergrundaktualisierung ein) */
     fun notifyOn(): Boolean = core.store.data.value.notify.on
 
@@ -98,19 +82,12 @@ object BandPlanIos {
     /** Hintergrundaktualisierung von iOS: abgleichen und Neues melden (blockiert, nicht im Haupt-Thread). */
     fun backgroundCheck() = core.backgroundCheck()
 
-    /** App im Hintergrund: nichts mehr tun (außer der Hintergrundaktualisierung für Benachrichtigungen). */
+    /** App im Hintergrund: Abgleich ruht. Die Wiedergabe läuft weiter (Sperrbildschirm/Kontrollzentrum). */
     fun background() {
-        watchLock()
         visible?.cancel()
         visible = null
         core.liveStop()
         io.github.fabiannxt.bandplan.ui.Undo.commitNow()
-        // Eigene Aufnahmen pausieren, wenn die App verlassen wurde (Stelle bleibt).
-        // Beim Sperren des Bildschirms läuft die Wiedergabe weiter (wie auf Android).
-        scope.launch {
-            delay(1_500) // die Sperr-Meldung kommt kurz nach dem Wechsel in den Hintergrund
-            if (!locked) io.github.fabiannxt.bandplan.ui.AudioHub.pause()
-        }
     }
 }
 

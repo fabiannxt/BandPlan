@@ -1,5 +1,17 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 17.12.2026 (Wiedergabe bei geschlossener App)
+- **Android:** Eigene Aufnahmen und das Mischpult spielen weiter, wenn du die App verlässt –
+  mit einer Abspiel-Benachrichtigung wie bei Spotify: Song, Spur, Band, Fortschritt und
+  ⏪ 10 s · ⏯ · 10 s ⏩ · ✕. Auch auf dem Sperrbildschirm und mit Kopfhörer- oder
+  Bluetooth-Tasten. Antippen öffnet den Song. Pausiert lässt sie sich wegwischen.
+- Bei Anrufen, wenn eine andere App Ton abspielt oder Kopfhörer abgezogen werden, pausiert
+  BandPlan. **App aus „Zuletzt verwendet“ wegwischen = Wiedergabe stoppt.**
+- **iPhone:** Wiedergabe läuft beim Verlassen der App weiter; Steuerung auf dem Sperrbildschirm
+  und im Kontrollzentrum (⏯, ±10 s, Spulen).
+
 ## 0.15.0 – 17.12.2026
 
 **Kurz zusammengefasst:**
