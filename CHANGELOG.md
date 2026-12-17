@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.16.2 – 17.12.2026 (Android; iPhone und Windows folgen später)
 
 ### 17.12.2026 (Wiedergabe-Anzeige, Mischpult zeigt echten Ton)
 - **Abspiel-Anzeige (Android, Sperrbildschirm/Benachrichtigung):** Knöpfe −10 s, +10 s und

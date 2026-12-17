@@ -7,7 +7,7 @@ Stand: 17.12.2026
 
 ## Offen
 
-Stand der Veröffentlichung: Android **0.16.1** (Griffbrett bis Bund 20), Windows **0.16.0**,
+Stand der Veröffentlichung: Android **0.16.2** (Abspiel-Anzeige, Mischpult-Pegel), Windows **0.16.0**,
 iPhone/SideStore **0.15.0**.
 iPhone-Prüfung für 05bb303 bekam keinen Mac (GitHub-Engpass) → am 17.12. 11:31 von Hand neu
 gestartet; Ergebnis prüfen.
@@ -22,8 +22,8 @@ gestartet; Ergebnis prüfen.
 - Workflows auf aktuelle GitHub-Bausteine; iPhone-Prüfung ohne Simulator-Start, wenn `iosApp/`
   unverändert (beim nächsten Release genau hinsehen).
 
-**Auf `main`, noch nicht veröffentlicht:** Abspiel-Anzeige mit eigenen Knöpfen und App-Bild
-(statt Bandfoto); Mischpult-Punkt nach echtem Ton (`Loudness`, `audioEnvelope` je Plattform).
+**In Android 0.16.2, noch nicht für iPhone/Windows veröffentlicht:** Abspiel-Anzeige mit eigenen
+Knöpfen und App-Bild; Mischpult-Punkt nach echtem Ton (`Loudness`, `audioEnvelope` je Plattform).
 
 **Noch nicht umgesetzt / Lücken:**
 - iPhone: Antippen einer Benachrichtigung öffnet jetzt Song/Neuigkeiten (auf `main`, Swift-
