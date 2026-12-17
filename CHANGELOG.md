@@ -1,6 +1,12 @@
 # Änderungen
 
-## Noch nicht veröffentlicht
+## 0.16.3 – 17.12.2026 (Android und Windows; iPhone folgt später)
+
+- **Mischpult** spielt alle Spuren genau deckungsgleich (kein Versatz mehr).
+- **Windows:** Updates behalten alle Daten (eigener Daten-Ordner); „Jetzt aktualisieren“ ohne
+  Assistent, die App öffnet sich danach von selbst wieder.
+
+Einzelheiten:
 
 ### 17.12.2026 (Windows: Update ohne Abmelden)
 - **Windows-Update behält alles:** Deine Daten (Band, Anmeldung, Aufnahmen) liegen jetzt in einem

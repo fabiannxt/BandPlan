@@ -16,14 +16,14 @@ Push, sondern erst, wenn die Besitzerin „iPhone-Test“/„Apple-Test“ sagt 
   `audioEnvelope` (Mischpult-Pegel) – der volle Lauf `50038671677` kam nicht zustande (GitHub hatte 15 min keinen Mac frei).
 - Neues Mischpult `MixEngine.ios.kt` (AVAudioEngine, alle Spuren im selben Takt).
 
-**Mischpult neu (17.12.2026, noch nicht veröffentlicht):** Spuren liefen leicht versetzt (ein
+**Mischpult neu (17.12.2026, in 0.16.3 Android/Windows):** Spuren liefen leicht versetzt (ein
 Abspieler je Spur). Jetzt `MixEngine`: Android/Windows mischen selbst (`PcmMixLoop`, ein
 AudioTrack bzw. eine Java-Sound-Leitung), iPhone über AVAudioEngine. Am Gerät prüfen
 (Testschritt 166). Falls danach noch ein fester kleiner Versatz bleibt: Am Handy in M4A
 umgewandelte Spuren (WAV > 20 MB) könnten am Anfang ~25–50 ms AAC-Einschwing-Stille haben,
 die MediaMuxer nicht vermerkt – dann bei der Umwandlung ausgleichen.
 
-**Windows-Daten neu (17.12.2026, noch nicht veröffentlicht):** Daten bis 0.16.0 lagen in
+**Windows-Daten neu (17.12.2026, in 0.16.3):** Daten bis 0.16.0 lagen in
 `%LOCALAPPDATA%\BandPlan` = Installationsordner → Update/Neuinstallation löschte sie. Jetzt
 `%LOCALAPPDATA%\BandPlan-Daten` (Umzug beim ersten Start, `DesktopPaths.moveOldData`), Update über
 PowerShell-Skript mit `msiexec /passive` und Neustart der App. **Der Schritt von 0.16.0 auf die
@@ -32,19 +32,17 @@ der Besitzerin vorher erklärt: Ordner `BandPlan` in `%LOCALAPPDATA%` kopieren u
 `BandPlan-Daten` nennen, dann aktualisieren. Am PC prüfen (Testschritt 167).
 
 **Stand der Veröffentlichung:**
-- **Android 0.16.2** ist veröffentlicht (17.12., APK an v0.16.2, Notizen ohne `@`). Der erste
-  Versuch scheiterte am Ende mit HTTP 403 „Resource not accessible by integration“, der zweite
-  lief durch. Wahrscheinlich war es ein kurzer Aussetzer bei GitHub. Tritt das wieder auf, prüfen:
-  Settings → Actions → General → Workflow permissions = „Read and write“.
-- **Windows 0.16.0.** Die Windows-Teile aus 0.16.1/0.16.2 (Mischpult-Pegel über FFmpeg,
-  Griffbrett bis Bund 20) sind fertig auf `main`, aber noch nicht veröffentlicht. Release nur
-  auf ausdrücklichen Wunsch.
+- **Android 0.16.3 und Windows 0.16.3:** Release gestartet 17.12. ~12:45 (Windows erst nach
+  Android, weil es auf dem neuesten Android-Release aufbaut). Bei HTTP 403 „Resource not
+  accessible by integration“: einfach neu starten; hilft das nicht, Settings → Actions → General →
+  Workflow permissions = „Read and write“ prüfen.
 - **iPhone/SideStore 0.15.0.** Alles danach ist auf `main`, aber nicht veröffentlicht:
   - Wiedergabe bei geschlossener App und Sperrbildschirm-Steuerung
   - Antippen einer Benachrichtigung öffnet die richtige Stelle
   - Griffbrett bis Bund 20
   - Mischpult-Pegel
   - Mischpult ruckelt nicht mehr
+  - Mischpult deckungsgleich (0.16.3)
   - Abspiel-Leiste auf der Song-Seite
 
 **Neue Absprachen in diesem Chat (alle in CLAUDE.md):**
@@ -61,6 +59,7 @@ der Besitzerin vorher erklärt: Ordner `BandPlan` in `%LOCALAPPDATA%` kopieren u
 - 0.16.0: Wiedergabe im Hintergrund, Windows-Selbstaktualisierung; Android und Windows
 - 0.16.1: Griffbrett 20 Bünde; Android
 - 0.16.2: Abspiel-Anzeige mit Knöpfen und App-Bild, Mischpult-Pegel; Android
+- 0.16.3: Mischpult deckungsgleich, Windows-Update behält Daten; Android und Windows
 
 **Noch nicht umgesetzt / Lücken:**
 - Windows-Fehler „Name der Spur bearbeiten geht nicht“: Ursache unklar, wartet auf genaue

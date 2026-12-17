@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.16.2** (17.12.2026; Windows 0.16.0, iPhone 0.15.0)
+Aktuelle Version: **0.16.3** (17.12.2026; Windows 0.16.3, iPhone 0.15.0)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -113,6 +113,13 @@ Release-Version) braucht Neuinstallation; dann über die Sicherung umziehen.
 Nicht in der Sicherung: Spotify-/Tidal-Anmeldung (Sicherheit) und heruntergeladene
 Aufnahmen (werden bei Bedarf neu geladen). Die Kalender-Berechtigung fragt Android
 nach einer Neuinstallation neu ab.
+
+**Windows (ab 0.16.3):** Die Daten liegen in `%LOCALAPPDATA%\BandPlan-Daten`, getrennt vom
+Programm (`%LOCALAPPDATA%\BandPlan`). Update und Neuinstallieren lassen sie stehen; die App bleibt
+in der Band angemeldet. „Jetzt aktualisieren“ installiert ohne Assistent und öffnet die App
+danach wieder. Bis 0.16.0 lagen die Daten im Programmordner – beim Wechsel von 0.16.0 vorher den
+Ordner `BandPlan` kopieren und die Kopie `BandPlan-Daten` nennen, sonst ist eine neue Einladung
+nötig.
 
 ## Ein neues Release
 
