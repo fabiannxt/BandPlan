@@ -68,8 +68,10 @@ jobs:
           L=$(curl -s -H "apikey: $KEY" -H "Content-Type: application/json" -d "{\"prefix\":\"$ROOM\"}" $S/object/list/bp-files)
           if echo "$L" | grep -q '"name"'; then echo "FEHLER: Dateien sind auflistbar"; exit 1; fi
           echo "Datenbank in Ordnung"
-      - name: Bauen und Unit-Tests
-        run: ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :app:testDebugUnitTest :app:assembleDebug
+      - name: Bibliothek für FFmpeg unter Linux (nur für die Tests der Windows-App)
+        run: sudo apt-get install -y -qq libpulse0 >/dev/null
+      - name: Bauen und Unit-Tests (Android und Windows-Teil)
+        run: ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :shared:desktopTest :desktopApp:compileKotlinJvm :app:testDebugUnitTest :app:assembleDebug
       - name: Test-App zum Ausprobieren
         uses: actions/upload-artifact@v4
         with:
