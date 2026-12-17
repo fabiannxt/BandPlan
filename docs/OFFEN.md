@@ -7,9 +7,11 @@ Stand: 17.12.2026
 
 ## Offen
 
-Stand der Veröffentlichung: **0.15.0** ist draußen (Android, iPhone/SideStore, Windows).
+Stand der Veröffentlichung: Android und Windows **0.16.0**, iPhone/SideStore **0.15.0**.
+iPhone-Prüfung für 05bb303 bekam keinen Mac (GitHub-Engpass) → am 17.12. 11:31 von Hand neu
+gestartet; Ergebnis prüfen.
 
-**0.16.0 (17.12.2026): Android und Windows werden veröffentlicht, iPhone ausdrücklich nicht**
+**0.16.0 (17.12.2026): Android und Windows veröffentlicht, iPhone ausdrücklich nicht**
 (bleibt auf 0.15.0, bis die Besitzerin ein iPhone-Release möchte). Enthält:
 - Wiedergabe bei geschlossener App (Android `PlaybackService`, iPhone `IosNowPlaying`;
   Wegwischen = Stopp).
