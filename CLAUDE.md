@@ -42,6 +42,9 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   (Standard 30 min, mindestens 15) dieselben verschlüsselten Stände; der Text entsteht auf dem
   Gerät. Sind Benachrichtigungen aus, wird im Hintergrund **gar nicht** nachgeschaut.
   Kein Vordergrunddienst, kein Google/FCM, kein UnifiedPush.
+  **Ausnahme Wiedergabe (abgesprochen 17.12.2026):** Ein Wiedergabe-Dienst (Android
+  `mediaPlayback`, AndroidX Media) zeigt die Abspiel-Benachrichtigung – nur solange eine
+  eigene Aufnahme läuft oder pausiert ist. Wegwischen aus „Zuletzt verwendet“ = Stopp.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

@@ -453,3 +453,15 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 157. **Aus heißt aus:** Benachrichtigungen aus → B ändert etwas → auf A kommt nichts.
 158. **Ruhezeiten und Sperrbildschirm:** Ruhezeit um die aktuelle Stunde → nichts; danach
      gesammelt. „Auf dem Sperrbildschirm verbergen“ → gesperrt nur „Neues in deiner Band“.
+
+## Wiedergabe bei geschlossener App
+
+159. **Android:** Aufnahme abspielen → Home-Taste → Ton läuft weiter, Benachrichtigung mit Song,
+     Spur, Band und ⏪ ⏯ ⏩ ✕; Knöpfe wirken; Sperrbildschirm zeigt dieselbe Steuerung.
+160. **Pause/Wegwischen:** ⏯ → pausiert, Benachrichtigung lässt sich wegwischen → weg, nichts läuft.
+161. **Ton-Störungen:** Kopfhörer abziehen → Pause. Andere App spielt Musik → BandPlan pausiert.
+162. **Wegwischen der App:** In „Zuletzt verwendet“ BandPlan wegwischen → Ton stoppt,
+     Benachrichtigung verschwindet.
+163. **Mischpult:** im Hintergrund weiter synchron; Benachrichtigung zeigt „Mischpult · n Spuren“.
+164. **iPhone:** Abspielen → App verlassen → läuft weiter; Sperrbildschirm/Kontrollzentrum zeigen
+     Song, Fortschritt, ⏯ und ±10 s.

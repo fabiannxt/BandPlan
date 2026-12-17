@@ -37,6 +37,15 @@ Stand: 17.12.2026
   Vorschläge sind gegeben, wir warten auf seine Zeile „Diagnose: …“
   (Mein Kalender → Aktualisieren).
 
+- **Wiedergabe bei geschlossener App (17.12.2026, Zweig `medien`, noch nicht auf `main`):**
+  Android `PlaybackService` (Abspiel-Benachrichtigung, Sperrbildschirm, Kopfhörer), iPhone
+  `IosNowPlaying` (Sperrbildschirm/Kontrollzentrum). Wegwischen = Stopp. Wird nach dem
+  iPhone-Release 0.15.0 auf `main` gebracht (sonst nimmt die iPhone-Prüfung dem Release den Mac).
+- **Workflows auf neue Baustein-Fassungen umstellen** (`actions/setup-java@v5` usw., GitHub
+  warnt: v4 veraltet). Nach den laufenden Releases, zusammen mit `medien`.
+- **Idee Windows-Updates automatisch** (gefragt 17.12.2026): erklärt, wartet auf Entscheidung
+  (bräuchte eine Abfrage bei GitHub = neue Ausnahme).
+
 ## Bewusst nicht umgesetzt (von der Besitzerin abgelehnt)
 
 - Suche in der App.

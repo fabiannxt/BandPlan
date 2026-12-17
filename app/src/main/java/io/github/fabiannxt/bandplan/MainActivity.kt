@@ -35,6 +35,11 @@ class MainActivity : ComponentActivity() {
                 signal = data.teSignal,
             ) {
                 AppRoot(app, invite, onInviteHandled = { invite = null })
+                // Sobald etwas abgespielt wird: Abspiel-Benachrichtigung (läuft auch bei geschlossener App)
+                val playing = io.github.fabiannxt.bandplan.ui.AudioHub.now
+                androidx.compose.runtime.LaunchedEffect(playing != null) {
+                    if (playing != null) io.github.fabiannxt.bandplan.data.PlaybackService.start(this@MainActivity)
+                }
             }
         }
         // Solange die App sichtbar ist: Sofort-Signale empfangen,
@@ -68,17 +73,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * App nicht mehr sichtbar: eigene Aufnahmen pausieren (Stelle bleibt zum Weiterhören).
-     * Ausnahme: Bildschirm gesperrt/aus – dann läuft die Wiedergabe weiter.
+     * App nicht mehr sichtbar: Die Wiedergabe läuft weiter (Abspiel-Benachrichtigung,
+     * abgesprochen 17.12.2026). Wegwischen aus „Zuletzt verwendet“ stoppt sie (PlaybackService).
      */
     override fun onStop() {
         super.onStop()
         // Offenes „Rückgängig“ jetzt ausführen, damit nichts verloren geht
         io.github.fabiannxt.bandplan.ui.Undo.commitNow()
-        val power = getSystemService(android.os.PowerManager::class.java)
-        val lock = getSystemService(android.app.KeyguardManager::class.java)
-        val screenLocked = power?.isInteractive == false || lock?.isKeyguardLocked == true
-        if (!screenLocked) io.github.fabiannxt.bandplan.ui.AudioHub.pause()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -23,12 +23,16 @@
          Einstellungen eingeschaltet; Android 13+ fragt einmal nach. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Bringt WorkManager (Abfrage im Hintergrund, etwa alle 15–30 min) selbst mit:
+    <!-- Bringt WorkManager (Abfrage im Hintergrund, im eingestellten Abstand) selbst mit:
          RECEIVE_BOOT_COMPLETED = nach einem Neustart weiter nachschauen,
          WAKE_LOCK = Handy während der kurzen Abfrage wach halten,
-         ACCESS_NETWORK_STATE = nur nachschauen, wenn Internet da ist.
-         Nicht gebraucht und deshalb entfernt: Vordergrunddienst (kein Dauer-Symbol). -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+         ACCESS_NETWORK_STATE = nur nachschauen, wenn Internet da ist. -->
+
+    <!-- Wiedergabe bei geschlossener App (abgesprochen 17.12.2026): Nur solange eine eigene
+         Aufnahme läuft, zeigt ein Wiedergabe-Dienst die Abspiel-Benachrichtigung (wie Spotify).
+         Für den Abgleich wird nie ein Vordergrunddienst benutzt. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
         android:name=".BandPlanApp"
@@ -40,6 +44,12 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.BandPlan">
+
+        <!-- Abspiel-Benachrichtigung: nur während eine Aufnahme läuft oder pausiert ist -->
+        <service
+            android:name=".data.PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <activity
             android:name=".MainActivity"
