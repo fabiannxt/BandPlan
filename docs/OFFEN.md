@@ -9,13 +9,11 @@ Stand: 17.12.2026
 
 ### Übergabe an den nächsten Chat (17.12.2026, 12:15)
 
-**Zuerst prüfen:** Volle iPhone-Prüfung mit Simulator, Lauf `50038671677` (Commit 094a181,
-von Hand gestartet um 12:08). Sie testet zum ersten Mal komplett: Swift-`NotifyDelegate`
-(Tippen auf Benachrichtigung), `IosNowPlaying` (Sperrbildschirm) und `audioEnvelope`
-(Mischpult-Pegel). Prüfen mit `gh api repos/fabiannxt/BandPlan/actions/runs/50038671677`.
-Ist der Lauf rot, `gh run view 50038671677 --log-failed`, beheben und pushen. Danach Nachschau
-nach 12 min. Die Nachschau von 12:21 Uhr gehört noch zum alten Chat. **Kein iPhone-Release** ohne
-ausdrücklichen Wunsch.
+**iPhone-Test nur auf Wunsch (neu, 17.12.2026):** Die iPhone-Prüfung läuft nicht mehr bei jedem
+Push, sondern erst, wenn die Besitzerin „iPhone-Test“/„Apple-Test“ sagt (`gh workflow run ios.yml`).
+**Noch nicht auf dem iPhone geprüft** (beim nächsten iPhone-Test alles auf einmal):
+- Swift-`NotifyDelegate` (Tippen auf Benachrichtigung), `IosNowPlaying` (Sperrbildschirm),
+  `audioEnvelope` (Mischpult-Pegel) – der volle Lauf `50038671677` wurde dafür abgebrochen.
 
 **Stand der Veröffentlichung:**
 - **Android 0.16.2** ist veröffentlicht (17.12., APK an v0.16.2, Notizen ohne `@`). Der erste
@@ -38,7 +36,7 @@ ausdrücklichen Wunsch.
 - Keine nackten `@Wörter` in Release-Notizen und Commits (Contributors-Problem).
 - Windows-Änderungen werden automatisch mitprogrammiert, „Release Windows“ nur auf Wunsch.
 - Ähnliche Stellen vorschlagen.
-- iPhone-Prüfung beim Programmieren nach 12 min ansehen.
+- iPhone-Test nur auf Wunsch („iPhone-Test“), gesammelt für alle Änderungen seitdem.
 - Auf CI-Screenshots reagieren.
 
 **Release-Verlauf heute:**

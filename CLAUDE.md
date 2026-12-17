@@ -80,9 +80,7 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
 - Auf sinnvolle und schöne Zeilenumbrüche achten.
 - **Android und iPhone immer auf demselben Stand (abgesprochen 16.12.2026):** Jede Funktion
   wird für beide umgesetzt – Gemeinsames in `shared/`, Gerätefunktionen jeweils für Android
-  *und* iPhone. Die iPhone-Prüfung (Workflow „iPhone“) wird bei Änderungen nicht mehr
-  abgebrochen; schlägt sie fehl, wird es sofort behoben. Nur das Bauen/Veröffentlichen
-  ist getrennt.
+  *und* iPhone. Nur Prüfen und Veröffentlichen sind getrennt (siehe „iPhone-Test“ unten).
   **Ausnahme Windows (abgesprochen 17.12.2026):** Eine Windows-App kann vorerst nur Demos
   (hören, hochladen); der PC tritt als eigenes Mitglied bei. Sie muss nicht alles können.
   **Abgesprochen 17.12.2026:** Was die Windows-App betrifft (Demos, Gemeinsames, Bedienung),
@@ -125,11 +123,14 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   (abgesprochen 17.12.2026). Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
   3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
   versucht wurde).
-- **Prüfungen beim Programmieren (abgesprochen 17.12.2026):** Nach einem Push die
-  iPhone-Prüfung (Workflow „iPhone“) per geplanter Nachschau nach **12 min** ansehen
-  (Releases weiterhin: iPhone nach ca. 45 min). Android-CI läuft in ~5 min.
-  Die iPhone-Prüfung baut und startet die App im Simulator nur, wenn sich `iosApp/` geändert
-  hat (sonst nur Tests, ~8–10 min); den vollen Durchlauf macht immer der Release iPhone.
+- **iPhone-Test nur auf Wunsch (abgesprochen 17.12.2026):** Neue Funktionen werden weiter für
+  Android, iPhone und ggf. Windows programmiert. Android und Windows werden sofort geprüft
+  (CI bei jedem Push), **auf das iPhone wird dabei nicht gewartet.** Die iPhone-Prüfung
+  (Workflow „iPhone“, `ios.yml`) läuft nicht mehr bei jedem Push, sondern nur, wenn die
+  Besitzerin „iPhone-Test“ / „Apple-Test“ sagt (`gh workflow run ios.yml`): dann wird alles seit
+  dem letzten iPhone-Test auf einmal geprüft (voller Durchlauf mit Simulator). Nachschau nach
+  ca. 20 min, Fehler beheben und neu starten. Welche Änderungen noch ungeprüft sind, steht in
+  `docs/OFFEN.md`. Der Release iPhone prüft ohnehin selbst noch einmal.
 - **CI-Stand von der Besitzerin:** Schickt sie einen Screenshot/Text vom Actions-Stand, darauf
   reagieren (Fehler beheben) und die geplanten Nachschauen prüfen: überholte löschen,
   nötige anpassen oder neu anlegen.

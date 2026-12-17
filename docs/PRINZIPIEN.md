@@ -168,7 +168,8 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   (`shared`). Android und iPhone sind nur dünne Rahmen mit Gerätefunktionen
   (Kalender, Dateien, Audio, Teilen …) über `expect/actual`.
 - **Beide Plattformen immer gleich:** Jede Funktion wird für Android und iPhone gebaut;
-  die iPhone-Prüfung läuft bei jeder Änderung mit und wird nicht abgebrochen.
+  geprüft wird das iPhone aber nur auf Wunsch („iPhone-Test“), gesammelt für alle Änderungen
+  seit dem letzten Test – so wartet niemand bei jeder Änderung auf den Mac von GitHub.
 - **Eine Steuerung (`AppCore`)** hinter einer Schnittstelle (`UiActions`) – die Oberfläche
   ruft nur diese auf. So lässt sich die Oberfläche auch mit Vorschau-Daten zeigen.
 - **Verschlüsselung plattformübergreifend testen:** feste Prüfwerte (mit der einen

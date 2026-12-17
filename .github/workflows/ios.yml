@@ -1,14 +1,10 @@
 name: iPhone
 
-# Prüft den gemeinsamen Teil auf dem iPhone-Simulator (Mac von GitHub).
-# Die iPhone-App selbst (Swift-Rahmen, ~7 min) wird nur gebaut und im Simulator gestartet,
-# wenn sich iosApp/ geändert hat oder der Ablauf von Hand gestartet wird – sonst übernimmt
-# das der Release iPhone (abgesprochen 17.12.2026, spart Wartezeit).
-# Sparsam: nur wenn sich gemeinsamer/iPhone-Code ändert.
+# Prüft den gemeinsamen Teil und die iPhone-App auf dem iPhone-Simulator (Mac von GitHub).
+# Läuft NUR auf Wunsch der Besitzerin („iPhone-Test“/„Apple-Test“), nicht bei jedem Push
+# (abgesprochen 17.12.2026): Dann wird alles seit dem letzten iPhone-Test auf einmal geprüft.
+# Von Hand gestartet wird die App immer ganz gebaut und im Simulator gestartet.
 on:
-  push:
-    branches: [main]
-    paths: ['shared/**', 'iosApp/**', '.github/workflows/ios.yml', 'build.gradle.kts', 'settings.gradle.kts', 'gradle/**']
   workflow_dispatch:
 
 concurrency:

@@ -71,7 +71,7 @@ Android-App: `BandPlanApp` erzeugt `AppCore` mit `AndroidPlatform`, `CalendarRea
 Formate sind auf allen Systemen gleich; `CompatTest` prüft das gegen die alte Android-Umsetzung.
 iPhone-Krypto: `cryptography-kotlin` (Provider „optimal“ → CryptoKit/Security), nur in `iosMain`.
 `CrossPlatformTest` (commonTest) enthält feste Prüfwerte aus der Android-Krypto und läuft auf
-Android und im iPhone-Simulator (Workflow „iPhone“, Mac von GitHub, nur bei Änderungen an `shared/`).
+Android und im iPhone-Simulator (Workflow „iPhone“, Mac von GitHub, nur von Hand gestartet: „iPhone-Test“).
 Die CI prüft mit `compileCommonMainKotlinMetadata`, dass im gemeinsamen Teil
 keine reinen Java-/Android-Funktionen landen.
 
