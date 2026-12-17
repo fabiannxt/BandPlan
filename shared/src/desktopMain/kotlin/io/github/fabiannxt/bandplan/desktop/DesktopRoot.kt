@@ -67,6 +67,7 @@ import io.github.fabiannxt.bandplan.ui.Undo
 import io.github.fabiannxt.bandplan.ui.UndoHost
 import io.github.fabiannxt.bandplan.ui.demoBadge
 import io.github.fabiannxt.bandplan.ui.newId
+import io.github.fabiannxt.bandplan.ui.submitOnEnter
 import java.awt.datatransfer.DataFlavor
 import java.io.File
 
@@ -348,6 +349,23 @@ private fun DropDialog(
     val tracks = demo?.tracks.orEmpty()
     val ok = (demo != null || newTitle.isNotBlank()) && (trackId != null || newTrack.isNotBlank())
 
+    fun upload() {
+        if (!ok) return
+        onClose()
+        val song = demoId ?: app.createDemo(band, newTitle.trim())
+        // Frischen Stand der Band holen (der neue Song ist gerade erst angelegt)
+        val fresh = app.store.data.value.bands.firstOrNull { it.id == band.id } ?: band
+        val track = trackId ?: run {
+            val current = Demos.merge(fresh, me).firstOrNull { it.id == song }?.tracks.orEmpty()
+            val order = (current.maxOfOrNull { it.order } ?: 0.0) + 1
+            val t = TrackDef(newId(), newTrack.trim(), guessIcon(newTrack), order, 0)
+            app.saveTrack(fresh, song, t)
+            t.id
+        }
+        val target = app.store.data.value.bands.firstOrNull { it.id == band.id } ?: fresh
+        files.forEach { f -> app.uploadTrack(target, song, track, PickedFile(f.path), note) { } }
+    }
+
     AlertDialog(
         onDismissRequest = onClose,
         title = {
@@ -366,7 +384,7 @@ private fun DropDialog(
                         onValueChange = { newTitle = it.take(60) },
                         label = { Text("Name des Songs") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().submitOnEnter(ok) { upload() },
                     )
                 }
                 demos.forEach { d -> Choice(d.title, demoId == d.id) { demoId = d.id } }
@@ -384,7 +402,7 @@ private fun DropDialog(
                         onValueChange = { newTrack = it.take(40) },
                         label = { Text("Name der Spur, z. B. Gitarre") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().submitOnEnter(ok) { upload() },
                     )
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -393,7 +411,7 @@ private fun DropDialog(
                     onValueChange = { note = it.take(200) },
                     label = { Text("Notiz (freiwillig)") },
                     placeholder = { Text("z. B. neuer Mix") },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().submitOnEnter(ok) { upload() },
                 )
                 Text(
                     "WAV, AIFF und FLAC werden vorher in M4A umgewandelt (kleiner, spielt überall).",
@@ -403,21 +421,7 @@ private fun DropDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = ok, onClick = {
-                onClose()
-                val song = demoId ?: app.createDemo(band, newTitle.trim())
-                // Frischen Stand der Band holen (der neue Song ist gerade erst angelegt)
-                val fresh = app.store.data.value.bands.firstOrNull { it.id == band.id } ?: band
-                val track = trackId ?: run {
-                    val current = Demos.merge(fresh, me).firstOrNull { it.id == song }?.tracks.orEmpty()
-                    val order = (current.maxOfOrNull { it.order } ?: 0.0) + 1
-                    val t = TrackDef(newId(), newTrack.trim(), guessIcon(newTrack), order, 0)
-                    app.saveTrack(fresh, song, t)
-                    t.id
-                }
-                val target = app.store.data.value.bands.firstOrNull { it.id == band.id } ?: fresh
-                files.forEach { f -> app.uploadTrack(target, song, track, PickedFile(f.path), note) { } }
-            }) { Text("Hochladen") }
+            TextButton(enabled = ok, onClick = ::upload) { Text("Hochladen") }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Abbrechen") } },
     )

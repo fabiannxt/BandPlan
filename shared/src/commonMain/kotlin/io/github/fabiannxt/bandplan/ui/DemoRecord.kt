@@ -180,7 +180,11 @@ fun RecordDialog(trackName: String, onUpload: (PickedFile, String) -> Unit, onCl
                             onValueChange = { note = it.take(200) },
                             label = { Text("Notiz (freiwillig)") },
                             placeholder = { Text("z. B. Idee für die Bridge") },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().submitOnEnter {
+                                preview.stop()
+                                file?.let { onUpload(it, note.trim()) }
+                                onClose()
+                            },
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         )
                     }
@@ -229,6 +233,11 @@ fun CommentDialog(
     onClose: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initial?.text.orEmpty()) }
+    fun save() {
+        if (text.isBlank()) return
+        onSave(text.trim())
+        onClose()
+    }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Kommentar bei ${duration(posMs)}") },
@@ -238,7 +247,7 @@ fun CommentDialog(
                     value = text,
                     onValueChange = { text = it.take(300) },
                     placeholder = { Text("z. B. Bass hier zu laut – @Name erwähnt jemanden") },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().submitOnEnter { save() },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 // Zeigt, dass man jemanden erwähnen kann; die Person sieht es in den Neuigkeiten
@@ -246,10 +255,7 @@ fun CommentDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                if (text.isNotBlank()) onSave(text.trim())
-                onClose()
-            }, enabled = text.isNotBlank()) { Text("Speichern") }
+            TextButton(onClick = ::save, enabled = text.isNotBlank()) { Text("Speichern") }
         },
         dismissButton = {
             Row {

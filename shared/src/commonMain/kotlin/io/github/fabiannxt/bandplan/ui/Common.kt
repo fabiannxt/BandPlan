@@ -50,6 +50,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -463,3 +467,54 @@ fun Modifier.onSwipeLeft(onSwipe: () -> Unit): Modifier = pointerInput(onSwipe) 
         if (!guarded && dx < -far && kotlin.math.abs(dx) > 1.5f * kotlin.math.abs(dy)) onSwipe()
     }
 }
+
+/**
+ * Nach links oder rechts wischen irgendwo auf der Seite (z. B. Woche vor/zurück).
+ * Senkrechtes Scrollen bleibt frei; Bereiche mit [SwipeGuard] sind ausgenommen.
+ */
+fun Modifier.onSwipeSides(onLeft: () -> Unit, onRight: () -> Unit): Modifier = pointerInput(onLeft, onRight) {
+    val far = 70.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+        var dx = 0f
+        var dy = 0f
+        while (true) {
+            val change = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes
+                .firstOrNull { it.id == down.id } ?: break
+            dx += change.position.x - change.previousPosition.x
+            dy += change.position.y - change.previousPosition.y
+            if (!change.pressed) break
+        }
+        val guarded = SwipeGuard.blockedAt == down.uptimeMillis
+        if (!guarded && kotlin.math.abs(dx) > far && kotlin.math.abs(dx) > 1.5f * kotlin.math.abs(dy)) {
+            if (dx < 0) onLeft() else onRight()
+        }
+    }
+}
+
+/**
+ * Enter auf einer Tastatur (PC, Tastatur am Handy) speichert wie der Speichern-Knopf.
+ * Umschalt+Enter bleibt ein Zeilenumbruch (z. B. in Kommentaren).
+ */
+fun Modifier.submitOnEnter(enabled: Boolean = true, onSubmit: () -> Unit): Modifier =
+    onPreviewKeyEvent { e ->
+        val enter = e.key == androidx.compose.ui.input.key.Key.Enter ||
+            e.key == androidx.compose.ui.input.key.Key.NumPadEnter
+        if (enter && !e.isShiftPressed) {
+            // Erst beim Loslassen auslösen, aber beide Ereignisse verbrauchen (kein Zeilenumbruch)
+            if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyUp && enabled) onSubmit()
+            true
+        } else {
+            false
+        }
+    }
+
+/** Handy-Tastatur: „Fertig“ speichert (für Dialoge mit einem einzigen Feld). */
+fun doneKeyboard(capitalize: Boolean = false) = androidx.compose.foundation.text.KeyboardOptions(
+    capitalization = if (capitalize) androidx.compose.ui.text.input.KeyboardCapitalization.Sentences
+    else androidx.compose.ui.text.input.KeyboardCapitalization.None,
+    imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+)
+
+fun doneAction(enabled: Boolean = true, onSubmit: () -> Unit) =
+    androidx.compose.foundation.text.KeyboardActions(onDone = { if (enabled) onSubmit() })

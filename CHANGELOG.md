@@ -1,5 +1,16 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 17.12.2026 (Wischen, Enter, Windows-Fenster)
+- **Mein Kalender:** Nach links/rechts wischen wechselt die Woche (wie im Bandkalender).
+- **Enter speichert:** In Dialogen mit Speichern-Knopf (Spur, Titel, Kommentar, Notiz,
+  Hochladen, Profil, Band gründen/beitreten) speichert Enter auf einer Tastatur – am PC
+  und mit Tastatur am Handy. Umschalt+Enter macht in Kommentaren und Notizen eine neue
+  Zeile. Auf dem Handy speichert in Dialogen mit nur einem Feld die „Fertig“-Taste.
+- **Windows-App:** Fenster passt sich der Bildschirmhöhe an (Laptops); Enter lädt im
+  Hochlade-Dialog hoch.
+
 ## 0.14.0 – 17.12.2026
 
 **Kurz zusammengefasst:**

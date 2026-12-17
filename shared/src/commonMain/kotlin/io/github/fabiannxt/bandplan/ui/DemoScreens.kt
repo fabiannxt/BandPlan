@@ -741,6 +741,14 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     picked?.let { uri ->
         val trackId = uploadFor
         var note by remember { mutableStateOf("") }
+        fun upload() {
+            picked = null
+            uploadFor = null
+            if (trackId == null) return
+            error = null
+            // Fehler zeigt die App als Meldung (auch wenn man die Seite schon verlassen hat)
+            app.uploadTrack(band, demo.id, trackId, uri, note) { }
+        }
         AlertDialog(
             onDismissRequest = { picked = null; uploadFor = null },
             title = { Text("Aufnahme hochladen") },
@@ -750,18 +758,14 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     onValueChange = { note = it.take(200) },
                     label = { Text("Notiz (freiwillig)") },
                     placeholder = { Text("z. B. neues Solo") },
-                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = doneKeyboard(capitalize = true),
+                    keyboardActions = doneAction { upload() },
+                    modifier = Modifier.fillMaxWidth().submitOnEnter { upload() },
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    picked = null
-                    uploadFor = null
-                    if (trackId == null) return@TextButton
-                    error = null
-                    // Fehler zeigt die App als Meldung (auch wenn man die Seite schon verlassen hat)
-                    app.uploadTrack(band, demo.id, trackId, uri, note) { }
-                }) { Text("Hochladen") }
+                TextButton(onClick = ::upload) { Text("Hochladen") }
             },
             dismissButton = { TextButton(onClick = { picked = null; uploadFor = null }) { Text("Abbrechen") } },
         )
@@ -1122,6 +1126,7 @@ private fun TrackComments(
 private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, String) -> Unit) {
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var icon by remember { mutableStateOf(initial?.icon ?: "note") }
+    fun save() { if (name.isNotBlank()) onDone(name.trim(), icon) }
     AlertDialog(
         onDismissRequest = { onDone(null, icon) },
         title = { Text(heading) },
@@ -1132,7 +1137,9 @@ private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, S
                     onValueChange = { name = it.take(40) },
                     label = { Text("Name") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = doneKeyboard(),
+                    keyboardActions = doneAction { save() },
+                    modifier = Modifier.fillMaxWidth().submitOnEnter { save() },
                 )
                 Text("Symbol", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1151,7 +1158,7 @@ private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, S
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDone(name.trim(), icon) }, enabled = name.isNotBlank()) { Text("Speichern") }
+            TextButton(onClick = ::save, enabled = name.isNotBlank()) { Text("Speichern") }
         },
         dismissButton = { TextButton(onClick = { onDone(null, icon) }) { Text("Abbrechen") } },
     )

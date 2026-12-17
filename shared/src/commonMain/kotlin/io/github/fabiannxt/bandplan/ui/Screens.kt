@@ -120,7 +120,9 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
             onValueChange = { name = it.take(40) },
             label = { Text("Dein Name") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().submitOnEnter(name.isNotBlank()) {
+                onSave(initial?.copy(name = name.trim(), photo = photo) ?: Profile(newId(), name.trim(), photo))
+            },
         )
         Button(
             onClick = {
@@ -146,7 +148,7 @@ fun CreateBandScreen(onBack: () -> Unit, onCreate: (name: String) -> Unit) {
             onValueChange = { name = it.take(40) },
             label = { Text("Name der Band") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().submitOnEnter(name.isNotBlank()) { onCreate(name.trim()) },
         )
         Button(
             onClick = { onCreate(name.trim()) },
@@ -180,7 +182,7 @@ fun JoinScreen(initial: String, bands: List<Band>, onBack: () -> Unit, onJoin: (
             label = { Text("Einladung") },
             minLines = 3,
             maxLines = 5,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().submitOnEnter(invite != null && !already) { invite?.let(onJoin) },
         )
         if (text.isBlank()) {
             TextButton(onClick = { clipboard.getText()?.text?.let { text = it } }) {
@@ -228,6 +230,11 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     Page(
         title = "Mein Kalender",
         onBack = onBack,
+        // Wischen wechselt die Woche (wie im Bandkalender)
+        modifier = Modifier.onSwipeSides(
+            onLeft = { if (week < MAX_WEEK) week++ },
+            onRight = { if (week > 0) week-- },
+        ),
         actions = {
             InfoButton(
                 "Mein Kalender",

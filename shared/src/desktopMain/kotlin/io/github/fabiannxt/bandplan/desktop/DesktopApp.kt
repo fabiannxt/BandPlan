@@ -64,7 +64,10 @@ fun runDesktopApp(args: Array<String>) {
         ?.use { it.readBytes() }?.let(::decodeImage)?.let(::BitmapPainter)
 
     application {
-        val state = rememberWindowState(width = 560.dp, height = 900.dp)
+        // Höchstens so hoch wie der freie Bildschirm (Laptops), sonst 900
+        val screen = runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds.height }
+            .getOrDefault(900)
+        val state = rememberWindowState(width = 560.dp, height = minOf(900, screen - 16).coerceAtLeast(480).dp)
         Window(
             onCloseRequest = {
                 core.liveStop()

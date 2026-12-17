@@ -216,7 +216,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                 value = text,
                 onValueChange = { text = it },
                 placeholder = { Text("Idee oder Notiz … (@Name erwähnt jemanden)") },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).submitOnEnter { add() },
                 maxLines = 4,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
@@ -310,7 +310,10 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                     OutlinedTextField(
                         value = edit,
                         onValueChange = { edit = it.take(500) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().submitOnEnter {
+                            if (edit.isNotBlank() && edit != n.text) app.saveNote(band, demo.id, n.copy(text = edit.trim()))
+                            editing = null
+                        },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )
                     MentionChips(others) { n -> edit = appendMention(edit, n) }

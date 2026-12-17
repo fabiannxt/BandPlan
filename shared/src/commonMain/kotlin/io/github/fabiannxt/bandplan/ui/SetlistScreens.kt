@@ -342,7 +342,12 @@ private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen
                         onValueChange = { title = it.take(80) },
                         label = { Text("Titel") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = doneKeyboard(),
+                        keyboardActions = doneAction(title.isNotBlank()) { onDone(); onOpen(app.createSetlist(band, title.trim())) },
+                        modifier = Modifier.fillMaxWidth().submitOnEnter(title.isNotBlank()) {
+                            onDone()
+                            onOpen(app.createSetlist(band, title.trim()))
+                        },
                     )
                     connected.forEach { (id, name) ->
                         OutlinedButton(onClick = { service = id }, modifier = Modifier.fillMaxWidth()) {
@@ -407,6 +412,7 @@ private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen
 @Composable
 internal fun TitleDialog(heading: String, initial: String, onDone: (String?) -> Unit) {
     var title by remember { mutableStateOf(initial) }
+    fun save() { if (title.isNotBlank()) onDone(title.trim()) }
     AlertDialog(
         onDismissRequest = { onDone(null) },
         title = { Text(heading) },
@@ -416,11 +422,13 @@ internal fun TitleDialog(heading: String, initial: String, onDone: (String?) -> 
                 onValueChange = { title = it.take(80) },
                 label = { Text("Titel") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = doneKeyboard(),
+                keyboardActions = doneAction { save() },
+                modifier = Modifier.fillMaxWidth().submitOnEnter { save() },
             )
         },
         confirmButton = {
-            TextButton(onClick = { onDone(title.trim()) }, enabled = title.isNotBlank()) { Text("Speichern") }
+            TextButton(onClick = ::save, enabled = title.isNotBlank()) { Text("Speichern") }
         },
         dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Abbrechen") } },
     )
