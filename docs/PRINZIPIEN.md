@@ -108,6 +108,8 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - **Gibt es eine klare Empfehlung, keine Auswahlfrage stellen:** Empfehlung nennen und
   umsetzen. Fragen nur, wenn es wirklich ihre Entscheidung ist (Geschmack, Kosten,
   Datenschutz-Ausnahmen, Löschen von Funktionen).
+- **Frage ≠ Auftrag:** Nur umsetzen, was ausdrücklich gewünscht ist. Bei einer reinen Frage erst
+  antworten (gern mit Vorschlag) und auf das Ok warten.
 - **Viele Wünsche auf einmal** sind normal: alle abarbeiten, am Ende kurz je Punkt
   sagen, was jetzt geht und wo man es findet.
 - **Rückmeldung bei Fehlern ernst nehmen:** Ein gemeldeter Fehler wird nicht nur

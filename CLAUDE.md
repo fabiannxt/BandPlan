@@ -69,7 +69,10 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
 - Bei jedem Release `docs/UEBERGABE.md` mitpflegen.
 - Die Besitzerin ist eher Laie: Entscheidungen kurz und verständlich erklären
   und ihr die Programmierarbeit abnehmen.
-- Gibt es eine klare Empfehlung, keine Auswahlfrage stellen:
+- **Frage ≠ Auftrag (abgesprochen 17.12.2026):** Programmiert wird nur, was die Besitzerin
+  ausdrücklich als Funktion/Änderung wünscht. Stellt sie nur eine Frage („passiert X, wenn …?“),
+  erst beantworten (gern mit Vorschlag) und **auf ihr Ok warten** – nichts auf Vermutung umsetzen.
+- Bei einem Auftrag gilt: Gibt es eine klare Empfehlung, keine Auswahlfrage stellen:
   Empfehlung nennen und umsetzen. Fragen nur, wenn es wirklich ihre Entscheidung ist.
 - Sprache: Texte in der App auf Deutsch, in der Du-Form.
 - Testen: Bei jeder Änderung Build und Unit-Tests.

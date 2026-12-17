@@ -31,6 +31,11 @@ nächste Version** läuft noch mit dem alten Updater und kann die Daten ein letz
 der Besitzerin vorher erklärt: Ordner `BandPlan` in `%LOCALAPPDATA%` kopieren und die Kopie
 `BandPlan-Daten` nennen, dann aktualisieren. Am PC prüfen (Testschritt 167).
 
+**Mitglied entfernen (17.12.2026, noch nicht veröffentlicht, von der Besitzerin gewünscht):**
+Demo-Beiträge Entfernter verschwanden (Stand Entfernter wird nicht gelesen). Jetzt übernimmt der
+Entfernende sie (`Demos.adopt`), Namen in `BandInfo.formerNames`. Konkret: alter PC „fabs“ soll
+entfernt werden – erst nach dem nächsten Android-Release (sonst gehen seine Spuren verloren).
+
 **Stand der Veröffentlichung:**
 - **Android 0.16.3 und Windows 0.16.3** sind veröffentlicht (17.12., APK und MSI an v0.16.3). Bei HTTP 403 „Resource not
   accessible by integration“: einfach neu starten; hilft das nicht, Settings → Actions → General →
@@ -49,6 +54,7 @@ der Besitzerin vorher erklärt: Ordner `BandPlan` in `%LOCALAPPDATA%` kopieren u
 - Keine nackten `@Wörter` in Release-Notizen und Commits (Contributors-Problem).
 - Windows-Änderungen werden automatisch mitprogrammiert, „Release Windows“ nur auf Wunsch.
 - Ähnliche Stellen vorschlagen.
+- Frage ≠ Auftrag: bei reinen Fragen erst antworten, dann auf Ok warten.
 - iPhone-Test nur auf Wunsch („iPhone-Test“), gesammelt für alle Änderungen seitdem.
 - Auf CI-Screenshots reagieren.
 
