@@ -40,14 +40,14 @@ Stand: 17.12.2026
   App (Android `PlaybackService`, iPhone `IosNowPlaying`; Wegwischen = Stopp) und Windows-Updates.
   Workflows auf aktuelle Bausteine gehoben (Releases damit noch nicht gelaufen – beim nächsten
   Release genau hinsehen).
-- **Als Nächstes (von der Besitzerin, „hat Zeit bis die Releases fertig sind“):**
-  - **Bug Mischpult:** bei 8 Spuren gleichzeitig spielte manchmal eine Spur stark abgehackt
-    (nach Neustart eine andere); einzeln angespielt alles normal. Vermutung: Nachstellen
-    (`MixPlayer.tick`, Abstand > 120 ms → seekTo) springt bei einer Spur immer wieder.
-  - **Abspiel-Leiste auch auf der Song-Seite** zeigen, wenn etwas läuft (bisher dort ausgeblendet).
+- **Mischpult-Ruckeln (8 Spuren) und Abspiel-Leiste auf der Song-Seite:** umgesetzt 17.12.2026,
+  noch nicht veröffentlicht. Ruckeln: am echten Handy mit vielen Spuren noch prüfen.
 - **Windows-Updates (17.12.2026, auf `main`):** Abfrage bei GitHub höchstens 1×/Tag,
   Installation nur nach Bestätigung; neue Ausnahme in CLAUDE.md. Wirkt ab der ersten Windows-
   Version, die es enthält (0.16.0) – 0.14/0.15 muss man noch einmal von Hand aktualisieren.
+
+- **iPhone-Prüfung schneller (17.12.2026):** Simulator-Start nur bei Änderungen in `iosApp/`.
+  Erster Lauf damit noch beobachten.
 
 ## Bewusst nicht umgesetzt (von der Besitzerin abgelehnt)
 

@@ -121,8 +121,10 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
   versucht wurde).
 - **Prüfungen beim Programmieren (abgesprochen 17.12.2026):** Nach einem Push die
-  iPhone-Prüfung (Workflow „iPhone“) per geplanter Nachschau nach **20 min** ansehen
+  iPhone-Prüfung (Workflow „iPhone“) per geplanter Nachschau nach **12 min** ansehen
   (Releases weiterhin: iPhone nach ca. 45 min). Android-CI läuft in ~5 min.
+  Die iPhone-Prüfung baut und startet die App im Simulator nur, wenn sich `iosApp/` geändert
+  hat (sonst nur Tests, ~8–10 min); den vollen Durchlauf macht immer der Release iPhone.
 - **CI-Stand von der Besitzerin:** Schickt sie einen Screenshot/Text vom Actions-Stand, darauf
   reagieren (Fehler beheben) und die geplanten Nachschauen prüfen: überholte löschen,
   nötige anpassen oder neu anlegen.

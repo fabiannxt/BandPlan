@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### 17.12.2026 (Mischpult, Abspiel-Leiste)
+- **Mischpult:** Bei vielen Spuren (z. B. 8) spielte manchmal eine Spur abgehackt. Ursache: Die
+  Spuren wurden zu oft aneinander ausgerichtet. Jetzt nur noch bei deutlichem, anhaltendem
+  Abstand und je Spur höchstens alle 3 Sekunden.
+- **Abspiel-Leiste** unten jetzt auch auf der Seite des Songs, der gerade läuft.
+
 ### 17.12.2026 (Windows: Updates)
 - **Windows-App aktualisiert sich:** Beim Start schaut sie höchstens einmal am Tag bei GitHub
   nach einer neuen Version. Gibt es eine, fragt sie „Jetzt aktualisieren?“ – dann lädt sie die
