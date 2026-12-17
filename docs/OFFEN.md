@@ -3,9 +3,67 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 17.12.2026
+Stand: 18.12.2026
 
 ## Offen
+
+### NÄCHSTER AUFTRAG – abgestimmt am 18.12.2026, Start ab Mo 21.12. 14:00 (Claude-Limit)
+
+Die Besitzerin hat alles freigegeben: **alles in einem Durchgang programmieren, dann EIN Release
+Android + Windows.** Nicht mehr nachfragen, außer es tauchen echte neue Entscheidungen auf.
+**Arbeitsweise:** auf eigenem Zweig `feature/paket-dez` arbeiten, oft committen + pushen, diesen
+Abschnitt laufend mit dem Stand pflegen (was fertig, was offen). Erst wenn alles fertig und grün
+ist: in `main` zusammenführen, Version erhöhen, Release Android, danach Release Windows. So macht
+ein Abbruch (Limit) nichts kaputt. Nach jedem Feature Android-/Windows-CI auf dem Zweig prüfen.
+
+1. **Neuigkeiten an den Song-Kacheln (Demo-Tab):** Punkt mit Zahl der neuen Dinge (Kommentare,
+   Aufnahmen, Notizen …) je Song; verschwindet beim Öffnen. **Reihenfolge der Songs bleibt.**
+   (Heute zeigt nur die Navigationsleiste, dass es Neues gibt.)
+2. **iPhone komplett entfernen:** `iosApp/`, `iosMain`, Workflows `ios.yml` und
+   `release-iphone.yml`, SideStore-Quelle, iPhone-Teile in CLAUDE.md/PRINZIPIEN/ARCHITEKTUR/
+   UEBERGABE/TESTSCHRITTE. Ausdrücklich gewünscht (Ausnahme zu „keine Funktion entfernen“).
+   Regel „Android und iPhone gleicher Stand“ wird zu „Android und Windows gleicher Stand“.
+   Hinweis an die Besitzerin im Release: iPhone-App bekommt keine Updates mehr; das Mitglied
+   wechselt auf den PC, iPhone erst danach entfernen (Beiträge bleiben seit 0.16.4).
+3. **Windows wird vollwertig:** alle Funktionen, die am PC sinnvoll sind (Kalender, Setlisten,
+   Neuigkeiten, Einstellungen, Sicherung …). Fast alle Bildschirme sind schon gemeinsamer Code
+   (`AppRoot`); bisher nutzt Windows nur `DesktopRoot` (Demos).
+   - **Keine Benachrichtigungen am PC** (kein Hintergrund, kein Tray) – ausdrücklich okay.
+   - Fotos über Dateiauswahl statt Kamera. Sperrbildschirm-Steuerung/Vibration entfallen.
+   - Spotify/TIDAL-Anmeldung am PC über Loopback-Weiterleitung (`http://127.0.0.1:<port>/…`);
+     die Besitzerin muss die Adresse einmal im Spotify-Entwicklerbereich (und ggf. bei TIDAL)
+     eintragen – Schritt-für-Schritt erklären.
+   - **Kalender mit Outlook über Microsoft Graph** (OAuth PKCE, ohne SDK, ohne Secret). Konto:
+     privat oder Uni (kein Firmenkonto); Uni-Konten können Fremd-Apps sperren → dann Ersatz.
+     **Datenschutz (von der Besitzerin so freigegeben, in CLAUDE.md als Ausnahme eintragen):**
+     Lesen der Termine nur auf dem PC; an die Band weiter nur „belegt von–bis“. Beim Eintragen
+     einer Probe bekommt Microsoft **nur Zeitraum + Titel „Probe“** – kein Ort, keine
+     Teilnehmer, kein Bandname, keine Notizen. Keine anderen Daten an Microsoft.
+     Nur `login.microsoftonline.com` + `graph.microsoft.com`. Die Besitzerin (oder das Mitglied)
+     muss einmal eine kostenlose App-Registrierung bei Microsoft anlegen – anleiten.
+   - **Ersatz/zusätzlich: Kalender-Abo-Link (ICS)** von Outlook, nur lesen (falls Uni sperrt).
+4. **Klassisches Design wieder wählbar:** Einstellungen → Anzeige → Design: „TE“ und
+   „Klassisch“ (ohne „Nothing“). Gab es bis 15.12.2026 (siehe CHANGELOG „Nur noch TE-Design“;
+   alten Code ggf. per `git fetch --depth=…` aus der Geschichte holen). Alle Funktionen gleich,
+   nur Aussehen anders – auch die seit dem 15.12. neuen Bildschirme.
+5. **Audio-Notizen pro Song** auf der Notizen-Seite: aufnehmen, mit Text versehen, einklappen
+   und abhaken wie Textnotizen. **Ganze Band sieht sie.** Verschlüsselt hochladen wie
+   Demo-Aufnahmen (Bucket `bp-files`). Android und Windows.
+6. **Musik-Schnittmenge (Spotify UND TIDAL gleichwertig):** 5 Mitglieder, 4 mit Spotify, 1 mit
+   TIDAL. Spotify-Grenze: max. 5 Nutzer je Client-ID, Premium für die Besitzerin des Zugangs
+   (reicht). Spotify-eigene Listen (Mix der Woche, Daily Mix) evtl. nicht lesbar.
+   - Ablauf: Ein Mitglied startet, wählt eigene Playlists (wenn möglich auch Lieblingssongs) und
+     die **Genauigkeit k**. Alle anderen bekommen eine Mitteilung (Neuigkeiten/Benachrichtigung)
+     und wählen ihre Playlists aus ihrem eigenen Konto. Auswerten, sobald alle mitgemacht haben,
+     oder vorher per „Jetzt auswerten“.
+   - Ergebnis: **je eine Liste für „genau k“, „genau k+1“ … „genau n“ Leute** (jeder Song nur in
+     einer Liste). Bsp. k=3, 5 Teilnehmende → 3 Listen.
+   - Songs über Titel + Hauptkünstler abgleichen (normalisiert, „Remaster“ u. Ä. ignorieren),
+     nicht nur über Kennungen – wegen Fassungen und Spotify↔TIDAL.
+   - Ergebnislisten verhalten sich wie Setlisten (zu Spotify/TIDAL übertragen usw.).
+   - Songlisten gehen verschlüsselt an die Band, angezeigt wird nur das Ergebnis.
+   - TIDAL-API vorab prüfen (Playlists/Favoriten des Nutzers lesen); wenn nicht möglich,
+     Besitzerin informieren.
 
 ### Übergabe an den nächsten Chat (17.12.2026, 12:15)
 
