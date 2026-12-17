@@ -1,5 +1,15 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### 17.12.2026 (Wiedergabe-Anzeige, Mischpult zeigt echten Ton)
+- **Abspiel-Anzeige (Android, Sperrbildschirm/Benachrichtigung):** Knöpfe −10 s, +10 s und
+  Beenden erscheinen jetzt neben ⏯ (neuere Android-Versionen zeigten sie nicht). Statt des
+  Bandfotos ein Bild im Stil der App: Graphit, Punktraster, Wellenform in deiner Signalfarbe.
+- **Mischpult:** Der Punkt vor einer Spur leuchtet nur noch, wenn auf der Spur an dieser Stelle
+  wirklich Ton ist (z. B. Ableton-Spuren mit langen Pausen) – je lauter, desto kräftiger.
+  Dafür berechnet die App einmal je Aufnahme den Lautstärkeverlauf (ohne Mikrofon).
+
 ## 0.16.1 – 17.12.2026 (Android; iPhone folgt später)
 
 ### 17.12.2026 (Tabs: Griffbrett)

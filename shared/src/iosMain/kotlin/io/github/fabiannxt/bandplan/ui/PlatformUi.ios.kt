@@ -245,6 +245,34 @@ actual fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Un
 actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
     runCatching { Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()
 
+/** Lautstärkeverlauf über AVAudioFile (liefert Gleitkomma-Werte je Kanal). */
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+actual fun audioEnvelope(path: String): FloatArray? = runCatching {
+    val file = platform.AVFAudio.AVAudioFile(forReading = NSURL.fileURLWithPath(path), error = null)
+    val format = file.processingFormat
+    val channels = format.channelCount.toInt()
+    val window = (format.sampleRate / 10).toInt().coerceAtLeast(1)
+    val buffer = platform.AVFAudio.AVAudioPCMBuffer(pCMFormat = format, frameCapacity = window.toUInt())
+        ?: return@runCatching null
+    val out = ArrayList<Float>()
+    while (true) {
+        val ok = file.readIntoBuffer(buffer, frameCount = window.toUInt(), error = null)
+        val n = buffer.frameLength.toInt()
+        if (!ok || n == 0) break
+        val data = buffer.floatChannelData ?: break
+        var peak = 0f
+        for (c in 0 until channels) {
+            val ptr = data[c] ?: continue
+            for (i in 0 until n) {
+                val v = kotlin.math.abs(ptr[i])
+                if (v > peak) peak = v
+            }
+        }
+        out += peak.coerceAtMost(1f)
+    }
+    out.toFloatArray()
+}.getOrNull()
+
 /** Meldet das Ende einer Spur. */
 private class PlayerDelegate(val onEnd: () -> Unit) : NSObject(), AVAudioPlayerDelegateProtocol {
     override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) = onEnd()

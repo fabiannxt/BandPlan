@@ -73,6 +73,14 @@ class PlaybackService : Service() {
                 override fun onSkipToNext() = AudioHub.skip(SKIP)
                 override fun onSeekTo(pos: Long) = AudioHub.seekTo(pos)
                 override fun onStop() = stopAll()
+                // Eigene Knöpfe (Android 13+ zeigt nur diese neben ⏯): −10 s, +10 s, Beenden
+                override fun onCustomAction(action: String?, extras: android.os.Bundle?) {
+                    when (action) {
+                        ACTION_BACK -> AudioHub.skip(-SKIP)
+                        ACTION_FORWARD -> AudioHub.skip(SKIP)
+                        ACTION_STOP -> stopAll()
+                    }
+                }
             })
             isActive = true
         }
@@ -162,7 +170,7 @@ class PlaybackService : Service() {
                 .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, now.track)
                 .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, band?.title ?: "BandPlan")
                 .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, length)
-                .putBitmap(MediaMetadataCompat.METADATA_KEY_ART, cover(band?.photo))
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_ART, art(now))
                 .build(),
         )
         session.setPlaybackState(
@@ -173,6 +181,9 @@ class PlaybackService : Service() {
                         PlaybackStateCompat.ACTION_REWIND or PlaybackStateCompat.ACTION_FAST_FORWARD or
                         PlaybackStateCompat.ACTION_STOP,
                 )
+                .addCustomAction(PlaybackStateCompat.CustomAction.Builder(ACTION_BACK, "10 s zurück", R.drawable.ic_bp_back10).build())
+                .addCustomAction(PlaybackStateCompat.CustomAction.Builder(ACTION_FORWARD, "10 s vor", R.drawable.ic_bp_forward10).build())
+                .addCustomAction(PlaybackStateCompat.CustomAction.Builder(ACTION_STOP, "Beenden", R.drawable.ic_bp_close).build())
                 .setState(
                     if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
                     AudioHub.position(),
@@ -227,7 +238,7 @@ class PlaybackService : Service() {
             .setContentTitle(now.song)
             .setContentText(now.track)
             .setSubText(bandTitle ?: "BandPlan")
-            .setLargeIcon(cover(photo))
+            .setLargeIcon(art(now))
             .setContentIntent(content)
             .setDeleteIntent(action(ACTION_STOP, 4))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -255,14 +266,55 @@ class PlaybackService : Service() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** Bandbild (falls vorhanden), sonst das App-Symbol */
-    private var coverCache: Pair<String?, Bitmap?>? = null
-    private fun cover(photo: String?): Bitmap? {
-        coverCache?.let { if (it.first == photo) return it.second }
-        val bmp = photo?.let {
-            runCatching { java.util.Base64.getDecoder().decode(it).let { b -> BitmapFactory.decodeByteArray(b, 0, b.size) } }.getOrNull()
-        } ?: runCatching { BitmapFactory.decodeResource(resources, R.drawable.cover_bandplan) }.getOrNull()
-        coverCache = photo to bmp
+    /**
+     * Bild für die Wiedergabe-Anzeige (Android legt es als Hintergrund hinter die Steuerung):
+     * im Stil der App – Graphit, Punktraster, Wellenform in der Signalfarbe, „BP“-Punkte.
+     * Je Song eine eigene, gleichbleibende Wellenform. Kein Bandfoto (gewünscht 17.12.2026).
+     */
+    private var artCache: Pair<String, Bitmap>? = null
+    private fun art(now: NowPlaying): Bitmap {
+        val key = "${now.demoId}|${now.track}|${accent()}"
+        artCache?.let { if (it.first == key) return it.second }
+        val size = 512
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val accent = accent()
+        // Graphit mit leichtem Schimmer der Signalfarbe oben rechts
+        c.drawColor(0xFF161616.toInt())
+        p.shader = android.graphics.RadialGradient(
+            size * 0.8f, size * 0.1f, size * 0.9f,
+            (accent and 0x00FFFFFF) or 0x55000000, 0x00000000, android.graphics.Shader.TileMode.CLAMP,
+        )
+        c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), p)
+        p.shader = null
+        // Punktraster wie im App-Hintergrund
+        p.color = 0x22FFFFFF
+        var y = 16f
+        while (y < size) {
+            var x = 16f
+            while (x < size) { c.drawCircle(x, y, 2f, p); x += 32f }
+            y += 32f
+        }
+        // Wellenform in der Signalfarbe (aus dem Songnamen abgeleitet, immer gleich)
+        val rnd = java.util.Random(now.demoId.hashCode().toLong() * 31 + now.track.hashCode())
+        val bars = 40
+        val w = size / bars.toFloat()
+        val mid = size * 0.62f
+        for (i in 0 until bars) {
+            val env = kotlin.math.sin(Math.PI * (i + 0.5) / bars).toFloat()
+            val h = (0.15f + 0.85f * rnd.nextFloat()) * env * size * 0.28f + 6f
+            p.color = accent
+            p.alpha = 150 + rnd.nextInt(105)
+            c.drawRoundRect(i * w + w * 0.2f, mid - h, i * w + w * 0.8f, mid + h * 0.6f, w * 0.3f, w * 0.3f, p)
+        }
+        // „BP“-Punkte klein unten links
+        runCatching { BitmapFactory.decodeResource(resources, R.drawable.cover_bandplan) }.getOrNull()?.let { logo ->
+            val r = android.graphics.RectF(28f, size - 124f, 124f, size - 28f)
+            p.alpha = 255
+            c.drawBitmap(logo, null, r, p)
+        }
+        artCache = key to bmp
         return bmp
     }
 

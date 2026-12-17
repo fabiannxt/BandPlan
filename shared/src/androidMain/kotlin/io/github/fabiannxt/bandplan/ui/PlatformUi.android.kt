@@ -104,6 +104,71 @@ actual fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Un
 actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
     runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
 
+/** Lautstärkeverlauf über Androids eigene Decoder (MediaExtractor/MediaCodec). */
+actual fun audioEnvelope(path: String): FloatArray? = runCatching {
+    val ex = android.media.MediaExtractor()
+    ex.setDataSource(path)
+    val track = (0 until ex.trackCount).first {
+        ex.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+    }
+    ex.selectTrack(track)
+    val format = ex.getTrackFormat(track)
+    val codec = android.media.MediaCodec.createDecoderByType(format.getString(android.media.MediaFormat.KEY_MIME)!!)
+    codec.configure(format, null, null, 0)
+    codec.start()
+    var window = format.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE) / 10 *
+        format.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
+    val out = ArrayList<Float>()
+    var count = 0
+    var peak = 0
+    val info = android.media.MediaCodec.BufferInfo()
+    var inputDone = false
+    try {
+        while (true) {
+            if (!inputDone) {
+                val i = codec.dequeueInputBuffer(10_000)
+                if (i >= 0) {
+                    val n = ex.readSampleData(codec.getInputBuffer(i)!!, 0)
+                    if (n < 0) {
+                        codec.queueInputBuffer(i, 0, 0, 0, android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        inputDone = true
+                    } else {
+                        codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
+                        ex.advance()
+                    }
+                }
+            }
+            val o = codec.dequeueOutputBuffer(info, 10_000)
+            if (o == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                val f = codec.outputFormat
+                window = f.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE) / 10 *
+                    f.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
+            } else if (o >= 0) {
+                val buf = codec.getOutputBuffer(o)!!
+                buf.position(info.offset)
+                buf.limit(info.offset + info.size)
+                val shorts = buf.order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                while (shorts.hasRemaining()) {
+                    val v = kotlin.math.abs(shorts.get().toInt())
+                    if (v > peak) peak = v
+                    if (++count >= window) {
+                        out += peak / 32768f
+                        count = 0
+                        peak = 0
+                    }
+                }
+                codec.releaseOutputBuffer(o, false)
+                if (info.flags and android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+            }
+        }
+    } finally {
+        codec.stop()
+        codec.release()
+        ex.release()
+    }
+    out.toFloatArray()
+}.getOrNull()
+
 actual class NativePlayer actual constructor() {
     private var mp: MediaPlayer? = null
 

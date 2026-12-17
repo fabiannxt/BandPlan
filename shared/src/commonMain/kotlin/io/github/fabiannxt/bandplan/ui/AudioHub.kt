@@ -150,7 +150,13 @@ internal class MixPlayer {
         /** Wann diese Spur zuletzt nachgestellt wurde, und wie oft hintereinander sie daneben lag */
         internal var lastFix = 0L
         internal var offCount = 0
+        /** Lautstärkeverlauf (Wurzel-Skala je 100 ms), sobald berechnet; null = noch unbekannt */
+        var envelope by mutableStateOf<FloatArray?>(null)
+            internal set
     }
+
+    /** Berechnet die Lautstärkeverläufe nacheinander im Hintergrund (einmal je Datei, danach gemerkt). */
+    private val loudnessWorker = io.github.fabiannxt.bandplan.data.Worker(1)
 
     var channels by mutableStateOf<List<Channel>>(emptyList())
         private set
@@ -177,6 +183,10 @@ internal class MixPlayer {
         var loaded = 0
         sources.forEachIndexed { i, src ->
             val ch = chans[i]
+            loudnessWorker.execute {
+                val env = Loudness.envelope(src.path)
+                runOnMain { ch.envelope = env }
+            }
             val p = NativePlayer()
             ch.native = p
             p.start(src.path, onReady = { len ->

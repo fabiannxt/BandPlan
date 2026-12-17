@@ -22,6 +22,9 @@ gestartet; Ergebnis prüfen.
 - Workflows auf aktuelle GitHub-Bausteine; iPhone-Prüfung ohne Simulator-Start, wenn `iosApp/`
   unverändert (beim nächsten Release genau hinsehen).
 
+**Auf `main`, noch nicht veröffentlicht:** Abspiel-Anzeige mit eigenen Knöpfen und App-Bild
+(statt Bandfoto); Mischpult-Punkt nach echtem Ton (`Loudness`, `audioEnvelope` je Plattform).
+
 **Noch nicht umgesetzt / Lücken:**
 - iPhone: Antippen einer Benachrichtigung öffnet jetzt Song/Neuigkeiten (auf `main`, Swift-
   `NotifyDelegate`) – erreicht iPhones erst mit dem nächsten iPhone-Release.

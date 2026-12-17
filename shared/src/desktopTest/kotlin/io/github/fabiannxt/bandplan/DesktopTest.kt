@@ -58,6 +58,18 @@ class DesktopTest {
     }
 
     @Test
+    fun loudnessEnvelope() {
+        // 2 s Ton: etwa 20 Werte, alle deutlich hörbar; gemerkt neben der Datei
+        val wav = File(dir, "pegel.wav")
+        writeSineWav(wav, seconds = 2)
+        val env = io.github.fabiannxt.bandplan.ui.Loudness.envelope(wav.path) ?: error("kein Verlauf")
+        assertTrue(env.size in 19..21, "${env.size} Werte")
+        assertTrue(env.all { !io.github.fabiannxt.bandplan.ui.Loudness.silent(it) })
+        assertTrue(File(wav.path + ".pegel").exists())
+        assertTrue(io.github.fabiannxt.bandplan.ui.Loudness.silent(0.05f))
+    }
+
+    @Test
     fun updateVersions() {
         val u = io.github.fabiannxt.bandplan.desktop.DesktopUpdater
         assertTrue(u.newer("0.16.0", "0.15.0"))

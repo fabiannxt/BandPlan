@@ -49,6 +49,12 @@ expect fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Un
 /** Bild aus Bytes (PNG/JPEG) oder null. */
 expect fun decodeImage(bytes: ByteArray): ImageBitmap?
 
+/**
+ * Lautstärkeverlauf einer Tondatei: Spitzenwert (0..1) je 100 ms, oder null bei Fehlern.
+ * Dauert (Datei wird einmal ganz gelesen) – nur im Hintergrund aufrufen. Siehe [Loudness].
+ */
+expect fun audioEnvelope(path: String): FloatArray?
+
 /** Abspieler für eine Tonspur. Rückmeldungen kommen im Haupt-Thread. */
 expect class NativePlayer() {
     /**

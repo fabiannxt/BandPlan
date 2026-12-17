@@ -89,6 +89,30 @@ object DesktopAudio {
         }.getOrNull()
     }
 
+    /** Spitzenwert (0..1) je 100 ms, für die Mischpult-Anzeige. */
+    fun envelope(path: String): FloatArray? {
+        val exe = program ?: return null
+        return runCatching {
+            val p = ProcessBuilder(
+                exe, "-hide_banner", "-nostdin", "-loglevel", "error", "-i", path,
+                "-vn", "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "1", "-ar", "8000", "-",
+            ).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            val bytes = p.inputStream.readBytes()
+            p.waitFor()
+            val window = 800 * 2
+            FloatArray(bytes.size / window) { w ->
+                var peak = 0
+                var i = w * window
+                while (i + 1 < (w + 1) * window) {
+                    val s = (bytes[i + 1].toInt() shl 8) or (bytes[i].toInt() and 0xff)
+                    peak = maxOf(peak, kotlin.math.abs(s.toShort().toInt()))
+                    i += 2
+                }
+                peak / 32768f
+            }
+        }.getOrNull()
+    }
+
     /** Tonspur zum Hochladen vorbereiten (wie auf dem Handy). */
     fun prepare(path: String, tempDir: String): AudioResult {
         val file = File(path)

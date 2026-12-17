@@ -1241,15 +1241,22 @@ private fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<
                 )
                 val anySolo = mixer.channels.any { it.solo }
                 mixer.channels.forEach { ch ->
-                    // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet)
-                    val audible = !mixer.paused && !ch.mute && ch.volume > 0.01f && (!anySolo || ch.solo)
+                    // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –
+                    // und hat die Datei an dieser Stelle überhaupt Ton? Ableton-Spuren sind oft still)
+                    val level = Loudness.at(ch.envelope, mixer.position)
+                    val audible = !mixer.paused && !ch.mute && ch.volume > 0.01f && (!anySolo || ch.solo) &&
+                        !Loudness.silent(level)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier
                                 .padding(end = 6.dp)
                                 .size(8.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(if (audible) c.primary else c.outlineVariant),
+                                // Je lauter die Stelle, desto kräftiger der Punkt
+                                .background(
+                                    if (audible) c.primary.copy(alpha = (0.45f + 0.55f * (level ?: 1f)).coerceAtMost(1f))
+                                    else c.outlineVariant,
+                                ),
                         )
                         Text(
                             ch.name,
@@ -1279,7 +1286,7 @@ private fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<
                     }
                 }
                 Text(
-                    "● = gerade zu hören · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
+                    "● = gerade Ton auf der Spur · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
                     style = MaterialTheme.typography.labelSmall,
                     color = c.onSurfaceVariant,
                 )
