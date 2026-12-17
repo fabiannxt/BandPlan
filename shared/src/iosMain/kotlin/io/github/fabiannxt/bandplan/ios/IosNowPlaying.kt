@@ -13,7 +13,7 @@ import platform.MediaPlayer.MPNowPlayingInfoCenter
 import platform.MediaPlayer.MPNowPlayingInfoPropertyElapsedPlaybackTime
 import platform.MediaPlayer.MPNowPlayingInfoPropertyPlaybackRate
 import platform.MediaPlayer.MPRemoteCommandCenter
-import platform.MediaPlayer.MPRemoteCommandHandlerStatus
+import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 
 /**
  * Wiedergabe bei geschlossener App (abgesprochen 17.12.2026): Steuerung auf dem Sperrbildschirm
@@ -22,7 +22,7 @@ import platform.MediaPlayer.MPRemoteCommandHandlerStatus
 internal object IosNowPlaying {
     private var started = false
     private var shown = false
-    private val ok = MPRemoteCommandHandlerStatus.MPRemoteCommandHandlerStatusSuccess
+    private val ok = MPRemoteCommandHandlerStatusSuccess
 
     fun start() {
         if (started) return
