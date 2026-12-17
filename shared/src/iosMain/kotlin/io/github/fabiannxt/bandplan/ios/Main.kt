@@ -89,7 +89,16 @@ object BandPlanIos {
         )
     }
 
-    /** App im Hintergrund: nichts mehr tun (keine Hintergrund-Arbeit). */
+    /** Benachrichtigungen an? (Swift plant dann die Hintergrundaktualisierung ein) */
+    fun notifyOn(): Boolean = core.store.data.value.notify.on
+
+    /** Eingestellter Abstand in Minuten */
+    fun notifyMinutes(): Int = core.store.data.value.notify.intervalMin
+
+    /** Hintergrundaktualisierung von iOS: abgleichen und Neues melden (blockiert, nicht im Haupt-Thread). */
+    fun backgroundCheck() = core.backgroundCheck()
+
+    /** App im Hintergrund: nichts mehr tun (außer der Hintergrundaktualisierung für Benachrichtigungen). */
     fun background() {
         watchLock()
         visible?.cancel()

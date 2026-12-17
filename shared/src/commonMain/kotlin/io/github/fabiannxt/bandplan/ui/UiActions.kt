@@ -142,6 +142,9 @@ interface UiActions {
     fun transpose(demoId: String): Int
     fun setTranspose(demoId: String, steps: Int)
     /** Gemerkter Auf-/Zu-Zustand (null = noch nie geändert). */
+    /** Benachrichtigungen einstellen (schaltet die Abfrage im Hintergrund ein/aus). */
+    fun setNotify(settings: io.github.fabiannxt.bandplan.data.NotifySettings)
+
     fun fold(key: String): Boolean?
     fun setFold(key: String, value: Boolean)
     fun tabInstrument(): String

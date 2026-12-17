@@ -104,6 +104,20 @@ object IosPlatform : AppPlatform {
         topController()?.presentViewController(sheet, animated = true, completion = null)
     }
 
+    /** Benachrichtigung (abgesprochen 17.12.2026); iOS zeigt sie nur, solange die App nicht offen ist. */
+    override fun notify(key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String) {
+        val content = platform.UserNotifications.UNMutableNotificationContent()
+        // iOS kennt kein „auf dem Sperrbildschirm verbergen“ je Mitteilung → dann allgemein halten
+        content.title = if (hideOnLock) "BandPlan" else title
+        content.body = if (hideOnLock) lockText else text
+        content.userInfo = mapOf<Any?, Any?>("target" to target)
+        val request = platform.UserNotifications.UNNotificationRequest.requestWithIdentifier(
+            identifier = key, content = content, trigger = null,
+        )
+        platform.UserNotifications.UNUserNotificationCenter.currentNotificationCenter()
+            .addNotificationRequest(request, null)
+    }
+
     override fun openUrl(url: String): Boolean {
         val u = NSURL.URLWithString(url) ?: return false
         runOnMain { UIApplication.sharedApplication.openURL(u, options = emptyMap<Any?, Any>(), completionHandler = null) }

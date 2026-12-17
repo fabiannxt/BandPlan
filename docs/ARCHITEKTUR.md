@@ -204,3 +204,16 @@ Notizen/Kommentare/Blätter wie auf dem Handy). Der PC tritt per Einladungslink 
 - `desktopApp/`: nur Einstieg und Verpackung (Compose Desktop, MSI, ohne
   Administrator-Rechte, feste `upgradeUuid` für Updates). Bauen nur auf Windows.
 - Tests: `:shared:desktopTest` läuft im CI unter Linux (FFmpeg für Linux, `libpulse0`).
+
+## Benachrichtigungen (abgesprochen 17.12.2026)
+
+- Ohne Push-Dienst: Android `NewsWorker` (WorkManager, `app/…/data/Notify.kt`) bzw. iPhone
+  `BGAppRefreshTask` (`BandPlanApp.swift`) rufen im eingestellten Abstand
+  `AppCore.backgroundCheck()` auf: abgleichen, dann `Notifier` (gemeinsam) bestimmt Neues.
+- `Notifier.items` gibt jeder Neuigkeit anderer einen festen Schlüssel (z. B. `u:<Upload>`,
+  `mc:<Kommentar>` für Erwähnungen, `p:<Vorschlag#Fassung>`). `AppData.notifySeen` merkt
+  bekannte Schlüssel je Band; gemeldet wird nur Unbekanntes einer eingeschalteten Art.
+  Beim Abgleich in der offenen App werden alle Schlüssel als bekannt gemerkt.
+- Meldung über `AppPlatform.notify` (eine je Band, ersetzt die vorige), Antippen setzt
+  `NotifyOpen.target` → `AppRoot` öffnet Song bzw. Neuigkeiten. Windows: keine.
+- Einstellungen `NotifySettings` (nur auf dem Gerät), Bildschirm `ui/NotifyScreens.kt`.

@@ -1,0 +1,152 @@
+package io.github.fabiannxt.bandplan
+
+import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.NotifySettings
+import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.ProposalStatus
+import io.github.fabiannxt.bandplan.data.Proposals
+import io.github.fabiannxt.bandplan.data.Setlists
+import io.github.fabiannxt.bandplan.ui.localDateTime
+import io.github.fabiannxt.bandplan.ui.shortDateTimeText
+
+/**
+ * Benachrichtigungen (abgesprochen 17.12.2026): Was ist in einer Band neu?
+ * Jede Neuigkeit hat einen festen Schlüssel. Bereits bekannte Schlüssel merkt sich die App
+ * je Band ([io.github.fabiannxt.bandplan.data.AppData.notifySeen]); gemeldet wird nur, was
+ * noch nicht bekannt ist. Eigene Änderungen zählen nie. Alles wird nur auf dem Gerät berechnet.
+ */
+object Notifier {
+    enum class Kind { REHEARSAL, SONG, UPLOAD, COMMENT, NOTE, MENTION, SETLIST, MEMBER }
+
+    data class Item(val key: String, val kind: Kind, val text: String, val demoId: String? = null)
+
+    /** Alle Neuigkeiten-Kandidaten einer Band, die von anderen stammen. */
+    fun items(band: Band, me: Profile): List<Item> = buildList {
+        val names = band.members.mapValues { it.value.name }
+        fun nameOf(id: String) = names[id] ?: "Jemand"
+
+        // Mitglieder (auch Computer für Demos)
+        band.members.values.forEach { m -> add(Item("mb:${m.id}", Kind.MEMBER, "${m.name} ist der Band beigetreten")) }
+
+        // Proben
+        val views = Proposals.views(band, me)
+        views.forEach { v ->
+            val p = v.proposal
+            val whenText = shortDateTimeText(p.s)
+            if (!v.mine) {
+                add(Item("p:${p.answerKey}", Kind.REHEARSAL, "${v.byName} schlägt eine Probe vor: ${p.title}, $whenText"))
+                if (p.edits.isNotEmpty()) {
+                    add(Item("pe:${p.id}:${p.edits.size}", Kind.REHEARSAL, "Probe geändert: ${p.title}"))
+                }
+            }
+            if (v.status == ProposalStatus.ACCEPTED) {
+                add(Item("pa:${p.answerKey}", Kind.REHEARSAL, "Probe steht fest: ${p.title}, $whenText"))
+            }
+            v.no.filter { it != me.name }.forEach { who ->
+                add(Item("pn:${p.answerKey}:$who", Kind.REHEARSAL, "$who kann nicht: ${p.title}, $whenText"))
+            }
+        }
+        val allProposals = band.myProposals + band.members.values.flatMap { it.proposals }
+        band.info?.cancelled.orEmpty().forEach { id ->
+            val title = allProposals.firstOrNull { it.id == id }?.title ?: "Probe"
+            add(Item("px:$id", Kind.REHEARSAL, "Abgesagt: $title"))
+        }
+
+        // Demos
+        Demos.merge(band, me).forEach { d ->
+            if (d.creatorId != null && d.creatorId != me.id) {
+                add(Item("d:${d.id}", Kind.SONG, "Neuer Song: ${d.title}", d.id))
+            }
+            d.uploads.filter { it.by != me.id }.forEach { u ->
+                val track = d.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
+                add(Item("u:${u.id}", Kind.UPLOAD, "${nameOf(u.by)}: neue Aufnahme „$track“ in ${d.title}", d.id))
+            }
+            d.comments.filter { it.by != me.id && !it.deleted }.forEach { c ->
+                if (Demos.mentions(c.text, me.name)) {
+                    add(Item("mc:${c.id}", Kind.MENTION, "${nameOf(c.by)} erwähnt dich in ${d.title}: ${c.text}", d.id))
+                } else {
+                    add(Item("c:${c.id}", Kind.COMMENT, "${nameOf(c.by)} kommentiert ${d.title}: ${c.text}", d.id))
+                }
+            }
+            d.notes.filter { it.by != me.id && !it.deleted }.forEach { n ->
+                if (Demos.mentions(n.text, me.name)) {
+                    add(Item("mn:${n.id}", Kind.MENTION, "${nameOf(n.by)} erwähnt dich in ${d.title}: ${n.text}", d.id))
+                } else {
+                    add(Item("n:${n.id}", Kind.NOTE, "${nameOf(n.by)}: Notiz in ${d.title}: ${n.text}", d.id))
+                }
+            }
+        }
+
+        // Setlists: neue Listen anderer und Änderungen anderer an einer Liste
+        val lists = Setlists.merge(band, me)
+        lists.filter { it.creatorId != null && it.creatorId != me.id }.forEach { l ->
+            add(Item("s:${l.id}", Kind.SETLIST, "Neue Setlist: ${l.title}"))
+        }
+        band.members.values.forEach { m ->
+            m.setlists.forEach { part ->
+                val title = lists.firstOrNull { it.id == part.id }?.title ?: return@forEach
+                add(Item("sc:${part.id}:${m.id}:${part.hashCode()}", Kind.SETLIST, "${m.name} ändert die Setlist „$title“"))
+            }
+        }
+    }
+
+    fun enabled(s: NotifySettings, kind: Kind) = when (kind) {
+        Kind.REHEARSAL -> s.rehearsals
+        Kind.SONG -> s.songs
+        Kind.UPLOAD -> s.uploads
+        Kind.COMMENT -> s.comments
+        Kind.NOTE -> s.notes
+        Kind.MENTION -> s.mentions
+        Kind.SETLIST -> s.setlists
+        Kind.MEMBER -> s.members
+    }
+
+    /**
+     * Neue Einträge, die gemeldet werden sollen. Eine neue Liste meldet nicht zusätzlich
+     * ihre „Änderung“, ein neuer Song nicht zusätzlich seine erste Aufnahme.
+     */
+    fun fresh(items: List<Item>, seen: Set<String>, s: NotifySettings): List<Item> {
+        val new = items.filter { it.key !in seen }
+        val newLists = new.filter { it.key.startsWith("s:") }.map { it.key.removePrefix("s:") }.toSet()
+        val newSongs = new.filter { it.kind == Kind.SONG }.mapNotNull { it.demoId }.toSet()
+        return new.filter { item ->
+            enabled(s, item.kind) &&
+                !(item.key.startsWith("sc:") && item.key.split(':').getOrNull(1) in newLists) &&
+                !(item.kind == Kind.UPLOAD && item.demoId in newSongs && s.songs)
+        }
+    }
+
+    /** Text der Benachrichtigung: eine Neuigkeit ausgeschrieben, mehrere gezählt. */
+    fun summary(items: List<Item>): String {
+        if (items.size == 1) return items.single().text
+        val counts = items.groupingBy { it.kind }.eachCount()
+        return Kind.entries.mapNotNull { k ->
+            val n = counts[k] ?: return@mapNotNull null
+            when (k) {
+                Kind.MENTION -> if (n == 1) "@Dich erwähnt" else "$n× @Dich erwähnt"
+                Kind.REHEARSAL -> if (n == 1) "1 Neuigkeit zu Proben" else "$n Neuigkeiten zu Proben"
+                Kind.SONG -> if (n == 1) "1 neuer Song" else "$n neue Songs"
+                Kind.UPLOAD -> if (n == 1) "1 neue Aufnahme" else "$n neue Aufnahmen"
+                Kind.COMMENT -> if (n == 1) "1 Kommentar" else "$n Kommentare"
+                Kind.NOTE -> if (n == 1) "1 Notiz" else "$n Notizen"
+                Kind.SETLIST -> if (n == 1) "1 Neuigkeit zu Setlists" else "$n Neuigkeiten zu Setlists"
+                Kind.MEMBER -> if (n == 1) "1 neues Mitglied" else "$n neue Mitglieder"
+            }
+        }.joinToString(" · ")
+    }
+
+    /** Was Antippen öffnet: ein einzelner Song oder die Neuigkeiten. */
+    fun target(band: Band, items: List<Item>): String {
+        val demo = items.map { it.demoId }.distinct().singleOrNull()
+        return if (demo != null) "demo:${band.id}/$demo" else "news"
+    }
+
+    /** Liegt [ms] in den Ruhezeiten? (z. B. 22–8 Uhr, auch über Mitternacht) */
+    fun inQuietHours(s: NotifySettings, ms: Long): Boolean {
+        if (!s.quiet || s.quietFrom == s.quietTo) return false
+        val h = localDateTime(ms).hour
+        return if (s.quietFrom < s.quietTo) h in s.quietFrom until s.quietTo
+        else h >= s.quietFrom || h < s.quietTo
+    }
+}

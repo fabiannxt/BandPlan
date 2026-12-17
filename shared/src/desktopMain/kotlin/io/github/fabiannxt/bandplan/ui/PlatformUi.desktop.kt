@@ -91,6 +91,13 @@ actual fun rememberCalendarPermission(write: Boolean, onResult: (Boolean) -> Uni
     return remember { { current(false) } }
 }
 
+/** Die Windows-App benachrichtigt nicht (abgesprochen 17.12.2026). */
+@Composable
+actual fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Unit {
+    val current by rememberUpdatedState(onResult)
+    return remember { { current(false) } }
+}
+
 actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
     runCatching { org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()
 

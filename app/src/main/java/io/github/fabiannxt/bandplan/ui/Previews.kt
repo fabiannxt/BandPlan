@@ -96,6 +96,7 @@ private object FakeActions : UiActions {
     override fun setOpenList(listId: String?) = Unit
     override fun transpose(demoId: String) = 0
     override fun setTranspose(demoId: String, steps: Int) = Unit
+    override fun setNotify(settings: io.github.fabiannxt.bandplan.data.NotifySettings) = Unit
     override fun fold(key: String): Boolean? = null
     override fun setFold(key: String, value: Boolean) = Unit
     override fun uploads() = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())

@@ -88,6 +88,11 @@ class MainActivity : ComponentActivity() {
 
     /** Einladungslink oder Rücksprung aus der Spotify-/Tidal-Anmeldung. */
     private fun handle(intent: Intent?) {
+        // Angetippte Benachrichtigung: passende Stelle öffnen
+        intent?.getStringExtra(io.github.fabiannxt.bandplan.data.AndroidNotify.EXTRA_OPEN)?.let {
+            io.github.fabiannxt.bandplan.ui.NotifyOpen.target = it
+            intent.removeExtra(io.github.fabiannxt.bandplan.data.AndroidNotify.EXTRA_OPEN)
+        }
         val data = intent?.data ?: return
         if (data.host == "auth") app.finishMusicAuth(data.toString()) else invite = intent.dataString
     }

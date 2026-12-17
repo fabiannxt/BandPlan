@@ -78,4 +78,10 @@ private class AndroidPlatform(private val app: Application) : AppPlatform {
     override fun openUrl(url: String): Boolean = runCatching {
         app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
+
+    override fun notify(key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String) =
+        io.github.fabiannxt.bandplan.data.AndroidNotify.show(app, key, title, text, target, hideOnLock, lockText)
+
+    override fun scheduleBackground(on: Boolean, minutes: Int) =
+        io.github.fabiannxt.bandplan.data.AndroidNotify.schedule(app, on, minutes)
 }

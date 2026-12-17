@@ -435,3 +435,18 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      Hochladen → am Handy abspielbar.
 151. **Esc:** In einem Song Esc → zurück zur Liste.
 152. **Update:** Neuere MSI installieren → Daten (Profil, Band) bleiben.
+
+## Benachrichtigungen (Android und iPhone, zwei Geräte, Test-Band)
+
+153. **Frage nach dem Update:** App öffnen → „Benachrichtigungen?“ → Einschalten → Android
+     fragt nach der Berechtigung → erlauben. „Nein“ → kommt nicht wieder.
+154. **Einstellungen:** Benachrichtigungen an → Arten erscheinen (an: Songs, Erwähnungen);
+     „Wie oft nachschauen?“ steht auf 30 min, Hinweis zu Akku ist sichtbar; Abstand 15 min wählen.
+155. **Melden:** Handy A schließen. Handy B legt einen Song an und erwähnt A mit @Name → nach
+     spätestens etwa 15–30 min auf A eine Benachrichtigung „Testband: @Dich erwähnt · 1 neuer
+     Song“ → antippen → der Song öffnet sich.
+156. **Nicht doppelt, nichts Eigenes:** Erneut warten → keine zweite Meldung. A lädt selbst etwas
+     hoch → keine Meldung auf A.
+157. **Aus heißt aus:** Benachrichtigungen aus → B ändert etwas → auf A kommt nichts.
+158. **Ruhezeiten und Sperrbildschirm:** Ruhezeit um die aktuelle Stunde → nichts; danach
+     gesammelt. „Auf dem Sperrbildschirm verbergen“ → gesperrt nur „Neues in deiner Band“.

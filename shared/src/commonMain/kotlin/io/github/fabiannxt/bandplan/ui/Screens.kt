@@ -467,6 +467,8 @@ fun SettingsScreen(
         }
         if (chooseWrite) WriteCalendarChooser(app) { chooseWrite = false }
 
+        NotifySection(app, data)
+
         SectionTitle("Musikdienste") {
             InfoButton(
                 "Spotify und Tidal",

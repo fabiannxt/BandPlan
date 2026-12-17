@@ -16,14 +16,16 @@ Stand: 17.12.2026
   PC einer Band beitritt, sollten alle Handys 0.14.0 haben, sonst warten ältere Versionen
   bei Proben auf die Zustimmung des PCs. Gibt es iPhones in der Band → iPhone-Release
   empfehlen.
-- **Benachrichtigungen (entschieden 17.12.2026: Variante 3 „selbst nachschauen“):**
-  Android WorkManager ~alle 15–30 min, iPhone Hintergrundaktualisierung (unzuverlässig),
-  Windows keine. Kein neuer Dienst, keine Google-Dienste. Einstellungen je Art, je Band,
-  Ruhezeiten, Sperrbildschirm. Plan der Besitzerin zusammengefasst, wartet auf ihr Okay.
+- **Benachrichtigungen umgesetzt (17.12.2026, auf `main`, noch nicht veröffentlicht):**
+  Hintergrund-Abfrage (Android WorkManager, iPhone BGAppRefreshTask), Abstand einstellbar
+  (Standard 30 min), aus = keine Abfrage. Standard an: neue Songs, Erwähnungen; alles andere
+  aus, aber einschaltbar. Am echten Handy noch nicht ausprobiert (Testschritte 153–158).
+  iPhone: Antippen öffnet nur die App (nicht die Stelle).
 - **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
   was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
-- **Noch nicht veröffentlicht (auf `main`):** Wischen in „Mein Kalender“, in Blättern und
-  Setlists; Enter speichert; Mischpult-Markierung; Pfeiltasten und Fensterhöhe am PC.
+- **Noch nicht veröffentlicht (auf `main`):** Benachrichtigungen; Wischen in „Mein Kalender“,
+  in Blättern und Setlists; Enter speichert; Mischpult-Markierung; Pfeiltasten und
+  Fensterhöhe am PC.
   Kommt mit dem nächsten Release. Windows-Release nur, wenn sie es ausdrücklich sagt.
 - Zweig `windows` (Entwicklung) liegt noch auf GitHub; Löschen ist aus der
   Claude-Umgebung nicht erlaubt. Kann die Besitzerin auf GitHub löschen, schadet aber nicht.

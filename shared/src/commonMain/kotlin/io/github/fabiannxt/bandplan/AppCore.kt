@@ -98,6 +98,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                 b.copy(myLinks = b.myLinks.mapKeys { (k, v) -> if ('|' in k) k else linkKey(k, v.service) })
             })
         }
+        // Benachrichtigungen an: Abfrage im Hintergrund sicherstellen (z. B. nach einem Update)
+        store.data.value.notify.let { if (it.on) platform.scheduleBackground(true, it.intervalMin) }
         // Ältere Profile bekommen nachträglich ihre Unterschrift-Schlüssel
         val profile = store.data.value.profile
         if (profile != null && profile.priv.isEmpty()) {
@@ -179,21 +181,81 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     /** Regelmäßig (Sicherheitsnetz), solange die App offen ist: Änderungen der anderen holen. */
     fun poll() = worker.execute {
         sync.poll()
+        // Was man in der offenen App sieht, wird später nicht mehr gemeldet
+        checkNews(notify = false)
         syncRehearsals()
         cleanupDemoFiles()
         if (store.data.value.pendingFileRemovals.isNotEmpty()) removePendingFiles()
         if (nowMs() - lastFullMusic > MUSIC_ALL_MS) syncMusic()
     }
 
+    /** Ist die App gerade sichtbar? (dann keine Benachrichtigungen) */
+    @kotlin.concurrent.Volatile
+    private var visible = false
+
+    /**
+     * Hintergrund (Android: WorkManager, iPhone: Hintergrundaktualisierung): abgleichen und
+     * Neues melden. Blockiert bis fertig; nicht im Haupt-Thread aufrufen.
+     */
+    fun backgroundCheck() {
+        val s = store.data.value.notify
+        if (!s.on || Notifier.inQuietHours(s, nowMs())) return
+        runCatching { sync.refreshAll() }
+        checkNews(notify = !visible)
+    }
+
+    /** Neuigkeiten je Band bestimmen, bei [notify] melden, und als bekannt merken. */
+    private fun checkNews(notify: Boolean) {
+        val data = store.data.value
+        val me = data.profile ?: return
+        val s = data.notify
+        val seenNow = HashMap<String, Set<String>>()
+        for (band in data.bands) {
+            val items = Notifier.items(band, me)
+            val seen = data.notifySeen[band.id]
+            // Erstes Mal (neue Band oder gerade eingeschaltet): nur merken, nichts melden
+            if (seen != null && notify && s.on && band.id !in s.mutedBands) {
+                val fresh = Notifier.fresh(items, seen, s)
+                if (fresh.isNotEmpty()) {
+                    platform.notify(
+                        key = band.id,
+                        title = band.title,
+                        text = Notifier.summary(fresh),
+                        target = Notifier.target(band, fresh),
+                        hideOnLock = s.hideContent,
+                        lockText = "Neues in deiner Band",
+                    )
+                }
+            }
+            seenNow[band.id] = items.map { it.key }.toSet()
+        }
+        if (seenNow != data.notifySeen) store.update { it.copy(notifySeen = seenNow) }
+    }
+
+    override fun setNotify(settings: io.github.fabiannxt.bandplan.data.NotifySettings) {
+        val old = store.data.value.notify
+        store.update { it.copy(notify = settings, notifyAsked = true) }
+        // Aus = gar nicht mehr im Hintergrund nachschauen; neuer Abstand = neu einplanen
+        if (settings.on != old.on || settings.intervalMin != old.intervalMin) {
+            platform.scheduleBackground(settings.on, settings.intervalMin)
+        }
+        // Beim Einschalten: aktuellen Stand als bekannt merken (nichts Altes melden)
+        if (settings.on && !old.on) worker.execute { checkNews(notify = false) }
+    }
+
     /** App sichtbar: Sofort-Signale empfangen. */
     fun liveStart() = worker.execute {
+        visible = true
         // Beim Öffnen der App: alle Playlists einmal abgleichen (der erste Durchlauf von poll())
         lastFullMusic = 0
         realtime.start(store.data.value.bands.map { it.id })
     }
 
     /** App nicht mehr sichtbar: Verbindung schließen. */
-    fun liveStop() = worker.execute { realtime.stop() }
+    fun liveStop() = worker.execute {
+        visible = false
+        realtime.stop()
+    }
 
     override fun setTheme(mode: String) = store.update { it.copy(theme = mode) }
 

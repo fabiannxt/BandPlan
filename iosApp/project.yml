@@ -38,8 +38,10 @@ targets:
         UILaunchScreen:
           UIColorName: StartFarbe
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        # Eigene Aufnahmen spielen bei gesperrtem Bildschirm weiter (nur solange sie laufen)
-        UIBackgroundModes: [audio]
+        # Eigene Aufnahmen spielen bei gesperrtem Bildschirm weiter (nur solange sie laufen);
+        # fetch: Hintergrundaktualisierung für Benachrichtigungen (abgesprochen 17.12.2026)
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [io.github.fabiannxt.bandplan.neues]
         UIApplicationSupportsIndirectInputEvents: true
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false

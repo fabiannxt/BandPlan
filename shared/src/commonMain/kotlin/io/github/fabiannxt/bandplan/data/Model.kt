@@ -272,6 +272,39 @@ data class AppData(
     val writeCalendarId: Long? = null,
     /** Von BandPlan geschriebene Termine: "bandId/vorschlagsId" → Termin. */
     val written: Map<String, WrittenEvent> = emptyMap(),
+    /** Benachrichtigungen (nur auf diesem Handy). */
+    val notify: NotifySettings = NotifySettings(),
+    /** Schon einmal gefragt, ob Benachrichtigungen an sollen? */
+    val notifyAsked: Boolean = false,
+    /** Schon bekannte Neuigkeiten je Band (Schlüssel, siehe Notifier) – nie zweimal melden. */
+    val notifySeen: Map<String, Set<String>> = emptyMap(),
+)
+
+/**
+ * Benachrichtigungen (abgesprochen 17.12.2026). Standard: aus; einmal eingeschaltet melden
+ * nur neue Songs und Erwähnungen, alles andere kann man dazuschalten.
+ */
+@Serializable
+data class NotifySettings(
+    val on: Boolean = false,
+    val rehearsals: Boolean = false,
+    val songs: Boolean = true,
+    val uploads: Boolean = false,
+    val comments: Boolean = false,
+    val notes: Boolean = false,
+    val mentions: Boolean = true,
+    val setlists: Boolean = false,
+    val members: Boolean = false,
+    /** Bands ohne Benachrichtigungen (Raum-Kennungen) */
+    val mutedBands: Set<String> = emptySet(),
+    /** Ruhezeiten: in dieser Zeit nichts melden, danach gesammelt */
+    val quiet: Boolean = false,
+    val quietFrom: Int = 22,
+    val quietTo: Int = 8,
+    /** Auf dem Sperrbildschirm nur „Neues in deiner Band“ zeigen */
+    val hideContent: Boolean = false,
+    /** Wie oft im Hintergrund nachgeschaut wird (Minuten, mindestens 15). Standard: 30. */
+    val intervalMin: Int = 30,
 )
 
 /** Farbe für Termine im eigenen Kalender ([key] = Farb-Schlüssel des Kalenders, falls vorhanden). */

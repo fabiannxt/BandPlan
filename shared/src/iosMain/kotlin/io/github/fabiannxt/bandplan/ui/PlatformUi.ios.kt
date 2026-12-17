@@ -232,6 +232,16 @@ actual fun rememberCalendarPermission(write: Boolean, onResult: (Boolean) -> Uni
     return { IosCalendar.requestAccess { granted -> runOnMain { current(granted) } } }
 }
 
+@Composable
+actual fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Unit {
+    val current by rememberUpdatedState(onResult)
+    return {
+        platform.UserNotifications.UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
+            platform.UserNotifications.UNAuthorizationOptionAlert or platform.UserNotifications.UNAuthorizationOptionSound,
+        ) { granted, _ -> runOnMain { current(granted) } }
+    }
+}
+
 actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
     runCatching { Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()
 

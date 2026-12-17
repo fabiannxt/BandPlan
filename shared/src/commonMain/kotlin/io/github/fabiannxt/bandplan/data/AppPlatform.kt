@@ -60,6 +60,19 @@ interface AppPlatform {
     fun shareText(text: String, title: String)
     /** Adresse in passender App oder im Browser öffnen; false = ging nicht. */
     fun openUrl(url: String): Boolean
+
+    /**
+     * Benachrichtigung zeigen (eine je Band, [key] ersetzt die vorige). [target] sagt, was
+     * Antippen öffnet ("news" oder "demo:Band/Song"). [hideOnLock]: auf dem Sperrbildschirm
+     * nur [lockText] zeigen. Ohne Benachrichtigungen (Windows): nichts tun.
+     */
+    fun notify(key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String) {}
+
+    /**
+     * Regelmäßige Abfrage im Hintergrund ein-/ausschalten (Android: WorkManager), etwa alle
+     * [minutes] Minuten. Aus = es wird gar nicht mehr im Hintergrund nachgeschaut.
+     */
+    fun scheduleBackground(on: Boolean, minutes: Int) {}
 }
 
 /** Feste Einstellungen der App (aus dem Build). */

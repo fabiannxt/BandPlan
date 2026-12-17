@@ -150,6 +150,27 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         }
     }
 
+    // Einmal nach dem Update fragen, ob Benachrichtigungen an sollen (nicht gleichzeitig mit der Kalender-Frage)
+    if (!(data.writeCalendar == null && hasRehearsal)) NotifyQuestion(app, data)
+
+    // Benachrichtigung angetippt: passende Stelle öffnen
+    LaunchedEffect(NotifyOpen.target) {
+        val t = NotifyOpen.target ?: return@LaunchedEffect
+        NotifyOpen.target = null
+        stack.clear()
+        stack.add(Screen.Home)
+        if (t.startsWith("demo:")) {
+            val (bandId, demoId) = t.removePrefix("demo:").split('/', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+            if (data.bands.any { it.id == bandId }) {
+                app.store.update { it.copy(currentBand = bandId) }
+                stack.add(Screen.Demos(bandId))
+                stack.add(Screen.Demo(bandId, demoId))
+            }
+        } else {
+            stack.add(Screen.News)
+        }
+    }
+
     /** Warntext, wenn jemand zu den Terminen des Entwurfs laut Kalender nicht kann. */
     fun conflictText(band: Band, d: io.github.fabiannxt.bandplan.data.Draft): String? {
         val start = nowMs()

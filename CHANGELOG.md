@@ -11,6 +11,20 @@
 - **Windows-App:** Fenster passt sich der Bildschirmhöhe an (Laptops); Enter lädt im
   Hochlade-Dialog hoch.
 
+### 17.12.2026 (Benachrichtigungen)
+- **Benachrichtigungen** (Android und iPhone; nicht Windows): Einstellungen → Benachrichtigungen.
+  BandPlan schaut im Hintergrund nach Neuem und meldet es zusammengefasst je Band; Antippen
+  öffnet den Song bzw. die Neuigkeiten. Eigene Änderungen werden nie gemeldet, nichts doppelt.
+- Einstellbar: welche Arten (an: neue Songs, Erwähnungen; aus, aber einschaltbar: Aufnahmen,
+  Kommentare, Notizen, Proben, Setlists, Mitglieder), welche Bands, **wie oft nachgeschaut
+  wird** (15 min bis 4 Std., Standard 30 min, mit Hinweis zu Akku und Daten), Ruhezeiten,
+  Inhalt auf dem Sperrbildschirm verbergen.
+- Sind Benachrichtigungen aus, schaut BandPlan im Hintergrund gar nicht nach. Nach dem Update
+  fragt die App einmal, ob sie sie einschalten soll.
+- Kein neuer Dienst: Es werden nur eure verschlüsselten Daten geholt, der Text entsteht auf dem
+  Handy. Android: neue Berechtigung „Benachrichtigungen“. iPhone: Mitteilungen erlauben,
+  „Hintergrundaktualisierung“ muss an sein; iOS bestimmt selbst, wie oft es nachschaut.
+
 ### 17.12.2026 (Blätter, Setlists, Mischpult, Pfeiltasten)
 - **Blätter eines Songs:** In der Ansicht nach links/rechts wischen wechselt zwischen
   Songtext, Akkorde und Tabs (nicht beim Bearbeiten).

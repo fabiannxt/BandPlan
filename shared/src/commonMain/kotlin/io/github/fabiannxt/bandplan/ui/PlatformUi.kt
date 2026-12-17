@@ -42,6 +42,10 @@ expect fun rememberPhotoPicker(onResult: (String?) -> Unit): () -> Unit
 @Composable
 expect fun rememberCalendarPermission(write: Boolean, onResult: (Boolean) -> Unit): () -> Unit
 
+/** Benachrichtigungen erlauben lassen (Android 13+, iPhone). Ergebnis true = erlaubt. */
+@Composable
+expect fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Unit
+
 /** Bild aus Bytes (PNG/JPEG) oder null. */
 expect fun decodeImage(bytes: ByteArray): ImageBitmap?
 

@@ -37,6 +37,11 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   für Setlists ↔ Playlists. Zugangsdaten bleiben nur auf dem Handy und kommen
   nicht in die Sicherungsdatei. Album-Cover nur von deren Bild-Servern
   (`*.scdn.co`, `*.spotifycdn.com`, `*.tidal.com`), nur im Arbeitsspeicher.
+  **Zusätzlich abgesprochen (17.12.2026):** Benachrichtigungen ohne Push-Dienst: Android
+  WorkManager (AndroidX) bzw. iPhone-Hintergrundaktualisierung holen im eingestellten Abstand
+  (Standard 30 min, mindestens 15) dieselben verschlüsselten Stände; der Text entsteht auf dem
+  Gerät. Sind Benachrichtigungen aus, wird im Hintergrund **gar nicht** nachgeschaut.
+  Kein Vordergrunddienst, kein Google/FCM, kein UnifiedPush.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

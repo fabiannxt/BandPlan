@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Eigene Termine lesen, um "belegt von–bis" zu berechnen.
          Nur lesen, nie schreiben. Titel verlassen das Handy nie. -->
@@ -17,6 +18,17 @@
     <!-- Nur für die Verbindung zur bandeigenen Supabase-Datenbank
          (mit der Besitzerin abgesprochen). Alles ist Ende-zu-Ende-verschlüsselt. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Benachrichtigungen bei Neuem in der Band (abgesprochen 17.12.2026). Nur wenn in den
+         Einstellungen eingeschaltet; Android 13+ fragt einmal nach. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Bringt WorkManager (Abfrage im Hintergrund, etwa alle 15–30 min) selbst mit:
+         RECEIVE_BOOT_COMPLETED = nach einem Neustart weiter nachschauen,
+         WAKE_LOCK = Handy während der kurzen Abfrage wach halten,
+         ACCESS_NETWORK_STATE = nur nachschauen, wenn Internet da ist.
+         Nicht gebraucht und deshalb entfernt: Vordergrunddienst (kein Dauer-Symbol). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <application
         android:name=".BandPlanApp"
