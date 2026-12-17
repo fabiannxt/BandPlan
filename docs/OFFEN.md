@@ -11,10 +11,7 @@ Stand: 17.12.2026
 
 **iPhone-Test nur auf Wunsch (neu, 17.12.2026):** Die iPhone-Prüfung läuft nicht mehr bei jedem
 Push, sondern erst, wenn die Besitzerin „iPhone-Test“/„Apple-Test“ sagt (`gh workflow run ios.yml`).
-**Noch nicht auf dem iPhone geprüft** (beim nächsten iPhone-Test alles auf einmal):
-- Swift-`NotifyDelegate` (Tippen auf Benachrichtigung), `IosNowPlaying` (Sperrbildschirm),
-  `audioEnvelope` (Mischpult-Pegel) – der volle Lauf `50038671677` kam nicht zustande (GitHub hatte 15 min keinen Mac frei).
-- Neues Mischpult `MixEngine.ios.kt` (AVAudioEngine, alle Spuren im selben Takt).
+**Noch nicht auf dem iPhone geprüft:** nichts (Stand 0.16.5, iPhone-Test und Release iPhone grün).
 
 **Mischpult neu (17.12.2026, in 0.16.3 Android/Windows):** Spuren liefen leicht versetzt (ein
 Abspieler je Spur). Jetzt `MixEngine`: Android/Windows mischen selbst (`PcmMixLoop`, ein
@@ -37,18 +34,10 @@ Entfernende sie (`Demos.adopt`), Namen in `BandInfo.formerNames`. Konkret: alter
 entfernt werden – erst, wenn die Besitzerin 0.16.4 installiert hat.
 
 **Stand der Veröffentlichung:**
-- **Android und Windows 0.16.4** sind veröffentlicht (17.12.). **0.16.5** (nur iPhone-Fix) für das iPhone-Release gestartet ~15:01. Bei HTTP 403 „Resource not
+- **Android und Windows 0.16.4** sind veröffentlicht (17.12.). **0.16.5** (nur iPhone-Fix) ist die Grundlage des iPhone-Release. Bei HTTP 403 „Resource not
   accessible by integration“: einfach neu starten; hilft das nicht, Settings → Actions → General →
   Workflow permissions = „Read and write“ prüfen.
-- **iPhone/SideStore 0.15.0.** Alles danach ist auf `main`, aber nicht veröffentlicht:
-  - Wiedergabe bei geschlossener App und Sperrbildschirm-Steuerung
-  - Antippen einer Benachrichtigung öffnet die richtige Stelle
-  - Griffbrett bis Bund 20
-  - Mischpult-Pegel
-  - Mischpult ruckelt nicht mehr
-  - Mischpult deckungsgleich (0.16.3)
-  - Mitglied entfernen behält Beiträge (0.16.4)
-  - Abspiel-Leiste auf der Song-Seite
+- **iPhone/SideStore 0.16.5** ist veröffentlicht (17.12., IPA an v0.16.5) – auf demselben Stand wie Android.
 
 **Neue Absprachen in diesem Chat (alle in CLAUDE.md):**
 - Release-Meldung immer mit kurzer Liste der Änderungen.
@@ -81,8 +70,11 @@ entfernt werden – erst, wenn die Besitzerin 0.16.4 installiert hat.
 - Neue Abspiel-Anzeige auf One UI (Knöpfe −10/+10/Beenden, App-Bild)
 - Mischpult-Pegel mit Ableton-Spuren
 
-**Wartet auf andere:** Kalender bei Paul (Pixel 10, „keine Kalender gefunden“). Gebraucht wird
-seine Zeile „Diagnose: …“ (Mein Kalender → Aktualisieren).
+**Wartet auf andere:** Kalender bei Paul (Pixel 10, Android 17 = API 37, Google Kalender). Diagnose:
+Lesen/Schreiben ja, Kalenderspeicher erreichbar, aber 0 Kalender und 0 Termine; Sync-Einstellungen
+laut Paul korrekt. Vermutung: BandPlan und Google Kalender in verschiedenen Bereichen
+(Arbeitsprofil, Privater Bereich, zweiter Nutzer). Paul soll das prüfen. Vorschlag an die
+Besitzerin (wartet auf ihr Ok): Diagnose um Bereich/Profil und Anzahl sichtbarer Konten erweitern.
 
 **Sicherheit / „Contributors“ (geprüft 17.12.2026):** Es gab keinen fremden Zugriff.
 - Ursache: In den Notizen von v0.13.0 und v0.15.0 stand „@Name“/„@DICH“. GitHub hat deshalb
