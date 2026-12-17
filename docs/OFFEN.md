@@ -10,11 +10,12 @@ Stand: 16.12.2026
 - **Noch nicht veröffentlicht (auf `main`):** Wiedergabe läuft beim Sperren
   des iPhones weiter; Mac-Typ beim iPhone-Release wählbar, Standard jetzt `macos-26`.
   Kommt mit dem nächsten Release.
-- **Idee in Besprechung (17.12.2026), noch nichts umsetzen:** Demos am Windows-PC
-  hochladen (direkt aus Ableton). Vorschlag: kleine Windows-App aus `shared/`
-  (Compose Desktop), PC wird per Einladungslink/QR-Code verbunden. Offene Fragen an die
-  Besitzerin: PC als eigenes Mitglied oder als zweites Gerät, Umfang (nur Demos oder
-  ganze App), Ausnahme von der Regel „Android und iPhone gleich“.
+- **Windows-App für Demos (geplant 17.12.2026, noch nicht begonnen):** Demos am PC
+  hören und hochladen (direkt aus Ableton). Entschieden: PC tritt als **eigenes Mitglied**
+  per Einladungslink bei; Umfang erst **nur Demos** (später evtl. mehr); Windows ist
+  **Ausnahme** von „Android und iPhone gleich“. Vorgehen vorgeschlagen (Desktop-Ziel in
+  `shared/`, Modul `desktopApp/`, Audio über Windows Media Foundation, Workflow
+  „Release Windows“), wartet auf ihr Okay zum Start.
 - **Kalender bei Paul** (Pixel 10, Google Kalender, „keine Kalender gefunden“):
   Vorschläge sind gegeben, wir warten auf seine Zeile „Diagnose: …“
   (Mein Kalender → Aktualisieren).

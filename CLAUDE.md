@@ -67,6 +67,8 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   *und* iPhone. Die iPhone-Prüfung (Workflow „iPhone“) wird bei Änderungen nicht mehr
   abgebrochen; schlägt sie fehl, wird es sofort behoben. Nur das Bauen/Veröffentlichen
   ist getrennt.
+  **Ausnahme Windows (abgesprochen 17.12.2026):** Eine Windows-App kann vorerst nur Demos
+  (hören, hochladen); der PC tritt als eigenes Mitglied bei. Sie muss nicht alles können.
 - **Keine bestehende Funktion entfernen**, solange die Besitzerin das nicht ausdrücklich
   sagt – auch nicht beim Umbauen oder Aufräumen. Vor jedem Commit im Diff prüfen,
   ob etwas Bedienbares wegfällt.
