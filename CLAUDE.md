@@ -121,7 +121,8 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   weiterarbeiten und per geplanter Nachschau (send_later) prüfen – Android nach 5 min,
   dann alle 5 min; iPhone nach ca. 45 min, dann alle 20 min (geändert 16.12.2026:
   so wenige Nachschauen wie möglich, spart Claude-Kontingent). Fertig → Besitzerin kurz
-  benachrichtigen. Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
+  benachrichtigen, **immer mit einer kurzen Liste, was sich in diesem Release geändert hat**
+  (abgesprochen 17.12.2026). Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
   3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
   versucht wurde).
 - **Prüfungen beim Programmieren (abgesprochen 17.12.2026):** Nach einem Push die
