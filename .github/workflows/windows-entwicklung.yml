@@ -21,6 +21,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Bibliothek für FFmpeg unter Linux (nur für die Tests)
+        run: sudo apt-get install -y -qq libpulse0 >/dev/null
       - name: Bauen und Unit-Tests (gemeinsamer Teil, Android, Windows-Teil)
         run: ./gradlew --no-daemon :shared:desktopTest :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :desktopApp:compileKotlinJvm :app:compileDebugKotlin
       - name: Fehlgeschlagene Tests anzeigen
