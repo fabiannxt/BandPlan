@@ -533,7 +533,10 @@ private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDism
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (confirmRemove) {
-                    Text("Wirklich aus „${band.title}“ entfernen? Die Person sieht die Band dann nicht mehr.")
+                    Text(
+                        "Wirklich aus „${band.title}“ entfernen? Die Person sieht die Band dann nicht mehr. " +
+                            "Ihre Songs, Aufnahmen und Kommentare bleiben für die Band erhalten.",
+                    )
                 } else {
                     TextButton(onClick = {
                         if (app.setCoFounder(band, member.pub, !isCo)) onDismiss()

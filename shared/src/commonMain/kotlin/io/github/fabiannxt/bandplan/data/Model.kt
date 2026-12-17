@@ -153,6 +153,8 @@ data class BandInfo(
     val grants: List<Grant> = emptyList(),
     /** Öffentliche Schlüssel entfernter Mitglieder. */
     val removed: List<String> = emptyList(),
+    /** Namen entfernter Mitglieder (Mitglieds-ID → Name), damit „von …“ bei ihren Beiträgen bleibt. */
+    val formerNames: Map<String, String> = emptyMap(),
     /** Band aufgelöst (nur der Gründer darf das). */
     val deleted: Boolean = false,
     /** Von Gründer/Co-Gründer gelöschte Proben (Vorschlags-IDs). */

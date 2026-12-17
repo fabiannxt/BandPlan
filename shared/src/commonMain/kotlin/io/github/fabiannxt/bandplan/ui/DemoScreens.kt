@@ -85,7 +85,7 @@ private fun date(ms: Long) = shortDateTimeText(ms)
 private fun megabytes(bytes: Long) = oneDecimal(bytes / 1024.0 / 1024.0) + " MB"
 
 private fun nameOf(band: Band, me: Profile, id: String) =
-    if (id == me.id) me.name else band.members[id]?.name ?: "?"
+    if (id == me.id) me.name else band.members[id]?.name ?: band.info?.formerNames?.get(id) ?: "Ehemaliges Mitglied"
 
 /** Versionsnummer innerhalb der Spur (v1 = älteste). */
 private fun versionOf(demo: DemoView, u: TrackUpload) =

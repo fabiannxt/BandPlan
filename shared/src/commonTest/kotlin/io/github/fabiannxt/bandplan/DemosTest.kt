@@ -180,4 +180,26 @@ class RoomTest {
         assertEquals(3000, view.sheetEdits[1].second.at)
         assertTrue(view.sheetEdits[1].second.added)
     }
+
+    @Test
+    fun entferntesMitgliedBeitraegeBleiben() {
+        // B hat einen eigenen Song mit zwei Aufnahmen und eine Aufnahme in A's Song; eine fremde
+        // Aufnahme hat B gelöscht – das zählt nach dem Übernehmen nicht (keine Gründer-Rechte für B)
+        var mine = Demos.create(emptyList(), "d1", "Song von A", 1)
+        mine = Demos.addUpload(mine, "d1", up("u1", "bass", "f1", 10))
+        var theirs = Demos.create(emptyList(), "d2", "Song von B", 2)
+        theirs = Demos.addUpload(theirs, "d2", up("u2", "bass", "f2", 20, "b"))
+        theirs = Demos.addUpload(theirs, "d2", up("u3", "gitarre", "f3", 21, "b"))
+        theirs = Demos.addUpload(theirs, "d1", up("u4", "gitarre", "f4", 22, "b"))
+        theirs = Demos.removeUpload(theirs, "d1", "u1", 30)
+
+        val adopted = Demos.adopt(mine, theirs, "b")
+        // B ist entfernt: sein Stand wird nicht mehr gelesen
+        val after = Demos.merge(band(adopted), me)
+        assertEquals(setOf("d1", "d2"), after.map { it.id }.toSet())
+        assertEquals("Song von B", after.first { it.id == "d2" }.title)
+        assertEquals(setOf("u2", "u3"), after.first { it.id == "d2" }.uploads.map { it.id }.toSet())
+        assertEquals(setOf("u1", "u4"), after.first { it.id == "d1" }.uploads.map { it.id }.toSet())
+        assertEquals("b", after.first { it.id == "d2" }.uploads.first().by)
+    }
 }

@@ -349,6 +349,53 @@ object Demos {
         }
     }
 
+    /**
+     * Mitglied wird entfernt (gewünscht 17.12.2026): Seine Demo-Beiträge (Songs, Spuren, Aufnahmen,
+     * Kommentare, Notizen, Texte) übernimmt, wer entfernt – sonst verschwänden sie für alle, weil
+     * der Stand entfernter Mitglieder nicht mehr gelesen wird. „von …“ bleibt erhalten.
+     * Löschungen des Entfernten werden nur für seine eigenen Aufnahmen übernommen, damit sie durch
+     * die Übernahme keine Gründer-Rechte bekommen.
+     */
+    fun adopt(mine: List<DemoPart>, theirs: List<DemoPart>, goneId: String): List<DemoPart> {
+        val byId = mine.associateBy { it.id }.toMutableMap()
+        theirs.forEach { t ->
+            val ownUploads = t.uploads.filter { it.by == goneId }.map { it.id }.toSet()
+            val tClean = t.copy(
+                deletedAt = 0,
+                removedUploads = t.removedUploads.filterKeys { it in ownUploads },
+            )
+            val m = byId[t.id]
+            byId[t.id] = if (m == null) tClean else combine(m, tClean)
+        }
+        // Reihenfolge: eigene zuerst wie bisher, übernommene hinten an
+        return mine.map { byId.getValue(it.id) } + theirs.map { it.id }.distinct().filter { id -> mine.none { it.id == id } }.map { byId.getValue(it) }
+    }
+
+    /** Zwei Fassungen desselben Songs zusammenlegen; je Eintrag gewinnt die neueste. */
+    private fun combine(a: DemoPart, b: DemoPart): DemoPart {
+        fun <T> newest(x: List<T>, y: List<T>, id: (T) -> String, at: (T) -> Long) =
+            (x + y).groupBy(id).map { (_, all) -> all.maxBy(at) }
+        val created = listOf(a.created, b.created).filter { it > 0 }.minOrNull() ?: 0
+        return a.copy(
+            created = created,
+            title = if (b.titleAt > a.titleAt) b.title else a.title,
+            titleAt = maxOf(a.titleAt, b.titleAt),
+            tracks = (a.tracks.values + b.tracks.values).groupBy { it.id }.mapValues { (_, d) -> d.maxBy { it.at } },
+            uploads = (a.uploads + b.uploads).distinctBy { it.id },
+            snapshots = (a.snapshots + b.snapshots).distinctBy { it.id },
+            removedSnapshots = b.removedSnapshots + a.removedSnapshots,
+            sections = newest(a.sections, b.sections, { it.id }, { it.at }),
+            sheetLog = (a.sheetLog + b.sheetLog).sortedBy { it.at },
+            songKey = if (b.songKeyAt > a.songKeyAt) b.songKey else a.songKey,
+            songKeyAt = maxOf(a.songKeyAt, b.songKeyAt),
+            notes = newest(a.notes, b.notes, { it.id }, { it.at }),
+            comments = newest(a.comments, b.comments, { it.id }, { it.at }),
+            removedUploads = b.removedUploads + a.removedUploads,
+            position = if (b.positionAt > a.positionAt) b.position else a.position,
+            positionAt = maxOf(a.positionAt, b.positionAt),
+        )
+    }
+
     /** Neue Reihenfolge der Demo-Liste (IDs von oben nach unten) */
     fun setPositions(mine: List<DemoPart>, ids: List<String>, now: Long): List<DemoPart> =
         ids.foldIndexed(mine) { i, acc, id -> upsert(acc, id) { it.copy(position = i.toDouble(), positionAt = now) } }

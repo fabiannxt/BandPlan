@@ -158,8 +158,21 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val info = currentInfo(band)
         val keys = band.admins - band.founderKey - memberPub
         val grants = Roles.rebuildGrants(band.id, band.founderKey, info.grants, keys, me.pub, me.priv)
+        // Seine Demo-Beiträge übernehmen, damit Songs und Aufnahmen für alle bleiben
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
+        val gone = fresh.members.values.firstOrNull { it.pub == memberPub }
+        if (gone != null && gone.demos.isNotEmpty()) {
+            store.update { d ->
+                d.copy(bands = d.bands.map {
+                    if (it.id == band.id) it.copy(myDemos = io.github.fabiannxt.bandplan.data.Demos.adopt(it.myDemos, gone.demos, gone.id)) else it
+                })
+            }
+        }
         worker.execute {
-            sync.publishInfo(band, info.copy(grants = grants, removed = (info.removed + memberPub).distinct()))
+            // Erst die übernommenen Beiträge hochladen, dann entfernen – so fehlt nie etwas
+            if (gone != null && gone.demos.isNotEmpty()) sync.publish(band)
+            val names = if (gone == null) info.formerNames else info.formerNames + (gone.id to gone.name)
+            sync.publishInfo(band, info.copy(grants = grants, removed = (info.removed + memberPub).distinct(), formerNames = names))
             sync.refresh(band)
         }
     }

@@ -1,5 +1,12 @@
 # Änderungen
 
+## Noch nicht veröffentlicht
+
+### 17.12.2026 (Mitglied entfernen behält seine Beiträge)
+- **Mitglied entfernen:** Songs, Aufnahmen, Kommentare, Notizen und Texte der Person bleiben für
+  die Band erhalten (bisher verschwanden sie). Wer entfernt, übernimmt sie; „von …“ zeigt weiter
+  ihren Namen.
+
 ## 0.16.3 – 17.12.2026 (Android und Windows; iPhone folgt später)
 
 - **Mischpult** spielt alle Spuren genau deckungsgleich (kein Versatz mehr).
