@@ -87,4 +87,7 @@ jobs:
           # Änderungen seit dem letzten Release aus dem CHANGELOG (Abschnitt bis zum vorigen Release)
           awk '/^## /{n++} n==1' CHANGELOG.md > notes.md || true
           [ -s notes.md ] || echo "Siehe CHANGELOG.md" > notes.md
+          # „@Name“ aus dem CHANGELOG nicht als GitHub-Erwähnung schreiben (sonst werden fremde
+          # GitHub-Konten benachrichtigt und als „Contributors“ angezeigt) → als Code `@Name`
+          sed -i -E 's/(^|[^`A-Za-z0-9])@([A-Za-z0-9_-]+)/\1`@\2`/g' notes.md
           gh release create "v$V" "BandPlan-$V.apk" --target "$GITHUB_SHA" --title "BandPlan $V" --notes-file notes.md
