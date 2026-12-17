@@ -23,13 +23,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Bauen und Unit-Tests (gemeinsamer Teil, Android, Windows-Teil)
         run: ./gradlew --no-daemon :shared:desktopTest :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :desktopApp:compileKotlinJvm :app:compileDebugKotlin
-      - name: Testberichte
+      - name: Fehlgeschlagene Tests anzeigen
         if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: testberichte
-          path: shared/build/reports/tests/
-          retention-days: 3
+        run: grep -h -A25 "<failure" shared/build/test-results/*/*.xml | head -200 || true
 
   windows:
     needs: linux
