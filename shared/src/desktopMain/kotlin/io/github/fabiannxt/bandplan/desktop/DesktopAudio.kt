@@ -23,8 +23,14 @@ object DesktopAudio {
 
     /** Pfad zum Programm (beim ersten Mal von JavaCPP aus der App entpackt). */
     private val program: String? by lazy {
-        runCatching { org.bytedeco.javacpp.Loader.load(org.bytedeco.ffmpeg.ffmpeg::class.java) }.getOrNull()
+        runCatching { org.bytedeco.javacpp.Loader.load(org.bytedeco.ffmpeg.ffmpeg::class.java) }
+            .onFailure { loadError = it.toString() + (it.cause?.let { c -> " / $c" } ?: "") }
+            .getOrNull()
     }
+
+    /** Warum FFmpeg nicht geladen werden konnte (für den Selbsttest). */
+    var loadError: String? = null
+        private set
 
     fun available() = program != null
 

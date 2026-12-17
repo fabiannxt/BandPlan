@@ -113,7 +113,7 @@ private fun selfTest(out: File): Int {
         val dir = File(DesktopPaths.temp).apply { mkdirs() }
         val wav = File(dir, "selbsttest.wav")
         writeSineWav(wav, seconds = 2)
-        check("FFmpeg vorhanden", DesktopAudio.available())
+        check("FFmpeg vorhanden", DesktopAudio.available(), DesktopAudio.loadError.orEmpty())
         val r = DesktopAudio.prepare(wav.path, dir.path)
         check("WAV → M4A", r is AudioResult.Ok && r.ext == "m4a" && r.bytes.size > 1000, r.toString())
         if (r is AudioResult.Ok) {

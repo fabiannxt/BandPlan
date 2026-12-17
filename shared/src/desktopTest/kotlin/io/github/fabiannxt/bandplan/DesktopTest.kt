@@ -20,7 +20,7 @@ class DesktopTest {
     fun wavBecomesM4a() {
         val wav = File(dir, "test.wav")
         writeSineWav(wav, seconds = 3)
-        assertTrue(DesktopAudio.available(), "FFmpeg fehlt")
+        assertTrue(DesktopAudio.available(), "FFmpeg fehlt: ${DesktopAudio.loadError}")
         val r = DesktopAudio.prepare(wav.path, dir.path) as? AudioResult.Ok
             ?: error("nicht umgewandelt")
         assertEquals("m4a", r.ext)
