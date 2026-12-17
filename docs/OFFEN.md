@@ -40,6 +40,15 @@ vielen Spuren.
 **Wartet auf andere:** Kalender bei Paul (Pixel 10, „keine Kalender gefunden“) – seine Zeile
 „Diagnose: …“ (Mein Kalender → Aktualisieren).
 
+**„Contributors“ bei Releases (geprüft 17.12.2026):** Kein fremder Zugriff. Ursache: In den
+Notizen von v0.13.0 und v0.15.0 stand „@Name“/„@DICH“ (aus dem CHANGELOG) → GitHub zeigt die
+gleichnamigen fremden Konten als Contributors und hat sie benachrichtigt. Alle 219 Commits sind
+von Claude bzw. github-actions, alle Abläufe von fabiannxt gestartet, keine PRs/Issues/Forks,
+alle Releases von github-actions. Künftige Notizen werden entschärft (`release.yml`). Die zwei
+alten Notizen zu bearbeiten wurde aus der Claude-Umgebung blockiert → Besitzerin kann das
+selbst (Release → Bearbeiten → `@Name` in Backticks) oder ausdrücklich darum bitten.
+Nicht prüfbar von hier: Mitarbeiter, Webhooks, Deploy-Keys, Secrets (Settings).
+
 **Aufräumen (nur die Besitzerin kann es):** Zweige `windows` und `medien` auf GitHub löschen
 (Branches → Mülleimer); schadet aber nicht, wenn sie bleiben.
 

@@ -57,6 +57,10 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   oder Testdaten aus echten Exporten. Testdaten immer künstlich erzeugen.
   Echte Exporte der Besitzerin nie ins Repository.
 - Der Signaturschlüssel kommt nie ins Repository.
+- **Keine GitHub-Erwähnungen (17.12.2026):** In Texten, die auf GitHub erscheinen (Release-
+  Notizen, Commit-Nachrichten), nie ein nacktes `@Wort` schreiben – GitHub hält das für ein
+  fremdes Konto, benachrichtigt es und zeigt es als „Contributor“. Im CHANGELOG `@Name` immer in
+  Backticks; `release.yml` setzt das zusätzlich automatisch um.
 
 ## Arbeitsweise
 

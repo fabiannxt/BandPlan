@@ -62,7 +62,7 @@ Einzelheiten:
   Tabs) und zwischen Setlists.
 - **Mischpult:** zeigt, welche Spuren gerade zu hören sind.
 - **Enter speichert** in Dialogen; **Einstellungen** lassen sich abschnittsweise einklappen.
-- **iPhone:** Absturzgefahr bei Erwähnungen (@Name) behoben.
+- **iPhone:** Absturzgefahr bei Erwähnungen (`@Name`) behoben.
 - **Windows-App:** Pfeiltasten ← →, Fenster passt sich der Bildschirmhöhe an.
 
 Einzelheiten:
@@ -77,7 +77,7 @@ Einzelheiten:
   Hochlade-Dialog hoch.
 
 ### 17.12.2026 (iPhone: Erwähnungen)
-- **iPhone:** Erwähnungen (@Name) wurden mit einer Technik gesucht, die das iPhone nicht kennt –
+- **iPhone:** Erwähnungen (`@Name`) wurden mit einer Technik gesucht, die das iPhone nicht kennt –
   in Songs mit Kommentaren oder Notizen anderer konnte die App abstürzen. Jetzt behoben
   (gleiche Lösung für alle Geräte).
 
@@ -156,7 +156,7 @@ Einzelheiten:
 - **„NEU“-Markierungen** für Songs, Aufnahmen, Kommentare und Notizen.
 - **Rückfrage und Rückgängig** beim Löschen.
 - **Songs und Spuren per Ziehen** sortieren.
-- **@Name erwähnen** in Kommentaren und Notizen – die Person sieht es in den Neuigkeiten.
+- **`@Name` erwähnen** in Kommentaren und Notizen – die Person sieht es in den Neuigkeiten.
 
 Einzelheiten:
 
@@ -172,9 +172,9 @@ Einzelheiten:
   „Rückgängig“ – erst dann wird wirklich gelöscht.
 - **Reihenfolge per Ziehen:** Songs und Spuren am Griff (≡) verschieben (flüssig, ohne
   Hängenbleiben); gilt für die ganze Band. „Gesamt“ bleibt oben.
-- **Erwähnen mit @Name:** In Kommentaren und Notizen jemanden erwähnen – unter dem Eingabefeld
-  stehen Knöpfe „@Name“. Die erwähnte Person sieht es in den Neuigkeiten und auf der
-  Song-Kachel („@DICH“); Erwähnungen sind farbig hervorgehoben.
+- **Erwähnen mit `@Name`:** In Kommentaren und Notizen jemanden erwähnen – unter dem Eingabefeld
+  stehen Knöpfe „`@Name`“. Die erwähnte Person sieht es in den Neuigkeiten und auf der
+  Song-Kachel („`@DICH`“); Erwähnungen sind farbig hervorgehoben.
 
 ## 0.12.1 – 16.12.2026
 
