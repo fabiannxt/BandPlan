@@ -468,3 +468,6 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 165. **Windows-Update:** Startseite → „Nach Updates suchen“ → mit neuester Version: „Du hast die
      neueste Version“; mit älterer: Hinweis „Version … ist da“ → „Jetzt aktualisieren“ → App
      schließt sich, Installation läuft, danach neue Version mit allen Daten.
+166. **Mischpult deckungsgleich:** Song mit 8 Ableton-Spuren → „Mischpult“ ▶ → kein Versatz, kein
+     Flanger/Hall-Effekt zwischen den Spuren; mehrmals springen, Pause/Weiter, Solo/Stumm → bleibt
+     deckungsgleich. Auch mit App im Hintergrund und auf Windows/iPhone.

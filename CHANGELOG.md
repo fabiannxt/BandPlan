@@ -1,5 +1,13 @@
 # Änderungen
 
+## Noch nicht veröffentlicht
+
+### 17.12.2026 (Mischpult spielt deckungsgleich)
+- **Mischpult:** Die Spuren laufen jetzt genau zusammen. Bisher hatte jede Spur ihren eigenen
+  Abspieler; die starteten nie ganz gleichzeitig, und bei 8 Spuren war der Versatz deutlich zu
+  hören. Jetzt mischt die App alle Spuren selbst zu einem Ton – auf Android, iPhone und Windows.
+  Springen, Pause und Lautstärke wirken auf alle Spuren gleichzeitig.
+
 ## 0.16.2 – 17.12.2026 (Android; iPhone und Windows folgen später)
 
 ### 17.12.2026 (Wiedergabe-Anzeige, Mischpult zeigt echten Ton)

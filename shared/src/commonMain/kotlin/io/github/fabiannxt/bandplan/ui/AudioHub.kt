@@ -97,7 +97,7 @@ object AudioHub {
     }
 
     /**
-     * Stelle aktualisieren und Mischpult-Spuren aneinander ausrichten – für Abspieler ohne
+     * Stelle aktualisieren und das Ende erkennen – für Abspieler ohne
      * sichtbare Oberfläche (App geschlossen); sonst übernimmt das [AudioHubTicker].
      */
     fun tick() {
@@ -135,7 +135,8 @@ internal fun AudioHubTicker() {
 
 /**
  * Mischpult: spielt alle Spuren eines Songs gleichzeitig, jede mit eigener Lautstärke,
- * Stumm (M) und Solo (S). Die Spuren werden laufend aneinander ausgerichtet.
+ * Stumm (M) und Solo (S). Alle Spuren laufen in EINEM Tonstrom ([MixEngine]) und bleiben
+ * dadurch genau deckungsgleich (vorher: ein Abspieler je Spur, leicht versetzt).
  */
 internal class MixPlayer {
     /** Eine Spur fürs Mischpult: Kennung, Name, Datei */
@@ -145,11 +146,7 @@ internal class MixPlayer {
         var volume by mutableStateOf(1f)
         var mute by mutableStateOf(false)
         var solo by mutableStateOf(false)
-        internal var native: NativePlayer? = null
         internal var length = 0L
-        /** Wann diese Spur zuletzt nachgestellt wurde, und wie oft hintereinander sie daneben lag */
-        internal var lastFix = 0L
-        internal var offCount = 0
         /** Lautstärkeverlauf (Wurzel-Skala je 100 ms), sobald berechnet; null = noch unbekannt */
         var envelope by mutableStateOf<FloatArray?>(null)
             internal set
@@ -157,6 +154,8 @@ internal class MixPlayer {
 
     /** Berechnet die Lautstärkeverläufe nacheinander im Hintergrund (einmal je Datei, danach gemerkt). */
     private val loudnessWorker = io.github.fabiannxt.bandplan.data.Worker(1)
+
+    private var engine: MixEngine? = null
 
     var channels by mutableStateOf<List<Channel>>(emptyList())
         private set
@@ -180,104 +179,82 @@ internal class MixPlayer {
         active = true
         val chans = sources.map { Channel(it.trackId, it.name) }
         channels = chans
-        var loaded = 0
         sources.forEachIndexed { i, src ->
             val ch = chans[i]
             loudnessWorker.execute {
                 val env = Loudness.envelope(src.path)
                 runOnMain { ch.envelope = env }
             }
-            val p = NativePlayer()
-            ch.native = p
-            p.start(src.path, onReady = { len ->
-                runOnMain {
-                    if (channels !== chans) return@runOnMain
-                    ch.length = len
-                    loaded++
-                    if (loaded == chans.size) begin()
-                }
-            }, onEnd = {
-                runOnMain {
-                    // Ende der längsten Spur = Song zu Ende
-                    if (channels === chans && ready && ch.length >= length) stop()
-                }
-            }, autoPlay = false)
         }
+        val e = MixEngine()
+        engine = e
         applyVolumes()
+        e.load(sources.map { it.path }) { lengths ->
+            if (channels !== chans || engine !== e) return@load
+            chans.forEachIndexed { i, ch -> ch.length = lengths.getOrElse(i) { 0L } }
+            begin()
+        }
     }
 
     private fun begin() {
         length = channels.maxOfOrNull { it.length } ?: 0
+        if (length <= 0) {
+            // Keine Spur ließ sich öffnen
+            stop()
+            return
+        }
         ready = true
         paused = false
-        channels.forEach { it.native?.seekTo(0) }
-        channels.forEach { it.native?.resume() }
+        position = 0
+        applyVolumes()
+        engine?.play()
     }
 
     fun toggle() {
         if (!ready) return
         if (paused) {
-            seek(position)
-            channels.filter { position < it.length }.forEach { it.native?.resume() }
+            if (position >= length) seek(0)
+            engine?.play()
             paused = false
         } else {
-            channels.forEach { it.native?.pause() }
+            engine?.pause()
             paused = true
         }
     }
 
     fun seek(ms: Long) {
-        position = ms
-        channels.forEach { ch ->
-            if (ms < ch.length) {
-                ch.native?.seekTo(ms)
-                if (!paused && ch.native?.isPlaying() == false) ch.native?.resume()
-            } else {
-                ch.native?.pause()
-            }
-        }
+        position = ms.coerceIn(0, maxOf(0, length))
+        engine?.seekTo(position)
     }
 
-    /** Zuletzt ausgerichtet (mehrere Taktgeber – Oberfläche, Hintergrund – sollen nicht doppelt wirken) */
+    /** Zuletzt nachgeschaut (mehrere Taktgeber – Oberfläche, Hintergrund – sollen nicht doppelt wirken) */
     private var lastTick = 0L
 
     fun tick() {
         if (!ready || paused) return
         val now = io.github.fabiannxt.bandplan.data.nowMs()
-        if (now - lastTick < 200) return
+        if (now - lastTick < 100) return
         lastTick = now
-        val lead = channels.maxByOrNull { it.length } ?: return
-        position = lead.native?.position() ?: position
-        // Auseinanderlaufen ausgleichen – aber behutsam: Bei vielen Spuren (z. B. 8) melden einzelne
-        // Abspieler ihre Stelle ungenau; ständiges Nachstellen machte eine Spur abgehackt.
-        // Darum erst bei deutlichem Abstand (> 200 ms), der zweimal hintereinander besteht,
-        // und je Spur höchstens alle 3 Sekunden.
-        channels.forEach { ch ->
-            if (ch === lead || position >= ch.length - 500) return@forEach
-            val p = ch.native?.position() ?: return@forEach
-            if (kotlin.math.abs(p - position) > 200) ch.offCount++ else ch.offCount = 0
-            if (ch.offCount >= 2 && now - ch.lastFix > 3_000) {
-                ch.native?.seekTo(position)
-                ch.lastFix = now
-                ch.offCount = 0
-            }
-        }
+        position = engine?.position() ?: position
+        // Ende der längsten Spur = Song zu Ende
+        if (length > 0 && position >= length - 20) stop()
     }
 
     fun applyVolumes() {
         val anySolo = channels.any { it.solo }
-        channels.forEach { ch ->
+        channels.forEachIndexed { i, ch ->
             val v = when {
                 anySolo -> if (ch.solo) ch.volume else 0f
                 ch.mute -> 0f
                 else -> ch.volume
             }
-            ch.native?.setVolume(v)
+            engine?.setVolume(i, v)
         }
     }
 
     fun stop() {
-        channels.forEach { it.native?.release() }
+        engine?.release()
+        engine = null
         channels = emptyList()
         active = false
         ready = false

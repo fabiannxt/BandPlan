@@ -13,7 +13,15 @@ Stand: 17.12.2026
 Push, sondern erst, wenn die Besitzerin „iPhone-Test“/„Apple-Test“ sagt (`gh workflow run ios.yml`).
 **Noch nicht auf dem iPhone geprüft** (beim nächsten iPhone-Test alles auf einmal):
 - Swift-`NotifyDelegate` (Tippen auf Benachrichtigung), `IosNowPlaying` (Sperrbildschirm),
-  `audioEnvelope` (Mischpult-Pegel) – der volle Lauf `50038671677` wurde dafür abgebrochen.
+  `audioEnvelope` (Mischpult-Pegel) – der volle Lauf `50038671677` kam nicht zustande (GitHub hatte 15 min keinen Mac frei).
+- Neues Mischpult `MixEngine.ios.kt` (AVAudioEngine, alle Spuren im selben Takt).
+
+**Mischpult neu (17.12.2026, noch nicht veröffentlicht):** Spuren liefen leicht versetzt (ein
+Abspieler je Spur). Jetzt `MixEngine`: Android/Windows mischen selbst (`PcmMixLoop`, ein
+AudioTrack bzw. eine Java-Sound-Leitung), iPhone über AVAudioEngine. Am Gerät prüfen
+(Testschritt 166). Falls danach noch ein fester kleiner Versatz bleibt: Am Handy in M4A
+umgewandelte Spuren (WAV > 20 MB) könnten am Anfang ~25–50 ms AAC-Einschwing-Stille haben,
+die MediaMuxer nicht vermerkt – dann bei der Umwandlung ausgleichen.
 
 **Stand der Veröffentlichung:**
 - **Android 0.16.2** ist veröffentlicht (17.12., APK an v0.16.2, Notizen ohne `@`). Der erste
