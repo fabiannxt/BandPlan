@@ -106,6 +106,6 @@ löschen (Branches → Mülleimer). Es schadet aber nicht, wenn sie bleiben.
   (Artefakte) lassen sich nicht herunterladen, Fehler deshalb im Protokoll ausgeben.
 - iOS/Kotlin-Native: Für Zeiger-Zugriffe (`ptr[i]`) `import kotlinx.cinterop.get` nötig.
   Enum-Werte aus Apple-Frameworks oft als eigener Import (z. B.
-  `platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess`). Kein `\\p{L}` in Regex
+  `platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess`). Kein `\p{L}` in Regex
   (stürzt auf dem iPhone ab).
 - Neue `UiActions`-Methoden auch in `app/.../Previews.kt` (Platzhalter) ergänzen.
