@@ -29,21 +29,23 @@ Stand: 17.12.2026
   mit Kommentaren/Notizen anderer (seit 0.13.0). Jetzt ohne Regex. iPhone-Release empfohlen.
 - **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
   was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
-- **Release 0.15.0 (alle drei, beauftragt 17.12.2026 09:06):** Ablauf: iPhone-Prüfung von
-  6824505 abwarten → Release Android → danach Release iPhone und Release Windows.
+- **0.15.0 ist veröffentlicht (17.12.2026):** Android, iPhone (SideStore) und Windows.
 - Zweig `windows` (Entwicklung) liegt noch auf GitHub; Löschen ist aus der
   Claude-Umgebung nicht erlaubt. Kann die Besitzerin auf GitHub löschen, schadet aber nicht.
 - **Kalender bei Paul** (Pixel 10, Google Kalender, „keine Kalender gefunden“):
   Vorschläge sind gegeben, wir warten auf seine Zeile „Diagnose: …“
   (Mein Kalender → Aktualisieren).
 
-- **Wiedergabe bei geschlossener App (17.12.2026, Zweig `medien`, noch nicht auf `main`):**
-  Android `PlaybackService` (Abspiel-Benachrichtigung, Sperrbildschirm, Kopfhörer), iPhone
-  `IosNowPlaying` (Sperrbildschirm/Kontrollzentrum). Wegwischen = Stopp. Wird nach dem
-  iPhone-Release 0.15.0 auf `main` gebracht (sonst nimmt die iPhone-Prüfung dem Release den Mac).
-- **Workflows auf neue Baustein-Fassungen umstellen** (`actions/setup-java@v5` usw., GitHub
-  warnt: v4 veraltet). Nach den laufenden Releases, zusammen mit `medien`.
-- **Windows-Updates (17.12.2026, Zweig `medien`):** Abfrage bei GitHub höchstens 1×/Tag,
+- **Noch nicht veröffentlicht (auf `main` seit 17.12.2026 ~10:55):** Wiedergabe bei geschlossener
+  App (Android `PlaybackService`, iPhone `IosNowPlaying`; Wegwischen = Stopp) und Windows-Updates.
+  Workflows auf aktuelle Bausteine gehoben (Releases damit noch nicht gelaufen – beim nächsten
+  Release genau hinsehen).
+- **Als Nächstes (von der Besitzerin, „hat Zeit bis die Releases fertig sind“):**
+  - **Bug Mischpult:** bei 8 Spuren gleichzeitig spielte manchmal eine Spur stark abgehackt
+    (nach Neustart eine andere); einzeln angespielt alles normal. Vermutung: Nachstellen
+    (`MixPlayer.tick`, Abstand > 120 ms → seekTo) springt bei einer Spur immer wieder.
+  - **Abspiel-Leiste auch auf der Song-Seite** zeigen, wenn etwas läuft (bisher dort ausgeblendet).
+- **Windows-Updates (17.12.2026, auf `main`):** Abfrage bei GitHub höchstens 1×/Tag,
   Installation nur nach Bestätigung; neue Ausnahme in CLAUDE.md. Wirkt ab der ersten Windows-
   Version, die es enthält (0.16.0) – 0.14/0.15 muss man noch einmal von Hand aktualisieren.
 
