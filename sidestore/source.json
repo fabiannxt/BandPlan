@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.15.0",
+          "buildVersion": "0.15.0",
+          "date": "2026-12-17",
+          "localizedDescription": "## 0.15.0 – 17.12.2026\n\n**Kurz zusammengefasst:**\n- **Benachrichtigungen** (Android und iPhone): BandPlan meldet Neues aus deiner Band – du\n  stellst ein, was, wie oft und wann nicht. Mit Test-Knopf.\n- **Wischen:** in „Mein Kalender“ (Wochen), in den Blättern eines Songs (Songtext, Akkorde,\n  Tabs) und zwischen Setlists.\n- **Mischpult:** zeigt, welche Spuren gerade zu hören sind.\n- **Enter speichert** in Dialogen; **Einstellungen** lassen sich abschnittsweise einklappen.\n- **iPhone:** Absturzgefahr bei Erwähnungen (@Name) behoben.\n- **Windows-App:** Pfeiltasten ← →, Fenster passt sich der Bildschirmhöhe an.\n\n## 0.14.0 – 17.12.2026\n\n**Kurz zusammengefasst:**\n- **Neu: Windows-App für Demos.** Tonspuren direkt am PC hören und hochladen, z. B. den\n  Export aus Ableton einfach ins Fenster ziehen – ohne Umweg über das Handy.\n- **Computer zählen nicht bei Proben:** Ein PC in der Band muss Proben nicht zustimmen und\n  erscheint nicht im Bandkalender.\n- **iPhone:** Wiedergabe läuft beim Sperren weiter.",
+          "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.15.0/BandPlan-0.15.0.ipa",
+          "size": 17194753,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.13.0",
           "buildVersion": "0.13.0",
           "date": "2026-12-16",
@@ -61,11 +70,11 @@
           "NSCalendarsFullAccessUsageDescription": "BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein."
         }
       },
-      "version": "0.13.0",
-      "versionDate": "2026-12-16",
-      "versionDescription": "## 0.13.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Mischpult:** alle Spuren eines Songs gleichzeitig, mit Lautstärke, Stumm und Solo.\n- **„NEU“-Markierungen** für Songs, Aufnahmen, Kommentare und Notizen.\n- **Rückfrage und Rückgängig** beim Löschen.\n- **Songs und Spuren per Ziehen** sortieren.\n- **@Name erwähnen** in Kommentaren und Notizen – die Person sieht es in den Neuigkeiten.\n\n## 0.12.1 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **App verlassen pausiert nur:** Beim Zurückkommen steht die Abspiel-Leiste noch an der\n  gleichen Stelle.\n- **Bildschirm sperren:** Die Wiedergabe läuft weiter (Android).\n- **Keine verwaisten Dateien:** Spur löschen und Band auflösen geben auch den Speicher auf\n  dem Server frei.\n\n## 0.12.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Aufnahmen laufen weiter,** wenn du den Song verlässt (solange die App offen ist), mit\n  kleiner Abspiel-Leiste über der Navigation.\n- **Einzelne Aufnahmen löschen** (Spur → „+“ → „Versionen“); gelöschte Aufnahmen und Songs\n  geben auch auf dem Server Speicherplatz frei.\n- **Untere Leisten gleich breit.**\n\n## 0.11.1 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Nach links wischen für die Notizen klappt jetzt überall** – auch wenn der Finger auf einer\n  Spur, einem Text oder einem Knopf beginnt (nur der Abspiel-Regler ist ausgenommen).\n- **Spuren: alles im „+“-Menü.** Aufnehmen, Datei hochladen, Verlauf, Herunterladen, Name und\n  Symbol ändern und Löschen stehen jetzt gemeinsam im „+“ an jeder Spur – kein langes\n  Drücken mehr nötig.\n\n## 0.11.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Nächste Proben als Karussell:** Auf der Startseite nach links/rechts wischen zeigt die\n  folgenden Proben; Punkte darunter zeigen, wo du bist.\n- **Notizen per Wischen:** In einem Song irgendwo nach links wischen öffnet die Notizen.\n- **Kommentare und Notizen verbunden:** Kommentare an Aufnahmen stehen jetzt auch bei den\n  Notizen (mit Spur und Zeit) und lassen sich überall abhaken. An der Spur sind sie immer\n  sichtbar – offene ausgeklappt, erledigte zugeklappt. Antippen spielt ab dieser Stelle.\n- **Ruhigere Spuren:** Statt vieler Symbole nur noch Abspielen und „+“ (Aufnehmen, Datei\n  hochladen, Verlauf). Dadurch wird der Spurname nicht mehr zusammengequetscht.\n- **Verlauf:** „Diese Version wieder verwenden“ steht in einer eigenen Zeile statt gequetscht.\n\n## 0.10.0 – 16.12.2026\n\n**Kurz zusammengefasst:**\n- **Kommentare mit Zeitmarke** an Demo-Spuren („1:23 – Bass hier zu laut“).\n- **Griffbilder** für Akkorde, mehrere Griffe pro Akkord zum Durchwechseln.\n- **Direkt in der App aufnehmen** (neue Berechtigung: Mikrofon, nur beim Aufnehmen).",
-      "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.13.0/BandPlan-0.13.0.ipa",
-      "size": 17004664
+      "version": "0.15.0",
+      "versionDate": "2026-12-17",
+      "versionDescription": "## 0.15.0 – 17.12.2026\n\n**Kurz zusammengefasst:**\n- **Benachrichtigungen** (Android und iPhone): BandPlan meldet Neues aus deiner Band – du\n  stellst ein, was, wie oft und wann nicht. Mit Test-Knopf.\n- **Wischen:** in „Mein Kalender“ (Wochen), in den Blättern eines Songs (Songtext, Akkorde,\n  Tabs) und zwischen Setlists.\n- **Mischpult:** zeigt, welche Spuren gerade zu hören sind.\n- **Enter speichert** in Dialogen; **Einstellungen** lassen sich abschnittsweise einklappen.\n- **iPhone:** Absturzgefahr bei Erwähnungen (@Name) behoben.\n- **Windows-App:** Pfeiltasten ← →, Fenster passt sich der Bildschirmhöhe an.\n\n## 0.14.0 – 17.12.2026\n\n**Kurz zusammengefasst:**\n- **Neu: Windows-App für Demos.** Tonspuren direkt am PC hören und hochladen, z. B. den\n  Export aus Ableton einfach ins Fenster ziehen – ohne Umweg über das Handy.\n- **Computer zählen nicht bei Proben:** Ein PC in der Band muss Proben nicht zustimmen und\n  erscheint nicht im Bandkalender.\n- **iPhone:** Wiedergabe läuft beim Sperren weiter.",
+      "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.15.0/BandPlan-0.15.0.ipa",
+      "size": 17194753
     }
   ],
   "news": []
