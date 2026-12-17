@@ -258,7 +258,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
         val top = stack.last()
         val onPlayingSong = (top as? DPage.Demo)?.demoId == AudioHub.now?.demoId
         val openPlaying: (NowPlaying) -> Unit = { n ->
-            if (data.bands.any { it.id == n.bandId }) go(DPage.Demo(n.bandId, n.demoId))
+            if (!onPlayingSong && data.bands.any { it.id == n.bandId }) go(DPage.Demo(n.bandId, n.demoId))
         }
         Box(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).fileDrop { dropped = it },
@@ -270,7 +270,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
                 }
                 UndoHost()
-                if (!onPlayingSong && AudioHub.now != null) MiniPlayer(openPlaying)
+                if (AudioHub.now != null) MiniPlayer(openPlaying)
             }
         }
     }

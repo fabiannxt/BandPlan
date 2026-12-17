@@ -147,6 +147,9 @@ internal class MixPlayer {
         var solo by mutableStateOf(false)
         internal var native: NativePlayer? = null
         internal var length = 0L
+        /** Wann diese Spur zuletzt nachgestellt wurde, und wie oft hintereinander sie daneben lag */
+        internal var lastFix = 0L
+        internal var offCount = 0
     }
 
     var channels by mutableStateOf<List<Channel>>(emptyList())
@@ -225,15 +228,28 @@ internal class MixPlayer {
         }
     }
 
+    /** Zuletzt ausgerichtet (mehrere Taktgeber – Oberfläche, Hintergrund – sollen nicht doppelt wirken) */
+    private var lastTick = 0L
+
     fun tick() {
         if (!ready || paused) return
+        val now = io.github.fabiannxt.bandplan.data.nowMs()
+        if (now - lastTick < 200) return
+        lastTick = now
         val lead = channels.maxByOrNull { it.length } ?: return
         position = lead.native?.position() ?: position
-        // Auseinanderlaufen ausgleichen (über 120 ms Abstand)
+        // Auseinanderlaufen ausgleichen – aber behutsam: Bei vielen Spuren (z. B. 8) melden einzelne
+        // Abspieler ihre Stelle ungenau; ständiges Nachstellen machte eine Spur abgehackt.
+        // Darum erst bei deutlichem Abstand (> 200 ms), der zweimal hintereinander besteht,
+        // und je Spur höchstens alle 3 Sekunden.
         channels.forEach { ch ->
-            if (ch !== lead && position < ch.length - 500) {
-                val p = ch.native?.position() ?: return@forEach
-                if (kotlin.math.abs(p - position) > 120) ch.native?.seekTo(position)
+            if (ch === lead || position >= ch.length - 500) return@forEach
+            val p = ch.native?.position() ?: return@forEach
+            if (kotlin.math.abs(p - position) > 200) ch.offCount++ else ch.offCount = 0
+            if (ch.offCount >= 2 && now - ch.lastFix > 3_000) {
+                ch.native?.seekTo(position)
+                ch.lastFix = now
+                ch.offCount = 0
             }
         }
     }

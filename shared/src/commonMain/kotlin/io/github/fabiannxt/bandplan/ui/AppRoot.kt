@@ -500,7 +500,8 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     // Kleine Abspiel-Leiste: überall, außer auf der Seite des Songs, der gerade läuft
     val onPlayingSong = (top as? Screen.Demo)?.demoId == AudioHub.now?.demoId
     val openPlaying: (NowPlaying) -> Unit = { n ->
-        if (data.bands.any { it.id == n.bandId }) go(Screen.Demo(n.bandId, n.demoId))
+        // Auf der Seite des laufenden Songs nichts tun, sonst Song öffnen
+        if (!onPlayingSong && data.bands.any { it.id == n.bandId }) go(Screen.Demo(n.bandId, n.demoId))
     }
     if (showNav) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -508,7 +509,8 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
             }
             UndoHost()
-            if (!onPlayingSong) MiniPlayer(openPlaying)
+            // Abspiel-Leiste überall, auch auf der Seite des laufenden Songs (gewünscht 17.12.2026)
+            MiniPlayer(openPlaying)
             BottomNav(
                 tabs = listOf(
                     NavTab(tabScreens[0], Icons.Default.Home),
@@ -530,7 +532,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             }
             Column(Modifier.navigationBarsPadding()) {
                 UndoHost()
-                if (!onPlayingSong && AudioHub.now != null) MiniPlayer(openPlaying)
+                if (AudioHub.now != null) MiniPlayer(openPlaying)
             }
         }
     }

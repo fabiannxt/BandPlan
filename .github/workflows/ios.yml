@@ -1,8 +1,10 @@
 name: iPhone
 
-# Prüft den gemeinsamen Teil auf dem iPhone-Simulator (Mac von GitHub),
-# baut die iPhone-App und startet sie im Simulator.
-# Sparsam: nur wenn sich gemeinsamer/iPhone-Code ändert, und beim Release.
+# Prüft den gemeinsamen Teil auf dem iPhone-Simulator (Mac von GitHub).
+# Die iPhone-App selbst (Swift-Rahmen, ~7 min) wird nur gebaut und im Simulator gestartet,
+# wenn sich iosApp/ geändert hat oder der Ablauf von Hand gestartet wird – sonst übernimmt
+# das der Release iPhone (abgesprochen 17.12.2026, spart Wartezeit).
+# Sparsam: nur wenn sich gemeinsamer/iPhone-Code ändert.
 on:
   push:
     branches: [main]
@@ -19,6 +21,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 50
+      - name: Hat sich der iPhone-Rahmen (iosApp/) geändert?
+        id: app
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" != "push" ] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
+            echo "bauen=ja" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BEFORE" "${{ github.sha }}" | grep -q '^iosApp/'; then
+            echo "bauen=ja" >> "$GITHUB_OUTPUT"
+          else
+            echo "bauen=nein" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -32,9 +47,10 @@ jobs:
       - name: Tests auf dem iPhone-Simulator
         run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
       - name: iPhone-App bauen und im Simulator starten
+        if: steps.app.outputs.bauen == 'ja'
         run: iosApp/build.sh sim
       - name: Bildschirmfoto aufheben
-        if: always()
+        if: always() && steps.app.outputs.bauen == 'ja'
         uses: actions/upload-artifact@v7
         with:
           name: iphone-bildschirm
