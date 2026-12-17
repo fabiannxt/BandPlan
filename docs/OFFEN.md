@@ -7,47 +7,33 @@ Stand: 17.12.2026
 
 ## Offen
 
-- **Windows-App 0.14.0 (fertig 17.12.2026, nur Demos):** Android 0.14.0 und die
-  Windows-MSI hängen am Release v0.14.0. Auf GitHub automatisch geprüft (Selbsttest,
-  Fenstertest), **am echten PC noch nicht ausprobiert** → Rückmeldung der Besitzerin
-  abwarten (Testschritte 143–152 in `docs/TESTSCHRITTE.md`). Ton über FFmpeg in der App
-  statt Windows Media Foundation (zuverlässiger ohne eigenen Windows-PC; ihr erklärt).
-- **iPhone-Release 0.14.0 noch nicht gemacht** (nur auf ausdrücklichen Wunsch): Bevor der
-  PC einer Band beitritt, sollten alle Handys 0.14.0 haben, sonst warten ältere Versionen
-  bei Proben auf die Zustimmung des PCs. Gibt es iPhones in der Band → iPhone-Release
-  empfehlen.
-- **Benachrichtigungen umgesetzt (17.12.2026, auf `main`, noch nicht veröffentlicht):**
-  Hintergrund-Abfrage (Android WorkManager, iPhone BGAppRefreshTask), Abstand einstellbar
-  (Standard 30 min), aus = keine Abfrage. Standard an: neue Songs, Erwähnungen; alles andere
-  aus, aber einschaltbar. Im App-Design (BP-Symbol, Signalfarbe), Knopf
-  „Test-Benachrichtigung“ (5 s verzögert). Am echten Handy noch nicht ausprobiert
-  (Testschritte 153–158). iPhone-Teil (BGTaskScheduler, UNUserNotificationCenter) nur per
-  CI gebaut – iPhone-Prüfung für dacf777 lief am 17.12. um 08:45.
-  iPhone: Antippen öffnet nur die App (nicht die Stelle).
-- **iPhone-Fehler gefunden (17.12.2026, behoben auf `main`):** Erwähnungen (@Name) nutzten
-  einen regulären Ausdruck mit `\p{L}`, den das iPhone nicht kennt → Absturzgefahr bei Songs
-  mit Kommentaren/Notizen anderer (seit 0.13.0). Jetzt ohne Regex. iPhone-Release empfohlen.
-- **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
-  was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
-- **0.15.0 ist veröffentlicht (17.12.2026):** Android, iPhone (SideStore) und Windows.
-- Zweig `windows` (Entwicklung) liegt noch auf GitHub; Löschen ist aus der
-  Claude-Umgebung nicht erlaubt. Kann die Besitzerin auf GitHub löschen, schadet aber nicht.
-- **Kalender bei Paul** (Pixel 10, Google Kalender, „keine Kalender gefunden“):
-  Vorschläge sind gegeben, wir warten auf seine Zeile „Diagnose: …“
-  (Mein Kalender → Aktualisieren).
+Stand der Veröffentlichung: **0.15.0** ist draußen (Android, iPhone/SideStore, Windows).
 
-- **Noch nicht veröffentlicht (auf `main` seit 17.12.2026 ~10:55):** Wiedergabe bei geschlossener
-  App (Android `PlaybackService`, iPhone `IosNowPlaying`; Wegwischen = Stopp) und Windows-Updates.
-  Workflows auf aktuelle Bausteine gehoben (Releases damit noch nicht gelaufen – beim nächsten
-  Release genau hinsehen).
-- **Mischpult-Ruckeln (8 Spuren) und Abspiel-Leiste auf der Song-Seite:** umgesetzt 17.12.2026,
-  noch nicht veröffentlicht. Ruckeln: am echten Handy mit vielen Spuren noch prüfen.
-- **Windows-Updates (17.12.2026, auf `main`):** Abfrage bei GitHub höchstens 1×/Tag,
-  Installation nur nach Bestätigung; neue Ausnahme in CLAUDE.md. Wirkt ab der ersten Windows-
-  Version, die es enthält (0.16.0) – 0.14/0.15 muss man noch einmal von Hand aktualisieren.
+**Fertig auf `main`, noch nicht veröffentlicht (kommt mit 0.16.0):**
+- Wiedergabe bei geschlossener App (Android `PlaybackService`, iPhone `IosNowPlaying`;
+  Wegwischen = Stopp).
+- Windows-App aktualisiert sich selbst (GitHub 1×/Tag, Installation nach Bestätigung) – wirkt
+  ab 0.16.0, 0.14/0.15 einmal von Hand aktualisieren.
+- Mischpult ruckelt nicht mehr bei vielen Spuren; Abspiel-Leiste auch auf der Song-Seite.
+- Workflows auf aktuelle GitHub-Bausteine; iPhone-Prüfung ohne Simulator-Start, wenn `iosApp/`
+  unverändert (beim nächsten Release genau hinsehen).
 
-- **iPhone-Prüfung schneller (17.12.2026):** Simulator-Start nur bei Änderungen in `iosApp/`.
-  Erster Lauf damit noch beobachten.
+**Noch nicht umgesetzt / Lücken:**
+- iPhone: Antippen einer Benachrichtigung öffnet nur die App, nicht den Song/die Neuigkeiten.
+- Windows-Fehler „Name der Spur bearbeiten geht nicht“: Ursache unklar, wartet auf genaue
+  Beschreibung der Besitzerin.
+- Optional später: schnellere Benachrichtigungen über eigenen Push-Dienst (UnifiedPush) –
+  bräuchte neue Ausnahme, nur bei Bedarf.
+
+**Am echten Gerät noch nicht ausprobiert:** Windows-App am PC (Testschritte 143–152, 165),
+Benachrichtigungen (153–158), Wiedergabe bei geschlossener App (159–164), Mischpult mit
+vielen Spuren.
+
+**Wartet auf andere:** Kalender bei Paul (Pixel 10, „keine Kalender gefunden“) – seine Zeile
+„Diagnose: …“ (Mein Kalender → Aktualisieren).
+
+**Aufräumen (nur die Besitzerin kann es):** Zweige `windows` und `medien` auf GitHub löschen
+(Branches → Mülleimer); schadet aber nicht, wenn sie bleiben.
 
 ## Bewusst nicht umgesetzt (von der Besitzerin abgelehnt)
 
