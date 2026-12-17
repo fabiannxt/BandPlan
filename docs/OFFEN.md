@@ -43,8 +43,9 @@ Stand: 17.12.2026
   iPhone-Release 0.15.0 auf `main` gebracht (sonst nimmt die iPhone-Prüfung dem Release den Mac).
 - **Workflows auf neue Baustein-Fassungen umstellen** (`actions/setup-java@v5` usw., GitHub
   warnt: v4 veraltet). Nach den laufenden Releases, zusammen mit `medien`.
-- **Idee Windows-Updates automatisch** (gefragt 17.12.2026): erklärt, wartet auf Entscheidung
-  (bräuchte eine Abfrage bei GitHub = neue Ausnahme).
+- **Windows-Updates (17.12.2026, Zweig `medien`):** Abfrage bei GitHub höchstens 1×/Tag,
+  Installation nur nach Bestätigung; neue Ausnahme in CLAUDE.md. Wirkt ab der ersten Windows-
+  Version, die es enthält (0.16.0) – 0.14/0.15 muss man noch einmal von Hand aktualisieren.
 
 ## Bewusst nicht umgesetzt (von der Besitzerin abgelehnt)
 

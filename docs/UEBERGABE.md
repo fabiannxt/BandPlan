@@ -34,7 +34,9 @@ der PC wird ein eigenes Mitglied, nur für Demos (kein Kalender, keine Proben).
 Tonspuren (z. B. Ableton-Export als WAV) einfach ins Fenster ziehen.
 **Wichtig:** Vorher sollten alle Handys der Band mindestens Version 0.14.0 haben –
 ältere Versionen warten sonst bei Proben auf die Zustimmung des PCs.
-Updates: neue MSI herunterladen und öffnen (Daten bleiben erhalten).
+Updates: Ab Version 0.16.0 fragt die Windows-App von selbst (höchstens einmal am Tag), wenn es
+eine neue Version gibt, und installiert sie auf Wunsch. Sonst: neue MSI herunterladen und öffnen
+(Daten bleiben erhalten).
 
 **Benachrichtigungen (ab 0.15.0):** Einstellungen → Benachrichtigungen. Android fragt einmal nach
 der Erlaubnis. Manche Samsung-/Xiaomi-Handys bremsen Apps im Hintergrund: dann in den

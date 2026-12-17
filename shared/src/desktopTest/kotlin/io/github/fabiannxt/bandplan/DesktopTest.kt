@@ -58,6 +58,16 @@ class DesktopTest {
     }
 
     @Test
+    fun updateVersions() {
+        val u = io.github.fabiannxt.bandplan.desktop.DesktopUpdater
+        assertTrue(u.newer("0.16.0", "0.15.0"))
+        assertTrue(u.newer("0.15.1", "0.15.0"))
+        assertTrue(u.newer("1.0", "0.99.9"))
+        assertTrue(!u.newer("0.15.0", "0.15.0"))
+        assertTrue(!u.newer("0.14.9", "0.15.0"))
+    }
+
+    @Test
     fun overwriteFile() {
         // Windows: Ersetzen einer vorhandenen Datei muss klappen (Speicherstand der App)
         val path = File(dir, "daten.json").path

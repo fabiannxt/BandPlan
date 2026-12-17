@@ -92,6 +92,8 @@ fun runDesktopApp(args: Array<String>) {
             DesktopDialogs.owner = window
             val data by core.store.data.collectAsState()
             // Solange das Fenster offen ist: Sofort-Signale empfangen und regelmäßig abgleichen
+            // Neue Version? (höchstens einmal am Tag, nicht im Fenstertest)
+            LaunchedEffect(Unit) { if (!windowTest) DesktopUpdater.checkDaily() }
             LaunchedEffect(Unit) {
                 core.liveStart()
                 while (true) {
