@@ -64,9 +64,13 @@ interface AppPlatform {
     /**
      * Benachrichtigung zeigen (eine je Band, [key] ersetzt die vorige). [target] sagt, was
      * Antippen öffnet ("news" oder "demo:Band/Song"). [hideOnLock]: auf dem Sperrbildschirm
-     * nur [lockText] zeigen. Ohne Benachrichtigungen (Windows): nichts tun.
+     * nur [lockText] zeigen. [accent] = Signalfarbe der App (ARGB), [delayMs] = später zeigen
+     * (Test-Benachrichtigung). Ohne Benachrichtigungen (Windows): nichts tun.
      */
-    fun notify(key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String) {}
+    fun notify(
+        key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String,
+        accent: Int = 0xFFFF5F00.toInt(), delayMs: Long = 0,
+    ) {}
 
     /**
      * Regelmäßige Abfrage im Hintergrund ein-/ausschalten (Android: WorkManager), etwa alle

@@ -1,5 +1,6 @@
 package io.github.fabiannxt.bandplan
 
+import androidx.compose.ui.graphics.toArgb
 import io.github.fabiannxt.bandplan.data.AppPlatform
 import io.github.fabiannxt.bandplan.data.AudioResult
 import io.github.fabiannxt.bandplan.data.CalendarAccess
@@ -224,12 +225,36 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                         target = Notifier.target(band, fresh),
                         hideOnLock = s.hideContent,
                         lockText = "Neues in deiner Band",
+                        accent = accentColor(),
                     )
                 }
             }
             seenNow[band.id] = items.map { it.key }.toSet()
         }
         if (seenNow != data.notifySeen) store.update { it.copy(notifySeen = seenNow) }
+    }
+
+    /** Signalfarbe der App (Einstellungen → Design) für die Benachrichtigung. */
+    private fun accentColor(): Int {
+        val id = store.data.value.teSignal
+        val c = io.github.fabiannxt.bandplan.ui.Signals.firstOrNull { it.id == id }?.color ?: return 0xFFFF5F00.toInt()
+        return c.toArgb()
+    }
+
+    /** Test-Benachrichtigung (Einstellungen): kommt nach 5 Sekunden, wie eine echte. */
+    override fun testNotify() {
+        val s = store.data.value.notify
+        val band = store.data.value.bands.firstOrNull()?.title ?: "Deine Band"
+        platform.notify(
+            key = "test",
+            title = band,
+            text = "Test: @Dich erwähnt · 1 neuer Song · 2 neue Aufnahmen",
+            target = "news",
+            hideOnLock = s.hideContent,
+            lockText = "Neues in deiner Band",
+            accent = accentColor(),
+            delayMs = 5_000,
+        )
     }
 
     override fun setNotify(settings: io.github.fabiannxt.bandplan.data.NotifySettings) {

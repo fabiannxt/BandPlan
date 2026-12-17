@@ -105,14 +105,23 @@ object IosPlatform : AppPlatform {
     }
 
     /** Benachrichtigung (abgesprochen 17.12.2026); iOS zeigt sie nur, solange die App nicht offen ist. */
-    override fun notify(key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String) {
+    override fun notify(
+        key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String,
+        accent: Int, delayMs: Long,
+    ) {
         val content = platform.UserNotifications.UNMutableNotificationContent()
         // iOS kennt kein „auf dem Sperrbildschirm verbergen“ je Mitteilung → dann allgemein halten
         content.setTitle(if (hideOnLock) "BandPlan" else title)
         content.setBody(if (hideOnLock) lockText else text)
         content.setUserInfo(mapOf<Any?, Any?>("target" to target))
+        // iOS zeigt Mitteilungen nur, wenn die App nicht offen ist → Test kommt verzögert
+        val trigger = if (delayMs > 0) {
+            platform.UserNotifications.UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(delayMs / 1000.0, false)
+        } else {
+            null
+        }
         val request = platform.UserNotifications.UNNotificationRequest.requestWithIdentifier(
-            identifier = key, content = content, trigger = null,
+            identifier = key, content = content, trigger = trigger,
         )
         platform.UserNotifications.UNUserNotificationCenter.currentNotificationCenter()
             .addNotificationRequest(request, null)

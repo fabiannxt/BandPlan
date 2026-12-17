@@ -121,7 +121,9 @@ object Notifier {
     fun summary(items: List<Item>): String {
         if (items.size == 1) return items.single().text
         val counts = items.groupingBy { it.kind }.eachCount()
-        return Kind.entries.mapNotNull { k ->
+        // Erwähnungen zuerst (am wichtigsten), dann wie in den Einstellungen
+        val order = listOf(Kind.MENTION) + Kind.entries.filter { it != Kind.MENTION }
+        return order.mapNotNull { k ->
             val n = counts[k] ?: return@mapNotNull null
             when (k) {
                 Kind.MENTION -> if (n == 1) "@Dich erwähnt" else "$n× @Dich erwähnt"

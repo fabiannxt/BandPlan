@@ -144,6 +144,8 @@ interface UiActions {
     /** Gemerkter Auf-/Zu-Zustand (null = noch nie geändert). */
     /** Benachrichtigungen einstellen (schaltet die Abfrage im Hintergrund ein/aus). */
     fun setNotify(settings: io.github.fabiannxt.bandplan.data.NotifySettings)
+    /** Test-Benachrichtigung schicken (kommt nach 5 Sekunden). */
+    fun testNotify()
 
     fun fold(key: String): Boolean?
     fun setFold(key: String, value: Boolean)

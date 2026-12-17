@@ -45,7 +45,10 @@ object AndroidNotify {
         wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    fun show(context: Context, key: String, title: String, text: String, target: String, hideOnLock: Boolean, lockText: String) {
+    fun show(
+        context: Context, key: String, title: String, text: String, target: String,
+        hideOnLock: Boolean, lockText: String, accent: Int,
+    ) {
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -61,8 +64,11 @@ object AndroidNotify {
         val pending = PendingIntent.getActivity(
             context, key.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // Im Design der App: „BP“-Punkte als Symbol, Signalfarbe (Einstellungen → Design)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setColor(accent)
+            .setSubText("BandPlan")
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -73,6 +79,7 @@ object AndroidNotify {
             n.setPublicVersion(
                 NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                    .setColor(accent)
                     .setContentTitle("BandPlan")
                     .setContentText(lockText)
                     .build(),

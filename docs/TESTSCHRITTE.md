@@ -442,6 +442,9 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      fragt nach der Berechtigung → erlauben. „Nein“ → kommt nicht wieder.
 154. **Einstellungen:** Benachrichtigungen an → Arten erscheinen (an: Songs, Erwähnungen);
      „Wie oft nachschauen?“ steht auf 30 min, Hinweis zu Akku ist sichtbar; Abstand 15 min wählen.
+154a. **Test:** „Test-Benachrichtigung schicken“ → nach ~5 s Benachrichtigung mit BP-Symbol in
+     der Signalfarbe; Signalfarbe in Einstellungen → Design ändern → nächster Test in der neuen
+     Farbe. iPhone: dafür kurz zum Startbildschirm wechseln.
 155. **Melden:** Handy A schließen. Handy B legt einen Song an und erwähnt A mit @Name → nach
      spätestens etwa 15–30 min auf A eine Benachrichtigung „Testband: @Dich erwähnt · 1 neuer
      Song“ → antippen → der Song öffnet sich.

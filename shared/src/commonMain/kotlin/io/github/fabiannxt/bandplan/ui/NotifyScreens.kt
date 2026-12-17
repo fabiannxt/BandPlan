@@ -86,6 +86,20 @@ internal fun NotifySection(app: UiActions, data: AppData) {
     }
     if (!s.on) return
 
+    var testSent by remember { mutableStateOf(false) }
+    androidx.compose.material3.OutlinedButton(
+        onClick = { app.testNotify(); testSent = true },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Test-Benachrichtigung schicken") }
+    if (testSent) {
+        Text(
+            "Kommt in etwa 5 Sekunden. Auf dem iPhone erscheint sie nur, wenn du die App dafür kurz " +
+                "verlässt. Kommt nichts, sind Benachrichtigungen in den Einstellungen des Handys aus.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
     if (data.bands.size > 1) {
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             Text(

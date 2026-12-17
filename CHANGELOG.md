@@ -19,6 +19,8 @@
   Kommentare, Notizen, Proben, Setlists, Mitglieder), welche Bands, **wie oft nachgeschaut
   wird** (15 min bis 4 Std., Standard 30 min, mit Hinweis zu Akku und Daten), Ruhezeiten,
   Inhalt auf dem Sperrbildschirm verbergen.
+- **Im Design der App:** „BP“-Punkte als Symbol, in deiner Signalfarbe (Einstellungen → Design).
+- **Test-Benachrichtigung** in den Einstellungen: kommt nach 5 Sekunden (iPhone: App kurz verlassen).
 - Sind Benachrichtigungen aus, schaut BandPlan im Hintergrund gar nicht nach. Nach dem Update
   fragt die App einmal, ob sie sie einschalten soll.
 - Kein neuer Dienst: Es werden nur eure verschlüsselten Daten geholt, der Text entsteht auf dem
