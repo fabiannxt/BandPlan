@@ -2,6 +2,14 @@
 
 ## Noch nicht veröffentlicht
 
+### 17.12.2026 (Windows: Update ohne Abmelden)
+- **Windows-Update behält alles:** Deine Daten (Band, Anmeldung, Aufnahmen) liegen jetzt in einem
+  eigenen Ordner (`BandPlan-Daten`) statt neben dem Programm. Bisher räumte ein Update oder
+  Neuinstallieren sie mit auf, und man war aus der Band raus. Beim ersten Start werden alte Daten
+  automatisch umgezogen.
+- **„Jetzt aktualisieren“ ohne Assistent:** BandPlan schließt sich, installiert die neue Version
+  nur mit kurzem Fortschrittsbalken (keine Fragen) und öffnet sich danach wieder.
+
 ### 17.12.2026 (Mischpult spielt deckungsgleich)
 - **Mischpult:** Die Spuren laufen jetzt genau zusammen. Bisher hatte jede Spur ihren eigenen
   Abspieler; die starteten nie ganz gleichzeitig, und bei 8 Spuren war der Versatz deutlich zu

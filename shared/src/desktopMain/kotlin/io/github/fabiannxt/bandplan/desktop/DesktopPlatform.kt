@@ -14,16 +14,43 @@ import java.io.File
 
 /** Ordner der Windows-App. */
 object DesktopPaths {
+    /** Programmteile, die der Installer in %LOCALAPPDATA%\BandPlan ablegt (keine Daten). */
+    private val PROGRAM = setOf("app", "runtime", "BandPlan.exe", "BandPlan.ico")
+
     /**
-     * Daten nur auf diesem PC: %LOCALAPPDATA%\BandPlan (wird nicht mit anderen PCs abgeglichen).
+     * Daten nur auf diesem PC: %LOCALAPPDATA%\BandPlan-Daten (wird nicht mit anderen PCs abgeglichen).
      * Für Tests: Systemeigenschaft „bandplan.data“.
+     *
+     * Bis 0.16.0 lagen die Daten in %LOCALAPPDATA%\BandPlan – im selben Ordner wie das Programm.
+     * Ein Update/Neuinstallieren räumte diesen Ordner mit auf, und man war aus der Band raus.
+     * Darum jetzt ein eigener Ordner; alte Daten werden beim ersten Start hinübergeschoben.
      */
     val data: String by lazy {
-        val dir = System.getProperty("bandplan.data")
-            ?: System.getenv("LOCALAPPDATA")?.let { "$it${File.separator}BandPlan" }
-            ?: "${System.getProperty("user.home")}${File.separator}.bandplan"
-        File(dir).mkdirs()
-        dir
+        System.getProperty("bandplan.data")?.let { return@lazy File(it).apply { mkdirs() }.path }
+        val base = System.getenv("LOCALAPPDATA")
+            ?: return@lazy File(System.getProperty("user.home"), ".bandplan").apply { mkdirs() }.path
+        val dir = File(base, "BandPlan-Daten")
+        dir.mkdirs()
+        runCatching { moveOldData(File(base, "BandPlan"), dir) }
+        // Hat jemand den ganzen alten Ordner herüberkopiert: Programmteile hier wegräumen
+        PROGRAM.forEach { name -> runCatching { File(dir, name).deleteRecursively() } }
+        dir.path
+    }
+
+    private fun hasData(dir: File) = dir.listFiles()?.any { it.name != "tmp" && it.name !in PROGRAM } == true
+
+    /** Einmalig: Daten aus dem alten Ordner (neben dem Programm) in den neuen schieben. */
+    internal fun moveOldData(old: File, new: File) {
+        if (!old.isDirectory || hasData(new) || !hasData(old)) return
+        old.listFiles()?.filter { it.name != "tmp" && it.name !in PROGRAM }?.forEach { f ->
+            val target = File(new, f.name)
+            runCatching {
+                java.nio.file.Files.move(f.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }.onFailure {
+                // z. B. gesperrt: kopieren statt verschieben
+                f.copyRecursively(target, overwrite = true)
+            }
+        }
     }
 
     /** Zwischendateien (Aufnahmen, Umwandeln); wird beim Start geleert. */

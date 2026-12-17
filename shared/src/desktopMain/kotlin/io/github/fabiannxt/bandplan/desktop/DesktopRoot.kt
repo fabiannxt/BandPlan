@@ -214,10 +214,10 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
             title = { Text("Version ${u.version} ist da") },
             text = {
                 Text(
-                    if (DesktopUpdater.busy) "Wird heruntergeladen (${u.sizeMb} MB) … Danach startet die " +
-                        "Installation und BandPlan schließt sich kurz. Deine Daten bleiben erhalten."
+                    if (DesktopUpdater.busy) "Wird heruntergeladen (${u.sizeMb} MB) … Danach schließt sich BandPlan, " +
+                        "aktualisiert sich und öffnet sich wieder. Du bleibst angemeldet."
                     else "Jetzt aktualisieren? BandPlan lädt die neue Version (${u.sizeMb} MB) von GitHub, " +
-                        "schließt sich und installiert sie. Deine Daten bleiben erhalten.",
+                        "schließt sich kurz und öffnet sich aktualisiert wieder. Du bleibst angemeldet.",
                 )
             },
             confirmButton = {

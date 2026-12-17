@@ -86,7 +86,34 @@ object DesktopUpdater {
         return false
     }
 
-    /** Herunterladen, Installation starten, App schließen (die MSI ersetzt die alte Version). */
+    /**
+     * Ohne Installations-Assistent (gewünscht 17.12.2026): Ein kleines unsichtbares Skript wartet,
+     * bis BandPlan zu ist, installiert die MSI nur mit Fortschrittsbalken (`/passive`, keine
+     * Fragen) und öffnet BandPlan danach wieder. Die Daten liegen in einem eigenen Ordner
+     * ([DesktopPaths.data]) und bleiben unberührt – du bleibst in deiner Band angemeldet.
+     */
+    private fun startSilentInstall(msi: File) {
+        val exe = ProcessHandle.current().info().command().orElse(null)
+            ?.takeIf { it.endsWith("BandPlan.exe", ignoreCase = true) }
+            ?: System.getenv("LOCALAPPDATA")?.let { File(it, "BandPlan\\BandPlan.exe").path }
+            ?: error("BandPlan.exe nicht gefunden")
+        fun q(s: String) = "'" + s.replace("'", "''") + "'"
+        val script = File(DesktopPaths.temp, "aktualisieren.ps1")
+        // Mit BOM, damit Windows PowerShell Umlaute im Pfad (Benutzername) richtig liest
+        script.writeText(
+            "\uFEFF" + """
+            Start-Sleep -Seconds 2
+            Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ${q("\"" + msi.path + "\"")}, '/passive', '/norestart') -Wait
+            Start-Process -FilePath ${q(exe)}
+            """.trimIndent(),
+        )
+        ProcessBuilder(
+            "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+            "-File", script.path,
+        ).start()
+    }
+
+    /** Herunterladen, Installation starten, App schließen und danach wieder öffnen. */
     fun install(update: Update) {
         busy = true
         message = null
@@ -103,7 +130,7 @@ object DesktopUpdater {
                     message = "Herunterladen hat nicht geklappt. Später nochmal versuchen."
                     return@runOnMain
                 }
-                runCatching { ProcessBuilder("msiexec", "/i", file.path).start() }
+                runCatching { startSilentInstall(file) }
                     .onSuccess { exitProcess(0) }
                     .onFailure {
                         busy = false

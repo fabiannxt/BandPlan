@@ -23,6 +23,14 @@ AudioTrack bzw. eine Java-Sound-Leitung), iPhone über AVAudioEngine. Am Gerät 
 umgewandelte Spuren (WAV > 20 MB) könnten am Anfang ~25–50 ms AAC-Einschwing-Stille haben,
 die MediaMuxer nicht vermerkt – dann bei der Umwandlung ausgleichen.
 
+**Windows-Daten neu (17.12.2026, noch nicht veröffentlicht):** Daten bis 0.16.0 lagen in
+`%LOCALAPPDATA%\BandPlan` = Installationsordner → Update/Neuinstallation löschte sie. Jetzt
+`%LOCALAPPDATA%\BandPlan-Daten` (Umzug beim ersten Start, `DesktopPaths.moveOldData`), Update über
+PowerShell-Skript mit `msiexec /passive` und Neustart der App. **Der Schritt von 0.16.0 auf die
+nächste Version** läuft noch mit dem alten Updater und kann die Daten ein letztes Mal löschen –
+der Besitzerin vorher erklärt: Ordner `BandPlan` in `%LOCALAPPDATA%` kopieren und die Kopie
+`BandPlan-Daten` nennen, dann aktualisieren. Am PC prüfen (Testschritt 167).
+
 **Stand der Veröffentlichung:**
 - **Android 0.16.2** ist veröffentlicht (17.12., APK an v0.16.2, Notizen ohne `@`). Der erste
   Versuch scheiterte am Ende mit HTTP 403 „Resource not accessible by integration“, der zweite

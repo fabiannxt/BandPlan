@@ -471,3 +471,7 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 166. **Mischpult deckungsgleich:** Song mit 8 Ableton-Spuren → „Mischpult“ ▶ → kein Versatz, kein
      Flanger/Hall-Effekt zwischen den Spuren; mehrmals springen, Pause/Weiter, Solo/Stumm → bleibt
      deckungsgleich. Auch mit App im Hintergrund und auf Windows/iPhone.
+167. **Windows-Update behält Daten:** In der Band angemeldet → „Nach Updates suchen“ → „Jetzt
+     aktualisieren“ → kein Assistent, nur kurzer Fortschrittsbalken → BandPlan öffnet sich von
+     selbst wieder, weiter in der Band angemeldet, Aufnahmen da. Daten liegen in
+     `%LOCALAPPDATA%\BandPlan-Daten`.

@@ -87,4 +87,49 @@ class DesktopTest {
         LocalFiles.writeText(path, "zwei")
         assertEquals("zwei", LocalFiles.readText(path))
     }
+
+    @Test
+    fun alteDatenWandernUmProgrammBleibt() {
+        // Bis 0.16.0: Daten neben dem Programm – beim ersten Start in den eigenen Ordner schieben
+        val old = File(dir, "BandPlan").apply { mkdirs() }
+        val new = File(dir, "BandPlan-Daten").apply { mkdirs() }
+        File(old, "app").mkdirs()
+        File(old, "BandPlan.exe").writeText("programm")
+        File(old, "zustand.json").writeText("band")
+        File(old, "dateien").mkdirs()
+        File(old, "dateien/a.m4a").writeText("ton")
+        io.github.fabiannxt.bandplan.desktop.DesktopPaths.moveOldData(old, new)
+        assertEquals("band", File(new, "zustand.json").readText())
+        assertEquals("ton", File(new, "dateien/a.m4a").readText())
+        assertTrue(File(old, "BandPlan.exe").exists() && File(old, "app").exists())
+        assertTrue(!File(new, "BandPlan.exe").exists())
+        // Ein zweites Mal ändert nichts (neue Daten haben Vorrang)
+        File(old, "zustand.json").writeText("alt")
+        io.github.fabiannxt.bandplan.desktop.DesktopPaths.moveOldData(old, new)
+        assertEquals("band", File(new, "zustand.json").readText())
+    }
+
+    @Test
+    fun mischpultSpurLiestUndSpringt() {
+        // Eine Spur über FFmpeg: 2 s → ~88200 Frames; nach Sprung auf 1,5 s noch ~22050
+        val wav = File(dir, "spur.wav")
+        writeSineWav(wav, seconds = 2)
+        val src = io.github.fabiannxt.bandplan.ui.DesktopPcmSource.open(wav.path) ?: error("nicht geöffnet")
+        assertTrue(src.lengthMs in 1990..2010, "${src.lengthMs} ms")
+        val buf = ShortArray(4096 * 2)
+        fun rest(): Int {
+            var total = 0
+            while (true) {
+                val n = src.read(buf, 4096)
+                if (n == 0) break
+                total += n
+            }
+            return total
+        }
+        src.seek(0)
+        assertTrue(rest() in 88_000..88_400)
+        src.seek(1500)
+        assertTrue(rest() in 21_900..22_200)
+        src.close()
+    }
 }
