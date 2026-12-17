@@ -92,7 +92,12 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         realtime = Realtime(config.supabaseUrl, config.supabaseKey) { id ->
             store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
         }
-        sync.onWritten = realtime::notifyChanged
+        sync.onWritten = { id ->
+            realtime.notifyChanged(id)
+            // Was ich selbst gerade ausgelöst habe (z. B. meine Zusage macht die Probe fest),
+            // gleich als bekannt merken – gemeldet wird es nur den anderen
+            worker.execute { checkNews(notify = false) }
+        }
         // Verknüpfungen aus älteren Versionen auf „Liste|Dienst“ umstellen
         store.update { d ->
             d.copy(bands = d.bands.map { b ->

@@ -1010,89 +1010,93 @@ fun BandSettingsScreen(
     Page("Einstellungen", onBack) {
         header()
         // Reihenfolge nach Häufigkeit: eigener Kalender → Band → eigene Farbe → Auflösen
-        SectionTitle("Dein Kalender")
-        MyShareCard(app, band, writeOn, onSettings)
+        if (foldTitle("Dein Kalender", "band.calendar")) {
+            MyShareCard(app, band, writeOn, onSettings)
+        }
 
         if (isAdmin) {
-        SectionTitle("Für alle in der Band")
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            androidx.compose.foundation.layout.Box(Modifier.clickable { pick() }) {
-                Avatar(name.ifBlank { "?" }, photo, 112.dp)
-                Surface(
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    modifier = Modifier.align(Alignment.BottomEnd).size(36.dp),
-                ) {
-                    Icon(
-                        Icons.Default.Edit,
-                        contentDescription = "Bild ändern",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.padding(8.dp),
-                    )
+        if (foldTitle("Für alle in der Band", "band.all")) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                androidx.compose.foundation.layout.Box(Modifier.clickable { pick() }) {
+                    Avatar(name.ifBlank { "?" }, photo, 112.dp)
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        modifier = Modifier.align(Alignment.BottomEnd).size(36.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Bild ändern",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(8.dp),
+                        )
+                    }
                 }
+                if (photo != null) TextButton(onClick = { photo = null }) { Text("Bild entfernen") }
             }
-            if (photo != null) TextButton(onClick = { photo = null }) { Text("Bild entfernen") }
-        }
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(40) },
-            label = { Text("Name der Band") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        SectionTitle("Probenzeiten im Bandkalender") {
-            InfoButton(
-                "Probenzeiten",
-                "Der gemeinsame Kalender und die „nächste freie Zeit“ betrachten nur " +
-                    "diesen Bereich jedes Tages. Gilt für alle Mitglieder.",
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(40) },
+                label = { Text("Name der Band") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
             )
+            if (foldTitle("Probenzeiten im Bandkalender", "band.hours", defaultOpen = false) {
+                InfoButton(
+                    "Probenzeiten",
+                    "Der gemeinsame Kalender und die „nächste freie Zeit“ betrachten nur " +
+                        "diesen Bereich jedes Tages. Gilt für alle Mitglieder.",
+                )
+            }) {
+                Text(
+                    "${hours.start.toInt()}:00 – ${hours.endInclusive.toInt()}:00 Uhr",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                RangeSlider(
+                    value = hours,
+                    onValueChange = { r ->
+                        val s = r.start.toInt().coerceIn(0, 23)
+                        val e = r.endInclusive.toInt().coerceIn(s + 1, 24)
+                        hours = s.toFloat()..e.toFloat()
+                    },
+                    valueRange = 0f..24f,
+                    steps = 23,
+                )
+            }
+            if (foldTitle("Proberaum", "band.room", defaultOpen = false) {
+                InfoButton(
+                    "Proberaum reservieren",
+                    "Link zum Buchungsplan eures Proberaums (z. B. SuperSaaS). Dann gibt es bei jeder " +
+                        "Probe einen Knopf „Raum reservieren“, der den Plan in der richtigen Woche öffnet. " +
+                        "Danach könnt ihr die Probe als „Raum reserviert“ markieren. BandPlan selbst " +
+                        "verbindet sich nicht mit dem Buchungsplan.",
+                )
+            }) {
+                OutlinedTextField(
+                    value = roomUrl,
+                    onValueChange = { roomUrl = it.trim().take(300) },
+                    label = { Text("Link zum Buchungsplan (freiwillig)") },
+                    placeholder = { Text("https://…") },
+                    singleLine = true,
+                    isError = roomUrl.isNotEmpty() && !roomUrl.startsWith("https://"),
+                    supportingText = if (roomUrl.isNotEmpty() && !roomUrl.startsWith("https://")) {
+                        { Text("Der Link muss mit https:// beginnen.") }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Button(
+                onClick = { onSave(name.trim(), photo, hours.start.toInt(), hours.endInclusive.toInt(), roomUrl) },
+                enabled = name.isNotBlank() && (roomUrl.isEmpty() || roomUrl.startsWith("https://")),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Für alle speichern") }
         }
-        Text(
-            "${hours.start.toInt()}:00 – ${hours.endInclusive.toInt()}:00 Uhr",
-            style = MaterialTheme.typography.titleMedium,
-        )
-        RangeSlider(
-            value = hours,
-            onValueChange = { r ->
-                val s = r.start.toInt().coerceIn(0, 23)
-                val e = r.endInclusive.toInt().coerceIn(s + 1, 24)
-                hours = s.toFloat()..e.toFloat()
-            },
-            valueRange = 0f..24f,
-            steps = 23,
-        )
-        SectionTitle("Proberaum") {
-            InfoButton(
-                "Proberaum reservieren",
-                "Link zum Buchungsplan eures Proberaums (z. B. SuperSaaS). Dann gibt es bei jeder " +
-                    "Probe einen Knopf „Raum reservieren“, der den Plan in der richtigen Woche öffnet. " +
-                    "Danach könnt ihr die Probe als „Raum reserviert“ markieren. BandPlan selbst " +
-                    "verbindet sich nicht mit dem Buchungsplan.",
-            )
-        }
-        OutlinedTextField(
-            value = roomUrl,
-            onValueChange = { roomUrl = it.trim().take(300) },
-            label = { Text("Link zum Buchungsplan (freiwillig)") },
-            placeholder = { Text("https://…") },
-            singleLine = true,
-            isError = roomUrl.isNotEmpty() && !roomUrl.startsWith("https://"),
-            supportingText = if (roomUrl.isNotEmpty() && !roomUrl.startsWith("https://")) {
-                { Text("Der Link muss mit https:// beginnen.") }
-            } else null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = { onSave(name.trim(), photo, hours.start.toInt(), hours.endInclusive.toInt(), roomUrl) },
-            enabled = name.isNotBlank() && (roomUrl.isEmpty() || roomUrl.startsWith("https://")),
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Für alle speichern") }
         }
 
-        SectionTitle("Farbe der Proben") {
+        if (foldTitle("Farbe der Proben", "band.color") {
             InfoButton(
                 "Farbe im eigenen Kalender",
                 "In dieser Farbe trägt BandPlan die Proben von „${band.title}“ in deinen " +
@@ -1100,30 +1104,31 @@ fun BandSettingsScreen(
                     "Farben, die dein Kalender (z. B. Google) selbst kennt – nur die kommen " +
                     "dort auch an.",
             )
-        }
-        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Farbe der Proben in deinem Kalender", style = MaterialTheme.typography.labelLarge)
-                if (!writeOn) {
-                    Text(
-                        "Schalte zuerst in den Einstellungen „Proben in meinen Kalender“ ein.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    val colors = remember { app.eventColors() }
-                    val selected = colors.firstOrNull {
-                        (band.myColorKey != null && it.key == band.myColorKey) ||
-                            (band.myColorKey == null && band.myColor != null && it.color == band.myColor)
-                    }
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        // „Standard“ = Farbe des Kalenders
-                        ColorDot(null, selected == null && band.myColor == null) { app.setBandColor(band, null) }
-                        colors.forEach { c ->
-                            ColorDot(Color(c.color), c == selected) { app.setBandColor(band, c) }
+        }) {
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Farbe der Proben in deinem Kalender", style = MaterialTheme.typography.labelLarge)
+                    if (!writeOn) {
+                        Text(
+                            "Schalte zuerst in den Einstellungen „Proben in meinen Kalender“ ein.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        val colors = remember { app.eventColors() }
+                        val selected = colors.firstOrNull {
+                            (band.myColorKey != null && it.key == band.myColorKey) ||
+                                (band.myColorKey == null && band.myColor != null && it.color == band.myColor)
+                        }
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            // „Standard“ = Farbe des Kalenders
+                            ColorDot(null, selected == null && band.myColor == null) { app.setBandColor(band, null) }
+                            colors.forEach { c ->
+                                ColorDot(Color(c.color), c == selected) { app.setBandColor(band, c) }
+                            }
                         }
                     }
                 }

@@ -380,59 +380,60 @@ fun SettingsScreen(
 
     Page("Einstellungen", onBack) {
         header()
-        SectionTitle("Kalender") {
+        if (foldTitle("Kalender", "settings.calendar") {
             InfoButton(
                 "Welche Kalender zählen?",
                 "Nimm z. B. Geburtstags- oder Feiertagskalender raus, sonst bist du dort " +
                     "den ganzen Tag „belegt“. Die Auswahl gilt ab dem nächsten Teilen.",
             )
-        }
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            val list = calendars
-            when {
-                !app.hasCalendarPermission() -> ListItem(
-                    headlineContent = { Text("Noch kein Kalender-Zugriff") },
-                    supportingContent = { Text("Teile zuerst einmal deinen Kalender.") },
-                    colors = transparentItem(),
-                )
-                list == null -> ListItem(
-                    headlineContent = { Text("Kalender auswählen") },
-                    modifier = Modifier.clickable { calendars = app.calendars() },
-                    colors = transparentItem(),
-                )
-                else -> list.forEach { cal ->
-                    val checked = data.calendars?.contains(cal.id) ?: true
-                    val toggle = {
-                        val current = data.calendars ?: list.map { it.id }.toSet()
-                        app.setCalendars(if (checked) current - cal.id else current + cal.id)
-                    }
-                    ListItem(
-                        headlineContent = { Text(cal.name) },
-                        supportingContent = {
-                            Text(cal.account + if (!cal.visible) " · in der Kalender-App ausgeblendet" else "")
-                        },
-                        trailingContent = { Checkbox(checked = checked, onCheckedChange = { toggle() }) },
-                        modifier = Modifier.clickable { toggle() },
+        }) {
+            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+                val list = calendars
+                when {
+                    !app.hasCalendarPermission() -> ListItem(
+                        headlineContent = { Text("Noch kein Kalender-Zugriff") },
+                        supportingContent = { Text("Teile zuerst einmal deinen Kalender.") },
                         colors = transparentItem(),
                     )
+                    list == null -> ListItem(
+                        headlineContent = { Text("Kalender auswählen") },
+                        modifier = Modifier.clickable { calendars = app.calendars() },
+                        colors = transparentItem(),
+                    )
+                    else -> list.forEach { cal ->
+                        val checked = data.calendars?.contains(cal.id) ?: true
+                        val toggle = {
+                            val current = data.calendars ?: list.map { it.id }.toSet()
+                            app.setCalendars(if (checked) current - cal.id else current + cal.id)
+                        }
+                        ListItem(
+                            headlineContent = { Text(cal.name) },
+                            supportingContent = {
+                                Text(cal.account + if (!cal.visible) " · in der Kalender-App ausgeblendet" else "")
+                            },
+                            trailingContent = { Checkbox(checked = checked, onCheckedChange = { toggle() }) },
+                            modifier = Modifier.clickable { toggle() },
+                            colors = transparentItem(),
+                        )
+                    }
                 }
+            }
+
+            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+                ListItem(
+                    headlineContent = { Text("„Frei“-Markierung beachten") },
+                    supportingContent = {
+                        Text("Termine, die im Kalender als „frei“ markiert sind, nicht als belegt zählen")
+                    },
+                    trailingContent = {
+                        Switch(checked = data.respectFree, onCheckedChange = { app.setRespectFree(it) })
+                    },
+                    colors = transparentItem(),
+                )
             }
         }
 
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text("„Frei“-Markierung beachten") },
-                supportingContent = {
-                    Text("Termine, die im Kalender als „frei“ markiert sind, nicht als belegt zählen")
-                },
-                trailingContent = {
-                    Switch(checked = data.respectFree, onCheckedChange = { app.setRespectFree(it) })
-                },
-                colors = transparentItem(),
-            )
-        }
-
-        SectionTitle("Proben in meinen Kalender") {
+        if (foldTitle("Proben in meinen Kalender", "settings.write") {
             InfoButton(
                 "Proben eintragen",
                 "Steht eine Probe fest (alle haben zugestimmt), trägt BandPlan sie mit Titel, Ort " +
@@ -440,36 +441,37 @@ fun SettingsScreen(
                     "den Termin an oder löscht ihn. Andere Termine fasst BandPlan nie an. " +
                     "Eingetragene Proben zählen im Bandkalender nicht als „belegt“.",
             )
-        }
-        var chooseWrite by remember { mutableStateOf(false) }
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            val target = if (data.writeCalendar == true && app.canWriteCalendar()) {
-                app.calendars().firstOrNull { it.id == data.writeCalendarId }
-            } else {
-                null
+        }) {
+            var chooseWrite by remember { mutableStateOf(false) }
+            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+                val target = if (data.writeCalendar == true && app.canWriteCalendar()) {
+                    app.calendars().firstOrNull { it.id == data.writeCalendarId }
+                } else {
+                    null
+                }
+                ListItem(
+                    headlineContent = { Text("Feste Proben eintragen") },
+                    supportingContent = {
+                        Text(target?.let { "In „${it.name}“ · tippen zum Ändern" } ?: "Aus")
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = target != null,
+                            onCheckedChange = { on ->
+                                if (on) chooseWrite = true else app.setWriteCalendar(false, null)
+                            },
+                        )
+                    },
+                    modifier = Modifier.clickable { chooseWrite = true },
+                    colors = transparentItem(),
+                )
             }
-            ListItem(
-                headlineContent = { Text("Feste Proben eintragen") },
-                supportingContent = {
-                    Text(target?.let { "In „${it.name}“ · tippen zum Ändern" } ?: "Aus")
-                },
-                trailingContent = {
-                    Switch(
-                        checked = target != null,
-                        onCheckedChange = { on ->
-                            if (on) chooseWrite = true else app.setWriteCalendar(false, null)
-                        },
-                    )
-                },
-                modifier = Modifier.clickable { chooseWrite = true },
-                colors = transparentItem(),
-            )
+            if (chooseWrite) WriteCalendarChooser(app) { chooseWrite = false }
         }
-        if (chooseWrite) WriteCalendarChooser(app) { chooseWrite = false }
 
         NotifySection(app, data)
 
-        SectionTitle("Musikdienste") {
+        if (foldTitle("Musikdienste", "settings.music") {
             InfoButton(
                 "Spotify und Tidal",
                 "Verbinde dein Konto, um Songs zu suchen und Setlists als eigene Playlists zu " +
@@ -477,96 +479,98 @@ fun SettingsScreen(
                     "Zugangsdaten bleiben nur auf diesem Handy. Spotify verlangt alle 6 Monate eine " +
                     "neue Anmeldung.",
             )
-        }
-        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            MusicServices.forEach { (id, name) ->
-                val configured = app.musicConfigured(id)
-                val connected = app.musicConnected(id)
-                ListItem(
-                    headlineContent = { Text(name) },
-                    supportingContent = {
-                        Text(
-                            when {
-                                !configured -> "In dieser Version noch nicht eingerichtet"
-                                connected && io.github.fabiannxt.bandplan.data.MusicLimits.pausedUntil(id) != null ->
-                                    "Verbunden · $name hat BandPlan wegen zu vieler Anfragen " +
-                                        io.github.fabiannxt.bandplan.data.MusicLimits.untilText(
-                                            io.github.fabiannxt.bandplan.data.MusicLimits.pausedUntil(id)!!,
-                                        ) + " gesperrt. Bis dahin wird nicht abgeglichen."
-                                connected -> "Verbunden"
-                                else -> "Nicht verbunden"
-                            },
-                        )
-                    },
-                    trailingContent = {
-                        if (configured) {
-                            TextButton(onClick = {
-                                if (connected) {
-                                    app.disconnectMusic(id)
-                                } else {
-                                    app.musicLoginUrl(id, null)?.let {
-                                        runCatching { uriHandler.openUri(it) }
+        }) {
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+                MusicServices.forEach { (id, name) ->
+                    val configured = app.musicConfigured(id)
+                    val connected = app.musicConnected(id)
+                    ListItem(
+                        headlineContent = { Text(name) },
+                        supportingContent = {
+                            Text(
+                                when {
+                                    !configured -> "In dieser Version noch nicht eingerichtet"
+                                    connected && io.github.fabiannxt.bandplan.data.MusicLimits.pausedUntil(id) != null ->
+                                        "Verbunden · $name hat BandPlan wegen zu vieler Anfragen " +
+                                            io.github.fabiannxt.bandplan.data.MusicLimits.untilText(
+                                                io.github.fabiannxt.bandplan.data.MusicLimits.pausedUntil(id)!!,
+                                            ) + " gesperrt. Bis dahin wird nicht abgeglichen."
+                                    connected -> "Verbunden"
+                                    else -> "Nicht verbunden"
+                                },
+                            )
+                        },
+                        trailingContent = {
+                            if (configured) {
+                                TextButton(onClick = {
+                                    if (connected) {
+                                        app.disconnectMusic(id)
+                                    } else {
+                                        app.musicLoginUrl(id, null)?.let {
+                                            runCatching { uriHandler.openUri(it) }
+                                        }
                                     }
-                                }
-                            }) { Text(if (connected) "Trennen" else "Verbinden") }
-                        }
-                    },
-                    colors = transparentItem(),
-                )
-            }
-            // Beide verbunden: wo Songs aus Setlists abgespielt werden
-            val both = MusicServices.filter { app.musicConnected(it.first) }
-            if (both.size > 1) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Songs abspielen in", style = MaterialTheme.typography.labelLarge)
-                    val options = listOf("" to "Fragen") + both
-                    ModeSwitch(
-                        options.map { it.second },
-                        options.indexOfFirst { it.first == data.playService }.coerceAtLeast(0),
-                    ) { app.setPlayService(options[it].first) }
+                                }) { Text(if (connected) "Trennen" else "Verbinden") }
+                            }
+                        },
+                        colors = transparentItem(),
+                    )
+                }
+                // Beide verbunden: wo Songs aus Setlists abgespielt werden
+                val both = MusicServices.filter { app.musicConnected(it.first) }
+                if (both.size > 1) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Songs abspielen in", style = MaterialTheme.typography.labelLarge)
+                        val options = listOf("" to "Fragen") + both
+                        ModeSwitch(
+                            options.map { it.second },
+                            options.indexOfFirst { it.first == data.playService }.coerceAtLeast(0),
+                        ) { app.setPlayService(options[it].first) }
+                    }
                 }
             }
         }
 
-        SectionTitle("Anzeige")
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
-                val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
-                ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
-                    app.setTheme(modes[it].first)
-                }
-                Text("Frei / belegt im Bandkalender", style = MaterialTheme.typography.labelLarge)
-                Column {
-                    SlotColorSets.forEach { set ->
-                        FilterChip(
-                            selected = data.teSlotColors == set.id,
-                            onClick = { app.setSlotColors(set.id) },
-                            label = { Text(set.label) },
-                            leadingIcon = {
-                                Row {
-                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.free))
-                                    Box(Modifier.size(12.dp).clip(CircleShape).background(set.busy))
-                                }
-                            },
-                        )
+        if (foldTitle("Anzeige", "settings.display")) {
+            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
+                    val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
+                    ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
+                        app.setTheme(modes[it].first)
                     }
-                }
-                Text("Signalfarbe", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Signals.forEach { sig ->
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(sig.color)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
-                                .clickable { app.setSignal(sig.id) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (data.teSignal == sig.id) {
-                                Icon(Icons.Default.Check, contentDescription = sig.label, tint = sig.on)
+                    Text("Frei / belegt im Bandkalender", style = MaterialTheme.typography.labelLarge)
+                    Column {
+                        SlotColorSets.forEach { set ->
+                            FilterChip(
+                                selected = data.teSlotColors == set.id,
+                                onClick = { app.setSlotColors(set.id) },
+                                label = { Text(set.label) },
+                                leadingIcon = {
+                                    Row {
+                                        Box(Modifier.size(12.dp).clip(CircleShape).background(set.free))
+                                        Box(Modifier.size(12.dp).clip(CircleShape).background(set.busy))
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    Text("Signalfarbe", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Signals.forEach { sig ->
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(sig.color)
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                                    .clickable { app.setSignal(sig.id) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (data.teSignal == sig.id) {
+                                    Icon(Icons.Default.Check, contentDescription = sig.label, tint = sig.on)
+                                }
                             }
                         }
                     }
@@ -574,41 +578,43 @@ fun SettingsScreen(
             }
         }
 
-        SectionTitle("Sicherung") {
+        if (foldTitle("Sicherung", "settings.backup") {
             InfoButton(
                 "Sicherung",
                 "Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung, " +
                     "z. B. vor einem Handywechsel. Sie enthält die Schlüssel deiner Bands – " +
                     "gib sie nicht weiter.",
             )
-        }
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text("Sicherung speichern") },
-                modifier = Modifier.clickable { save("bandplan-sicherung.json") },
-                colors = transparentItem(),
-            )
-            ListItem(
-                headlineContent = { Text("Sicherung laden") },
-                modifier = Modifier.clickable {
-                    open()
-                },
-                colors = transparentItem(),
-            )
-        }
-        message?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }) {
+            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+                ListItem(
+                    headlineContent = { Text("Sicherung speichern") },
+                    modifier = Modifier.clickable { save("bandplan-sicherung.json") },
+                    colors = transparentItem(),
+                )
+                ListItem(
+                    headlineContent = { Text("Sicherung laden") },
+                    modifier = Modifier.clickable {
+                        open()
+                    },
+                    colors = transparentItem(),
+                )
+            }
+            message?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
         }
 
-        SectionTitle("Über BandPlan")
-        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text("Version ${io.github.fabiannxt.bandplan.data.AppConfig.version}") },
-                supportingContent = {
-                    Text("Kein Tracking · keine Werbung · offener Quellcode\ngithub.com/fabiannxt/BandPlan")
-                },
-                colors = transparentItem(),
-            )
+        if (foldTitle("Über BandPlan", "settings.about")) {
+            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+                ListItem(
+                    headlineContent = { Text("Version ${io.github.fabiannxt.bandplan.data.AppConfig.version}") },
+                    supportingContent = {
+                        Text("Kein Tracking · keine Werbung · offener Quellcode\ngithub.com/fabiannxt/BandPlan")
+                    },
+                    colors = transparentItem(),
+                )
+            }
         }
     }
 

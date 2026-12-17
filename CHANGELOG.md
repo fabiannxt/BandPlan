@@ -11,6 +11,14 @@
 - **Windows-App:** Fenster passt sich der Bildschirmhöhe an (Laptops); Enter lädt im
   Hochlade-Dialog hoch.
 
+### 17.12.2026 (Einstellungen einklappbar)
+- **Einstellungen:** Alle Abschnitte (App und Band) lassen sich an ihrer Überschrift ein- und
+  ausklappen; die App merkt sich, was offen ist. Bei den Benachrichtigungen auch die
+  Unterabschnitte (Was melden?, Welche Bands?, Wie oft nachschauen?, Ruhezeiten).
+- Ruhezeiten: „Von“ und „Bis“ stehen jetzt sauber in zwei Zeilen.
+- Benachrichtigungen: Was du selbst auslöst (z. B. deine Zusage macht eine Probe fest),
+  wird nur den anderen gemeldet, nie dir.
+
 ### 17.12.2026 (Benachrichtigungen)
 - **Benachrichtigungen** (Android und iPhone; nicht Windows): Einstellungen → Benachrichtigungen.
   BandPlan schaut im Hintergrund nach Neuem und meldet es zusammengefasst je Band; Antippen

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,7 +32,7 @@ object NotifyOpen {
     var target by mutableStateOf<String?>(null)
 }
 
-/** Einstellungen → Benachrichtigungen (abgesprochen 17.12.2026). */
+/** Einstellungen → Benachrichtigungen (abgesprochen 17.12.2026); Unterabschnitte einklappbar. */
 @Composable
 internal fun NotifySection(app: UiActions, data: AppData) {
     val s = data.notify
@@ -42,16 +43,18 @@ internal fun NotifySection(app: UiActions, data: AppData) {
     }
     fun set(change: (NotifySettings) -> NotifySettings) = app.setNotify(change(s))
 
-    SectionTitle("Benachrichtigungen") {
+    val open = foldTitle("Benachrichtigungen", "settings.notify") {
         InfoButton(
             "Benachrichtigungen",
             "BandPlan schaut im eingestellten Abstand im Hintergrund nach Neuem (auf dem iPhone, " +
                 "wann iOS es erlaubt) und meldet es – zusammengefasst je Band. Sind Benachrichtigungen " +
                 "aus, schaut BandPlan im Hintergrund gar nicht nach. Dafür kommt kein neuer " +
                 "Dienst dazu: Es werden nur eure verschlüsselten Daten geholt, der Text entsteht auf " +
-                "dem Handy. Eigene Änderungen werden nie gemeldet.",
+                "dem Handy. Was du selbst tust, wird dir nie gemeldet – nur den anderen.",
         )
     }
+    if (!open) return
+
     Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = { Text("Benachrichtigungen") },
@@ -69,20 +72,6 @@ internal fun NotifySection(app: UiActions, data: AppData) {
             },
             colors = transparentItem(),
         )
-        if (s.on) {
-            NotifyToggle("Neue Songs", s.songs) { v -> set { it.copy(songs = v) } }
-            NotifyToggle("Erwähnungen (@Name)", s.mentions) { v -> set { it.copy(mentions = v) } }
-            NotifyToggle("Neue Aufnahmen", s.uploads) { v -> set { it.copy(uploads = v) } }
-            NotifyToggle("Kommentare", s.comments) { v -> set { it.copy(comments = v) } }
-            NotifyToggle("Notizen", s.notes) { v -> set { it.copy(notes = v) } }
-            NotifyToggle(
-                "Proben",
-                s.rehearsals,
-                "Vorschläge, feste Proben, Absagen, Änderungen",
-            ) { v -> set { it.copy(rehearsals = v) } }
-            NotifyToggle("Setlists", s.setlists, "Neue Listen und Änderungen") { v -> set { it.copy(setlists = v) } }
-            NotifyToggle("Mitglieder", s.members, "Jemand tritt bei") { v -> set { it.copy(members = v) } }
-        }
     }
     if (!s.on) return
 
@@ -100,75 +89,81 @@ internal fun NotifySection(app: UiActions, data: AppData) {
         )
     }
 
-    if (data.bands.size > 1) {
+    if (foldTitle("Was melden?", "settings.notify.kinds")) {
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "Bands",
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 16.dp, top = 12.dp),
-            )
+            NotifyToggle("Neue Songs", s.songs) { v -> set { it.copy(songs = v) } }
+            NotifyToggle("Erwähnungen (@Name)", s.mentions) { v -> set { it.copy(mentions = v) } }
+            NotifyToggle("Neue Aufnahmen", s.uploads) { v -> set { it.copy(uploads = v) } }
+            NotifyToggle("Kommentare", s.comments) { v -> set { it.copy(comments = v) } }
+            NotifyToggle("Notizen", s.notes) { v -> set { it.copy(notes = v) } }
+            NotifyToggle("Proben", s.rehearsals, "Vorschläge, feste Proben, Absagen, Änderungen") { v ->
+                set { it.copy(rehearsals = v) }
+            }
+            NotifyToggle("Setlists", s.setlists, "Neue Listen und Änderungen") { v -> set { it.copy(setlists = v) } }
+            NotifyToggle("Mitglieder", s.members, "Jemand tritt bei") { v -> set { it.copy(members = v) } }
+        }
+    }
+
+    if (data.bands.size > 1 && foldTitle("Welche Bands?", "settings.notify.bands", defaultOpen = false)) {
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             data.bands.forEach { band ->
                 val on = band.id !in s.mutedBands
+                fun toggle() = set { it.copy(mutedBands = if (on) it.mutedBands + band.id else it.mutedBands - band.id) }
                 ListItem(
                     headlineContent = { Text(band.title) },
-                    trailingContent = {
-                        Checkbox(checked = on, onCheckedChange = { v ->
-                            set { it.copy(mutedBands = if (v) it.mutedBands - band.id else it.mutedBands + band.id) }
-                        })
-                    },
-                    modifier = Modifier.clickable {
-                        set { it.copy(mutedBands = if (on) it.mutedBands + band.id else it.mutedBands - band.id) }
-                    },
+                    trailingContent = { Checkbox(checked = on, onCheckedChange = { toggle() }) },
+                    modifier = Modifier.clickable { toggle() },
                     colors = transparentItem(),
                 )
             }
         }
     }
 
-    Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Wie oft nachschauen?", style = MaterialTheme.typography.titleSmall)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                INTERVALS.forEach { (min, label) ->
-                    androidx.compose.material3.FilterChip(
-                        selected = s.intervalMin == min,
-                        onClick = { set { it.copy(intervalMin = min) } },
-                        label = { Text(label) },
-                    )
+    if (foldTitle("Wie oft nachschauen?", "settings.notify.interval", defaultOpen = false)) {
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    INTERVALS.forEach { (min, label) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = s.intervalMin == min,
+                            onClick = { set { it.copy(intervalMin = min) } },
+                            label = { Text(label) },
+                        )
+                    }
                 }
-            }
-            Text(
-                "Öfter heißt: schneller Bescheid, aber das Handy wacht öfter auf – das kostet etwas mehr " +
-                    "Akku und Datenvolumen (je Abfrage nur wenige KB pro Band). Seltener schont den Akku, " +
-                    "Neues kommt dafür später. Öfter als alle 15 Minuten erlaubt Android nicht, und im " +
-                    "Energiesparmodus verschiebt das Handy Abfragen auch mal. Auf dem iPhone entscheidet " +
-                    "iOS selbst, wie oft es wirklich nachschaut.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        NotifyToggle(
-            "Ruhezeiten",
-            s.quiet,
-            if (s.quiet) "${s.quietFrom}–${s.quietTo} Uhr nichts melden, danach gesammelt" else "Aus",
-        ) { v -> set { it.copy(quiet = v) } }
-        if (s.quiet) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Von", Modifier.weight(1f))
-                HourStepper(s.quietFrom) { h -> set { it.copy(quietFrom = h) } }
-                Text("bis", Modifier.padding(start = 8.dp))
-                HourStepper(s.quietTo) { h -> set { it.copy(quietTo = h) } }
+                Text(
+                    "Öfter heißt: schneller Bescheid, aber das Handy wacht öfter auf – das kostet etwas " +
+                        "mehr Akku und Datenvolumen (je Abfrage nur wenige KB pro Band). Seltener schont " +
+                        "den Akku, Neues kommt dafür später. Öfter als alle 15 Minuten erlaubt Android " +
+                        "nicht, und im Energiesparmodus verschiebt das Handy Abfragen auch mal. Auf dem " +
+                        "iPhone entscheidet iOS selbst, wie oft es wirklich nachschaut.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
-        NotifyToggle(
-            "Auf dem Sperrbildschirm verbergen",
-            s.hideContent,
-            "Dort steht dann nur „Neues in deiner Band“",
-        ) { v -> set { it.copy(hideContent = v) } }
+    }
+
+    if (foldTitle("Ruhezeiten und Sperrbildschirm", "settings.notify.quiet", defaultOpen = false)) {
+        Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            NotifyToggle(
+                "Ruhezeiten",
+                s.quiet,
+                if (s.quiet) "${s.quietFrom}–${s.quietTo} Uhr nichts melden, danach gesammelt" else "Aus",
+            ) { v -> set { it.copy(quiet = v) } }
+            if (s.quiet) {
+                HourRow("Von", s.quietFrom) { h -> set { it.copy(quietFrom = h) } }
+                HourRow("Bis", s.quietTo) { h -> set { it.copy(quietTo = h) } }
+            }
+            NotifyToggle(
+                "Auf dem Sperrbildschirm verbergen",
+                s.hideContent,
+                "Dort steht dann nur „Neues in deiner Band“",
+            ) { v -> set { it.copy(hideContent = v) } }
+        }
     }
 }
 
@@ -186,13 +181,27 @@ private fun NotifyToggle(title: String, on: Boolean, detail: String? = null, onC
     )
 }
 
-/** Stunde wählen: − 22 Uhr + */
+/** Eine Zeile „Von   −  22 Uhr  +“ (Stunde wählen, über Mitternacht im Kreis) */
 @Composable
-private fun HourStepper(hour: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { onChange((hour + 23) % 24) }) { Text("−") }
-        Text("$hour Uhr", style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { onChange((hour + 1) % 24) }) { Text("+") }
+private fun HourRow(label: String, hour: Int, onChange: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        androidx.compose.material3.IconButton(onClick = { onChange((hour + 23) % 24) }) {
+            Text("−", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        Text(
+            "$hour Uhr",
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 72.dp),
+        )
+        androidx.compose.material3.IconButton(onClick = { onChange((hour + 1) % 24) }) {
+            Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 

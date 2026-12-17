@@ -48,6 +48,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.isShiftPressed
@@ -546,4 +549,29 @@ object SideKeys {
             onDispose { entries.remove(e) }
         }
     }
+}
+
+/**
+ * Einklappbare Überschrift (z. B. in den Einstellungen): Antippen klappt auf/zu, der Zustand
+ * wird auf dem Gerät gemerkt. Gibt zurück, ob der Abschnitt offen ist.
+ */
+@Composable
+fun foldTitle(
+    text: String,
+    key: String,
+    defaultOpen: Boolean = true,
+    trailing: @Composable RowScope.() -> Unit = {},
+): Boolean {
+    var open by rememberFold("fold.$key", defaultOpen)
+    Box(Modifier.fillMaxWidth().clickable { open = !open }) {
+        SectionTitle(text) {
+            trailing()
+            Icon(
+                if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = if (open) "Zuklappen" else "Aufklappen",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    return open
 }
