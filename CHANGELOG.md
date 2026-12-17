@@ -1,6 +1,18 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.15.0 – 17.12.2026
+
+**Kurz zusammengefasst:**
+- **Benachrichtigungen** (Android und iPhone): BandPlan meldet Neues aus deiner Band – du
+  stellst ein, was, wie oft und wann nicht. Mit Test-Knopf.
+- **Wischen:** in „Mein Kalender“ (Wochen), in den Blättern eines Songs (Songtext, Akkorde,
+  Tabs) und zwischen Setlists.
+- **Mischpult:** zeigt, welche Spuren gerade zu hören sind.
+- **Enter speichert** in Dialogen; **Einstellungen** lassen sich abschnittsweise einklappen.
+- **iPhone:** Absturzgefahr bei Erwähnungen (@Name) behoben.
+- **Windows-App:** Pfeiltasten ← →, Fenster passt sich der Bildschirmhöhe an.
+
+Einzelheiten:
 
 ### 17.12.2026 (Wischen, Enter, Windows-Fenster)
 - **Mein Kalender:** Nach links/rechts wischen wechselt die Woche (wie im Bandkalender).
@@ -10,6 +22,11 @@
   Zeile. Auf dem Handy speichert in Dialogen mit nur einem Feld die „Fertig“-Taste.
 - **Windows-App:** Fenster passt sich der Bildschirmhöhe an (Laptops); Enter lädt im
   Hochlade-Dialog hoch.
+
+### 17.12.2026 (iPhone: Erwähnungen)
+- **iPhone:** Erwähnungen (@Name) wurden mit einer Technik gesucht, die das iPhone nicht kennt –
+  in Songs mit Kommentaren oder Notizen anderer konnte die App abstürzen. Jetzt behoben
+  (gleiche Lösung für alle Geräte).
 
 ### 17.12.2026 (Einstellungen einklappbar)
 - **Einstellungen:** Alle Abschnitte (App und Band) lassen sich an ihrer Überschrift ein- und

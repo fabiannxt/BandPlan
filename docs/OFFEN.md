@@ -29,10 +29,8 @@ Stand: 17.12.2026
   mit Kommentaren/Notizen anderer (seit 0.13.0). Jetzt ohne Regex. iPhone-Release empfohlen.
 - **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
   was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
-- **Noch nicht veröffentlicht (auf `main`):** Benachrichtigungen; Wischen in „Mein Kalender“,
-  in Blättern und Setlists; Enter speichert; Mischpult-Markierung; Pfeiltasten und
-  Fensterhöhe am PC.
-  Kommt mit dem nächsten Release. Windows-Release nur, wenn sie es ausdrücklich sagt.
+- **Release 0.15.0 (alle drei, beauftragt 17.12.2026 09:06):** Ablauf: iPhone-Prüfung von
+  6824505 abwarten → Release Android → danach Release iPhone und Release Windows.
 - Zweig `windows` (Entwicklung) liegt noch auf GitHub; Löschen ist aus der
   Claude-Umgebung nicht erlaubt. Kann die Besitzerin auf GitHub löschen, schadet aber nicht.
 - **Kalender bei Paul** (Pixel 10, Google Kalender, „keine Kalender gefunden“):

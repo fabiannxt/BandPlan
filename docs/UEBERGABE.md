@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.14.0** (17.12.2026)
+Aktuelle Version: **0.15.0** (17.12.2026)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -35,6 +35,11 @@ Tonspuren (z. B. Ableton-Export als WAV) einfach ins Fenster ziehen.
 **Wichtig:** Vorher sollten alle Handys der Band mindestens Version 0.14.0 haben –
 ältere Versionen warten sonst bei Proben auf die Zustimmung des PCs.
 Updates: neue MSI herunterladen und öffnen (Daten bleiben erhalten).
+
+**Benachrichtigungen (ab 0.15.0):** Einstellungen → Benachrichtigungen. Android fragt einmal nach
+der Erlaubnis. Manche Samsung-/Xiaomi-Handys bremsen Apps im Hintergrund: dann in den
+Android-Einstellungen bei BandPlan Akku → „Nicht eingeschränkt“ wählen. iPhone: Mitteilungen
+erlauben und „Hintergrundaktualisierung“ für BandPlan anlassen; iOS bestimmt, wie oft.
 
 **iPhone:** über SideStore (kostenlos, mit normaler Apple-ID). Ausführliche
 Schritt-für-Schritt-Anleitung mit Pflege und Hilfe bei Problemen:
