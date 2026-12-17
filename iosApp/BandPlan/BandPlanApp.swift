@@ -1,6 +1,30 @@
 import SwiftUI
 import BackgroundTasks
+import UserNotifications
 import Shared
+
+/// Angetippte Benachrichtigung → passende Stelle öffnen (Song oder Neuigkeiten).
+/// Außerdem: Mitteilungen auch zeigen, wenn die App offen ist (z. B. die Test-Benachrichtigung).
+final class NotifyDelegate: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if let target = response.notification.request.content.userInfo["target"] as? String {
+            BandPlanIos.shared.openNotification(target: target)
+        }
+        completionHandler()
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
+    }
+}
 
 // Rahmen der iPhone-App. Alles Weitere (Oberfläche, Daten, Abgleich) steckt im
 // gemeinsamen Kotlin-Teil „Shared“ – derselbe Code wie auf Android.
@@ -11,7 +35,11 @@ struct BandPlanApp: App {
     /** Hintergrundaktualisierung für Benachrichtigungen (abgesprochen 17.12.2026). */
     static let refreshTask = "io.github.fabiannxt.bandplan.neues"
 
+    /** Muss die ganze Laufzeit über bestehen (iOS hält den Delegate nur schwach). */
+    static let notifyDelegate = NotifyDelegate()
+
     init() {
+        UNUserNotificationCenter.current().delegate = BandPlanApp.notifyDelegate
         BGTaskScheduler.shared.register(forTaskWithIdentifier: BandPlanApp.refreshTask, using: nil) { task in
             BandPlanApp.scheduleRefresh()
             task.expirationHandler = { task.setTaskCompleted(success: false) }

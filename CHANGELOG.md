@@ -1,6 +1,19 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.16.0 – 17.12.2026 (Android und Windows; iPhone folgt später)
+
+**Kurz zusammengefasst:**
+- **Musik läuft weiter, wenn du die App verlässt** – mit Abspiel-Benachrichtigung wie bei
+  Spotify (Android) bzw. auf dem Sperrbildschirm (iPhone, mit dem nächsten iPhone-Release).
+- **Windows-App aktualisiert sich selbst** (ab dieser Version; einmal noch von Hand installieren).
+- **Mischpult** ruckelt nicht mehr bei vielen Spuren; **Abspiel-Leiste** auch auf der Song-Seite.
+
+Einzelheiten:
+
+### 17.12.2026 (iPhone: Benachrichtigung antippen)
+- **iPhone** (mit dem nächsten iPhone-Release): Antippen einer Benachrichtigung öffnet jetzt den
+  Song bzw. die Neuigkeiten, wie auf Android. Die Test-Benachrichtigung erscheint auch, wenn die
+  App offen ist.
 
 ### 17.12.2026 (Mischpult, Abspiel-Leiste)
 - **Mischpult:** Bei vielen Spuren (z. B. 8) spielte manchmal eine Spur abgehackt. Ursache: Die

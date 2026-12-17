@@ -9,7 +9,8 @@ Stand: 17.12.2026
 
 Stand der Veröffentlichung: **0.15.0** ist draußen (Android, iPhone/SideStore, Windows).
 
-**Fertig auf `main`, noch nicht veröffentlicht (kommt mit 0.16.0):**
+**0.16.0 (17.12.2026): Android und Windows werden veröffentlicht, iPhone ausdrücklich nicht**
+(bleibt auf 0.15.0, bis die Besitzerin ein iPhone-Release möchte). Enthält:
 - Wiedergabe bei geschlossener App (Android `PlaybackService`, iPhone `IosNowPlaying`;
   Wegwischen = Stopp).
 - Windows-App aktualisiert sich selbst (GitHub 1×/Tag, Installation nach Bestätigung) – wirkt
@@ -19,7 +20,8 @@ Stand der Veröffentlichung: **0.15.0** ist draußen (Android, iPhone/SideStore,
   unverändert (beim nächsten Release genau hinsehen).
 
 **Noch nicht umgesetzt / Lücken:**
-- iPhone: Antippen einer Benachrichtigung öffnet nur die App, nicht den Song/die Neuigkeiten.
+- iPhone: Antippen einer Benachrichtigung öffnet jetzt Song/Neuigkeiten (auf `main`, Swift-
+  `NotifyDelegate`) – erreicht iPhones erst mit dem nächsten iPhone-Release.
 - Windows-Fehler „Name der Spur bearbeiten geht nicht“: Ursache unklar, wartet auf genaue
   Beschreibung der Besitzerin.
 - Optional später: schnellere Benachrichtigungen über eigenen Push-Dienst (UnifiedPush) –

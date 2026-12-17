@@ -73,6 +73,11 @@ object BandPlanIos {
         }
     }
 
+    /** Benachrichtigung angetippt: Song bzw. Neuigkeiten öffnen (wie auf Android). */
+    fun openNotification(target: String) {
+        io.github.fabiannxt.bandplan.ui.NotifyOpen.target = target
+    }
+
     /** Benachrichtigungen an? (Swift plant dann die Hintergrundaktualisierung ein) */
     fun notifyOn(): Boolean = core.store.data.value.notify.on
 

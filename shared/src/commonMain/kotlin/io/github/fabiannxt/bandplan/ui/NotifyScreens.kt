@@ -82,8 +82,8 @@ internal fun NotifySection(app: UiActions, data: AppData) {
     ) { Text("Test-Benachrichtigung schicken") }
     if (testSent) {
         Text(
-            "Kommt in etwa 5 Sekunden. Auf dem iPhone erscheint sie nur, wenn du die App dafür kurz " +
-                "verlässt. Kommt nichts, sind Benachrichtigungen in den Einstellungen des Handys aus.",
+            "Kommt in etwa 5 Sekunden. Kommt nichts, sind Benachrichtigungen in den Einstellungen " +
+                "des Handys aus.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
