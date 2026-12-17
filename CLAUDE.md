@@ -86,6 +86,10 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
     **neuesten Android-Releases**, prüft sie im iPhone-Simulator, hängt die IPA an dieses
     Release und aktualisiert die SideStore-Quelle (mit allen Änderungen seit der letzten
     iPhone-Version). So sind beide danach auf demselben Stand.
+  - **Release Windows** (`release-windows.yml`, abgesprochen 17.12.2026): baut die
+    Windows-App (nur Demos) auf dem Stand des neuesten Android-Releases, prüft sie auf dem
+    Windows-Rechner von GitHub (Selbsttest, Fenstertest) und hängt die MSI an dieses Release.
+    Nur auf ausdrücklichen Wunsch („Windows-Release“, „alle“). Nachschau nach ca. 15 min.
 - Wenn die Besitzerin „jetzt neues release“ schreibt:
   Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
   **Release Android** starten. **Release iPhone** nur, wenn sie es ausdrücklich sagt

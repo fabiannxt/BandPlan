@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.13.0** (16.12.2026)
+Aktuelle Version: **0.14.0** (17.12.2026)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -24,6 +24,17 @@ auf GitHub: <https://github.com/fabiannxt/BandPlan/releases>
 herunterladen und öffnen. Für Updates dasselbe mit der neuen Version.
 
 Danach: BandPlan öffnen → Profil anlegen → Einladungslink der Band antippen.
+
+**Windows-PC (nur Demos):** Auf der Release-Seite die neueste `BandPlan-….msi`
+herunterladen und öffnen. Windows warnt einmal, weil die App nicht von Microsoft
+signiert ist: **Weitere Informationen → Trotzdem ausführen**. Installiert wird ohne
+Administrator-Rechte, nur für dich; danach im Startmenü **BandPlan**. Beim ersten Start
+einen Namen für den PC wählen (z. B. „Fabian (PC)“) und die Einladung der Band einfügen –
+der PC wird ein eigenes Mitglied, nur für Demos (kein Kalender, keine Proben).
+Tonspuren (z. B. Ableton-Export als WAV) einfach ins Fenster ziehen.
+**Wichtig:** Vorher sollten alle Handys der Band mindestens Version 0.14.0 haben –
+ältere Versionen warten sonst bei Proben auf die Zustimmung des PCs.
+Updates: neue MSI herunterladen und öffnen (Daten bleiben erhalten).
 
 **iPhone:** über SideStore (kostenlos, mit normaler Apple-ID). Ausführliche
 Schritt-für-Schritt-Anleitung mit Pflege und Hilfe bei Problemen:
@@ -107,6 +118,8 @@ veröffentlicht: **Release Android** (APK, etwa 10 Minuten) und, wann immer du w
 **Release iPhone**. Das iPhone-Release baut immer den Stand des neuesten
 Android-Releases – das iPhone bekommt damit alle Funktionen, egal wie viele
 Android-Releases dazwischen lagen. Es dauert wegen des Macs von GitHub 30–90 Minuten.
+Genauso gibt es **Release Windows** (MSI für den PC, etwa 10–15 Minuten): baut ebenfalls
+den Stand des neuesten Android-Releases und hängt die MSI daran.
 
 ## Betrieb
 
@@ -125,6 +138,11 @@ Android-Releases dazwischen lagen. Es dauert wegen des Macs von GitHub 30–90 M
   Die SideStore-Quelle liegt in `sidestore/source.json` und wird beim Release
   automatisch aktualisiert. Die iPhone-App wird auf dem Mac von GitHub gebaut
   (Ablauf **iPhone**; bei öffentlichem Repository kostenlos).
+- **Windows-App:** unsigniert (ein Zertifikat von Microsoft kostet jährlich Geld),
+  deshalb die einmalige Warnung beim Installieren. Enthält FFmpeg (freie Software, LGPL)
+  zum Umwandeln und Abspielen; es läuft nur auf dem PC. Daten liegen in
+  `%LOCALAPPDATA%\BandPlan`. Gebaut auf dem Windows-Rechner von GitHub
+  (bei öffentlichem Repository kostenlos).
 - **Android-Entwicklerbestätigung (ab 2027 auch in Deutschland geplant):** Für
   Apps außerhalb des Play Stores gibt es ein **kostenloses Konto für begrenzte
   Verteilung** (bis 50 Geräte). Rechtzeitig vorher anlegen; Claude erinnert daran.

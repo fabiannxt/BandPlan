@@ -413,3 +413,25 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
      ebenso, „Gesamt“ lässt sich nicht verschieben.
 142. **@Name:** Kommentar/Notiz → Knopf „@Paul“ fügt „@Paul “ ein → speichern → bei Paul:
      Neuigkeiten-Karte „@DICH …“, Kachel „@DICH“, Text hervorgehoben; Song öffnen → weg.
+
+## Windows-App (vor dem ersten Einsatz und nach größeren Änderungen, am PC)
+
+Automatisch bei jedem Windows-Release: Selbsttest (Verschlüsselung, WAV → M4A, Lesen) und
+Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
+
+143. **Installieren:** `BandPlan-….msi` öffnen → Windows-Warnung „Weitere Informationen“ →
+     „Trotzdem ausführen“ → Startmenü „BandPlan“ öffnet das Fenster.
+144. **Profil:** Hinweis „eigenes Mitglied, nur für Demos“ → Name „Testperson (PC)“ → Speichern.
+145. **Beitreten:** Einladung einer **Test-Band** einfügen → Beitreten → Demos der Band
+     erscheinen. Am Handy: Mitgliederliste zeigt „Computer, nur für Demos“.
+146. **Proben:** Am Handy eine Probe vorschlagen → der PC wird nicht gefragt; stimmen alle
+     Handys zu, steht die Probe fest. Bandkalender zeigt den PC nicht.
+147. **Hochladen per Ziehen:** WAV aus dem Explorer ins Fenster ziehen → Dialog → neuer Song
+     „Test“, Spur „Gesamt“ → Hochladen → Song erscheint, am Handy auch, spielt ab.
+148. **Hochladen per Knopf:** Im Song bei einer Spur eine Datei hochladen (Auswahl zeigt nur
+     Tonformate) → Notiz → Hochladen → neue Version.
+149. **Abspielen:** ▶, Pause, Springen auf dem Regler, Mischpult mit 2 Spuren.
+150. **Aufnehmen:** Spur → Aufnehmen → Mikrofon erlauben (Windows-Datenschutz) → Stopp →
+     Hochladen → am Handy abspielbar.
+151. **Esc:** In einem Song Esc → zurück zur Liste.
+152. **Update:** Neuere MSI installieren → Daten (Profil, Band) bleiben.

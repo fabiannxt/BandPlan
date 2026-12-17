@@ -1,7 +1,7 @@
 # BandPlan
 
-Planungs-App für Bands (Android). Findet gemeinsame Probenzeiten,
-ohne dass jemand sieht, *warum* du keine Zeit hast.
+Planungs-App für Bands (Android und iPhone; Windows-App nur für Demos).
+Findet gemeinsame Probenzeiten, ohne dass jemand sieht, *warum* du keine Zeit hast.
 
 - Kein Tracking, keine Werbung, keine Google-Dienste
   (läuft auch auf GrapheneOS / LineageOS)

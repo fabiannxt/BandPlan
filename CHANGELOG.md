@@ -1,6 +1,29 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.14.0 – 17.12.2026
+
+**Kurz zusammengefasst:**
+- **Neu: Windows-App für Demos.** Tonspuren direkt am PC hören und hochladen, z. B. den
+  Export aus Ableton einfach ins Fenster ziehen – ohne Umweg über das Handy.
+- **Computer zählen nicht bei Proben:** Ein PC in der Band muss Proben nicht zustimmen und
+  erscheint nicht im Bandkalender.
+- **iPhone:** Wiedergabe läuft beim Sperren weiter.
+
+Einzelheiten:
+
+### 17.12.2026 (Windows-App für Demos)
+- **Windows-App (nur Demos):** Die MSI-Datei vom Release installieren (ohne
+  Administrator-Rechte). Der PC tritt deiner Band mit der Einladung als **eigenes Mitglied**
+  bei, z. B. „Fabian (PC)“. Danach Demos wie auf dem Handy: abspielen, Mischpult,
+  Notizen, Kommentare, Blätter, Aufnahmen über Mikrofon oder Audio-Interface.
+- **Ins Fenster ziehen:** Exportierte Dateien (WAV, AIFF, FLAC, MP3, M4A …) aus dem
+  Explorer ins Fenster ziehen → Song (oder neuen Song) und Spur wählen → hochladen.
+  WAV, AIFF und FLAC werden vorher in M4A umgewandelt (kleiner, spielt überall).
+- **Handys:** In der Mitgliederliste steht beim PC „Computer, nur für Demos“. Er wird
+  bei Proben nicht gefragt und fehlt im Bandkalender. Damit das klappt, sollten alle
+  Handys der Band diese Version haben, bevor der PC beitritt.
+- Datenschutz wie gehabt: Ende-zu-Ende-verschlüsselt, nur die bandeigene Datenbank,
+  Umwandeln und Abspielen nur auf dem PC (FFmpeg steckt in der App).
 
 ### 16.12.2026 (iPhone-Release robuster)
 - Intern: Das iPhone-Release kann bei Engpässen auf einem anderen Mac von GitHub laufen.

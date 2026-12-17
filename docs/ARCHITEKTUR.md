@@ -172,3 +172,35 @@ keine reinen Java-/Android-Funktionen landen.
 - Einstellungen (Supabase, Client-IDs, Version) erzeugt `shared/build.gradle.kts`
   als `IosConfig` aus `gradle.properties` und `app/build.gradle.kts`.
 - Bauen/Prüfen: `iosApp/build.sh sim` (Simulator-Start), `iosApp/build.sh ipa` (Release).
+
+## Windows-App (`desktopApp/` und `shared/src/desktopMain/`)
+
+Abgesprochen 17.12.2026: Die Windows-App kann **nur Demos** (hören, hochladen, aufnehmen,
+Notizen/Kommentare/Blätter wie auf dem Handy). Der PC tritt per Einladungslink als
+**eigenes Mitglied** bei (z. B. „Fabian (PC)“) und kennt danach den Bandschlüssel.
+
+- `shared` hat dafür das Ziel `jvm("desktop")`. `data/` (Net, LocalFiles, Platform, Sign)
+  wie Android über Java/OkHttp; `LocalFiles` ersetzt Dateien mit `Files.move`
+  (Windows kann nicht über vorhandene Dateien umbenennen).
+- **Computer nur für Demos:** `Profile.demosOnly` → wird als `MemberState.demosOnly`
+  geteilt. Solche Mitglieder müssen Proben nicht zustimmen (`Proposals.views`), werden
+  nicht eingeladen (`AppCore.propose`) und erscheinen nicht im Bandkalender
+  (`Band.calendarMembers`). In der Mitgliederliste steht „Computer, nur für Demos“.
+  Ältere Handy-Versionen (bis 0.13.0) kennen das noch nicht.
+- `desktop/DesktopRoot.kt`: eigene kleine Oberfläche (Start mit Bands, Beitreten, Profil;
+  dann die gemeinsamen `DemosScreen`/`DemoScreen`/`SheetScreen`). Dateien ins Fenster
+  ziehen → Dialog „Song/Spur/Notiz“ → `uploadTrack`. Esc = Zurück (`DesktopBack`).
+- `desktop/DesktopAudio.kt`: **FFmpeg** (JavaCPP `org.bytedeco:ffmpeg`, steckt in der App,
+  läuft nur lokal) liest alle üblichen Formate, wandelt WAV/AIFF/FLAC und Dateien über
+  20 MB in M4A (AAC 256 kbit/s) und liefert Rohdaten zum Abspielen.
+  `DesktopPlayer` spielt sie über Java Sound ab (Springen = FFmpeg neu starten),
+  `DesktopRecorder` nimmt über Java Sound als WAV auf.
+- `desktop/DesktopPlatform.kt`: Daten in `%LOCALAPPDATA%\BandPlan`, kein Kalender,
+  Teilen = Zwischenablage. Datei-Dialoge von Windows in `DesktopDialogs`.
+- `desktop/DesktopApp.kt`: Fenster, Abgleich alle 30 s und Sofort-Signal, solange offen.
+  `--selbsttest DATEI` (Verschlüsselung, Ton) und `--fenstertest` (künstliche Daten,
+  ohne Server: Demos und Song öffnen) für GitHub.
+- Einstellungen (Supabase, Version) erzeugt `shared/build.gradle.kts` als `DesktopConfig`.
+- `desktopApp/`: nur Einstieg und Verpackung (Compose Desktop, MSI, ohne
+  Administrator-Rechte, feste `upgradeUuid` für Updates). Bauen nur auf Windows.
+- Tests: `:shared:desktopTest` läuft im CI unter Linux (FFmpeg für Linux, `libpulse0`).
