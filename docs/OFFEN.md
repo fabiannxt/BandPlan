@@ -16,11 +16,10 @@ Stand: 17.12.2026
   PC einer Band beitritt, sollten alle Handys 0.14.0 haben, sonst warten ältere Versionen
   bei Proben auf die Zustimmung des PCs. Gibt es iPhones in der Band → iPhone-Release
   empfehlen.
-- **Benachrichtigungen (in Besprechung, noch nichts umsetzen):** Früher abgelehnt, jetzt
-  gewünscht. Einstellungen wie vorgeschlagen sind okay: je Art (Proben, Demos, Setlists,
-  Mitglieder), je Band, Ruhezeiten, Sperrbildschirm. **Windows braucht keine.**
-  Offen: Weg der Zustellung. Erklärt: Google (FCM, nicht erlaubt), eigener Push-Dienst
-  (UnifiedPush/ntfy + Supabase-Funktion), Abfrage im Hintergrund (WorkManager). Wartet auf ihre Wahl.
+- **Benachrichtigungen (entschieden 17.12.2026: Variante 3 „selbst nachschauen“):**
+  Android WorkManager ~alle 15–30 min, iPhone Hintergrundaktualisierung (unzuverlässig),
+  Windows keine. Kein neuer Dienst, keine Google-Dienste. Einstellungen je Art, je Band,
+  Ruhezeiten, Sperrbildschirm. Plan der Besitzerin zusammengefasst, wartet auf ihr Okay.
 - **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
   was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
 - **Noch nicht veröffentlicht (auf `main`):** Wischen in „Mein Kalender“, in Blättern und
@@ -36,7 +35,8 @@ Stand: 17.12.2026
 
 - Suche in der App.
 - Foto zu Text (Noten/Texte abfotografieren).
-- Benachrichtigungen oder Vordergrunddienst für den Abgleich im Hintergrund.
+- Vordergrunddienst (Dauer-Symbol) für den Abgleich im Hintergrund.
+  (Benachrichtigungen selbst sind seit 17.12.2026 gewünscht, siehe oben.)
 
 ## Hinweise für die Arbeit
 
