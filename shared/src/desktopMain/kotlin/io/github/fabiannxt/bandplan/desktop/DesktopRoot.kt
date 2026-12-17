@@ -192,7 +192,9 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
                     LaunchedEffect(Unit) { back() }
                     return@body
                 }
-                SheetScreen(app, band, demo, page.sheet, ::back)
+                SheetScreen(app, band, demo, page.sheet, ::back) { other ->
+                    stack[stack.lastIndex] = DPage.Sheet(band.id, demo.id, other)
+                }
             }
         }
     }

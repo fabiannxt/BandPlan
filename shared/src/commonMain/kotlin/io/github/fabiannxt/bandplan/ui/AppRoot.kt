@@ -396,12 +396,21 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     LaunchedEffect(Unit) { back() }
                     return@body
                 }
+                // Wischen (am PC Pfeiltasten): zur nächsten/vorigen Liste, ohne extra Schritt fürs Zurück
+                val lists = io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).filter { it.id !in Undo.hidden }
+                val at = lists.indexOfFirst { it.id == list.id }
+                fun switchList(by: Int) {
+                    lists.getOrNull(at + by)?.let { stack[stack.lastIndex] = Screen.Setlist(band.id, it.id) }
+                }
+                SideKeys.Register(onLeft = { switchList(-1) }, onRight = { switchList(1) })
+                Box(Modifier.onSwipeSides(onLeft = { switchList(1) }, onRight = { switchList(-1) })) {
                 SetlistScreen(
                     app, band, list, band.linksFor(list.id),
                     onBack = ::back,
                     onSettings = { go(Screen.Settings) },
                     demos = io.github.fabiannxt.bandplan.data.Demos.merge(band, me),
                 ) { go(Screen.SongSearch(band.id, list.id)) }
+                }
             }
 
             is Screen.SongSearch -> {
@@ -445,7 +454,9 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     LaunchedEffect(Unit) { back() }
                     return@body
                 }
-                SheetScreen(app, band, demo, screen.sheet, ::back)
+                SheetScreen(app, band, demo, screen.sheet, ::back) { other ->
+                    stack[stack.lastIndex] = Screen.DemoSheet(band.id, demo.id, other)
+                }
             }
 
             Screen.MyCalendar -> MyCalendarScreen(app, data, ::back)

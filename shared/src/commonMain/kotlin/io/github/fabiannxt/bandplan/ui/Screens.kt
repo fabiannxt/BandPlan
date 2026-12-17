@@ -227,6 +227,7 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
     /** Angetippter Termin: zählt er als belegt? */
     var asking by remember { mutableStateOf<io.github.fabiannxt.bandplan.data.OwnEvent?>(null) }
 
+    SideKeys.Register(onLeft = { if (week > 0) week-- }, onRight = { if (week < MAX_WEEK) week++ })
     Page(
         title = "Mein Kalender",
         onBack = onBack,

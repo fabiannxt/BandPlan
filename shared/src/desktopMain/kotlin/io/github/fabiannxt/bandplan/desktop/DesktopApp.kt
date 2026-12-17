@@ -80,6 +80,14 @@ fun runDesktopApp(args: Array<String>) {
             onPreviewKeyEvent = { e ->
                 e.type == KeyEventType.KeyDown && e.key == Key.Escape && DesktopBack.back()
             },
+            // Pfeiltasten ← → wie Wischen – nur wenn kein Eingabefeld sie verbraucht hat
+            onKeyEvent = { e ->
+                e.type == KeyEventType.KeyDown && when (e.key) {
+                    Key.DirectionLeft -> io.github.fabiannxt.bandplan.ui.SideKeys.press(right = false)
+                    Key.DirectionRight -> io.github.fabiannxt.bandplan.ui.SideKeys.press(right = true)
+                    else -> false
+                }
+            },
         ) {
             DesktopDialogs.owner = window
             val data by core.store.data.collectAsState()

@@ -70,8 +70,9 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   **Ausnahme Windows (abgesprochen 17.12.2026):** Eine Windows-App kann vorerst nur Demos
   (hören, hochladen); der PC tritt als eigenes Mitglied bei. Sie muss nicht alles können.
   **Abgesprochen 17.12.2026:** Was die Windows-App betrifft (Demos, Gemeinsames, Bedienung),
-  wird **automatisch auch für Windows** umgesetzt und mitgeprüft – ohne Nachfrage. Enthält ein
-  Android-Release solche Änderungen, wird danach auch **Release Windows** gestartet.
+  wird **automatisch auch für Windows** umgesetzt und mitgeprüft – ohne Nachfrage.
+  **Release Windows wird NICHT automatisch gestartet** – auch nicht nach einem Android-Release
+  mit Änderungen für Windows. Nur wenn die Besitzerin es ausdrücklich sagt.
 - **Ähnliche Stellen vorschlagen (abgesprochen 17.12.2026):** Wünscht die Besitzerin eine
   Funktion (z. B. Wischen), nennen, wo sie sonst noch sinnvoll wäre – sie entscheidet.
 - **Keine bestehende Funktion entfernen**, solange die Besitzerin das nicht ausdrücklich
@@ -94,8 +95,8 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   - **Release Windows** (`release-windows.yml`, abgesprochen 17.12.2026): baut die
     Windows-App (nur Demos) auf dem Stand des neuesten Android-Releases, prüft sie auf dem
     Windows-Rechner von GitHub (Selbsttest, Fenstertest) und hängt die MSI an dieses Release.
-    Auf Wunsch („Windows-Release“, „alle“) und automatisch nach einem Android-Release mit
-    Änderungen für die Windows-App. Nachschau nach ca. 15 min.
+    **Nur auf ausdrücklichen Wunsch** („Windows-Release“, „alle“), nie automatisch
+    (abgesprochen 17.12.2026). Nachschau nach ca. 15 min.
 - Wenn die Besitzerin „jetzt neues release“ schreibt:
   Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
   **Release Android** starten. **Release iPhone** nur, wenn sie es ausdrücklich sagt

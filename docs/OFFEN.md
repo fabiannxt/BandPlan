@@ -16,20 +16,16 @@ Stand: 17.12.2026
   PC einer Band beitritt, sollten alle Handys 0.14.0 haben, sonst warten ältere Versionen
   bei Proben auf die Zustimmung des PCs. Gibt es iPhones in der Band → iPhone-Release
   empfehlen.
-- **In Besprechung (17.12.2026), noch nichts umsetzen:**
-  - **Benachrichtigungen** (früher abgelehnt, jetzt neu gewünscht): Vorschlag = Abfrage im
-    Hintergrund (Android WorkManager, ~15–30 min, keine Google-Dienste, kein Dauer-Symbol),
-    iPhone nur unzuverlässig (Hintergrundaktualisierung), Windows nur bei offener App.
-    Einstellungen je Art (Proben, Aufnahmen, Kommentare, Notizen, @Erwähnung, Setlists,
-    Mitglieder), je Band, Ruhezeiten. Wartet auf ihre Entscheidung.
-  - **Mischpult-Anzeige:** einfache Markierung „spielt“ oder echter Pegel je Spur
-    (Lautstärkekurve einmal aus der Datei berechnen, ohne Mikrofon). Wartet auf Entscheidung.
-  - **Wischen woanders** vorgeschlagen: Blätter eines Songs (Akkorde/Text/Tabs), zwischen
-    Setlists; am PC Pfeiltasten. Wartet auf Entscheidung.
-  - **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
-    was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
-- **Noch nicht veröffentlicht (auf `main`):** Wischen in „Mein Kalender“, Enter speichert,
-  Windows-Fenster passt sich an. Mit dem nächsten Release (danach auch Release Windows).
+- **Benachrichtigungen (in Besprechung, noch nichts umsetzen):** Früher abgelehnt, jetzt
+  gewünscht. Einstellungen wie vorgeschlagen sind okay: je Art (Proben, Demos, Setlists,
+  Mitglieder), je Band, Ruhezeiten, Sperrbildschirm. **Windows braucht keine.**
+  Offen: Weg der Zustellung. Erklärt: Google (FCM, nicht erlaubt), eigener Push-Dienst
+  (UnifiedPush/ntfy + Supabase-Funktion), Abfrage im Hintergrund (WorkManager). Wartet auf ihre Wahl.
+- **Windows-Fehler „Name der Spur bearbeiten geht nicht“:** Ursache unklar, nachgefragt,
+  was genau passiert. (Fenster war evtl. höher als der Bildschirm – jetzt angepasst.)
+- **Noch nicht veröffentlicht (auf `main`):** Wischen in „Mein Kalender“, in Blättern und
+  Setlists; Enter speichert; Mischpult-Markierung; Pfeiltasten und Fensterhöhe am PC.
+  Kommt mit dem nächsten Release. Windows-Release nur, wenn sie es ausdrücklich sagt.
 - Zweig `windows` (Entwicklung) liegt noch auf GitHub; Löschen ist aus der
   Claude-Umgebung nicht erlaubt. Kann die Besitzerin auf GitHub löschen, schadet aber nicht.
 - **Kalender bei Paul** (Pixel 10, Google Kalender, „keine Kalender gefunden“):

@@ -11,6 +11,15 @@
 - **Windows-App:** Fenster passt sich der Bildschirmhöhe an (Laptops); Enter lädt im
   Hochlade-Dialog hoch.
 
+### 17.12.2026 (Blätter, Setlists, Mischpult, Pfeiltasten)
+- **Blätter eines Songs:** In der Ansicht nach links/rechts wischen wechselt zwischen
+  Songtext, Akkorde und Tabs (nicht beim Bearbeiten).
+- **Setlists:** In einer Liste wischen wechselt zur nächsten bzw. vorigen Liste.
+- **Mischpult:** Ein Punkt vor jeder Spur zeigt, ob sie gerade zu hören ist
+  (läuft, nicht stumm, Solo beachtet); stille Spuren sind blasser.
+- **Pfeiltasten am PC (Windows-App):** ← → wirken wie Wischen – in den Blättern zum nächsten
+  Blatt, im Song → öffnet die Notizen. In Eingabefeldern bewegen sie wie gewohnt den Cursor.
+
 ## 0.14.0 – 17.12.2026
 
 **Kurz zusammengefasst:**

@@ -120,7 +120,15 @@ fun SheetButtons(demo: DemoView, onOpen: (String) -> Unit) {
  * Art wählen (Verse, Chorus …), Inhalt eintragen, mit „Speichern“ für alle übernehmen.
  */
 @Composable
-fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBack: () -> Unit) {
+fun SheetScreen(
+    app: UiActions,
+    band: Band,
+    demo: DemoView,
+    sheet: String,
+    onBack: () -> Unit,
+    /** Zu einem anderen Blatt wechseln (Wischen, am PC Pfeiltasten); null = nicht möglich */
+    onSwitch: ((String) -> Unit)? = null,
+) {
     val name = Sheets.first { it.first == sheet }.second
     // Aktueller Stand der Band (aktualisiert sich live, wenn jemand anderes speichert)
     val saved = demo.sheet(sheet)
@@ -150,10 +158,17 @@ fun SheetScreen(app: UiActions, band: Band, demo: DemoView, sheet: String, onBac
     }
 
     if (!edit) {
+        // Ansehen: Wischen wechselt zwischen Songtext, Akkorde und Tabs
+        val i = Sheets.indexOfFirst { it.first == sheet }
+        val next = { if (i < Sheets.lastIndex) onSwitch?.invoke(Sheets[i + 1].first) }
+        val prev = { if (i > 0) onSwitch?.invoke(Sheets[i - 1].first) }
+        if (onSwitch != null) SideKeys.Register(onLeft = prev, onRight = next)
+        Box(if (onSwitch != null) Modifier.onSwipeSides(onLeft = next, onRight = prev) else Modifier) {
         SheetView(
             app, band, name, demo, sheet, saved, scale, onScale = { scale = it }, onEdit = ::startEdit, onBack = onBack,
             instrument = instrument, onInstrument = ::selectInstrument,
         )
+        }
         return
     }
     var adding by remember { mutableStateOf(false) }
@@ -730,7 +745,7 @@ private fun SheetView(
                         value = speed,
                         onValueChange = { speed = it },
                         valueRange = 5f..120f,
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        modifier = with(SwipeGuard) { Modifier.weight(1f).padding(horizontal = 8.dp).blocksPageSwipe() },
                     )
                 }
             }

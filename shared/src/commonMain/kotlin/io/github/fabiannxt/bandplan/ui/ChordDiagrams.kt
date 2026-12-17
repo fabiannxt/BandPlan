@@ -39,7 +39,8 @@ fun ChordDiagramStrip(chords: List<String>, app: UiActions) {
     // Gewählte Variante je Akkord (auf diesem Handy gemerkt)
     val chosen = remember { mutableStateMapOf<String, Int>() }
     Row(
-        Modifier.horizontalScroll(rememberScrollState()),
+        // Eigener Bildlauf: soll nicht zum nächsten Blatt wischen
+        with(SwipeGuard) { Modifier.blocksPageSwipe() }.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         chords.forEach { chord ->

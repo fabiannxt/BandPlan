@@ -484,6 +484,8 @@ fun Modifier.onSwipeSides(onLeft: () -> Unit, onRight: () -> Unit): Modifier = p
             dx += change.position.x - change.previousPosition.x
             dy += change.position.y - change.previousPosition.y
             if (!change.pressed) break
+            // Zwei Finger (Zoomen) sind kein Wischen
+            if (currentEvent.changes.count { it.pressed } >= 2) { dx = 0f; dy = Float.MAX_VALUE / 4; break }
         }
         val guarded = SwipeGuard.blockedAt == down.uptimeMillis
         if (!guarded && kotlin.math.abs(dx) > far && kotlin.math.abs(dx) > 1.5f * kotlin.math.abs(dy)) {
@@ -518,3 +520,30 @@ fun doneKeyboard(capitalize: Boolean = false) = androidx.compose.foundation.text
 
 fun doneAction(enabled: Boolean = true, onSubmit: () -> Unit) =
     androidx.compose.foundation.text.KeyboardActions(onDone = { if (enabled) onSubmit() })
+
+/**
+ * Pfeiltasten ← → (am PC) wie Wischen: Die zuletzt angemeldete Seite bekommt sie.
+ * Die Windows-App leitet Tasten hierher, die kein Eingabefeld verbraucht hat.
+ */
+object SideKeys {
+    private class Entry(val left: () -> Unit, val right: () -> Unit)
+    private val entries = androidx.compose.runtime.mutableStateListOf<Entry>()
+
+    /** [right] = Taste →, sonst ←. true = jemand hat die Taste übernommen. */
+    fun press(right: Boolean): Boolean {
+        val e = entries.lastOrNull() ?: return false
+        if (right) e.right() else e.left()
+        return true
+    }
+
+    @Composable
+    fun Register(onLeft: () -> Unit, onRight: () -> Unit) {
+        val l by androidx.compose.runtime.rememberUpdatedState(onLeft)
+        val r by androidx.compose.runtime.rememberUpdatedState(onRight)
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            val e = Entry({ l() }, { r() })
+            entries.add(e)
+            onDispose { entries.remove(e) }
+        }
+    }
+}

@@ -408,6 +408,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     /** Kommentar anlegen/ändern: Aufnahme, Stelle, bestehender Kommentar */
     var commenting by remember { mutableStateOf<Triple<TrackUpload, Long, TrackComment?>?>(null) }
 
+    // Am PC: Pfeiltaste → öffnet die Notizen (wie nach links wischen)
+    SideKeys.Register(onLeft = {}, onRight = { notesOpen = true })
     Page(
         title = demo.title,
         onBack = onBack,
@@ -1237,14 +1239,26 @@ private fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<
                     onValueChange = { mixer.seek((it * len).toLong()) },
                     modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
                 )
+                val anySolo = mixer.channels.any { it.solo }
                 mixer.channels.forEach { ch ->
+                    // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet)
+                    val audible = !mixer.paused && !ch.mute && ch.volume > 0.01f && (!anySolo || ch.solo)
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .padding(end = 6.dp)
+                                .size(8.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(if (audible) c.primary else c.outlineVariant),
+                        )
                         Text(
                             ch.name,
                             style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (audible) FontWeight.Bold else FontWeight.Normal,
+                            color = if (audible) c.onSurface else c.onSurfaceVariant.copy(alpha = 0.6f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(84.dp),
+                            modifier = Modifier.width(78.dp),
                         )
                         Slider(
                             value = ch.volume,
@@ -1265,7 +1279,7 @@ private fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<
                     }
                 }
                 Text(
-                    "M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
+                    "● = gerade zu hören · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
                     style = MaterialTheme.typography.labelSmall,
                     color = c.onSurfaceVariant,
                 )
