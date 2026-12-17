@@ -31,13 +31,13 @@ nächste Version** läuft noch mit dem alten Updater und kann die Daten ein letz
 der Besitzerin vorher erklärt: Ordner `BandPlan` in `%LOCALAPPDATA%` kopieren und die Kopie
 `BandPlan-Daten` nennen, dann aktualisieren. Am PC prüfen (Testschritt 167).
 
-**Mitglied entfernen (17.12.2026, noch nicht veröffentlicht, von der Besitzerin gewünscht):**
+**Mitglied entfernen (17.12.2026, in 0.16.4):**
 Demo-Beiträge Entfernter verschwanden (Stand Entfernter wird nicht gelesen). Jetzt übernimmt der
 Entfernende sie (`Demos.adopt`), Namen in `BandInfo.formerNames`. Konkret: alter PC „fabs“ soll
-entfernt werden – erst nach dem nächsten Android-Release (sonst gehen seine Spuren verloren).
+entfernt werden – erst, wenn die Besitzerin 0.16.4 installiert hat.
 
 **Stand der Veröffentlichung:**
-- **Android 0.16.3 und Windows 0.16.3** sind veröffentlicht (17.12., APK und MSI an v0.16.3). Bei HTTP 403 „Resource not
+- **Android und Windows 0.16.4:** Release gestartet 17.12. ~13:46 (Windows nach Android). Bei HTTP 403 „Resource not
   accessible by integration“: einfach neu starten; hilft das nicht, Settings → Actions → General →
   Workflow permissions = „Read and write“ prüfen.
 - **iPhone/SideStore 0.15.0.** Alles danach ist auf `main`, aber nicht veröffentlicht:
@@ -47,6 +47,7 @@ entfernt werden – erst nach dem nächsten Android-Release (sonst gehen seine S
   - Mischpult-Pegel
   - Mischpult ruckelt nicht mehr
   - Mischpult deckungsgleich (0.16.3)
+  - Mitglied entfernen behält Beiträge (0.16.4)
   - Abspiel-Leiste auf der Song-Seite
 
 **Neue Absprachen in diesem Chat (alle in CLAUDE.md):**
@@ -65,6 +66,7 @@ entfernt werden – erst nach dem nächsten Android-Release (sonst gehen seine S
 - 0.16.1: Griffbrett 20 Bünde; Android
 - 0.16.2: Abspiel-Anzeige mit Knöpfen und App-Bild, Mischpult-Pegel; Android
 - 0.16.3: Mischpult deckungsgleich, Windows-Update behält Daten; Android und Windows
+- 0.16.4: Mitglied entfernen behält Beiträge; Android und Windows
 
 **Noch nicht umgesetzt / Lücken:**
 - Windows-Fehler „Name der Spur bearbeiten geht nicht“: Ursache unklar, wartet auf genaue

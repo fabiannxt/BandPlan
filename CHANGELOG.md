@@ -1,6 +1,10 @@
 # Änderungen
 
-## Noch nicht veröffentlicht
+## 0.16.4 – 17.12.2026 (Android und Windows; iPhone folgt später)
+
+- **Mitglied entfernen** behält seine Songs, Aufnahmen und Kommentare für die Band.
+
+Einzelheiten:
 
 ### 17.12.2026 (Mitglied entfernen behält seine Beiträge)
 - **Mitglied entfernen:** Songs, Aufnahmen, Kommentare, Notizen und Texte der Person bleiben für
