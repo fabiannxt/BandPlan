@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+### 17.12.2026 (Windows: Updates)
+- **Windows-App aktualisiert sich:** Beim Start schaut sie höchstens einmal am Tag bei GitHub
+  nach einer neuen Version. Gibt es eine, fragt sie „Jetzt aktualisieren?“ – dann lädt sie die
+  neue Version, schließt sich und installiert sie (Daten bleiben). Dazu ein Knopf
+  „Nach Updates suchen“ auf der Startseite. GitHub sieht nur die Frage nach der Version.
+
 ### 17.12.2026 (Wiedergabe bei geschlossener App)
 - **Android:** Eigene Aufnahmen und das Mischpult spielen weiter, wenn du die App verlässt –
   mit einer Abspiel-Benachrichtigung wie bei Spotify: Song, Spur, Band, Fortschritt und

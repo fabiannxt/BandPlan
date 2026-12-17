@@ -217,3 +217,16 @@ Notizen/Kommentare/Blätter wie auf dem Handy). Der PC tritt per Einladungslink 
 - Meldung über `AppPlatform.notify` (eine je Band, ersetzt die vorige), Antippen setzt
   `NotifyOpen.target` → `AppRoot` öffnet Song bzw. Neuigkeiten. Windows: keine.
 - Einstellungen `NotifySettings` (nur auf dem Gerät), Bildschirm `ui/NotifyScreens.kt`.
+
+## Windows-Updates und Wiedergabe im Hintergrund (17.12.2026)
+
+- `desktop/DesktopUpdater.kt`: `checkDaily()` beim Start (Zeitstempel in
+  `update-geprueft.txt`), fragt `api.github.com/repos/…/releases/latest`, vergleicht mit
+  `DesktopConfig.VERSION`; MSI nur von `github.com/fabiannxt/BandPlan/releases/download/…`,
+  Installation über `msiexec /i` nach Bestätigung, dann beendet sich die App.
+- Android `data/PlaybackService.kt`: Wiedergabe-Dienst (`mediaPlayback`) mit
+  `MediaSessionCompat` und `MediaStyle`-Benachrichtigung; spiegelt `AudioHub` zweimal pro
+  Sekunde, Audiofokus/Kopfhörer abziehen → Pause, `onTaskRemoved` → Stopp.
+  `MainActivity` startet ihn, sobald `AudioHub.now` gesetzt ist.
+- iPhone `ios/IosNowPlaying.kt`: `MPNowPlayingInfoCenter` und `MPRemoteCommandCenter`.
+- `AudioHub` hat dafür `isPlaying`, `toggle`, `seekTo`, `skip`, `tick` (ohne Oberfläche).

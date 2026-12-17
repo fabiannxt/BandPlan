@@ -1,0 +1,115 @@
+package io.github.fabiannxt.bandplan.desktop
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.fabiannxt.bandplan.data.Net
+import io.github.fabiannxt.bandplan.ui.runOnMain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import kotlin.system.exitProcess
+
+/**
+ * Updates der Windows-App (abgesprochen 17.12.2026): höchstens einmal am Tag beim Start fragt
+ * die App bei GitHub nach dem neuesten Release. Gibt es eine neuere MSI, fragt sie dich; erst
+ * nach „Jetzt aktualisieren“ wird die MSI von GitHub geladen und installiert (Daten bleiben).
+ * GitHub sieht dabei nur die Anfrage nach der neuesten Version, keine Band-Daten.
+ */
+object DesktopUpdater {
+    private const val REPO = "fabiannxt/BandPlan"
+    private const val API = "https://api.github.com/repos/$REPO/releases/latest"
+    /** Nur Dateien aus den eigenen Releases werden geladen */
+    private const val DOWNLOADS = "https://github.com/$REPO/releases/download/"
+    private const val DAY = 24L * 60 * 60 * 1000
+
+    data class Update(val version: String, val url: String, val sizeMb: Long)
+
+    /** Neuere Version gefunden (zeigt den Hinweis) */
+    var available by mutableStateOf<Update?>(null)
+    /** Kurze Rückmeldung, z. B. „Du hast die neueste Version.“ */
+    var message by mutableStateOf<String?>(null)
+    /** Lädt gerade herunter */
+    var busy by mutableStateOf(false)
+
+    private val stamp get() = File(DesktopPaths.data, "update-geprueft.txt")
+
+    /** Beim Start: höchstens einmal am Tag nachschauen (im Hintergrund). */
+    fun checkDaily() {
+        val last = runCatching { stamp.readText().trim().toLong() }.getOrDefault(0L)
+        if (System.currentTimeMillis() - last < DAY) return
+        check(manual = false)
+    }
+
+    /** Nachschauen; [manual] = Knopf „Nach Updates suchen“ (meldet auch „alles aktuell“). */
+    fun check(manual: Boolean) {
+        Thread {
+            val found = runCatching { latest() }
+            runCatching { stamp.writeText(System.currentTimeMillis().toString()) }
+            runOnMain {
+                val u = found.getOrNull()
+                when {
+                    found.isFailure -> if (manual) message = "Nachschauen hat nicht geklappt (keine Verbindung zu GitHub?)."
+                    u != null -> available = u
+                    manual -> message = "Du hast die neueste Version (${DesktopConfig.VERSION})."
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun latest(): Update? {
+        val r = Net.request("GET", API, mapOf("Accept" to "application/vnd.github+json", "User-Agent" to "BandPlan"))
+        if (!r.ok) error("GitHub ${r.code}")
+        val json = Json.parseToJsonElement(r.text()).jsonObject
+        val version = json["tag_name"]?.jsonPrimitive?.content?.removePrefix("v") ?: return null
+        if (!newer(version, DesktopConfig.VERSION)) return null
+        val msi = json["assets"]?.jsonArray?.map { it.jsonObject }?.firstOrNull {
+            it["name"]?.jsonPrimitive?.content?.endsWith(".msi") == true
+        } ?: return null // Dieses Release hat (noch) keine Windows-Datei
+        val url = msi["browser_download_url"]?.jsonPrimitive?.content ?: return null
+        if (!url.startsWith(DOWNLOADS)) return null
+        val size = msi["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0
+        return Update(version, url, size / 1024 / 1024)
+    }
+
+    /** Ist [a] neuer als [b]? (z. B. 0.16.0 > 0.15.2) */
+    fun newer(a: String, b: String): Boolean {
+        fun parts(v: String) = v.split('.', '-').mapNotNull { it.toIntOrNull() }
+        val x = parts(a)
+        val y = parts(b)
+        for (i in 0 until maxOf(x.size, y.size)) {
+            val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
+            if (d != 0) return d > 0
+        }
+        return false
+    }
+
+    /** Herunterladen, Installation starten, App schließen (die MSI ersetzt die alte Version). */
+    fun install(update: Update) {
+        busy = true
+        message = null
+        Thread {
+            val file = File(DesktopPaths.temp, "BandPlan-${update.version}.msi")
+            val ok = runCatching {
+                val r = Net.request("GET", update.url, mapOf("User-Agent" to "BandPlan"), long = true)
+                if (!r.ok || r.body.size < 1_000_000) error("Download ${r.code}")
+                file.writeBytes(r.body)
+            }.isSuccess
+            runOnMain {
+                if (!ok) {
+                    busy = false
+                    message = "Herunterladen hat nicht geklappt. Später nochmal versuchen."
+                    return@runOnMain
+                }
+                runCatching { ProcessBuilder("msiexec", "/i", file.path).start() }
+                    .onSuccess { exitProcess(0) }
+                    .onFailure {
+                        busy = false
+                        message = "Installation konnte nicht gestartet werden. Die Datei liegt hier: ${file.path}"
+                    }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+}

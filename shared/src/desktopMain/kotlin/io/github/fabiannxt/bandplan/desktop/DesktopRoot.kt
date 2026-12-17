@@ -207,6 +207,39 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
         )
     }
 
+    // Neue Version der Windows-App (höchstens einmal am Tag nachgeschaut)
+    DesktopUpdater.available?.let { u ->
+        AlertDialog(
+            onDismissRequest = { if (!DesktopUpdater.busy) DesktopUpdater.available = null },
+            title = { Text("Version ${u.version} ist da") },
+            text = {
+                Text(
+                    if (DesktopUpdater.busy) "Wird heruntergeladen (${u.sizeMb} MB) … Danach startet die " +
+                        "Installation und BandPlan schließt sich kurz. Deine Daten bleiben erhalten."
+                    else "Jetzt aktualisieren? BandPlan lädt die neue Version (${u.sizeMb} MB) von GitHub, " +
+                        "schließt sich und installiert sie. Deine Daten bleiben erhalten.",
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.install(u) }) {
+                    Text("Jetzt aktualisieren")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.available = null }) {
+                    Text("Später")
+                }
+            },
+        )
+    }
+    DesktopUpdater.message?.let { text ->
+        AlertDialog(
+            onDismissRequest = { DesktopUpdater.message = null },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { DesktopUpdater.message = null }) { Text("OK") } },
+        )
+    }
+
     if (dropped.isNotEmpty()) {
         val band = dropBand
         if (band == null) {
@@ -299,6 +332,9 @@ private fun StartPage(
         }
         Button(onClick = onJoin, modifier = Modifier.fillMaxWidth()) { Text("Band beitreten") }
         OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Name und Bild") }
+        OutlinedButton(onClick = { DesktopUpdater.check(manual = true) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Nach Updates suchen")
+        }
         Text(
             "Tipp: Exportierte Tonspuren (z. B. aus Ableton) einfach ins Fenster ziehen.\n" +
                 "Windows-App, Version ${io.github.fabiannxt.bandplan.data.AppConfig.version} – nur Demos.",

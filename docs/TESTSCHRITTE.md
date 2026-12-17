@@ -465,3 +465,6 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 163. **Mischpult:** im Hintergrund weiter synchron; Benachrichtigung zeigt „Mischpult · n Spuren“.
 164. **iPhone:** Abspielen → App verlassen → läuft weiter; Sperrbildschirm/Kontrollzentrum zeigen
      Song, Fortschritt, ⏯ und ±10 s.
+165. **Windows-Update:** Startseite → „Nach Updates suchen“ → mit neuester Version: „Du hast die
+     neueste Version“; mit älterer: Hinweis „Version … ist da“ → „Jetzt aktualisieren“ → App
+     schließt sich, Installation läuft, danach neue Version mit allen Daten.

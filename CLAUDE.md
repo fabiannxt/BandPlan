@@ -45,6 +45,10 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   **Ausnahme Wiedergabe (abgesprochen 17.12.2026):** Ein Wiedergabe-Dienst (Android
   `mediaPlayback`, AndroidX Media) zeigt die Abspiel-Benachrichtigung – nur solange eine
   eigene Aufnahme läuft oder pausiert ist. Wegwischen aus „Zuletzt verwendet“ = Stopp.
+  **Zusätzlich abgesprochen (17.12.2026), nur Windows-App:** höchstens einmal am Tag eine
+  Anfrage an `api.github.com` (neuestes Release dieses Repos); eine neuere MSI wird erst nach
+  Bestätigung („Jetzt aktualisieren“) von den eigenen GitHub-Releases geladen und installiert.
+  Keine Band-Daten an GitHub.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).
