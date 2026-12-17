@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.16.5",
+          "buildVersion": "0.16.5",
+          "date": "2026-12-17",
+          "localizedDescription": "## 0.16.5 – 17.12.2026 (iPhone-Vorbereitung; für Android keine Änderung)\n\n- **iPhone:** Korrektur am neuen Mischpult, damit die iPhone-App mit allen Neuerungen seit 0.15.0\n  gebaut werden kann.\n\n## 0.16.4 – 17.12.2026 (Android und Windows; iPhone folgt später)\n\n- **Mitglied entfernen** behält seine Songs, Aufnahmen und Kommentare für die Band.\n\n## 0.16.3 – 17.12.2026 (Android und Windows; iPhone folgt später)\n\n- **Mischpult** spielt alle Spuren genau deckungsgleich (kein Versatz mehr).\n- **Windows:** Updates behalten alle Daten (eigener Daten-Ordner); „Jetzt aktualisieren“ ohne\n  Assistent, die App öffnet sich danach von selbst wieder.\n\n## 0.16.2 – 17.12.2026 (Android; iPhone und Windows folgen später)\n\n### 17.12.2026 (Wiedergabe-Anzeige, Mischpult zeigt echten Ton)\n- **Abspiel-Anzeige (Android, Sperrbildschirm/Benachrichtigung):** Knöpfe −10 s, +10 s und\n  Beenden erscheinen jetzt neben ⏯ (neuere Android-Versionen zeigten sie nicht). Statt des\n  Bandfotos ein Bild im Stil der App: Graphit, Punktraster, Wellenform in deiner Signalfarbe.\n- **Mischpult:** Der Punkt vor einer Spur leuchtet nur noch, wenn auf der Spur an dieser Stelle\n  wirklich Ton ist (z. B. Ableton-Spuren mit langen Pausen) – je lauter, desto kräftiger.\n  Dafür berechnet die App einmal je Aufnahme den Lautstärkeverlauf (ohne Mikrofon).\n\n## 0.16.1 – 17.12.2026 (Android; iPhone folgt später)\n\n### 17.12.2026 (Tabs: Griffbrett)\n- **Tabs:** Das Griffbrett zum Eintippen reicht jetzt bei allen Instrumenten bis zum 20. Bund\n  (vorher Gitarre 17, Bass 15), mit Punkt beim 19. Bund.\n\n## 0.16.0 – 17.12.2026 (Android und Windows; iPhone folgt später)\n\n**Kurz zusammengefasst:**\n- **Musik läuft weiter, wenn du die App verlässt** – mit Abspiel-Benachrichtigung wie bei\n  Spotify (Android) bzw. auf dem Sperrbildschirm (iPhone, mit dem nächsten iPhone-Release).\n- **Windows-App aktualisiert sich selbst** (ab dieser Version; einmal noch von Hand installieren).\n- **Mischpult** ruckelt nicht mehr bei vielen Spuren; **Abspiel-Leiste** auch auf der Song-Seite.",
+          "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.16.5/BandPlan-0.16.5.ipa",
+          "size": 17251599,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.15.0",
           "buildVersion": "0.15.0",
           "date": "2026-12-17",
@@ -70,11 +79,11 @@
           "NSCalendarsFullAccessUsageDescription": "BandPlan liest deine Termine, um deiner Band nur „belegt von–bis“ zu zeigen (nie Titel, Ort oder Grund), und trägt auf Wunsch feste Proben ein."
         }
       },
-      "version": "0.15.0",
+      "version": "0.16.5",
       "versionDate": "2026-12-17",
-      "versionDescription": "## 0.15.0 – 17.12.2026\n\n**Kurz zusammengefasst:**\n- **Benachrichtigungen** (Android und iPhone): BandPlan meldet Neues aus deiner Band – du\n  stellst ein, was, wie oft und wann nicht. Mit Test-Knopf.\n- **Wischen:** in „Mein Kalender“ (Wochen), in den Blättern eines Songs (Songtext, Akkorde,\n  Tabs) und zwischen Setlists.\n- **Mischpult:** zeigt, welche Spuren gerade zu hören sind.\n- **Enter speichert** in Dialogen; **Einstellungen** lassen sich abschnittsweise einklappen.\n- **iPhone:** Absturzgefahr bei Erwähnungen (@Name) behoben.\n- **Windows-App:** Pfeiltasten ← →, Fenster passt sich der Bildschirmhöhe an.\n\n## 0.14.0 – 17.12.2026\n\n**Kurz zusammengefasst:**\n- **Neu: Windows-App für Demos.** Tonspuren direkt am PC hören und hochladen, z. B. den\n  Export aus Ableton einfach ins Fenster ziehen – ohne Umweg über das Handy.\n- **Computer zählen nicht bei Proben:** Ein PC in der Band muss Proben nicht zustimmen und\n  erscheint nicht im Bandkalender.\n- **iPhone:** Wiedergabe läuft beim Sperren weiter.",
-      "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.15.0/BandPlan-0.15.0.ipa",
-      "size": 17194753
+      "versionDescription": "## 0.16.5 – 17.12.2026 (iPhone-Vorbereitung; für Android keine Änderung)\n\n- **iPhone:** Korrektur am neuen Mischpult, damit die iPhone-App mit allen Neuerungen seit 0.15.0\n  gebaut werden kann.\n\n## 0.16.4 – 17.12.2026 (Android und Windows; iPhone folgt später)\n\n- **Mitglied entfernen** behält seine Songs, Aufnahmen und Kommentare für die Band.\n\n## 0.16.3 – 17.12.2026 (Android und Windows; iPhone folgt später)\n\n- **Mischpult** spielt alle Spuren genau deckungsgleich (kein Versatz mehr).\n- **Windows:** Updates behalten alle Daten (eigener Daten-Ordner); „Jetzt aktualisieren“ ohne\n  Assistent, die App öffnet sich danach von selbst wieder.\n\n## 0.16.2 – 17.12.2026 (Android; iPhone und Windows folgen später)\n\n### 17.12.2026 (Wiedergabe-Anzeige, Mischpult zeigt echten Ton)\n- **Abspiel-Anzeige (Android, Sperrbildschirm/Benachrichtigung):** Knöpfe −10 s, +10 s und\n  Beenden erscheinen jetzt neben ⏯ (neuere Android-Versionen zeigten sie nicht). Statt des\n  Bandfotos ein Bild im Stil der App: Graphit, Punktraster, Wellenform in deiner Signalfarbe.\n- **Mischpult:** Der Punkt vor einer Spur leuchtet nur noch, wenn auf der Spur an dieser Stelle\n  wirklich Ton ist (z. B. Ableton-Spuren mit langen Pausen) – je lauter, desto kräftiger.\n  Dafür berechnet die App einmal je Aufnahme den Lautstärkeverlauf (ohne Mikrofon).\n\n## 0.16.1 – 17.12.2026 (Android; iPhone folgt später)\n\n### 17.12.2026 (Tabs: Griffbrett)\n- **Tabs:** Das Griffbrett zum Eintippen reicht jetzt bei allen Instrumenten bis zum 20. Bund\n  (vorher Gitarre 17, Bass 15), mit Punkt beim 19. Bund.\n\n## 0.16.0 – 17.12.2026 (Android und Windows; iPhone folgt später)\n\n**Kurz zusammengefasst:**\n- **Musik läuft weiter, wenn du die App verlässt** – mit Abspiel-Benachrichtigung wie bei\n  Spotify (Android) bzw. auf dem Sperrbildschirm (iPhone, mit dem nächsten iPhone-Release).\n- **Windows-App aktualisiert sich selbst** (ab dieser Version; einmal noch von Hand installieren).\n- **Mischpult** ruckelt nicht mehr bei vielen Spuren; **Abspiel-Leiste** auch auf der Song-Seite.",
+      "downloadURL": "https://github.com/fabiannxt/BandPlan/releases/download/v0.16.5/BandPlan-0.16.5.ipa",
+      "size": 17251599
     }
   ],
   "news": []
