@@ -86,6 +86,15 @@ class NotifierTest {
     }
 
     @Test
+    fun mentionsWithoutRegex() {
+        // Muss auch auf dem iPhone laufen (dort kein \p{L} in Regex)
+        assertTrue(Demos.mentions("Hey @jürgen, hör mal", "Jürgen"))
+        assertFalse(Demos.mentions("@Jürgenson war da", "Jürgen"))
+        assertTrue(Demos.mentions("am Ende @Jürgen", "Jürgen"))
+        assertEquals(listOf(4..10), Demos.mentionRanges("Hey @Jürgen!", "Jürgen"))
+    }
+
+    @Test
     fun quietHoursOverMidnight() {
         val s = NotifySettings(quiet = true, quietFrom = 22, quietTo = 8)
         val day = io.github.fabiannxt.bandplan.ui.today()

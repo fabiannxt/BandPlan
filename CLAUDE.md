@@ -113,5 +113,11 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   benachrichtigen. Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
   3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
   versucht wurde).
+- **Prüfungen beim Programmieren (abgesprochen 17.12.2026):** Nach einem Push die
+  iPhone-Prüfung (Workflow „iPhone“) per geplanter Nachschau nach **20 min** ansehen
+  (Releases weiterhin: iPhone nach ca. 45 min). Android-CI läuft in ~5 min.
+- **CI-Stand von der Besitzerin:** Schickt sie einen Screenshot/Text vom Actions-Stand, darauf
+  reagieren (Fehler beheben) und die geplanten Nachschauen prüfen: überholte löschen,
+  nötige anpassen oder neu anlegen.
 - Die letzte Änderung vor einem Android-Release darf nicht `.github/workflows/` betreffen
   (GitHub verweigert dann den Versions-Tag) – notfalls erst CHANGELOG nachziehen.

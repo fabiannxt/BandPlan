@@ -58,8 +58,8 @@ fun demoBadge(data: AppData, me: Profile, d: DemoView): String? {
 fun mentionText(text: String, names: List<String>, color: Color): AnnotatedString = buildAnnotatedString {
     append(text)
     names.filter { it.isNotBlank() }.forEach { name ->
-        Regex("@" + Regex.escape(name.trim()), RegexOption.IGNORE_CASE).findAll(text).forEach { m ->
-            addStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold), m.range.first, m.range.last + 1)
+        Demos.mentionRanges(text, name).forEach { r ->
+            addStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold), r.first, r.last + 1)
         }
     }
 }

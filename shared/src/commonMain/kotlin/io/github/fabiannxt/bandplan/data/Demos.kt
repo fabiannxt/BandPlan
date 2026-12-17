@@ -358,9 +358,25 @@ object Demos {
         tracks.foldIndexed(mine) { i, acc, t -> setTrack(acc, id, t.copy(order = i + 1.0, at = now)) }
 
     /** Wird [name] in [text] mit „@Name“ erwähnt? */
-    fun mentions(text: String, name: String): Boolean =
-        name.isNotBlank() && Regex("@" + Regex.escape(name.trim()) + "(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
-            .containsMatchIn(text)
+    fun mentions(text: String, name: String): Boolean = mentionRanges(text, name).isNotEmpty()
+
+    /**
+     * Stellen von „@Name“ in [text] (Groß/klein egal), danach kein weiterer Buchstabe/Ziffer.
+     * Ohne Regex: Das iPhone kennt `\p{L}` in regulären Ausdrücken nicht.
+     */
+    fun mentionRanges(text: String, name: String): List<IntRange> {
+        val n = name.trim()
+        if (n.isEmpty()) return emptyList()
+        val needle = "@$n"
+        val out = mutableListOf<IntRange>()
+        var i = text.indexOf(needle, ignoreCase = true)
+        while (i >= 0) {
+            val end = i + needle.length
+            if (end >= text.length || !text[end].isLetterOrDigit()) out += i until end
+            i = text.indexOf(needle, i + 1, ignoreCase = true)
+        }
+        return out
+    }
 
     fun setKey(mine: List<DemoPart>, id: String, key: String, now: Long) =
         upsert(mine, id) { it.copy(songKey = key, songKeyAt = now) }
