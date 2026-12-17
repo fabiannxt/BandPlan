@@ -3,19 +3,21 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 16.12.2026
+Stand: 17.12.2026
 
 ## Offen
 
-- **Noch nicht veröffentlicht (auf `main`):** Wiedergabe läuft beim Sperren
-  des iPhones weiter; Mac-Typ beim iPhone-Release wählbar, Standard jetzt `macos-26`.
-  Kommt mit dem nächsten Release.
-- **Windows-App für Demos (geplant 17.12.2026, noch nicht begonnen):** Demos am PC
-  hören und hochladen (direkt aus Ableton). Entschieden: PC tritt als **eigenes Mitglied**
-  per Einladungslink bei; Umfang erst **nur Demos** (später evtl. mehr); Windows ist
-  **Ausnahme** von „Android und iPhone gleich“. Vorgehen vorgeschlagen (Desktop-Ziel in
-  `shared/`, Modul `desktopApp/`, Audio über Windows Media Foundation, Workflow
-  „Release Windows“), wartet auf ihr Okay zum Start.
+- **Windows-App 0.14.0 (fertig 17.12.2026, nur Demos):** Android 0.14.0 und die
+  Windows-MSI hängen am Release v0.14.0. Auf GitHub automatisch geprüft (Selbsttest,
+  Fenstertest), **am echten PC noch nicht ausprobiert** → Rückmeldung der Besitzerin
+  abwarten (Testschritte 143–152 in `docs/TESTSCHRITTE.md`). Ton über FFmpeg in der App
+  statt Windows Media Foundation (zuverlässiger ohne eigenen Windows-PC; ihr erklärt).
+- **iPhone-Release 0.14.0 noch nicht gemacht** (nur auf ausdrücklichen Wunsch): Bevor der
+  PC einer Band beitritt, sollten alle Handys 0.14.0 haben, sonst warten ältere Versionen
+  bei Proben auf die Zustimmung des PCs. Gibt es iPhones in der Band → iPhone-Release
+  empfehlen.
+- Zweig `windows` (Entwicklung) liegt noch auf GitHub; Löschen ist aus der
+  Claude-Umgebung nicht erlaubt. Kann die Besitzerin auf GitHub löschen, schadet aber nicht.
 - **Kalender bei Paul** (Pixel 10, Google Kalender, „keine Kalender gefunden“):
   Vorschläge sind gegeben, wir warten auf seine Zeile „Diagnose: …“
   (Mein Kalender → Aktualisieren).
@@ -37,4 +39,8 @@ Stand: 16.12.2026
   Ob ein Mac frei ist, zeigt sich nach höchstens 15 Minuten.
 - Statusabfragen mit `gh` nur über REST (`gh api …`), GraphQL ist gesperrt
   (`gh release view` geht nicht).
+- Windows-App: Code in `shared/src/desktopMain` (+ `desktopApp/` nur Verpackung).
+  Linux-Tests brauchen `libpulse0` (FFmpeg). Gradle und Maven Central sind aus der
+  Claude-Umgebung nicht erreichbar → Bauen nur über GitHub Actions; Testberichte
+  (Artefakte) lassen sich nicht herunterladen, Fehler deshalb im Protokoll ausgeben.
 - Neue `UiActions`-Methoden auch in `app/.../Previews.kt` (Platzhalter) ergänzen.

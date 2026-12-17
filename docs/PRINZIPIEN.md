@@ -285,6 +285,10 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   iPhone, wann man will – das iPhone-Release baut immer den **Stand des neuesten
   Android-Releases**, damit beide gleich sind, und zeigt alle Änderungen seit dem letzten
   iPhone-Update.
+- **Zusätzliche Plattform nur mit Teilumfang (Beispiel Windows, 17.12.2026):** Eine weitere
+  Plattform darf weniger können (hier nur Demos). Das Gerät tritt als eigenes Mitglied bei
+  und ist als solches gekennzeichnet, damit es Abläufe wie Proben-Zustimmungen nicht
+  blockiert. Release ebenfalls getrennt, auf dem Stand des neuesten Android-Releases.
 - **Releases nicht abwarten:** Während ein Release (Android oder iPhone) läuft,
   wird weitergearbeitet; eine geplante Nachschau prüft das Ergebnis und benachrichtigt.
   So selten wie sinnvoll nachschauen (spart Claude-Kontingent): Android nach 5 min, dann
