@@ -29,8 +29,14 @@ ein Abbruch (Limit) nichts kaputt. Nach jedem Feature Android-/Windows-CI auf de
    (alle Bildschirme), wenn das Profil nicht `demosOnly` ist; Start-Auswahl „Zweitgerät nur
    Demos“, Knopf „Ganze App nutzen“ auf der Demo-Startseite; `UiActions.isComputer` blendet
    Kalender-Eintrag-Frage und Benachrichtigungs-Frage aus. Kalender am PC noch leer (`NoCalendar`).
-   **Noch offen:** Outlook, Abo-Link, Spotify/TIDAL am PC, Fotos per Dateiauswahl prüfen, Weg
-   zurück zu „nur Demos“, Hinweistexte am PC (z. B. „Kalender teilen“ erklärt Android-Schritte).
+   **Teil 2 erledigt (0.16.7, 18.12.):** Outlook-Abo-Link (`DesktopIcs`, nur lesen, fragt beim
+   ersten Teilen), Spotify/TIDAL-Anmeldung am PC (`DesktopAuthListener`, Port 43117). Die
+   Besitzerin muss `http://127.0.0.1:43117/auth/spotify` im Spotify-Dashboard und
+   `http://127.0.0.1:43117/auth/tidal` bei TIDAL als Redirect-URI eintragen (erklärt 18.12.).
+   **Noch offen:** Microsoft Graph (Lesen + Eintragen) – braucht zuerst eine App-Registrierung
+   der Besitzerin bei Microsoft (Client-ID). Abo-Link ändern/trennen (Dialog `IcsLinkDialog`
+   gibt es, aber noch kein Knopf dafür), Fotos per Dateiauswahl prüfen, Weg zurück zu „nur
+   Demos“, Hinweistexte am PC (z. B. „Kalender teilen“ erklärt teils Android-Schritte).
    Ursprünglicher Auftrag: alle Funktionen, die am PC sinnvoll sind (Kalender, Setlisten,
    Neuigkeiten, Einstellungen, Sicherung …). Fast alle Bildschirme sind schon gemeinsamer Code
    (`AppRoot`); bisher nutzt Windows nur `DesktopRoot` (Demos).
@@ -98,7 +104,7 @@ Entfernende sie (`Demos.adopt`), Namen in `BandInfo.formerNames`. Konkret: alter
 entfernt werden – erst, wenn die Besitzerin 0.16.4 installiert hat.
 
 **Stand der Veröffentlichung:**
-- **Android und Windows 0.16.6** sind veröffentlicht (18.12., Windows vollwertig Teil 1). **0.16.5** (nur iPhone-Fix) ist die Grundlage des iPhone-Release. Bei HTTP 403 „Resource not
+- **Android und Windows 0.16.7** sind veröffentlicht (18.12., Windows: Outlook-Abo-Link, Spotify/TIDAL). **0.16.5** (nur iPhone-Fix) ist die Grundlage des iPhone-Release. Bei HTTP 403 „Resource not
   accessible by integration“: einfach neu starten; hilft das nicht, Settings → Actions → General →
   Workflow permissions = „Read and write“ prüfen.
 - **iPhone/SideStore 0.16.5** ist veröffentlicht (17.12., IPA an v0.16.5) – auf demselben Stand wie Android.

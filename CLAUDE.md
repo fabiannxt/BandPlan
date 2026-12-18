@@ -49,6 +49,13 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   Anfrage an `api.github.com` (neuestes Release dieses Repos); eine neuere MSI wird erst nach
   Bestätigung („Jetzt aktualisieren“) von den eigenen GitHub-Releases geladen und installiert.
   Keine Band-Daten an GitHub.
+  **Zusätzlich abgesprochen (18.12.2026), nur Windows-App:** eigener Kalender über einen
+  Outlook-Abo-Link (ICS), nur lesen, nur von `outlook.office365.com`, `outlook.live.com`,
+  `outlook.office.com`; der Link bleibt nur auf dem PC. Spotify/TIDAL-Anmeldung am PC über eine
+  lokale Rücksprung-Adresse `http://127.0.0.1:43117/auth/…` (nur auf dem PC erreichbar).
+  Geplant und freigegeben, noch nicht gebaut: Microsoft Graph (`login.microsoftonline.com`,
+  `graph.microsoft.com`) – Termine lesen; beim Eintragen einer Probe nur Zeitraum + Titel
+  „Probe“ an Microsoft, sonst nichts.
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

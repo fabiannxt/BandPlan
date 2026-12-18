@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.16.7 – 18.12.2026 (Android und Windows)
+
+- **Windows: eigener Outlook-Kalender** über einen Abo-Link (nur lesen). Beim ersten „Kalender
+  teilen“ fragt die App nach dem Link und erklärt, wo man ihn in Outlook findet. Mit der Band
+  geteilt wird wie immer nur „belegt von–bis“.
+- **Windows: Spotify und TIDAL** – Anmeldung jetzt auch am PC (Setlisten als Playlist usw.).
+
 ## 0.16.6 – 18.12.2026 (Android und Windows)
 
 - **Windows-App kann jetzt (fast) alles:** Kalender der Band, Proben, Setlisten, Neuigkeiten und

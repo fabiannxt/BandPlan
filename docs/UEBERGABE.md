@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.16.6** (18.12.2026; Windows 0.16.6, iPhone 0.16.5 – iPhone wird eingestellt)
+Aktuelle Version: **0.16.7** (18.12.2026; Windows 0.16.7, iPhone 0.16.5 – iPhone wird eingestellt)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
