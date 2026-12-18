@@ -535,6 +535,11 @@ fun SettingsScreen(
         if (foldTitle("Anzeige", "settings.display")) {
             Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Design", style = MaterialTheme.typography.labelLarge)
+                    val designs = listOf("te" to "TE", "classic" to "Klassisch")
+                    ModeSwitch(designs.map { it.second }, designs.indexOfFirst { it.first == data.design }.coerceAtLeast(0)) {
+                        app.setDesign(designs[it].first)
+                    }
                     Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
                     val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
                     ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {

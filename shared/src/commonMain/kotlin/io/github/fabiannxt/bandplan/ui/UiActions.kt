@@ -47,6 +47,8 @@ interface UiActions {
     fun importBackup(text: String): Boolean
     fun setRespectFree(on: Boolean)
     fun setTheme(mode: String)
+    /** Aussehen: "te" oder "classic" */
+    fun setDesign(design: String) = store.update { it.copy(design = design) }
     fun setSlotColors(id: String)
     fun setSignal(id: String)
 

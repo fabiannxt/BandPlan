@@ -264,6 +264,8 @@ data class AppData(
     val theme: String = "system",
     /** Signalfarbe (siehe ui/Design.kt). */
     val teSignal: String = "orange",
+    /** Aussehen: "te" (Standard) oder "classic" – Funktionen gleich (wieder wählbar seit 18.12.2026) */
+    val design: String = "te",
     /** Farben für frei/belegt im Bandkalender (siehe ui/Common.kt). */
     val teSlotColors: String = "te",
     /** Gemerkte Auf-/Zu-Zustände (z. B. Spuren zugeklappt). Nur auf diesem Handy. */

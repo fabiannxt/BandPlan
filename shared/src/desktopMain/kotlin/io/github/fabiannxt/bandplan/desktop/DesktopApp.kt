@@ -124,7 +124,7 @@ fun runDesktopApp(args: Array<String>) {
                     exitApplication()
                 }
             }
-            BandPlanTheme(mode = data.theme, slotColors = data.teSlotColors, signal = data.teSignal) {
+            BandPlanTheme(mode = data.theme, slotColors = data.teSlotColors, signal = data.teSignal, design = data.design) {
                 val profile = data.profile
                 if (profile != null && !profile.demosOnly) {
                     // Vollwertige App (gewünscht 18.12.2026): dieselben Bildschirme wie am Handy

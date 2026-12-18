@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
                 mode = data.theme,
                 slotColors = data.teSlotColors,
                 signal = data.teSignal,
+                design = data.design,
             ) {
                 AppRoot(app, invite, onInviteHandled = { invite = null })
                 // Sobald etwas abgespielt wird: Abspiel-Benachrichtigung (läuft auch bei geschlossener App)

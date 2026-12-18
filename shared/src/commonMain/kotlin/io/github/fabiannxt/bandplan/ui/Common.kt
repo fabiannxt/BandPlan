@@ -122,6 +122,7 @@ fun BandPlanTheme(
     mode: String = "system",
     slotColors: String = "te",
     signal: String = "orange",
+    design: String = "te",
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -135,6 +136,23 @@ fun BandPlanTheme(
         free = if (dark) set.freeDark else set.free,
         busy = if (dark) set.busyDark else set.busy,
     )
+    if (design == "classic") {
+        // Klassisches Design (Material): runde Formen, normale Schrift, Signalfarbe als Akzent
+        val sig = Signals.firstOrNull { it.id == signal } ?: Signals[1]
+        val classic = if (dark) {
+            androidx.compose.material3.darkColorScheme(primary = sig.dark, onPrimary = sig.darkOn)
+        } else {
+            androidx.compose.material3.lightColorScheme(primary = sig.color, onPrimary = sig.on)
+        }
+        CompositionLocalProvider(
+            LocalSlotColors provides slots,
+            LocalNewDesign provides false,
+            LocalTeDesign provides false,
+        ) {
+            MaterialTheme(colorScheme = classic, content = content)
+        }
+        return
+    }
     CompositionLocalProvider(LocalSlotColors provides slots) {
         MaterialTheme(colorScheme = colors, typography = teTypography(), shapes = TeShapes, content = content)
     }

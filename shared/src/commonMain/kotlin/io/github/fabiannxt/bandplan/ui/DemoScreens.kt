@@ -222,7 +222,8 @@ fun DemosScreen(
                     Text("  Neuer Song")
                 }
             }
-        } else if (isTeDesign) {
+        } else {
+            // Beide Designs: dieselben Kacheln (Funktionen gleich: Neuigkeiten, Verschieben)
             val keys = teKeyColors()
             // Reihenfolge am Griff (≡) ändern – gilt für die ganze Band
             ReorderColumn(
@@ -246,37 +247,6 @@ fun DemosScreen(
                 )
             }
             StorageMeter(demos.sumOf { it.bytes })
-        } else {
-            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                demos.forEach { d ->
-                    val isSelected = d.id in selectedIds
-                    val filled = d.tracks.count { d.current[it.id] != null }
-                    ListItem(
-                        leadingContent = { Icon(Instruments.Mix, contentDescription = null) },
-                        headlineContent = { Text(d.title) },
-                        supportingContent = {
-                            Text(
-                                "$filled von ${d.tracks.size} Spuren · " +
-                                    (d.uploads.maxOfOrNull { it.at }?.let { "zuletzt ${date(it)}" } ?: "noch leer"),
-                            )
-                        },
-                        modifier = Modifier.combinedClickable(
-                            onClick = { if (selecting) toggle(d.id) else onOpen(d.id) },
-                            onLongClick = { selectedIds = selectedIds + d.id },
-                        ),
-                        colors = if (isSelected) {
-                            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                        } else {
-                            transparentItem()
-                        },
-                    )
-                }
-            }
-            Text(
-                "Speicher dieser Band: ${megabytes(demos.sumOf { it.bytes })}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
     if (creating) {
