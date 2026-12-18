@@ -499,6 +499,30 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         }
     }
 
+    override fun addAudioNote(band: Band, demoId: String, file: PickedFile, text: String, done: (String?) -> Unit) {
+        fileWorker.execute {
+            val msg = when (val r = platform.prepareAudio(file)) {
+                is AudioResult.Ok -> {
+                    val uploaded = files.upload(band, r.bytes, r.ext, r.durationMs)
+                    if (uploaded == null) {
+                        "Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}"
+                    } else {
+                        val now = nowMs()
+                        val note = io.github.fabiannxt.bandplan.data.DemoNote(
+                            newId(), text.trim().ifEmpty { "Audio-Notiz" }.take(500),
+                            by = myId(), created = now, audio = uploaded,
+                        )
+                        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = now)) }
+                        null
+                    }
+                }
+                else -> "Die Aufnahme konnte nicht gelesen werden."
+            }
+            if (msg != null) store.update { it.copy(notice = msg) }
+            done(msg)
+        }
+    }
+
     private fun uploadTrackNow(
         band: Band, demoId: String, trackId: String, file: PickedFile, note: String, done: (String?) -> Unit,
     ): Unit = run {

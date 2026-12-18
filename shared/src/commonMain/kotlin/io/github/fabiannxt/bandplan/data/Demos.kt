@@ -184,6 +184,8 @@ data class DemoNote(
     val created: Long = 0,
     val at: Long = 0,
     val deleted: Boolean = false,
+    /** Audio-Notiz (gewünscht 18.12.2026): verschlüsselte Aufnahme, Text = Beschreibung */
+    val audio: DemoFile? = null,
 )
 
 /** Zusammengesetzte Ansicht eines Demos. */

@@ -88,6 +88,8 @@ interface UiActions {
     /** Laufende Uploads als „Song-ID/Spur-ID“. */
     fun uploads(): kotlinx.coroutines.flow.StateFlow<Set<String>>
     fun uploadTrack(band: Band, demoId: String, trackId: String, file: PickedFile, note: String, done: (String?) -> Unit)
+    /** Audio-Notiz: Aufnahme verschlüsselt hochladen und als Notiz mit [text] anlegen. */
+    fun addAudioNote(band: Band, demoId: String, file: PickedFile, text: String, done: (String?) -> Unit) = done(null)
     fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload)
     fun saveSnapshot(band: Band, demoId: String, name: String)
     /** Notenblatt (Songtext/Akkorde/Tabs) speichern: [before] = Stand beim Öffnen, [after] = Entwurf. */

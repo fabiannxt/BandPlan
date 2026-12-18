@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -145,8 +146,11 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
     fun Entry(e: Any) {
         when (e) {
             is DemoNote -> NoteRow(
-                e.text, e.done, "${who(e.by).uppercase()} · ${shortDateTimeText(e.created)}",
+                e.text, e.done,
+                (if (e.audio != null) "AUDIO · " + duration(e.audio.durationMs) + " · " else "") +
+                    "${who(e.by).uppercase()} · ${shortDateTimeText(e.created)}",
                 names = names, isNew = e.by != me.id && e.created > newSince,
+                leading = e.audio?.let { audio -> { AudioNoteButton(app, band, demo, e, audio) } },
                 onToggle = { app.saveNote(band, demo.id, e.copy(done = !e.done)) },
             ) { editing = e }
             is TrackComment -> {
@@ -164,6 +168,22 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
         }
     }
     var showDone by rememberFold("notes.done", false)
+    var recording by remember { mutableStateOf(false) }
+    var audioBusy by remember { mutableStateOf(false) }
+    if (recording) {
+        RecordDialog(
+            trackName = "Audio-Notiz",
+            onUpload = { file, note ->
+                recording = false
+                audioBusy = true
+                // Text aus dem Eingabefeld gilt mit, falls die Notiz im Dialog leer bleibt
+                val t = note.ifBlank { text }
+                app.addAudioNote(band, demo.id, file, t) { runOnMain { audioBusy = false } }
+                if (note.isBlank()) text = ""
+            },
+            onClose = { recording = false },
+        )
+    }
 
     fun add() {
         val t = text.trim()
@@ -238,6 +258,14 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             }
         }
 
+        // Audio-Notiz aufnehmen (gewünscht 18.12.2026): Aufnahme + Text, abhakbar wie Notizen
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedButton(onClick = { recording = true }, enabled = !audioBusy) {
+                Icon(Instruments.Record, contentDescription = null)
+                Text("  Audio-Notiz aufnehmen")
+            }
+            if (audioBusy) Text("wird hochgeladen …", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+        }
         // Zeigt, dass man jemanden erwähnen kann (@Name); die Person sieht es in den Neuigkeiten
         MentionChips(others) { n -> text = appendMention(text, n) }
         Column(
@@ -350,6 +378,8 @@ internal fun NoteRow(
     marker: String? = null,
     names: List<String> = emptyList(),
     isNew: Boolean = false,
+    /** Z. B. Abspielknopf einer Audio-Notiz */
+    leading: (@Composable () -> Unit)? = null,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -365,6 +395,7 @@ internal fun NoteRow(
         verticalAlignment = Alignment.Top,
     ) {
         CheckSquare(done, onToggle)
+        leading?.let { Box(Modifier.padding(start = 8.dp)) { it() } }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (marker != null) {
@@ -407,5 +438,43 @@ internal fun CheckSquare(done: Boolean, onToggle: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (done) Icon(Icons.Default.Check, contentDescription = "Erledigt", tint = c.onPrimary, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** Abspielen einer Audio-Notiz (lädt die verschlüsselte Datei bei Bedarf). */
+@Composable
+private fun AudioNoteButton(
+    app: UiActions,
+    band: Band,
+    demo: DemoView,
+    note: DemoNote,
+    audio: io.github.fabiannxt.bandplan.data.DemoFile,
+) {
+    var loading by remember { mutableStateOf(false) }
+    val playing = !AudioHub.mixing && AudioHub.player.playing == note.id
+    IconButton(
+        onClick = {
+            if (playing) {
+                AudioHub.toggle()
+            } else {
+                loading = true
+                app.demoAudio(band, audio) { path ->
+                    runOnMain {
+                        loading = false
+                        if (path != null) AudioHub.play(NowPlaying(band.id, demo.id, demo.title, "Audio-Notiz"), note.id, path)
+                    }
+                }
+            }
+        },
+        modifier = Modifier.size(36.dp),
+    ) {
+        if (loading) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(
+                if (playing && AudioHub.isPlaying) Instruments.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (playing) "Pause" else "Abspielen",
+            )
+        }
     }
 }
