@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Gemeinsamer Teil von BandPlan: läuft auf Android und auf dem iPhone.
+// Gemeinsamer Teil von BandPlan: läuft auf Android und Windows (iPhone eingestellt 18.12.2026).
 // Daten, Abgleich, Spotify/Tidal und (nach und nach) die Oberfläche mit Compose Multiplatform.
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -18,17 +18,9 @@ kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
-    // Windows-App (nur Demos, abgesprochen 17.12.2026): läuft auf Java, Modul desktopApp/
+    // Windows-App (vollwertig seit 18.12.2026): läuft auf Java, Modul desktopApp/
     jvm("desktop") {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-    }
-    // iPhone (echtes Gerät) und iPhone-Simulator auf Mac mit Apple-Chip
-    // Programmteil „Shared“ für die Xcode-App (iosApp/)
-    listOf(iosArm64(), iosSimulatorArm64()).forEach {
-        it.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
-        }
     }
 
     compilerOptions {
@@ -75,11 +67,6 @@ kotlin {
                 implementation("org.bytedeco:ffmpeg:$ffmpegVersion:linux-x86_64")
             }
         }
-        iosMain.dependencies {
-            // iPhone: Apple-Krypto (CryptoKit/Security) – ohne Netzwerk
-            implementation("dev.whyoleg.cryptography:cryptography-core:0.5.0")
-            implementation("dev.whyoleg.cryptography:cryptography-provider-optimal:0.5.0")
-        }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
@@ -102,31 +89,6 @@ compose.resources {
     packageOfResClass = "io.github.fabiannxt.bandplan.res"
 }
 
-// Feste Einstellungen für die iPhone-App aus gradle.properties und der Android-Version erzeugen
-val iosConfigDir = layout.buildDirectory.dir("generated/iosConfig")
-val generateIosConfig by tasks.registering {
-    val props = mapOf(
-        "SUPABASE_URL" to "https://gyalqpcdlpnljnyfgyoq.supabase.co",
-        "SUPABASE_KEY" to providers.gradleProperty("bandplan.supabaseKey").getOrElse(""),
-        "SPOTIFY_CLIENT_ID" to providers.gradleProperty("bandplan.spotifyClientId").getOrElse(""),
-        "TIDAL_CLIENT_ID" to providers.gradleProperty("bandplan.tidalClientId").getOrElse(""),
-        "VERSION" to (Regex("versionName = \"([^\"]+)\"")
-            .find(rootProject.file("app/build.gradle.kts").readText())?.groupValues?.get(1) ?: "0"),
-    )
-    inputs.properties(props)
-    val out = iosConfigDir
-    outputs.dir(out)
-    doLast {
-        val f = out.get().file("io/github/fabiannxt/bandplan/ios/IosConfig.kt").asFile
-        f.parentFile.mkdirs()
-        f.writeText(
-            "package io.github.fabiannxt.bandplan.ios\n\n// Automatisch erzeugt (shared/build.gradle.kts)\n" +
-                "internal object IosConfig {\n" +
-                props.entries.joinToString("") { "    const val ${it.key} = \"${it.value}\"\n" } + "}\n",
-        )
-    }
-}
-kotlin.sourceSets.named("iosMain") { kotlin.srcDir(generateIosConfig) }
 
 // Feste Einstellungen für die Windows-App (nur, was sie braucht: Supabase und Version)
 val desktopConfigDir = layout.buildDirectory.dir("generated/desktopConfig")

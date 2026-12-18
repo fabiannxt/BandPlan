@@ -2,9 +2,7 @@ name: Release Android
 
 # Startet nur von Hand: Actions → Release Android → Run workflow (auf main).
 # Baut, testet (Unit-Tests + Emulator), signiert und veröffentlicht die APK als
-# GitHub-Release mit Versions-Tag (Obtainium findet sie dort). Wartet nicht auf das iPhone.
-# Das iPhone bekommt seine Datei getrennt über „Release iPhone“ (release-iphone.yml):
-# Das baut immer den Stand des neuesten Android-Releases, damit beide gleich sind.
+# GitHub-Release mit Versions-Tag (Obtainium findet sie dort).
 on:
   workflow_dispatch:
 

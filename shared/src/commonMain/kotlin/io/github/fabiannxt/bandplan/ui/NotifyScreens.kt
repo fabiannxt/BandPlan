@@ -46,8 +46,7 @@ internal fun NotifySection(app: UiActions, data: AppData) {
     val open = foldTitle("Benachrichtigungen", "settings.notify") {
         InfoButton(
             "Benachrichtigungen",
-            "BandPlan schaut im eingestellten Abstand im Hintergrund nach Neuem (auf dem iPhone, " +
-                "wann iOS es erlaubt) und meldet es – zusammengefasst je Band. Sind Benachrichtigungen " +
+            "BandPlan schaut im eingestellten Abstand im Hintergrund nach Neuem und meldet es – zusammengefasst je Band. Sind Benachrichtigungen " +
                 "aus, schaut BandPlan im Hintergrund gar nicht nach. Dafür kommt kein neuer " +
                 "Dienst dazu: Es werden nur eure verschlüsselten Daten geholt, der Text entsteht auf " +
                 "dem Handy. Was du selbst tust, wird dir nie gemeldet – nur den anderen.",
@@ -138,8 +137,7 @@ internal fun NotifySection(app: UiActions, data: AppData) {
                     "Öfter heißt: schneller Bescheid, aber das Handy wacht öfter auf – das kostet etwas " +
                         "mehr Akku und Datenvolumen (je Abfrage nur wenige KB pro Band). Seltener schont " +
                         "den Akku, Neues kommt dafür später. Öfter als alle 15 Minuten erlaubt Android " +
-                        "nicht, und im Energiesparmodus verschiebt das Handy Abfragen auch mal. Auf dem " +
-                        "iPhone entscheidet iOS selbst, wie oft es wirklich nachschaut.",
+                        "nicht, und im Energiesparmodus verschiebt das Handy Abfragen auch mal.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
