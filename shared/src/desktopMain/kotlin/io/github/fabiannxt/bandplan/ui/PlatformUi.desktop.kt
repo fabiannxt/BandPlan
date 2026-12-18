@@ -3,6 +3,10 @@ package io.github.fabiannxt.bandplan.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -88,7 +92,75 @@ actual fun rememberPhotoPicker(onResult: (String?) -> Unit): () -> Unit {
 @Composable
 actual fun rememberCalendarPermission(write: Boolean, onResult: (Boolean) -> Unit): () -> Unit {
     val current by rememberUpdatedState(onResult)
-    return remember { { current(false) } }
+    // Am PC: eigener Kalender über einen Outlook-Abo-Link (nur lesen, abgesprochen 18.12.2026)
+    var ask by remember { mutableStateOf(false) }
+    if (ask) {
+        IcsLinkDialog { ok ->
+            ask = false
+            current(ok)
+        }
+    }
+    return remember {
+        {
+            when {
+                write -> current(false)
+                io.github.fabiannxt.bandplan.desktop.DesktopIcs.url != null -> current(true)
+                else -> ask = true
+            }
+        }
+    }
+}
+
+/** Outlook-Abo-Link eintragen (oder ändern/entfernen). */
+@Composable
+fun IcsLinkDialog(onDone: (Boolean) -> Unit) {
+    val ics = io.github.fabiannxt.bandplan.desktop.DesktopIcs
+    var text by remember { mutableStateOf(ics.url.orEmpty()) }
+    var error by remember { mutableStateOf(false) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { onDone(ics.url != null) },
+        title = { androidx.compose.material3.Text("Outlook-Kalender verbinden") },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.material3.Text(
+                    "So bekommst du den Abo-Link: Outlook im Browser öffnen (outlook.com) → " +
+                        "Einstellungen ⚙ → Kalender → Freigegebene Kalender → „Kalender veröffentlichen“ → " +
+                        "deinen Kalender und „Kann alle Details anzeigen“ wählen → Veröffentlichen → den " +
+                        "ICS-Link kopieren und hier einfügen.\n\nBandPlan liest den Kalender nur und teilt mit " +
+                        "der Band wie immer nur „belegt von–bis“.",
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it; error = false },
+                    label = { androidx.compose.material3.Text("ICS-Link") },
+                    isError = error,
+                    singleLine = true,
+                    modifier = androidx.compose.ui.Modifier.padding(top = 12.dp),
+                )
+                if (error) {
+                    androidx.compose.material3.Text(
+                        "Das ist kein Outlook-Abo-Link (er beginnt mit https://outlook.…).",
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                val u = ics.normalize(text)
+                if (u == null) error = true else {
+                    ics.url = u
+                    onDone(true)
+                }
+            }) { androidx.compose.material3.Text("Verbinden") }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                if (text.isBlank()) ics.url = null
+                onDone(ics.url != null)
+            }) { androidx.compose.material3.Text(if (text.isBlank() && ics.url != null) "Trennen" else "Abbrechen") }
+        },
+    )
 }
 
 /** Die Windows-App benachrichtigt nicht (abgesprochen 17.12.2026). */

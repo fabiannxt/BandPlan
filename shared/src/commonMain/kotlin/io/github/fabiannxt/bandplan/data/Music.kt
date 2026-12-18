@@ -539,7 +539,11 @@ object MusicAuth {
     const val SPOTIFY = "spotify"
     const val TIDAL = "tidal"
 
-    fun redirect(service: String) = "${AppConfig.scheme}://auth/$service"
+    /** Windows: Rücksprung über eine lokale Adresse (http://127.0.0.1:PORT), sonst über bandplan:// */
+    var loopbackPort: Int? = null
+
+    fun redirect(service: String) =
+        loopbackPort?.let { "http://127.0.0.1:$it/auth/$service" } ?: "${AppConfig.scheme}://auth/$service"
 
     fun newVerifier(): String = Crypto.b64(Platform.randomBytes(48))
     fun newState(): String = Crypto.b64(Platform.randomBytes(16))

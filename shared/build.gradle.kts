@@ -134,6 +134,8 @@ val generateDesktopConfig by tasks.registering {
     val props = mapOf(
         "SUPABASE_URL" to "https://gyalqpcdlpnljnyfgyoq.supabase.co",
         "SUPABASE_KEY" to providers.gradleProperty("bandplan.supabaseKey").getOrElse(""),
+        "SPOTIFY_CLIENT_ID" to providers.gradleProperty("bandplan.spotifyClientId").getOrElse(""),
+        "TIDAL_CLIENT_ID" to providers.gradleProperty("bandplan.tidalClientId").getOrElse(""),
         "VERSION" to (Regex("versionName = \"([^\"]+)\"")
             .find(rootProject.file("app/build.gradle.kts").readText())?.groupValues?.get(1) ?: "0"),
     )

@@ -132,4 +132,56 @@ class DesktopTest {
         assertTrue(rest() in 21_900..22_200)
         src.close()
     }
+
+    @Test
+    fun outlookAboLinkLesen() {
+        // Künstliche ICS-Datei wie von Outlook: Einzeltermin, ganztägig, frei, wöchentliche Serie mit Ausnahme
+        val ics = """
+            BEGIN:VCALENDAR
+            BEGIN:VEVENT
+            UID:a
+            SUMMARY:Arzt
+            DTSTART;TZID=W. Europe Standard Time:20270104T100000
+            DTEND;TZID=W. Europe Standard Time:20270104T110000
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:b
+            SUMMARY:Urlaub
+            DTSTART;VALUE=DATE:20270105
+            DTEND;VALUE=DATE:20270107
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:c
+            SUMMARY:Frei
+            TRANSP:TRANSPARENT
+            DTSTART:20270104T120000Z
+            DTEND:20270104T130000Z
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:d
+            SUMMARY:Kurs
+            RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4
+            EXDATE;TZID=Europe/Berlin:20270106T180000
+            DTSTART;TZID=Europe/Berlin:20270104T180000
+            DTEND;TZID=Europe/Berlin:20270104T190000
+            END:VEVENT
+            END:VCALENDAR
+        """.trimIndent().replace("\n", "\r\n")
+        val events = io.github.fabiannxt.bandplan.desktop.Ics.parse(ics)
+        assertEquals(4, events.size)
+        val berlin = java.time.ZoneId.of("Europe/Berlin")
+        fun ms(y: Int, m: Int, d: Int, h: Int) = java.time.ZonedDateTime.of(y, m, d, h, 0, 0, 0, berlin).toInstant().toEpochMilli()
+        val all = io.github.fabiannxt.bandplan.desktop.Ics.expand(events, ms(2027, 1, 1, 0), ms(2027, 2, 1, 0))
+        assertEquals(ms(2027, 1, 4, 10), all.first { it.title == "Arzt" }.start)
+        assertTrue(all.first { it.title == "Urlaub" }.allDay)
+        assertTrue(!all.first { it.title == "Frei" }.busy)
+        // Mo 4., Mi 6. (Ausnahme), Mo 11., Mi 13. → 3 Termine
+        assertEquals(listOf(ms(2027, 1, 4, 18), ms(2027, 1, 11, 18), ms(2027, 1, 13, 18)), all.filter { it.title == "Kurs" }.map { it.start })
+        // Nur Outlook-Adressen
+        assertEquals(null, io.github.fabiannxt.bandplan.desktop.DesktopIcs.normalize("https://example.com/cal.ics"))
+        assertEquals(
+            "https://outlook.live.com/owa/calendar/x/calendar.ics",
+            io.github.fabiannxt.bandplan.desktop.DesktopIcs.normalize("webcal://outlook.live.com/owa/calendar/x/calendar.ics"),
+        )
+    }
 }

@@ -82,7 +82,7 @@ private object NoCalendar : CalendarAccess {
 /** Gerätefunktionen der Windows-App für die Steuerung. Gewählte Dateien = normale Pfade. */
 object DesktopPlatform : AppPlatform {
     override val dataDir: String get() = DesktopPaths.data
-    override val calendar: CalendarAccess get() = NoCalendar
+    override val calendar: CalendarAccess get() = DesktopIcs
 
     private fun path(file: PickedFile) =
         if (file.uri.startsWith("file:")) File(java.net.URI(file.uri)).path else file.uri

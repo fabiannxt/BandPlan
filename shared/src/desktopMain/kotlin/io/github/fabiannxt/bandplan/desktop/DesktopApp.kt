@@ -39,9 +39,9 @@ import kotlin.system.exitProcess
 private fun config(offline: Boolean = false) = CoreConfig(
     supabaseUrl = if (offline) "https://offline.invalid" else DesktopConfig.SUPABASE_URL,
     supabaseKey = DesktopConfig.SUPABASE_KEY,
-    // Spotify/Tidal gibt es in der Windows-App nicht
-    spotifyClientId = "",
-    tidalClientId = "",
+    // Spotify/TIDAL am PC (seit 18.12.2026): Anmeldung über die lokale Rücksprung-Adresse
+    spotifyClientId = if (offline) "" else DesktopConfig.SPOTIFY_CLIENT_ID,
+    tidalClientId = if (offline) "" else DesktopConfig.TIDAL_CLIENT_ID,
     scheme = "bandplan",
     version = DesktopConfig.VERSION,
     isTestApp = false,
@@ -64,6 +64,7 @@ fun runDesktopApp(args: Array<String>) {
 
     DesktopPaths.clearTemp()
     val core = AppCore(DesktopPlatform, config(offline = windowTest))
+    if (!windowTest) DesktopAuthListener.start(core)
     if (windowTest) fillTestData(core)
     val icon = DesktopApp::class.java.getResourceAsStream("/bandplan-icon.png")
         ?.use { it.readBytes() }?.let(::decodeImage)?.let(::BitmapPainter)
