@@ -1375,7 +1375,8 @@ private fun DemoTile(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (badge != null) TeTag(badge, c.primary, filled = true, onFill = c.onPrimary)
+                // In Kachel-Textfarbe gefüllt: auf jeder Tastenfarbe sichtbar (auch auf Orange)
+                if (badge != null) TeTag(badge, fgText, filled = true, onFill = bg)
                 TeTag("$filled/${demo.tracks.size} SPUREN", fgText)
                 if (demo.snapshots.isNotEmpty()) TeTag("${demo.snapshots.size} STÄNDE", fgText)
             }

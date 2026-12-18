@@ -47,9 +47,10 @@ fun demoBadge(data: AppData, me: Profile, d: DemoView): String? {
     val since = seenSince(data, d.id)
     val mentioned = (d.comments.map { Triple(it.by, it.created, it.text) } + d.notes.map { Triple(it.by, it.created, it.text) })
         .any { (by, at, text) -> by != me.id && at > since && Demos.mentions(text, me.name) }
+    val n = d.newCountBy({ it != me.id }, since)
     return when {
         mentioned -> "@DICH"
-        d.lastActivityBy { it != me.id } > since -> "NEU"
+        n > 0 -> "● $n NEU"
         else -> null
     }
 }

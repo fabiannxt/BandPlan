@@ -219,6 +219,13 @@ data class DemoView(
         sheetEdits.filter { others(it.first) }.maxOfOrNull { it.second.at },
     ).maxOrNull() ?: 0
 
+    /** Wie viele neue Dinge von anderen seit [since] (Aufnahmen, Kommentare, Notizen, Text-Änderungen). */
+    fun newCountBy(others: (String) -> Boolean, since: Long): Int =
+        uploads.count { others(it.by) && it.at > since } +
+            comments.count { others(it.by) && it.created > since } +
+            notes.count { others(it.by) && it.created > since } +
+            sheetEdits.count { others(it.first) && it.second.at > since }
+
     fun commentsOf(uploadId: String) = comments.filter { it.uploadId == uploadId }
 
     fun sheet(name: String) = sections.filter { it.sheet == name }
