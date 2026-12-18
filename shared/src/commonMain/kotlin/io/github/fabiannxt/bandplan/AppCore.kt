@@ -60,6 +60,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     /** Hoch-/Herunterladen großer Dateien, getrennt vom übrigen Abgleich. */
     private val fileWorker = Worker(2)
     private val calendar: CalendarAccess = platform.calendar
+    override val isComputer: Boolean get() = config.isComputer
     private lateinit var realtime: Realtime
 
     /** Hintergrund-Arbeit nacheinander (Kalender lesen, Abgleich). */

@@ -20,7 +20,11 @@ import io.github.fabiannxt.bandplan.data.AudioResult
 import io.github.fabiannxt.bandplan.data.CoreConfig
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.Sign
+import io.github.fabiannxt.bandplan.ui.AppRoot
 import io.github.fabiannxt.bandplan.ui.BandPlanTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import io.github.fabiannxt.bandplan.ui.DesktopBack
 import io.github.fabiannxt.bandplan.ui.PickedFile
 import io.github.fabiannxt.bandplan.ui.Undo
@@ -41,6 +45,7 @@ private fun config(offline: Boolean = false) = CoreConfig(
     scheme = "bandplan",
     version = DesktopConfig.VERSION,
     isTestApp = false,
+    isComputer = true,
 )
 
 /**
@@ -110,13 +115,31 @@ fun runDesktopApp(args: Array<String>) {
                         testStep = step
                     }
                     delay(3_000)
+                    // Dann die ganze App (wie am Handy) zeigen
+                    core.store.update { d -> d.copy(profile = d.profile?.copy(demosOnly = false)) }
+                    delay(4_000)
                     val out = System.getProperty("bandplan.fenstertest") ?: File(DesktopPaths.data, "fenstertest.txt").path
-                    File(out).writeText("Fenster OK (Demos, Song, zurück)\n")
+                    File(out).writeText("Fenster OK (Demos, Song, zurück, ganze App)\n")
                     exitApplication()
                 }
             }
             BandPlanTheme(mode = data.theme, slotColors = data.teSlotColors, signal = data.teSignal) {
-                DesktopRoot(core, testStep)
+                val profile = data.profile
+                if (profile != null && !profile.demosOnly) {
+                    // Vollwertige App (gewünscht 18.12.2026): dieselben Bildschirme wie am Handy
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize()
+                            .background(androidx.compose.material3.MaterialTheme.colorScheme.background),
+                        contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+                    ) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                            AppRoot(core, invite = null, onInviteHandled = {})
+                        }
+                    }
+                    DesktopUpdateDialogs()
+                } else {
+                    DesktopRoot(core, testStep)
+                }
             }
         }
     }

@@ -88,6 +88,8 @@ class CoreConfig(
     val scheme: String,
     val version: String,
     val isTestApp: Boolean,
+    /** Windows-App: kein Geräte-Kalender, keine Benachrichtigungen (abgesprochen 18.12.2026) */
+    val isComputer: Boolean = false,
 )
 
 /** Fäden für Hintergrund-Arbeit (Gerät: Dispatchers.IO). */

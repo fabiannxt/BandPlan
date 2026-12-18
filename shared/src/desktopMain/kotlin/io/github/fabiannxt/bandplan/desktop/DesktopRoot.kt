@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -92,19 +93,28 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
 
     val me = data.profile
     if (me == null) {
+        // Seit 18.12.2026 kann die Windows-App alles; „nur Demos“ bleibt für Zweitgeräte wählbar
+        var onlyDemos by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Card(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text(
-                    "Dieser Computer tritt deiner Band als eigenes Mitglied bei – nur für Demos " +
-                        "(kein Kalender, keine Proben). Gib ihm einen Namen, an dem die anderen ihn " +
-                        "erkennen, z. B. „Fabian (PC)“.",
-                    modifier = Modifier.padding(16.dp),
-                )
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "Dieser Computer tritt deiner Band als eigenes Mitglied bei. Gib ihm deinen " +
+                            "Namen, z. B. „Lena“ – oder „Fabian (PC)“, wenn es nur ein Zweitgerät ist.",
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = onlyDemos, onCheckedChange = { onlyDemos = it })
+                        Text(
+                            "Zweitgerät nur für Demos (du bist schon mit dem Handy in der Band; " +
+                                "dieser PC zählt dann nicht im Kalender)",
+                        )
+                    }
+                }
             }
             Box(Modifier.weight(1f)) {
                 ProfileScreen(initial = null, onBack = null) { profile ->
                     val (priv, pub) = Sign.newKeyPair()
-                    app.store.update { it.copy(profile = profile.copy(priv = priv, pub = pub, demosOnly = true)) }
+                    app.store.update { it.copy(profile = profile.copy(priv = priv, pub = pub, demosOnly = onlyDemos)) }
                 }
             }
         }
@@ -147,7 +157,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
             )
 
             DPage.Profile -> ProfileScreen(me, ::back) { profile ->
-                app.store.update { it.copy(profile = profile.copy(demosOnly = true)) }
+                app.store.update { it.copy(profile = profile.copy(demosOnly = me.demosOnly)) }
                 app.publish()
                 back()
             }
@@ -207,38 +217,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
         )
     }
 
-    // Neue Version der Windows-App (höchstens einmal am Tag nachgeschaut)
-    DesktopUpdater.available?.let { u ->
-        AlertDialog(
-            onDismissRequest = { if (!DesktopUpdater.busy) DesktopUpdater.available = null },
-            title = { Text("Version ${u.version} ist da") },
-            text = {
-                Text(
-                    if (DesktopUpdater.busy) "Wird heruntergeladen (${u.sizeMb} MB) … Danach schließt sich BandPlan, " +
-                        "aktualisiert sich und öffnet sich wieder. Du bleibst angemeldet."
-                    else "Jetzt aktualisieren? BandPlan lädt die neue Version (${u.sizeMb} MB) von GitHub, " +
-                        "schließt sich kurz und öffnet sich aktualisiert wieder. Du bleibst angemeldet.",
-                )
-            },
-            confirmButton = {
-                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.install(u) }) {
-                    Text("Jetzt aktualisieren")
-                }
-            },
-            dismissButton = {
-                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.available = null }) {
-                    Text("Später")
-                }
-            },
-        )
-    }
-    DesktopUpdater.message?.let { text ->
-        AlertDialog(
-            onDismissRequest = { DesktopUpdater.message = null },
-            text = { Text(text) },
-            confirmButton = { TextButton(onClick = { DesktopUpdater.message = null }) { Text("OK") } },
-        )
-    }
+    DesktopUpdateDialogs()
 
     if (dropped.isNotEmpty()) {
         val band = dropBand
@@ -307,6 +286,7 @@ private fun StartPage(
     onProfile: () -> Unit,
 ) {
     var leaving by remember { mutableStateOf<Band?>(null) }
+    var full by remember { mutableStateOf(false) }
     Page(title = "BandPlan", onBack = null) {
         if (bands.isEmpty()) {
             Text(
@@ -332,14 +312,38 @@ private fun StartPage(
         }
         Button(onClick = onJoin, modifier = Modifier.fillMaxWidth()) { Text("Band beitreten") }
         OutlinedButton(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Name und Bild") }
+        OutlinedButton(onClick = { full = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Ganze App nutzen (Kalender, Setlisten …)")
+        }
         OutlinedButton(onClick = { DesktopUpdater.check(manual = true) }, modifier = Modifier.fillMaxWidth()) {
             Text("Nach Updates suchen")
         }
         Text(
             "Tipp: Exportierte Tonspuren (z. B. aus Ableton) einfach ins Fenster ziehen.\n" +
-                "Windows-App, Version ${io.github.fabiannxt.bandplan.data.AppConfig.version} – nur Demos.",
+                "Windows-App, Version ${io.github.fabiannxt.bandplan.data.AppConfig.version} – nur Demos (Zweitgerät).",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (full) {
+        AlertDialog(
+            onDismissRequest = { full = false },
+            title = { Text("Ganze App nutzen?") },
+            text = {
+                Text(
+                    "Dieser Computer wird ein vollwertiges Mitglied: mit Kalender, Proben, Setlisten und " +
+                        "Neuigkeiten. Er zählt dann im Kalender mit. Nur sinnvoll, wenn hier jemand ohne " +
+                        "Handy-App mitmacht – nicht für ein Zweitgerät.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    full = false
+                    app.store.update { d -> d.copy(profile = d.profile?.copy(demosOnly = false)) }
+                    app.publish()
+                }) { Text("Ganze App nutzen") }
+            },
+            dismissButton = { TextButton(onClick = { full = false }) { Text("Abbrechen") } },
         )
     }
     leaving?.let { band ->
@@ -487,5 +491,42 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Text(label)
+    }
+}
+
+/** Hinweis auf eine neue Windows-Version (Demos- und Voll-Ansicht). */
+@Composable
+internal fun DesktopUpdateDialogs() {
+    // Neue Version der Windows-App (höchstens einmal am Tag nachgeschaut)
+    DesktopUpdater.available?.let { u ->
+        AlertDialog(
+            onDismissRequest = { if (!DesktopUpdater.busy) DesktopUpdater.available = null },
+            title = { Text("Version ${u.version} ist da") },
+            text = {
+                Text(
+                    if (DesktopUpdater.busy) "Wird heruntergeladen (${u.sizeMb} MB) … Danach schließt sich BandPlan, " +
+                        "aktualisiert sich und öffnet sich wieder. Du bleibst angemeldet."
+                    else "Jetzt aktualisieren? BandPlan lädt die neue Version (${u.sizeMb} MB) von GitHub, " +
+                        "schließt sich kurz und öffnet sich aktualisiert wieder. Du bleibst angemeldet.",
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.install(u) }) {
+                    Text("Jetzt aktualisieren")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.available = null }) {
+                    Text("Später")
+                }
+            },
+        )
+    }
+    DesktopUpdater.message?.let { text ->
+        AlertDialog(
+            onDismissRequest = { DesktopUpdater.message = null },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { DesktopUpdater.message = null }) { Text("OK") } },
+        )
     }
 }

@@ -65,7 +65,7 @@ object DesktopPaths {
     }
 }
 
-/** Kein Kalender in der Windows-App (abgesprochen: nur Demos). */
+/** Noch kein eigener Kalender in der Windows-App (Outlook folgt); der Band-Kalender geht trotzdem. */
 private object NoCalendar : CalendarAccess {
     override fun hasPermission() = false
     override fun canWrite() = false
@@ -76,7 +76,7 @@ private object NoCalendar : CalendarAccess {
     override fun update(eventId: Long, start: Long, end: Long, title: String, place: String, note: String, color: EventColor?) = false
     override fun delete(eventId: Long) = Unit
     override fun markedEvents(marker: String, after: Long): List<CalendarMarked> = emptyList()
-    override fun diagnosis() = "Die Windows-App liest keinen Kalender."
+    override fun diagnosis() = "Die Windows-App liest noch keinen eigenen Kalender (Outlook folgt)."
 }
 
 /** Gerätefunktionen der Windows-App für die Steuerung. Gewählte Dateien = normale Pfade. */

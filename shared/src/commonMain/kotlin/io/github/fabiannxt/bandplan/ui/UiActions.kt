@@ -14,6 +14,8 @@ import io.github.fabiannxt.bandplan.data.SongInfo
  * mit erfundenen Daten funktionieren (siehe Previews.kt).
  */
 interface UiActions {
+    /** Läuft in der Windows-App (kein Geräte-Kalender, keine Benachrichtigungen). */
+    val isComputer: Boolean get() = false
     /** Alle Daten der App. */
     val store: io.github.fabiannxt.bandplan.data.Store
     /** Abgleich mit dem Server. */

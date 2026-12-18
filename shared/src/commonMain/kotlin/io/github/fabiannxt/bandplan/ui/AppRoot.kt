@@ -127,7 +127,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     val hasRehearsal = data.bands.any { b ->
         Proposals.views(b, me).any { it.status == ProposalStatus.ACCEPTED && Proposals.next(it.proposal, now) != null }
     }
-    if (data.writeCalendar == null && hasRehearsal && !setupWrite) {
+    if (data.writeCalendar == null && hasRehearsal && !setupWrite && !app.isComputer) {
         AlertDialog(
             onDismissRequest = {},
             title = { Text("Proben in deinen Kalender?") },
@@ -151,7 +151,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     }
 
     // Einmal nach dem Update fragen, ob Benachrichtigungen an sollen (nicht gleichzeitig mit der Kalender-Frage)
-    if (!(data.writeCalendar == null && hasRehearsal)) NotifyQuestion(app, data)
+    if (!app.isComputer && !(data.writeCalendar == null && hasRehearsal)) NotifyQuestion(app, data)
 
     // Benachrichtigung angetippt: passende Stelle öffnen
     LaunchedEffect(NotifyOpen.target) {
