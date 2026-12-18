@@ -898,6 +898,64 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             done(listId)
         }
 
+    // ───────── Musik-Schnittmenge ─────────
+
+    private fun updateBlends(band: Band, change: (List<io.github.fabiannxt.bandplan.data.BlendPart>) -> List<io.github.fabiannxt.bandplan.data.BlendPart>) {
+        store.update { d -> d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(myBlends = change(it.myBlends)) else it }) }
+        worker.execute { store.data.value.bands.firstOrNull { it.id == band.id }?.let(sync::publish) }
+    }
+
+    override fun startBlend(band: Band, title: String, k: Int): String {
+        val id = newId()
+        updateBlends(band) { io.github.fabiannxt.bandplan.data.Blends.start(it, id, title, k, nowMs()) }
+        return id
+    }
+
+    override fun contributeBlend(band: Band, blendId: String, picks: List<Triple<String, String, String>>, done: (String?) -> Unit) =
+        worker.execute {
+            val songs = mutableListOf<SongInfo>()
+            for ((serviceId, playlistId, name) in picks) {
+                val svc = service(serviceId)
+                    ?: return@execute done("Nicht mit ${blendServiceName(serviceId)} verbunden – bitte in den Einstellungen verbinden.")
+                val items = svc.items(playlistId)
+                    ?: return@execute done(
+                        "„$name“ konnte nicht gelesen werden (Fehler ${svc.lastError})." +
+                            if (playlistId == "liked") " Für Lieblingssongs bitte in den Einstellungen trennen und neu verbinden." else "",
+                    )
+                songs += items.map { it.song }
+            }
+            updateBlends(band) {
+                io.github.fabiannxt.bandplan.data.Blends.contribute(it, blendId, songs, picks.map { p -> p.third }, nowMs())
+            }
+            done(null)
+        }
+
+    private fun blendServiceName(id: String) = if (id == MusicAuth.SPOTIFY) "Spotify" else "TIDAL"
+
+    override fun deleteBlend(band: Band, blendId: String) =
+        updateBlends(band) { io.github.fabiannxt.bandplan.data.Blends.delete(it, blendId, nowMs()) }
+
+    override fun blendToSetlist(band: Band, title: String, songs: List<io.github.fabiannxt.bandplan.data.BlendSong>): String {
+        val id = newId()
+        val now = nowMs()
+        updateSetlists(band) { mine ->
+            var l = Setlists.create(mine, id, title, now)
+            songs.forEachIndexed { i, s ->
+                val info = SongInfo(
+                    key = s.spotifyId?.let { "spotify:$it" } ?: s.tidalId?.let { "tidal:$it" }
+                        ?: ("blend:" + io.github.fabiannxt.bandplan.data.Blends.matchKey(s.title, s.artist)),
+                    title = s.title,
+                    artist = s.artist,
+                    spotifyId = s.spotifyId,
+                    tidalId = s.tidalId,
+                )
+                l = Setlists.addSong(l, id, info, i + 1.0, now)
+            }
+            l
+        }
+        return id
+    }
+
     override fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit) = worker.execute {
         val me = store.data.value.profile ?: return@execute done("")
         val lines = mutableListOf<String>()

@@ -405,6 +405,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     app, band, io.github.fabiannxt.bandplan.data.Setlists.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { l -> l.creatorId == me.id || me.pub in band.admins },
                     onBack = ::back,
+                    me = me,
                 ) { listId ->
                     go(Screen.Setlist(band.id, listId))
                 }

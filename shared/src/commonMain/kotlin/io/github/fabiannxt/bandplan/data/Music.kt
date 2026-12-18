@@ -267,7 +267,8 @@ class SpotifyService(token: String) : MusicService {
 
     override fun items(playlistId: String): List<RemoteTrack>? {
         val out = mutableListOf<RemoteTrack>()
-        var url: String? = "$base/playlists/$playlistId/items?limit=50"
+        // „liked“ = meine Lieblingssongs (für die Musik-Schnittmenge)
+        var url: String? = if (playlistId == "liked") "$base/me/tracks?limit=50" else "$base/playlists/$playlistId/items?limit=50"
         while (url != null) {
             val page = http.call("GET", url) ?: return null
             page["items"].arr()?.forEach { entry ->
@@ -557,7 +558,9 @@ object MusicAuth {
                 enc(
                     "playlist-read-private playlist-modify-private playlist-modify-public " +
                         // Song antippen → in Spotify abspielen (nur Premium)
-                        "user-modify-playback-state user-read-playback-state",
+                        "user-modify-playback-state user-read-playback-state " +
+                        // Lieblingssongs lesen (Musik-Schnittmenge)
+                        "user-library-read",
                 )
             else -> "https://login.tidal.com/authorize?$common&scope=" +
                 enc("playlists.read playlists.write search.read user.read")

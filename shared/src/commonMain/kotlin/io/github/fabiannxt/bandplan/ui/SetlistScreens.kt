@@ -138,6 +138,7 @@ fun SetlistsScreen(
     lists: List<SetlistView>,
     canDelete: (SetlistView) -> Boolean,
     onBack: () -> Unit,
+    me: io.github.fabiannxt.bandplan.data.Profile? = null,
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
@@ -212,6 +213,8 @@ fun SetlistsScreen(
                 )
             }
         }
+        // Musik-Schnittmenge (Spotify/TIDAL) oben
+        if (me != null) BlendSection(app, band, me)
         if (lists.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 48.dp),

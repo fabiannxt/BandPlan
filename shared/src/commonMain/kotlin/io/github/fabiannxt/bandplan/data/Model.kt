@@ -42,6 +42,8 @@ data class MemberState(
     val setlists: List<SetlistPart> = emptyList(),
     /** Beiträge dieses Mitglieds zu den Demos der Band. */
     val demos: List<DemoPart> = emptyList(),
+    /** Musik-Schnittmengen (Beiträge dieses Mitglieds) */
+    val blends: List<BlendPart> = emptyList(),
     /** Markierungen „Proberaum reserviert“: Termin-Schlüssel → Markierung. */
     val rooms: Map<String, RoomMark> = emptyMap(),
     /**
@@ -194,6 +196,8 @@ data class Band(
     val myAnswers: Map<String, Boolean> = emptyMap(),
     /** Meine Beiträge zu den Setlists (werden geteilt). */
     val mySetlists: List<SetlistPart> = emptyList(),
+    /** Meine Beiträge zu Musik-Schnittmengen */
+    val myBlends: List<BlendPart> = emptyList(),
     /** Meine Beiträge zu den Demos (werden geteilt). */
     val myDemos: List<DemoPart> = emptyList(),
     /** Meine Markierungen „Proberaum reserviert“ (werden geteilt). */

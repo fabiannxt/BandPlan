@@ -1,0 +1,128 @@
+package io.github.fabiannxt.bandplan.data
+
+import kotlinx.serialization.Serializable
+
+/*
+ * Musik-Schnittmenge (gewünscht 18.12.2026): Jedes Mitglied wählt Playlists aus Spotify oder TIDAL.
+ * BandPlan zählt, wie viele Mitglieder einen Song haben, und bildet Listen „genau k“, „genau k+1“ …
+ * Die Songlisten gehen verschlüsselt an die Band; angezeigt wird nur das Ergebnis.
+ */
+
+/** Mein Beitrag zu einer Schnittmenge. Die startende Person legt Titel und Genauigkeit fest. */
+@Serializable
+data class BlendPart(
+    val id: String,
+    val title: String = "",
+    /** Genauigkeit: ab wie vielen Mitgliedern ein Song in eine Liste kommt (nur beim Start gesetzt) */
+    val k: Int = 0,
+    val created: Long = 0,
+    /** Habe ich meine Playlists gewählt? */
+    val joined: Boolean = false,
+    /** Kompakt: „Titel\tKünstler\tSpotify-ID\tTIDAL-ID“ je Song */
+    val songs: List<String> = emptyList(),
+    /** Gewählte Playlists (nur Namen, zur Anzeige) */
+    val sources: List<String> = emptyList(),
+    val at: Long = 0,
+    val deleted: Boolean = false,
+)
+
+/** Ein Ergebnis-Song mit allen bekannten Kennungen. */
+data class BlendSong(val title: String, val artist: String, val spotifyId: String?, val tidalId: String?, val count: Int)
+
+/** Zusammengesetzte Ansicht einer Schnittmenge. */
+data class BlendView(
+    val id: String,
+    val title: String,
+    val k: Int,
+    val starterId: String,
+    val created: Long,
+    /** Mitglieds-IDs, die schon gewählt haben */
+    val joined: List<String>,
+    /** Alle Songs mit Anzahl der Mitglieder, die ihn haben */
+    val songs: List<BlendSong>,
+) {
+    /** Listen „genau c Leute“ für c = k … Anzahl Teilnehmende (nur nicht leere) */
+    val levels: List<Pair<Int, List<BlendSong>>>
+        get() = (maxOf(k, 1)..maxOf(joined.size, 1)).reversed()
+            .map { c -> c to songs.filter { it.count == c }.sortedBy { it.title.lowercase() } }
+            .filter { it.second.isNotEmpty() }
+}
+
+object Blends {
+    /** Höchstens so viele Songs je Mitglied (Server-Grenze für verschlüsselte Stände) */
+    const val MAX_SONGS = 1500
+
+    fun pack(s: SongInfo): String =
+        listOf(s.title.take(80), s.artist.take(60), s.spotifyId.orEmpty(), s.tidalId.orEmpty())
+            .joinToString("\t") { it.replace("\t", " ") }
+
+    private fun unpack(line: String): List<String> = line.split('\t').let { it + List(4 - minOf(4, it.size)) { "" } }
+
+    /**
+     * Schlüssel zum Vergleichen über Fassungen und Dienste hinweg: Titel ohne Zusätze
+     * („- Remastered 2011“, „(feat. …)“, „[Live]“) + erster Künstler, nur Buchstaben/Ziffern.
+     */
+    fun matchKey(title: String, artist: String): String {
+        var t = title.lowercase()
+        t = t.replace(Regex("\\s*[(\\[].*?[)\\]]"), "")
+        t = t.substringBefore(" - ")
+        t = t.replace(Regex("\\s(feat\\.?|ft\\.?|featuring)\\s.*"), "")
+        val a = artist.lowercase().split(",", "&", " feat", " ft.", " x ", " and ", " und ").first()
+        fun clean(s: String) = s.filter { it.isLetterOrDigit() }
+        return clean(t) + "|" + clean(a)
+    }
+
+    fun start(mine: List<BlendPart>, id: String, title: String, k: Int, now: Long) =
+        mine + BlendPart(id, title.trim(), k.coerceAtLeast(1), created = now, at = now)
+
+    fun contribute(mine: List<BlendPart>, id: String, songs: List<SongInfo>, sources: List<String>, now: Long): List<BlendPart> {
+        val packed = songs.distinctBy { matchKey(it.title, it.artist) }.take(MAX_SONGS).map(::pack)
+        val existing = mine.firstOrNull { it.id == id }
+        val part = (existing ?: BlendPart(id)).copy(joined = true, songs = packed, sources = sources, at = now)
+        return if (existing == null) mine + part else mine.map { if (it.id == id) part else it }
+    }
+
+    fun delete(mine: List<BlendPart>, id: String, now: Long): List<BlendPart> {
+        val existing = mine.firstOrNull { it.id == id }
+        val part = (existing ?: BlendPart(id)).copy(deleted = true, songs = emptyList(), at = now)
+        return if (existing == null) mine + part else mine.map { if (it.id == id) part else it }
+    }
+
+    /** Alle Schnittmengen der Band (ich + Mitglieder), neueste zuerst. */
+    fun merge(band: Band, me: Profile): List<BlendView> {
+        val parts: List<Pair<String, BlendPart>> =
+            band.myBlends.map { me.id to it } + band.members.values.flatMap { m -> m.blends.map { m.id to it } }
+        return parts.groupBy { it.second.id }.mapNotNull { (id, all) ->
+            if (all.any { it.second.deleted }) return@mapNotNull null
+            val start = all.filter { it.second.k > 0 }.minByOrNull { it.second.created } ?: return@mapNotNull null
+            val joined = all.filter { it.second.joined }
+            // Je Song: wie viele verschiedene Mitglieder haben ihn?
+            val byKey = LinkedHashMap<String, MutableList<Pair<String, List<String>>>>()
+            joined.forEach { (who, p) ->
+                p.songs.forEach { line ->
+                    val f = unpack(line)
+                    byKey.getOrPut(matchKey(f[0], f[1])) { mutableListOf() } += who to f
+                }
+            }
+            val songs = byKey.values.map { hits ->
+                val f = hits.first().second
+                BlendSong(
+                    title = f[0],
+                    artist = f[1],
+                    spotifyId = hits.map { it.second[2] }.firstOrNull { it.isNotBlank() },
+                    tidalId = hits.map { it.second[3] }.firstOrNull { it.isNotBlank() },
+                    count = hits.map { it.first }.distinct().size,
+                )
+            }
+            BlendView(
+                id = id,
+                title = start.second.title,
+                k = start.second.k,
+                starterId = start.first,
+                created = start.second.created,
+                joined = joined.map { it.first }.distinct(),
+                songs = songs,
+            )
+        }.sortedByDescending { it.created }
+    }
+}

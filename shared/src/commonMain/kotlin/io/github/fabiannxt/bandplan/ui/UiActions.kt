@@ -140,6 +140,15 @@ interface UiActions {
     fun musicPlaylists(service: String, done: (List<Pair<String, String>>?, error: String?) -> Unit)
     /** Bestehende Playlist als neue Band-Liste übernehmen und verbinden; liefert die Listen-ID oder null. */
     fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit)
+
+    // ───────── Musik-Schnittmenge ─────────
+    /** Neue Schnittmenge starten (Titel, Genauigkeit k); gibt die ID zurück. */
+    fun startBlend(band: Band, title: String, k: Int): String = ""
+    /** Meine Playlists (Dienst → Playlist-ID, Name) einlesen und beitragen. Fehlertext oder null. */
+    fun contributeBlend(band: Band, blendId: String, picks: List<Triple<String, String, String>>, done: (String?) -> Unit) = done(null)
+    fun deleteBlend(band: Band, blendId: String) {}
+    /** Ergebnisliste als Setlist übernehmen (dann wie jede Setlist zu Spotify/TIDAL). */
+    fun blendToSetlist(band: Band, title: String, songs: List<io.github.fabiannxt.bandplan.data.BlendSong>): String = ""
     /** Verbundene Playlists einer Liste sofort gründlich abgleichen; liefert eine Meldung. */
     fun checkPlaylists(band: Band, listId: String, done: (String) -> Unit)
     /** Welche Liste gerade offen ist (wird häufiger abgeglichen); null = keine. */
