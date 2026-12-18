@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.16.6 – 18.12.2026 (Android und Windows)
+
+- **Windows-App kann jetzt (fast) alles:** Kalender der Band, Proben, Setlisten, Neuigkeiten und
+  Einstellungen – wie am Handy. Wer nur am PC mitmacht, ist damit ein vollwertiges Mitglied.
+  Beim ersten Start wählst du, ob der PC ein eigenes Mitglied ist oder nur ein Zweitgerät für
+  Demos. Ein bestehender Demo-PC wird über „Ganze App nutzen“ umgestellt.
+- Noch nicht am PC: eigener Outlook-Kalender, Spotify/TIDAL-Anmeldung, Benachrichtigungen
+  (Outlook und Spotify/TIDAL folgen).
+
 ## 0.16.5 – 17.12.2026 (iPhone-Vorbereitung; für Android keine Änderung)
 
 - **iPhone:** Korrektur am neuen Mischpult, damit die iPhone-App mit allen Neuerungen seit 0.15.0

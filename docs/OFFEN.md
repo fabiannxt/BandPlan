@@ -25,7 +25,13 @@ ein Abbruch (Limit) nichts kaputt. Nach jedem Feature Android-/Windows-CI auf de
    Regel „Android und iPhone gleicher Stand“ wird zu „Android und Windows gleicher Stand“.
    Hinweis an die Besitzerin im Release: iPhone-App bekommt keine Updates mehr; das Mitglied
    wechselt auf den PC, iPhone erst danach entfernen (Beiträge bleiben seit 0.16.4).
-3. **Windows wird vollwertig:** alle Funktionen, die am PC sinnvoll sind (Kalender, Setlisten,
+3. **Windows wird vollwertig:** **Teil 1 erledigt (0.16.6, 18.12.):** Windows zeigt `AppRoot`
+   (alle Bildschirme), wenn das Profil nicht `demosOnly` ist; Start-Auswahl „Zweitgerät nur
+   Demos“, Knopf „Ganze App nutzen“ auf der Demo-Startseite; `UiActions.isComputer` blendet
+   Kalender-Eintrag-Frage und Benachrichtigungs-Frage aus. Kalender am PC noch leer (`NoCalendar`).
+   **Noch offen:** Outlook, Abo-Link, Spotify/TIDAL am PC, Fotos per Dateiauswahl prüfen, Weg
+   zurück zu „nur Demos“, Hinweistexte am PC (z. B. „Kalender teilen“ erklärt Android-Schritte).
+   Ursprünglicher Auftrag: alle Funktionen, die am PC sinnvoll sind (Kalender, Setlisten,
    Neuigkeiten, Einstellungen, Sicherung …). Fast alle Bildschirme sind schon gemeinsamer Code
    (`AppRoot`); bisher nutzt Windows nur `DesktopRoot` (Demos).
    - **Keine Benachrichtigungen am PC** (kein Hintergrund, kein Tray) – ausdrücklich okay.
