@@ -109,6 +109,8 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
 - **Anleitungen pflegen (abgesprochen 21.12.2026):** „Funktionen kennenlernen“ (ⓘ auf der
   Startseite, `ui/Guides.kt`) laufend aktuell halten: jede neue Funktion bekommt eine Anleitung
   (was ist das, Schritte, „Ausprobieren“-Ziel); ändert sich die Bedienung, Schritte anpassen.
+  **Ebenso (21.12.2026):** die Info-Knöpfe (i) auf den einzelnen Seiten und die Einführungen
+  (Onboarding) bei jedem neuen oder geänderten Feature mitpflegen – nie veraltet ausliefern.
 - **„Neu in BandPlan“ nur das Wichtigste (21.12.2026):** Angezeigt wird nur Wichtigkeit 3
   (höchstens 4 Einträge). Wichtigkeit 3 nur für Dinge, die Nutzer wirklich bemerken und benutzen –
   keine Fehlerbehebungen, Feinschliff oder Technik.

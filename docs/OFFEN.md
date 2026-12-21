@@ -12,6 +12,22 @@ Stand: 18.12.2026
 
 ## Offen
 
+### Wünsche vom 21.12.2026 (abends) – noch nicht begonnen, später umsetzen
+
+1. **Schnittmengen-Playlists ohne Cover:** Cover fehlen, sollen wie bei Setlisten angezeigt werden.
+2. **Playlist-Ansicht:** Songname und Interpret eine Zeile **unter** Cover, Abspielknopf,
+   Nummerierung usw. – heute auf der Playlist-Seite kaum lesbar.
+3. **Tipp aufs Cover öffnet den Song in der verknüpften Playlist** (Spotify/TIDAL) – überall,
+   auch in Schnittmengen-Playlists (geht dort noch nicht).
+4. **„Schnittmenge neu erstellen“ ins Plus-Menü der Setlist-Seite** verschieben. Die Kachel mit
+   dem Stand (wie viele gewählt haben, wer zugesagt hat und wer nicht) bleibt auf der Seite.
+5. **Songideen (neues Feature, Konzept wartet auf Ok der Besitzerin):** fest ganz oben im
+   Demo-Tab eine Kachel im Demo-Kachel-Stil. Darin kurze Ideen als Audio hochladen oder
+   aufnehmen, mit Notiz; die ganze Band sieht sie. Idee → „In Demo umwandeln“ (wird
+   Gesamtspur). Zwischenschritt für mehrere Spuren (Bass + Gitarre) – Vorschlag siehe Chat:
+   Idee kann mehrere Spuren haben (Mischpult), Ideen lassen sich zusammenlegen; beim Umwandeln
+   werden alle Spuren zu Demo-Spuren. Android und Windows.
+
 ### Stand 21.12.2026 – veröffentlicht als 0.17.0 (Android + Windows)
 
 0.17.0 ist für Android und Windows veröffentlicht (21.12., APK und MSI an v0.17.0). Am Gerät noch kaum getestet.

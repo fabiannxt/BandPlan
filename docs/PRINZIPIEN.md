@@ -207,6 +207,7 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - **Löschen immer mit Rückfrage**, die sagt, was genau passiert (z. B. „auch die
   verknüpften Playlists werden gelöscht“).
 - **Info-Knopf (i)** auf jeder Seite mit einer kurzen Erklärung der Funktionen.
+  Info-Knöpfe, Anleitungen und Einführungen werden mit jedem neuen Feature aktualisiert.
 - **Die Tastatur verdeckt nie das Feld, in das man tippt;** wenn sie zugeht, sieht alles
   wieder aus wie vorher.
 - **Zurück:** Android-Zurück-Taste und Pfeil oben links; auf dem iPhone zusätzlich
