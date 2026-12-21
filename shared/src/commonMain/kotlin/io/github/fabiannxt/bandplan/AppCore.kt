@@ -203,6 +203,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     }
 
     /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
+    override fun checkUpdate() = worker.execute {
+        io.github.fabiannxt.bandplan.data.AppUpdate.checkNow(io.github.fabiannxt.bandplan.data.AppConfig.version)
+    }
+
     fun refreshAll() = worker.execute {
         // Neue App-Version? (Android; der PC hat seinen eigenen Updater)
         if (!config.isComputer && !config.isTestApp) io.github.fabiannxt.bandplan.data.AppUpdate.check(io.github.fabiannxt.bandplan.data.AppConfig.version)

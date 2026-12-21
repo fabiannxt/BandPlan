@@ -144,6 +144,16 @@ val Guides = listOf(
         GuideTarget.SETTINGS,
         computerOnly = true,
     ),
+    Guide(
+        "Updates", Icons2.Palette,
+        "BandPlan schaut beim Öffnen selbst nach neuen Versionen – oder sofort auf Knopfdruck.",
+        listOf(
+            "Gibt es eine neue Version, erscheint ein Hinweis (Handy: oben auf der Startseite, PC: Fenster).",
+            "Sofort nachschauen: Einstellungen → Über BandPlan → „Nach Updates suchen“.",
+            "Handy: „Herunterladen“ (oder Obtainium). PC: „Jetzt aktualisieren“ – BandPlan startet neu, Daten bleiben.",
+        ),
+        GuideTarget.SETTINGS,
+    ),
 )
 
 /** Ein paar Symbole, die es in den Material-Grundsymbolen gibt */

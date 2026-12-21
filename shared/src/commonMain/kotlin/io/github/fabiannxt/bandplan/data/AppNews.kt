@@ -14,6 +14,8 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.17.3", 2, "Nach Updates suchen",
+            "Einstellungen → Über BandPlan → „Nach Updates suchen“ schaut sofort nach einer neuen Version."),
         Entry("0.17.1", 3, "Funktionen kennenlernen",
             "Startseite oben: das ⓘ neben dem Zahnrad – Funktion wählen, Schritt-für-Schritt-Anleitung, „Ausprobieren“."),
         Entry("0.17.1", 3, "Update-Hinweis",

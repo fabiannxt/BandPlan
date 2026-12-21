@@ -20,24 +20,43 @@ object AppUpdate {
     val available = MutableStateFlow<Pair<String, String>?>(null)
     private var lastCheck = 0L
 
-    /** Im Hintergrund aufrufen. */
-    fun check(current: String, force: Boolean = false) {
+    /** Antwort auf „Nach Updates suchen“ (Einstellungen) */
+    val message = MutableStateFlow<String?>(null)
+
+    /** Am PC übernimmt der eigene Updater (setzt DesktopApp). */
+    var computerCheck: (() -> Unit)? = null
+
+    /** „Nach Updates suchen“: sofort, ohne Stunden-Grenze. Im Hintergrund aufrufen. */
+    fun checkNow(current: String) {
+        computerCheck?.let { it(); return }
+        val ok = check(current, force = true)
+        message.value = when {
+            !ok -> "Nachschauen hat nicht geklappt (keine Verbindung zu GitHub?)."
+            available.value != null ->
+                "BandPlan ${available.value!!.first} ist da. Auf der Startseite oben auf „Herunterladen“ tippen."
+            else -> "Du hast die neueste Version ($current)."
+        }
+    }
+
+    /** Im Hintergrund aufrufen. false = Nachschauen fehlgeschlagen. */
+    fun check(current: String, force: Boolean = false): Boolean {
         val now = nowMs()
-        if (!force && now - lastCheck < HOUR) return
+        if (!force && now - lastCheck < HOUR) return true
         lastCheck = now
         val r = runCatching {
             Net.request("GET", API, mapOf("Accept" to "application/vnd.github+json", "User-Agent" to "BandPlan"))
-        }.getOrNull() ?: return
-        if (!r.ok) return
-        val json = runCatching { Json.parseToJsonElement(r.text()).jsonObject }.getOrNull() ?: return
-        val version = json["tag_name"]?.jsonPrimitive?.content?.removePrefix("v") ?: return
+        }.getOrNull() ?: return false
+        if (!r.ok) return false
+        val json = runCatching { Json.parseToJsonElement(r.text()).jsonObject }.getOrNull() ?: return false
+        val version = json["tag_name"]?.jsonPrimitive?.content?.removePrefix("v") ?: return false
         if (!AppNews.newer(version, current)) {
             available.value = null
-            return
+            return true
         }
         val apk = json["assets"]?.jsonArray?.map { it.jsonObject }?.firstOrNull {
             it["name"]?.jsonPrimitive?.content?.endsWith(".apk") == true
         }?.get("browser_download_url")?.jsonPrimitive?.content
         available.value = version to (apk?.takeIf { it.startsWith("https://github.com/fabiannxt/BandPlan/") } ?: PAGE)
+        return true
     }
 }

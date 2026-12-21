@@ -619,6 +619,22 @@ fun SettingsScreen(
                     },
                     colors = transparentItem(),
                 )
+                // Von Hand nach einer neuen Version schauen (gewünscht 21.12.2026)
+                ListItem(
+                    headlineContent = { Text("Nach Updates suchen") },
+                    modifier = Modifier.clickable { app.checkUpdate() },
+                    colors = transparentItem(),
+                )
+            }
+            val updateMsg by io.github.fabiannxt.bandplan.data.AppUpdate.message.collectAsState()
+            updateMsg?.let {
+                AlertDialog(
+                    onDismissRequest = { io.github.fabiannxt.bandplan.data.AppUpdate.message.value = null },
+                    text = { Text(it) },
+                    confirmButton = {
+                        TextButton(onClick = { io.github.fabiannxt.bandplan.data.AppUpdate.message.value = null }) { Text("OK") }
+                    },
+                )
             }
         }
     }

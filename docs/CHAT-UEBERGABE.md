@@ -7,12 +7,11 @@ Zum Start eines neuen Chats einfügen:
 
 ## Stand
 
-- Android **0.17.2** und Windows **0.17.1** sind veröffentlicht. Die Windows-App für 0.17.2
-  wurde nicht gebaut, weil es keinen Wunsch dafür gab.
+- **0.17.3** ist für Android und Windows veröffentlicht.
 - Das iPhone ist eingestellt. Es gibt nur noch Android und Windows, beide immer mit denselben
   Funktionen; was beide gemeinsam haben, liegt in `shared/`.
-- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.3** gesetzt werden
-  (versionCode 30). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
+- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.4** gesetzt werden
+  (versionCode 31). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
 
 ## Wichtige Dateien
 

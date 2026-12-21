@@ -101,7 +101,10 @@ fun runDesktopApp(args: Array<String>) {
             val data by core.store.data.collectAsState()
             // Solange das Fenster offen ist: Sofort-Signale empfangen und regelmäßig abgleichen
             // Neue Version? (höchstens einmal am Tag, nicht im Fenstertest)
-            LaunchedEffect(Unit) { if (!windowTest) DesktopUpdater.checkDaily() }
+            LaunchedEffect(Unit) {
+                io.github.fabiannxt.bandplan.data.AppUpdate.computerCheck = { DesktopUpdater.check(manual = true) }
+                if (!windowTest) DesktopUpdater.checkDaily()
+            }
             LaunchedEffect(Unit) {
                 core.liveStart()
                 while (true) {

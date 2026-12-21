@@ -16,6 +16,9 @@ import io.github.fabiannxt.bandplan.data.SongInfo
 interface UiActions {
     /** Läuft in der Windows-App (kein Geräte-Kalender, keine Benachrichtigungen). */
     val isComputer: Boolean get() = false
+
+    /** „Nach Updates suchen“ (Einstellungen → Über BandPlan) */
+    fun checkUpdate() {}
     /** Alle Daten der App. */
     val store: io.github.fabiannxt.bandplan.data.Store
     /** Abgleich mit dem Server. */

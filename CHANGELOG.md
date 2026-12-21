@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.17.3 – 21.12.2026 (Android und Windows)
+
+### 21.12.2026
+- **Nach Updates suchen:** Einstellungen → Über BandPlan – schaut sofort nach einer neuen Version
+  (Handy und PC, auch in der vollständigen PC-Version).
+
 ## 0.17.2 – 21.12.2026 (Android)
 
 ### 21.12.2026
