@@ -1,6 +1,10 @@
 package io.github.fabiannxt.bandplan.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -142,9 +146,9 @@ val Guides = listOf(
 
 /** Ein paar Symbole, die es in den Material-Grundsymbolen gibt */
 private object Icons2 {
-    val Calendar get() = androidx.compose.material.icons.Icons.Default.DateRange
-    val People get() = androidx.compose.material.icons.Icons.Default.Person
-    val Palette get() = androidx.compose.material.icons.Icons.Default.Settings
+    val Calendar get() = Icons.Default.DateRange
+    val People get() = Icons.Default.Person
+    val Palette get() = Icons.Default.Settings
 }
 
 /** Auswahl der Funktion, dann die Anleitung. [onTry]: an die passende Stelle springen. */
