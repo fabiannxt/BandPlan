@@ -102,7 +102,9 @@ object Blends {
     /** Schnittmengen, für die ich (bzw. meine Person) noch keine Playlists gewählt habe. */
     fun waitingForMe(band: Band, me: Profile): List<BlendView> {
         val mine = Persons.canonical(band, me)[me.id] ?: me.id
-        return merge(band, me).filter { mine !in it.joined && !me.demosOnly }
+        // Passive Mitglieder werden nicht gefragt (gewünscht 21.12.2026)
+        if (me.demosOnly || Persons.isPassive(band, me, me.id)) return emptyList()
+        return merge(band, me).filter { mine !in it.joined }
     }
 
     /** Alle Schnittmengen der Band (ich + Mitglieder), neueste zuerst. */

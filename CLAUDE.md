@@ -53,9 +53,8 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   Outlook-Abo-Link (ICS), nur lesen, nur von `outlook.office365.com`, `outlook.live.com`,
   `outlook.office.com`; der Link bleibt nur auf dem PC. Spotify/TIDAL-Anmeldung am PC über eine
   lokale Rücksprung-Adresse `http://127.0.0.1:43117/auth/…` (nur auf dem PC erreichbar).
-  Geplant und freigegeben, noch nicht gebaut: Microsoft Graph (`login.microsoftonline.com`,
-  `graph.microsoft.com`) – Termine lesen; beim Eintragen einer Probe nur Zeitraum + Titel
-  „Probe“ an Microsoft, sonst nichts.
+  **Microsoft Graph verworfen (21.12.2026):** Die Besitzerin will keine Azure-Registrierung
+  (Kreditkarte). Outlook nur über den Abo-Link (lesen).
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.
 - Daten bleiben lokal auf dem Gerät. `allowBackup="false"`
   + `data_extraction_rules.xml`; die App sichert selbst (Datei).

@@ -28,9 +28,13 @@ Studio auf `main`). Release Android + Windows nur auf ihr Wort. Immer auf `main`
   TIDAL-Dashboard erlaubt sein, danach neu verbinden); Verknüpfungs-Anfrage + Schnittmenge als
   Neuigkeit/Benachrichtigung; klassisches Design eigenständig (BottomNav, TeTag, SegmentMeter,
   DemoTile, Farben).
+- 21.12.: Passive Mitglieder werden bei der Schnittmenge nicht gefragt (dürfen freiwillig).
+- **Vorgeschlagen, wartet auf Ok:** Songlisten der Schnittmenge als verschlüsselte Datei im Speicher
+  (`bp-files`) statt im Bandstand → keine 1500er-Grenze; bräuchte Erweiterung der Storage-Ausnahme.
 - **Vorgeschlagen, wartet auf Ok:** Hinweis „Für Lieblingssongs Spotify/TIDAL neu verbinden“ schon
   vorher anzeigen (heute erst als Fehlermeldung nach dem Versuch).
-- **Offen:** Microsoft Graph (braucht App-Registrierung der Besitzerin), Abo-Link ändern-Knopf,
+- **Verworfen 21.12.:** Microsoft Graph (Besitzerin will keine Azure-Registrierung mit Kreditkarte).
+- **Offen:** Abo-Link ändern-Knopf,
   Hinweistexte am PC.
 
 ### NÄCHSTER AUFTRAG – abgestimmt am 18.12.2026, Start ab Mo 21.12. 14:00 (Claude-Limit)

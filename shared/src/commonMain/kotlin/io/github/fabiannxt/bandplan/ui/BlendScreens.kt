@@ -39,10 +39,15 @@ import io.github.fabiannxt.bandplan.data.Profile
  * Starten → alle wählen ihre Playlists (Spotify oder TIDAL) → Listen „genau k Leute“ …
  */
 
-/** Personen (verknüpfte Konten zusammen, ohne Demo-Zweitgeräte), inkl. mir – als Personen-IDs. */
+/**
+ * Gefragte Personen (verknüpfte Konten zusammen), inkl. mir – als Personen-IDs. Ohne
+ * Demo-Zweitgeräte und ohne passive Mitglieder (die werden nicht gefragt, dürfen aber freiwillig).
+ */
 private fun persons(band: Band, me: Profile): List<String> {
     val c = io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)
-    return (listOf(me.id) + band.calendarMembers.map { it.id }).map { c[it] ?: it }.distinct()
+    return (listOf(me.id) + band.calendarMembers.map { it.id })
+        .filter { !io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, it) }
+        .map { c[it] ?: it }.distinct()
 }
 
 @Composable
@@ -108,8 +113,12 @@ private fun BlendCard(
                 }
                 TextButton(onClick = { open = !open }) { Text(if (open) "Zu" else "Auf") }
             }
-            if (!iJoined) {
+            val iAmPassive = io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, me.id)
+            if (!iJoined && !iAmPassive) {
                 Button(onClick = onPick, modifier = Modifier.fillMaxWidth()) { Text("Wartet auf dich: Playlists wählen") }
+            } else if (!iJoined) {
+                // Passiv: nicht gefragt, aber freiwillig möglich
+                TextButton(onClick = onPick) { Text("Freiwillig mitmachen") }
             }
             if (open) {
                 val waiting = persons(band, me).filter { it !in b.joined }
