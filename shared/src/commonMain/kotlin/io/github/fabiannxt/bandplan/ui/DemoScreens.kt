@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -1300,6 +1301,10 @@ private fun DemoTile(
     /** Griff zum Verschieben (statt des Pfeils) */
     handle: Modifier? = null,
 ) {
+    if (!isTeDesign) {
+        ClassicDemoTile(index, demo, selected, modifier, badge, handle)
+        return
+    }
     val c = MaterialTheme.colorScheme
     val (bg, fg) = key
     val filled = demo.tracks.count { demo.current[it.id] != null }
@@ -1359,6 +1364,76 @@ private fun DemoTile(
                 contentDescription = "Öffnen",
                 tint = if (selected) c.onSecondaryContainer else c.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/**
+ * Klassische Kachel (Material): Karte mit Schatten, runder Kreis mit Nummer, normale Schrift,
+ * Fortschrittsbalken für die Spuren und runde Etiketten. Gleiche Bedienung wie die TE-Kachel.
+ */
+@Composable
+private fun ClassicDemoTile(
+    index: Int,
+    demo: DemoView,
+    selected: Boolean,
+    modifier: Modifier,
+    badge: String?,
+    handle: Modifier?,
+) {
+    val c = MaterialTheme.colorScheme
+    val filled = demo.tracks.count { demo.current[it.id] != null }
+    androidx.compose.material3.ElevatedCard(
+        colors = CardDefaults.elevatedCardColors(containerColor = if (selected) c.secondaryContainer else c.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().then(modifier).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(c.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("${index + 1}", style = MaterialTheme.typography.titleLarge, color = c.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        demo.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (badge != null) {
+                        androidx.compose.material3.Badge(
+                            containerColor = c.error,
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) { Text(sentenceCase(badge.removePrefix("● "))) }
+                    }
+                }
+                Text(
+                    demo.uploads.maxOfOrNull { it.at }?.let { "Zuletzt ${date(it)}" } ?: "Noch leer",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.onSurfaceVariant,
+                )
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { if (demo.tracks.isEmpty()) 0f else filled.toFloat() / demo.tracks.size },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                )
+                Text(
+                    "$filled von ${demo.tracks.size} Spuren" +
+                        if (demo.snapshots.isNotEmpty()) " · ${demo.snapshots.size} Stände" else "",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.onSurfaceVariant,
+                )
+            }
+            if (handle != null) {
+                DragGrip(handle)
+            } else {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen", tint = c.onSurfaceVariant)
+            }
         }
     }
 }

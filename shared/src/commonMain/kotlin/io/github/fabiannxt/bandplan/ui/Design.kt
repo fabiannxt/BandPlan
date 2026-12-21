@@ -427,6 +427,24 @@ class NavTab(val label: String, val icon: ImageVector, val badge: Int = 0)
 @Composable
 fun BottomNav(tabs: List<NavTab>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val c = MaterialTheme.colorScheme
+    if (!isNewDesign) {
+        // Klassisch: Material-Navigationsleiste mit Beschriftung unter jedem Symbol
+        androidx.compose.material3.NavigationBar(modifier, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
+            tabs.forEachIndexed { i, tab ->
+                androidx.compose.material3.NavigationBarItem(
+                    selected = i == selected,
+                    onClick = { onSelect(i) },
+                    icon = {
+                        BadgedBox(badge = { if (tab.badge > 0) Badge { Text("${tab.badge}") } }) {
+                            Icon(tab.icon, contentDescription = tab.label)
+                        }
+                    },
+                    label = { Text(tab.label, maxLines = 1) },
+                )
+            }
+        }
+        return
+    }
     val outer = if (isTeDesign) RoundedCornerShape(14.dp) else CircleShape
     val inner = if (isTeDesign) RoundedCornerShape(9.dp) else CircleShape
     // Volle Breite mit gleichem Rand wie die Abspiel-Leiste darüber
@@ -488,6 +506,23 @@ fun SignalDot() {
 /** Kleines Etikett mit Rahmen (oder gefüllt), Mono-Schrift – wie ein Aufkleber am Gerät. */
 @Composable
 fun TeTag(text: String, color: Color, filled: Boolean = false, onFill: Color = color) {
+    if (!isTeDesign) {
+        // Klassisch: runde Pille, normale Groß-/Kleinschreibung, Fläche statt Rahmen
+        val c = MaterialTheme.colorScheme
+        Surface(
+            color = if (filled) c.primary else c.secondaryContainer,
+            contentColor = if (filled) c.onPrimary else c.onSecondaryContainer,
+            shape = CircleShape,
+        ) {
+            Text(
+                sentenceCase(text),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        }
+        return
+    }
     val shape = RoundedCornerShape(4.dp)
     Text(
         text,
@@ -500,6 +535,14 @@ fun TeTag(text: String, color: Color, filled: Boolean = false, onFill: Color = c
             .then(if (filled) Modifier.background(color) else Modifier.border(1.dp, color.copy(alpha = 0.6f), shape))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
+}
+
+/** „3 NEU“ → „3 neu“, „ZÄHLT NICHT“ → „Zählt nicht“ (klassisches Design ohne Großbuchstaben-Etiketten). */
+fun sentenceCase(text: String): String {
+    if (text.any { it.isLowerCase() }) return text
+    val low = text.lowercase()
+    val i = low.indexOfFirst { it.isLetter() }
+    return if (i < 0) low else low.substring(0, i) + low[i].uppercase() + low.substring(i + 1)
 }
 
 /**
@@ -515,6 +558,14 @@ fun SegmentMeter(
     height: androidx.compose.ui.unit.Dp = 14.dp,
 ) {
     val c = MaterialTheme.colorScheme
+    if (!isTeDesign && colors == null) {
+        // Klassisch: durchgehender runder Fortschrittsbalken
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { if (total > 0) filled.toFloat() / total else 0f },
+            modifier = modifier.fillMaxWidth().height(height / 2).clip(CircleShape),
+        )
+        return
+    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(total) { i ->
             val col = colors?.getOrNull(i) ?: c.primary

@@ -141,10 +141,24 @@ fun BandPlanTheme(
     if (design == "classic") {
         // Klassisches Design (Material): runde Formen, normale Schrift, Signalfarbe als Akzent
         val sig = Signals.firstOrNull { it.id == signal } ?: Signals[1]
+        // Eigene, weiche Material-Palette aus der Signalfarbe – sichtbar anders als TE
+        val white = Color.White
+        val black = Color.Black
         val classic = if (dark) {
-            androidx.compose.material3.darkColorScheme(primary = sig.dark, onPrimary = sig.darkOn)
+            androidx.compose.material3.darkColorScheme(
+                primary = sig.dark, onPrimary = sig.darkOn,
+                primaryContainer = androidx.compose.ui.graphics.lerp(sig.dark, black, 0.55f), onPrimaryContainer = androidx.compose.ui.graphics.lerp(sig.dark, white, 0.75f),
+                secondaryContainer = Color(0xFF2E3440), onSecondaryContainer = Color(0xFFDDE3EE),
+                tertiary = Color(0xFF8FB8DE), onTertiary = Color(0xFF0F2A44),
+            )
         } else {
-            androidx.compose.material3.lightColorScheme(primary = sig.color, onPrimary = sig.on)
+            androidx.compose.material3.lightColorScheme(
+                primary = sig.color, onPrimary = sig.on,
+                primaryContainer = androidx.compose.ui.graphics.lerp(sig.color, white, 0.78f), onPrimaryContainer = androidx.compose.ui.graphics.lerp(sig.color, black, 0.55f),
+                secondaryContainer = Color(0xFFE4E9F2), onSecondaryContainer = Color(0xFF1F2A3A),
+                tertiary = Color(0xFF3A6EA5), onTertiary = Color.White,
+                background = Color(0xFFF7F8FB), surface = Color(0xFFFFFFFF),
+            )
         }
         CompositionLocalProvider(
             LocalSlotColors provides slots,
