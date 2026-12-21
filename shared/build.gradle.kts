@@ -117,3 +117,16 @@ val generateDesktopConfig by tasks.registering {
     }
 }
 kotlin.sourceSets.named("desktopMain") { kotlin.srcDir(generateDesktopConfig) }
+
+// NUR ZWEIG: Bilder und Fehler ins Protokoll
+tasks.withType<Test>().configureEach {
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") }
+}
+tasks.matching { it.name == "desktopTest" }.configureEach {
+    doLast {
+        file("build/bilder").listFiles()?.sorted()?.forEach { f ->
+            println("BILD ${f.name}")
+            java.util.Base64.getEncoder().encodeToString(f.readBytes()).chunked(4000).forEach { println("B64 $it") }
+        }
+    }
+}
