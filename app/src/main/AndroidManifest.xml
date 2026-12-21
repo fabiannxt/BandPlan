@@ -15,8 +15,8 @@
          Aufnahme-Ansicht offen ist; Android fragt beim ersten Mal nach. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Nur für die Verbindung zur bandeigenen Supabase-Datenbank
-         (mit der Besitzerin abgesprochen). Alles ist Ende-zu-Ende-verschlüsselt. -->
+    <!-- Für die bandeigene Supabase-Datenbank (Ende-zu-Ende-verschlüsselt), Spotify/TIDAL nach
+         Anmeldung und die Update-Prüfung bei api.github.com (alles mit der Besitzerin abgesprochen). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Benachrichtigungen bei Neuem in der Band (abgesprochen 17.12.2026). Nur wenn in den

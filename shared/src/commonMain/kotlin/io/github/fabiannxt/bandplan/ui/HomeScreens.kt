@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
@@ -176,6 +177,19 @@ fun HomeScreen(
     openSettings: () -> Unit = {},
 ) {
     val me = data.profile ?: return
+    var showGuides by remember { mutableStateOf(false) }
+    if (showGuides) {
+        GuidesDialog(app.isComputer, onTry = { t ->
+            when (t) {
+                GuideTarget.CALENDAR -> band?.let { go(Screen.Shared(it.id)) }
+                GuideTarget.SETLISTS -> band?.let { go(Screen.Setlists(it.id)) }
+                GuideTarget.DEMOS -> band?.let { go(Screen.Demos(it.id)) }
+                GuideTarget.NEWS -> go(Screen.News)
+                GuideTarget.SETTINGS -> openSettings()
+                GuideTarget.HOME -> {}
+            }
+        }) { showGuides = false }
+    }
     val drawer = rememberDrawerState(if (drawerOpen) DrawerValue.Open else DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     fun closeAnd(action: () -> Unit) {
@@ -272,6 +286,10 @@ fun HomeScreen(
                         }
                     },
                     actions = {
+                        // Funktionen kennenlernen: Anleitung je Funktion (gewünscht 21.12.2026)
+                        IconButton(onClick = { showGuides = true }, modifier = Modifier.roundOutline()) {
+                            Icon(Icons.Default.Info, contentDescription = "Funktionen kennenlernen")
+                        }
                         if (band != null) {
                             IconButton(
                                 onClick = openSettings,
@@ -439,6 +457,7 @@ private fun BandContent(
         DemoCard(demoCount) { go(Screen.Demos(band.id)) }
     }
 
+    UpdateBanner()
     AppNewsSection(app)
 
     val admins = band.admins
@@ -1466,6 +1485,25 @@ private fun AppNewsSection(app: UiActions) {
             if (unread.isNotEmpty()) {
                 TextButton(onClick = { app.store.update { it.copy(appNewsSeen = current) }; open = false }) { Text("Gelesen") }
             }
+        }
+    }
+}
+
+/** Hinweis: neue BandPlan-Version verfügbar (Android; am PC gibt es den eigenen Update-Dialog). */
+@Composable
+private fun UpdateBanner() {
+    val update by io.github.fabiannxt.bandplan.data.AppUpdate.available.collectAsState()
+    val (version, url) = update ?: return
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Update verfügbar: BandPlan $version", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Du hast ${io.github.fabiannxt.bandplan.data.AppConfig.version}. Mit Obtainium: dort aktualisieren. " +
+                    "Sonst die neue Version herunterladen und installieren – deine Daten bleiben erhalten.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            androidx.compose.material3.Button(onClick = { runCatching { uri.openUri(url) } }) { Text("Herunterladen") }
         }
     }
 }

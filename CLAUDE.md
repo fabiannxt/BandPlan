@@ -48,10 +48,12 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   **Ausnahme Wiedergabe (abgesprochen 17.12.2026):** Ein Wiedergabe-Dienst (Android
   `mediaPlayback`, AndroidX Media) zeigt die Abspiel-Benachrichtigung – nur solange eine
   eigene Aufnahme läuft oder pausiert ist. Wegwischen aus „Zuletzt verwendet“ = Stopp.
-  **Zusätzlich abgesprochen (17.12.2026), nur Windows-App:** höchstens einmal am Tag eine
-  Anfrage an `api.github.com` (neuestes Release dieses Repos); eine neuere MSI wird erst nach
-  Bestätigung („Jetzt aktualisieren“) von den eigenen GitHub-Releases geladen und installiert.
-  Keine Band-Daten an GitHub.
+  **Zusätzlich abgesprochen (17.12.2026), Windows-App:** eine Anfrage an `api.github.com`
+  (neuestes Release dieses Repos); eine neuere MSI wird erst nach Bestätigung („Jetzt
+  aktualisieren“) von den eigenen GitHub-Releases geladen und installiert. Keine Band-Daten an GitHub.
+  **Erweitert (21.12.2026, gewünscht):** auch die Android-App fragt beim Öffnen `api.github.com`,
+  ob es eine neuere Version gibt (beide höchstens einmal pro Stunde) und zeigt einen Hinweis;
+  heruntergeladen wird nur, wenn man auf „Herunterladen“ tippt (Browser, eigene GitHub-Releases).
   **Zusätzlich abgesprochen (18.12.2026), nur Windows-App:** eigener Kalender über einen
   Outlook-Abo-Link (ICS), nur lesen, nur von `outlook.office365.com`, `outlook.live.com`,
   `outlook.office.com`; der Link bleibt nur auf dem PC. Spotify/TIDAL-Anmeldung am PC über eine

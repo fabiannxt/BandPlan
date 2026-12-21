@@ -1,8 +1,13 @@
 # Änderungen
 
-## Noch nicht veröffentlicht (wird 0.17.1)
+## 0.17.1 – 21.12.2026 (Android und Windows)
 
 ### 21.12.2026
+- **Funktionen kennenlernen:** Knopf ⓘ neben dem Zahnrad – Funktion auswählen, kurze Anleitung
+  Schritt für Schritt, „Ausprobieren“ springt an die richtige Stelle.
+- **Update-Hinweis:** Beim Öffnen prüft die App (höchstens stündlich), ob es eine neuere Version
+  gibt, und zeigt sie oben auf der Startseite (Android); am PC prüft der Updater jetzt ebenfalls
+  bei jedem Start statt einmal am Tag.
 - **Neu in BandPlan** auf der Startseite (über den Mitgliedern, einklappbar): zeigt, was seit
   deiner letzten Version neu ist – auch über mehrere Versionen, Wichtiges zuerst.
 - **Verknüpfte Konten:** Kalender-Status je Person („über … geteilt“, kein Hinweis am PC),

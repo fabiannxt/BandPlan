@@ -10,6 +10,10 @@ object AppNews {
     data class Entry(val version: String, val importance: Int, val title: String, val text: String)
 
     val entries = listOf(
+        Entry("0.17.1", 3, "Funktionen kennenlernen",
+            "Startseite oben: das ⓘ neben dem Zahnrad – Funktion wählen, Schritt-für-Schritt-Anleitung, „Ausprobieren“."),
+        Entry("0.17.1", 2, "Update-Hinweis",
+            "Beim Öffnen schaut BandPlan, ob es eine neue Version gibt, und zeigt sie oben auf der Startseite."),
         Entry("0.17.1", 3, "Konten verknüpfen klappt rund",
             "Verknüpfte Konten (Handy + PC) teilen Kalender-Status, Playlists und @Erwähnungen – nichts doppelt."),
         Entry("0.17.1", 2, "Schnittmenge bearbeiten",

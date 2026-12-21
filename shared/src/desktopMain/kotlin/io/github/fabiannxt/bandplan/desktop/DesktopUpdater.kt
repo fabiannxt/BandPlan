@@ -36,10 +36,10 @@ object DesktopUpdater {
 
     private val stamp get() = File(DesktopPaths.data, "update-geprueft.txt")
 
-    /** Beim Start: höchstens einmal am Tag nachschauen (im Hintergrund). */
+    /** Beim Start: nachschauen, höchstens einmal pro Stunde (gewünscht 21.12.2026: bei jedem Öffnen). */
     fun checkDaily() {
         val last = runCatching { stamp.readText().trim().toLong() }.getOrDefault(0L)
-        if (System.currentTimeMillis() - last < DAY) return
+        if (System.currentTimeMillis() - last < DAY / 24) return
         check(manual = false)
     }
 

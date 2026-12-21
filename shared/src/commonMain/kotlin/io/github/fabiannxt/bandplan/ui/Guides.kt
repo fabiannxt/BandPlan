@@ -1,0 +1,221 @@
+package io.github.fabiannxt.bandplan.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+/**
+ * Funktionen kennenlernen (gewünscht 21.12.2026): Knopf neben dem Zahnrad → Funktion wählen →
+ * kurze Anleitung Schritt für Schritt, mit „Ausprobieren“, das direkt an die Stelle springt.
+ */
+data class Guide(
+    val title: String,
+    val icon: ImageVector,
+    /** Was ist das? (ein Satz) */
+    val what: String,
+    /** So geht's (Schritte) */
+    val steps: List<String>,
+    /** Wohin „Ausprobieren“ führt */
+    val target: GuideTarget,
+    /** Nur am PC sinnvoll */
+    val computerOnly: Boolean = false,
+)
+
+enum class GuideTarget { HOME, CALENDAR, SETLISTS, DEMOS, NEWS, SETTINGS }
+
+val Guides = listOf(
+    Guide(
+        "Musik-Schnittmenge", Instruments.Note,
+        "Findet Songs, die mehrere von euch in ihren Spotify- oder TIDAL-Playlists haben.",
+        listOf(
+            "Einstellungen → Musikdienste: Spotify oder TIDAL verbinden.",
+            "Setlists öffnen → oben „Musik-Schnittmenge“ → „Neu“.",
+            "Name und Genauigkeit wählen (ab wie vielen Leuten ein Song zählt) → „Starten“.",
+            "Eigene Playlists oder „♥ Lieblingssongs“ anhaken → „Beitragen“.",
+            "Die anderen bekommen eine Nachricht. Je Genauigkeit entsteht automatisch eine Setlist.",
+        ),
+        GuideTarget.SETLISTS,
+    ),
+    Guide(
+        "Proben finden und vorschlagen", Icons2.Calendar,
+        "Der Bandkalender zeigt, wann alle frei sind – nur „belegt“, nie warum.",
+        listOf(
+            "Einstellungen → Band → „Dein Kalender“: deine Zeiten hochladen.",
+            "Startseite → Kalender: freie Zeiten aller sehen (Tag, Woche, Monat).",
+            "Auf eine freie Zeit tippen → Probe vorschlagen. Alle stimmen zu, dann steht sie fest.",
+        ),
+        GuideTarget.CALENDAR,
+    ),
+    Guide(
+        "Setlists mit Spotify/TIDAL", Instruments.Note,
+        "Setlists gemeinsam planen und als Playlist in Spotify oder TIDAL abgleichen.",
+        listOf(
+            "Setlists öffnen → „+“ für eine neue Liste.",
+            "Songs suchen und hinzufügen, am Griff verschieben.",
+            "„Als Playlist übernehmen“: Änderungen werden in beide Richtungen abgeglichen.",
+        ),
+        GuideTarget.SETLISTS,
+    ),
+    Guide(
+        "Demos und Mischpult", Instruments.Mix,
+        "Aufnahmen je Spur hochladen und alle Spuren zusammen abspielen.",
+        listOf(
+            "Demos öffnen → Song wählen oder neu anlegen.",
+            "Bei einer Spur „+“ → aufnehmen oder Datei hochladen.",
+            "„Mischpult“: alle Spuren gleichzeitig, mit Lautstärke, Stumm (M) und Solo (S).",
+            "Verlauf einer Spur: ältere Version antippen → wird wieder aktuell (nach oben geschoben).",
+        ),
+        GuideTarget.DEMOS,
+    ),
+    Guide(
+        "Audio-Notizen", Instruments.Record,
+        "Kurze Sprach- oder Musiknotiz zu einem Song, für die ganze Band.",
+        listOf(
+            "Demos → Song → Notizen.",
+            "„Audio-Notiz aufnehmen“ → aufnehmen, Text dazuschreiben, hochladen.",
+            "Mit ▶ abspielen, mit dem Kästchen abhaken.",
+        ),
+        GuideTarget.DEMOS,
+    ),
+    Guide(
+        "Konten verknüpfen (Handy + PC)", Icons2.People,
+        "Zwei Konten derselben Person zählen als eine: eine Stimme, ein Kalender, ein Name.",
+        listOf(
+            "Startseite → Mitglieder aufklappen → dein anderes Konto antippen.",
+            "„Das bin auch ich“ wählen.",
+            "Am anderen Gerät die Nachricht in den Neuigkeiten mit „Ja, das bin ich“ bestätigen.",
+        ),
+        GuideTarget.HOME,
+    ),
+    Guide(
+        "Passive Mitglieder", Icons2.People,
+        "Machen alles mit, stimmen aber nicht ab und blockieren keine Probenzeiten.",
+        listOf(
+            "Nur Gründer und Co-Gründer: Startseite → Mitglieder → Person antippen.",
+            "„Passives Mitglied (stimmt nicht ab)“ wählen – rückgängig mit „Wieder aktives Mitglied“.",
+        ),
+        GuideTarget.HOME,
+    ),
+    Guide(
+        "Design wechseln", Icons2.Palette,
+        "Zwei Stile mit gleichen Funktionen: „TE“ und „Klassisch“.",
+        listOf("Einstellungen → Anzeige → Design wählen.", "Dort auch Hell/Dunkel und Signalfarbe."),
+        GuideTarget.SETTINGS,
+    ),
+    Guide(
+        "Outlook am PC", Icons2.Calendar,
+        "Am PC liest BandPlan deinen Outlook-Kalender über einen Abo-Link; Proben gibt es als Datei.",
+        listOf(
+            "Einstellungen → Band → „Dein Kalender“ → hochladen → Outlook-Abo-Link einfügen (Anleitung im Fenster).",
+            "Bei festen Proben in den Neuigkeiten: „Als Kalenderdatei“ → Datei per Doppelklick öffnen.",
+            "Ändert sich die Probe, erinnert dich BandPlan, die Datei neu zu speichern.",
+        ),
+        GuideTarget.SETTINGS,
+        computerOnly = true,
+    ),
+)
+
+/** Ein paar Symbole, die es in den Material-Grundsymbolen gibt */
+private object Icons2 {
+    val Calendar get() = androidx.compose.material.icons.Icons.Default.DateRange
+    val People get() = androidx.compose.material.icons.Icons.Default.Person
+    val Palette get() = androidx.compose.material.icons.Icons.Default.Settings
+}
+
+/** Auswahl der Funktion, dann die Anleitung. [onTry]: an die passende Stelle springen. */
+@Composable
+fun GuidesDialog(isComputer: Boolean, onTry: (GuideTarget) -> Unit, onClose: () -> Unit) {
+    var open by remember { mutableStateOf<Guide?>(null) }
+    val c = MaterialTheme.colorScheme
+    val g = open
+    if (g == null) {
+        AlertDialog(
+            onDismissRequest = onClose,
+            title = { Text("Funktionen kennenlernen") },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                    Guides.filter { isComputer || !it.computerOnly }.forEach { guide ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = guide }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(guide.icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(24.dp))
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(guide.title, style = MaterialTheme.typography.titleSmall)
+                                Text(guide.what, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = onClose) { Text("Schließen") } },
+        )
+    } else {
+        var step by remember(g) { mutableStateOf(0) }
+        AlertDialog(
+            onDismissRequest = onClose,
+            icon = {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(56.dp).clip(CircleShape).background(c.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(g.icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(36.dp)) }
+            },
+            title = { Text(g.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(g.what, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Schritt ${step + 1} von ${g.steps.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = c.primary,
+                    )
+                    Text(g.steps[step], style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                    // Fortschritt als Punkte
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        g.steps.indices.forEach { i ->
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.size(if (i == step) 10.dp else 7.dp).clip(CircleShape)
+                                    .background(if (i == step) c.primary else c.outlineVariant),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (step < g.steps.size - 1) {
+                    TextButton(onClick = { step++ }) { Text("Weiter") }
+                } else {
+                    TextButton(onClick = { onTry(g.target); onClose() }) { Text("Ausprobieren") }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (step > 0) step-- else open = null }) { Text(if (step > 0) "Zurück" else "Übersicht") }
+            },
+        )
+    }
+}
