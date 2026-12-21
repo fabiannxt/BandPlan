@@ -60,6 +60,9 @@ data class BlendView(
 }
 
 object Blends {
+    /** Höchstens so viele Songs je automatischer Setlist (die liegt im Bandstand der startenden Person) */
+    const val AUTO_LIST_MAX = 150
+
     /** Nur für Songs direkt im Bandstand (alte Stände/Tests); als Datei gibt es keine Grenze */
     const val MAX_SONGS = 1500
 
@@ -111,7 +114,7 @@ object Blends {
     }
 
     fun start(mine: List<BlendPart>, id: String, title: String, k: Int, now: Long) =
-        mine + BlendPart(id, title.trim(), k.coerceAtLeast(1), created = now, at = now)
+        mine + BlendPart(id, title.trim(), k.coerceAtLeast(2), created = now, at = now)
 
     fun contribute(mine: List<BlendPart>, id: String, songs: List<SongInfo>, sources: List<String>, now: Long): List<BlendPart> {
         val packed = songs.distinctBy { matchKey(it.title, it.artist) }.take(MAX_SONGS).map(::pack)

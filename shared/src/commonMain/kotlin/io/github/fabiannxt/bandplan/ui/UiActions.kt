@@ -153,6 +153,8 @@ interface UiActions {
     /** Meine Playlists (Dienst → Playlist-ID, Name) einlesen und beitragen. Fehlertext oder null. */
     fun contributeBlend(band: Band, blendId: String, picks: List<Triple<String, String, String>>, done: (String?) -> Unit) = done(null)
     fun deleteBlend(band: Band, blendId: String) {}
+    /** Name und Genauigkeit ändern (nur wer gestartet hat); Setlists passen sich an. */
+    fun editBlend(band: Band, blendId: String, title: String, k: Int) {}
     /** Kalenderdatei einer Probe gespeichert: Stand merken (für den Hinweis „nicht mehr aktuell“). */
     fun markIcsExported(proposalId: String, signature: String) =
         store.update { it.copy(icsExported = it.icsExported + (proposalId to signature)) }

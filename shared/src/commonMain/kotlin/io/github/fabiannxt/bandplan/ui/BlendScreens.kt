@@ -80,7 +80,7 @@ fun BlendSection(app: UiActions, band: Band, me: Profile) {
         }
     }
 
-    if (starting) StartBlendDialog(persons(band, me).size) { title, k ->
+    if (starting) StartBlendDialog(persons(band, me).size, existing = blends.map { it.title.ifBlank { "Schnittmenge" } }) { title, k ->
         starting = false
         if (title != null) {
             val id = app.startBlend(band, title, k)
@@ -104,6 +104,9 @@ private fun BlendCard(
     val total = persons(band, me).size
     val iJoined = (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) in b.joined
     var open by rememberFold("blend.${b.id}", false)
+    var editing by remember { mutableStateOf(false) }
+    // Bearbeiten darf, wer gestartet hat (auf dem Gerät, auf dem gestartet wurde)
+    val canEdit = band.myBlends.any { it.id == b.id && it.k > 0 }
     Card(colors = CardDefaults.cardColors(c.surfaceContainerHigh), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,6 +119,12 @@ private fun BlendCard(
                     )
                 }
                 TextButton(onClick = { open = !open }) { Text(if (open) "Zu" else "Auf") }
+            }
+            if (editing) {
+                StartBlendDialog(total, initialTitle = b.title, initialK = b.k) { t, k ->
+                    editing = false
+                    if (t != null) app.editBlend(band, b.id, t, k)
+                }
             }
             val iAmPassive = io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, me.id)
             if (!iJoined && !iAmPassive) {
@@ -172,11 +181,17 @@ private fun BlendCard(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (iJoined) OutlinedButton(onClick = onPick) { Text("Meine Auswahl ändern") }
+                // Knöpfe untereinander: nichts wird gequetscht (vorher brach „Löschen“ Buchstabe für Buchstabe um)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (iJoined) OutlinedButton(onClick = onPick, modifier = Modifier.fillMaxWidth()) { Text("Meine Auswahl ändern") }
+                    if (canEdit) {
+                        OutlinedButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Name / Genauigkeit ändern")
+                        }
+                    }
                     if (b.starterId == (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) || me.pub in band.admins) {
-                        TextButton(onClick = { app.deleteBlend(band, b.id) }) {
-                            Text("Löschen", color = c.error)
+                        TextButton(onClick = { app.deleteBlend(band, b.id) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Schnittmenge löschen", color = c.error, maxLines = 1)
                         }
                     }
                 }

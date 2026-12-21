@@ -991,6 +991,26 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val data = store.data.value
         val me = data.profile ?: return
         for (band in data.bands) {
+            // Von jemand anderem gelöscht: meine Songliste vom Server entfernen (kein toter Speicher)
+            val allParts = band.myBlends + band.members.values.flatMap { it.blends }
+            val goneIds = allParts.filter { it.deleted }.map { it.id }.toSet()
+            val orphans = band.myBlends.filter { it.id in goneIds && !it.deleted }
+            if (orphans.isNotEmpty()) {
+                val removals = orphans.mapNotNull { it.file }.map { "${band.id}/${it.id}" to 0 }
+                store.update { d ->
+                    d.copy(
+                        pendingFileRemovals = d.pendingFileRemovals + removals,
+                        bands = d.bands.map { b ->
+                            if (b.id != band.id) b else b.copy(myBlends = b.myBlends.map {
+                                if (it.id in goneIds) it.copy(deleted = true, songs = emptyList(), file = null, lists = emptyMap()) else it
+                            })
+                        },
+                    )
+                }
+                store.data.value.bands.firstOrNull { it.id == band.id }?.let(sync::publish)
+            }
+        }
+        for (band in store.data.value.bands) {
             val started = band.myBlends.filter { it.k > 0 && !it.deleted }
             if (started.isEmpty()) continue
             val views = io.github.fabiannxt.bandplan.data.Blends.merge(band, me).associateBy { it.id }
@@ -1004,14 +1024,29 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                 val v = views[part.id] ?: continue
                 val levels = v.levels.toMap()
                 val wantedLevels = levels.keys + part.lists.keys
+                val baseTitle = v.title.ifBlank { "Schnittmenge" }
                 for (count in wantedLevels) {
-                    val songs = levels[count].orEmpty()
                     var listId = part.lists[count]
+                    // Genauigkeit erhöht: Listen darunter fallen weg
+                    if (count < part.k && listId != null) {
+                        if (listId !in gone) setl = Setlists.delete(setl, listId, now)
+                        blends = blends.map { if (it.id == part.id) it.copy(lists = it.lists - count, at = now) else it }
+                        changed = true
+                        continue
+                    }
+                    // Höchstens AUTO_LIST_MAX Songs je Setlist (Platz im Bandstand)
+                    val songs = levels[count].orEmpty().take(io.github.fabiannxt.bandplan.data.Blends.AUTO_LIST_MAX)
                     if (listId != null && listId in gone) continue
+                    // Name geändert: Setlist umbenennen
+                    val wantTitle = "$baseTitle · genau $count"
+                    if (listId != null && lists[listId] != null && lists[listId]?.title != wantTitle) {
+                        setl = Setlists.rename(setl, listId, wantTitle, now)
+                        changed = true
+                    }
                     if (listId == null) {
                         if (songs.isEmpty()) continue
                         listId = newId()
-                        setl = Setlists.create(setl, listId, "${v.title.ifBlank { "Schnittmenge" }} · genau $count", now)
+                        setl = Setlists.create(setl, listId, "$baseTitle · genau $count", now)
                         val id = listId
                         blends = blends.map { if (it.id == part.id) it.copy(lists = it.lists + (count to id), at = now) else it }
                         changed = true
@@ -1041,6 +1076,13 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     }
 
     private fun blendServiceName(id: String) = if (id == MusicAuth.SPOTIFY) "Spotify" else "TIDAL"
+
+    override fun editBlend(band: Band, blendId: String, title: String, k: Int) {
+        updateBlends(band) { mine ->
+            mine.map { if (it.id == blendId && it.k > 0) it.copy(title = title.trim().ifEmpty { it.title }, k = k.coerceAtLeast(2), at = nowMs()) else it }
+        }
+        worker.execute { maintainBlends() }
+    }
 
     override fun deleteBlend(band: Band, blendId: String) {
         // Meine Songliste vom Server löschen
