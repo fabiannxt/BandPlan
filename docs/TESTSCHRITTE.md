@@ -483,3 +483,5 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 173. **Verknüpfen:** Handy: Mitglied „PC“ → „Das bin auch ich“; PC: Mitglied „Handy“ → dasselbe → eine Person, eine Stimme reicht, Mitgliederzahl −1.
 174. **Version hochschieben:** Spur → Verlauf → ältere Version „aktuell“ → steht oben, keine Kopie.
 175. **Responsiv:** PC-Fenster ganz schmal und ganz breit ziehen (Demos-only und ganze App) → nichts abgeschnitten, Inhalt mittig.
+176. **Funktionen kennenlernen:** Startseite → ⓘ neben dem Zahnrad → Funktion wählen → „Weiter“ bis zum Ende → „Ausprobieren“ öffnet die richtige Seite; „Zurück“/„Übersicht“ funktionieren.
+177. **Update-Hinweis:** Mit älterer Version öffnen → oben auf der Startseite „Update verfügbar“ → „Herunterladen“ öffnet die Release-Seite/APK im Browser.

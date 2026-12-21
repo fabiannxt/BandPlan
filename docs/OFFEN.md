@@ -5,6 +5,11 @@ Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
 Stand: 18.12.2026
 
+## Erledigt 21.12.2026 (0.17.1)
+
+- Funktionen kennenlernen (ⓘ neben dem Zahnrad, Anleitung je Funktion mit „Ausprobieren“).
+- Update-Hinweis beim Öffnen (Android-Banner, Windows-Prüfung bei jedem Start, je höchstens stündlich).
+
 ## Offen
 
 ### Stand 21.12.2026 – veröffentlicht als 0.17.0 (Android + Windows)

@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.17.0** (21.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
+Aktuelle Version: **0.17.1** (21.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -107,6 +107,10 @@ Release-Version) braucht Neuinstallation; dann über die Sicherung umziehen.
 Nicht in der Sicherung: Spotify-/Tidal-Anmeldung (Sicherheit) und heruntergeladene
 Aufnahmen (werden bei Bedarf neu geladen). Die Kalender-Berechtigung fragt Android
 nach einer Neuinstallation neu ab.
+
+**Update-Hinweis (ab 0.17.1):** Android und Windows schauen beim Öffnen (höchstens einmal pro
+Stunde) bei GitHub nach, ob es eine neuere Version gibt. Android zeigt dann oben auf der Startseite
+„Update verfügbar“ mit „Herunterladen“; Windows fragt „Jetzt aktualisieren“.
 
 **Windows (ab 0.16.3):** Die Daten liegen in `%LOCALAPPDATA%\BandPlan-Daten`, getrennt vom
 Programm (`%LOCALAPPDATA%\BandPlan`). Update und Neuinstallieren lassen sie stehen; die App bleibt
