@@ -38,7 +38,7 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   nicht in die Sicherungsdatei. Album-Cover nur von deren Bild-Servern
   (`*.scdn.co`, `*.spotifycdn.com`, `*.tidal.com`), nur im Arbeitsspeicher.
   **Zusätzlich abgesprochen (17.12.2026):** Benachrichtigungen ohne Push-Dienst: Android
-  WorkManager (AndroidX) bzw. iPhone-Hintergrundaktualisierung holen im eingestellten Abstand
+  WorkManager (AndroidX) holt im eingestellten Abstand
   (Standard 30 min, mindestens 15) dieselben verschlüsselten Stände; der Text entsteht auf dem
   Gerät. Sind Benachrichtigungen aus, wird im Hintergrund **gar nicht** nachgeschaut.
   Kein Vordergrunddienst, kein Google/FCM, kein UnifiedPush.
@@ -88,15 +88,12 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
 - Sparsam sein, sowohl bei Claude-Token als auch bei GitHub-Minuten
   (CI nur bei Push auf `main` und beim Release, Caches nutzen).
 - Auf sinnvolle und schöne Zeilenumbrüche achten.
-- **Android und iPhone immer auf demselben Stand (abgesprochen 16.12.2026):** Jede Funktion
-  wird für beide umgesetzt – Gemeinsames in `shared/`, Gerätefunktionen jeweils für Android
-  *und* iPhone. Nur Prüfen und Veröffentlichen sind getrennt (siehe „iPhone-Test“ unten).
-  **Ausnahme Windows (abgesprochen 17.12.2026):** Eine Windows-App kann vorerst nur Demos
-  (hören, hochladen); der PC tritt als eigenes Mitglied bei. Sie muss nicht alles können.
-  **Abgesprochen 17.12.2026:** Was die Windows-App betrifft (Demos, Gemeinsames, Bedienung),
-  wird **automatisch auch für Windows** umgesetzt und mitgeprüft – ohne Nachfrage.
-  **Release Windows wird NICHT automatisch gestartet** – auch nicht nach einem Android-Release
-  mit Änderungen für Windows. Nur wenn die Besitzerin es ausdrücklich sagt.
+- **Android und Windows immer auf demselben Stand (geändert 18.12.2026):** Das iPhone ist
+  eingestellt (iPhone-App, -Prüfung, -Release, SideStore entfernt – gewünscht). Jede Funktion
+  wird für Android **und** Windows umgesetzt (Gemeinsames in `shared/`), soweit am PC sinnvoll.
+  Am PC gibt es keine Benachrichtigungen (abgesprochen). Die Windows-App ist vollwertig;
+  ein PC kann beim Start als „Zweitgerät nur für Demos“ beitreten.
+  **Release Windows wird NICHT automatisch gestartet** – nur wenn die Besitzerin es sagt.
 - **Ähnliche Stellen vorschlagen (abgesprochen 17.12.2026):** Wünscht die Besitzerin eine
   Funktion (z. B. Wischen), nennen, wo sie sonst noch sinnvoll wäre – sie entscheidet.
 - **Keine bestehende Funktion entfernen**, solange die Besitzerin das nicht ausdrücklich
@@ -109,38 +106,27 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
 - GitHub-Secrets: `BANDPLAN_KEYSTORE_BASE64`, `BANDPLAN_KEYSTORE_PASSWORD`,
   `BANDPLAN_KEY_ALIAS`, `BANDPLAN_PASSWORD`.
 - Zwei getrennte Releases, beide von Hand (Actions → … → Run workflow auf `main`,
-  oder `gh workflow run release.yml` bzw. `release-iphone.yml`):
+  oder `gh workflow run release.yml` bzw. `release-windows.yml`):
   - **Release Android** (`release.yml`): baut, testet im Emulator, signiert, legt
     Versions-Tag und Release mit APK an.
-  - **Release iPhone** (`release-iphone.yml`): baut die iPhone-App auf dem Stand des
-    **neuesten Android-Releases**, prüft sie im iPhone-Simulator, hängt die IPA an dieses
-    Release und aktualisiert die SideStore-Quelle (mit allen Änderungen seit der letzten
-    iPhone-Version). So sind beide danach auf demselben Stand.
-  - **Release Windows** (`release-windows.yml`, abgesprochen 17.12.2026): baut die
-    Windows-App (nur Demos) auf dem Stand des neuesten Android-Releases, prüft sie auf dem
-    Windows-Rechner von GitHub (Selbsttest, Fenstertest) und hängt die MSI an dieses Release.
-    **Nur auf ausdrücklichen Wunsch** („Windows-Release“, „alle“), nie automatisch
-    (abgesprochen 17.12.2026). Nachschau nach ca. 15 min.
+  - **Release Windows** (`release-windows.yml`): baut die Windows-App auf dem Stand des neuesten
+    Android-Releases, prüft sie auf dem Windows-Rechner von GitHub (Selbsttest, Fenstertest) und
+    hängt die MSI an dieses Release. **Nur auf ausdrücklichen Wunsch** („Windows-Release“,
+    „beide“). Nachschau nach ca. 15 min.
 - Wenn die Besitzerin „jetzt neues release“ schreibt:
   Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
-  **Release Android** starten. **Release iPhone** nur, wenn sie es ausdrücklich sagt
-  („iPhone-/Apple-Release“, „beide“). In Android Studio muss sie nichts tun.
+  **Release Android** starten. **Release Windows** nur, wenn sie es ausdrücklich sagt.
+  In Android Studio muss sie nichts tun.
 - **Ablauf bei allen Releases (abgesprochen 16.12.2026):** Nicht warten, sondern
   weiterarbeiten und per geplanter Nachschau (send_later) prüfen – Android nach 5 min,
-  dann alle 5 min; iPhone nach ca. 45 min, dann alle 20 min (geändert 16.12.2026:
-  so wenige Nachschauen wie möglich, spart Claude-Kontingent). Fertig → Besitzerin kurz
+  dann alle 5 min; Windows nach ca. 15 min (so wenige Nachschauen wie möglich). Fertig → Besitzerin kurz
   benachrichtigen, **immer mit einer kurzen Liste, was sich in diesem Release geändert hat**
   (abgesprochen 17.12.2026). Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
   3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
   versucht wurde).
-- **iPhone-Test nur auf Wunsch (abgesprochen 17.12.2026):** Neue Funktionen werden weiter für
-  Android, iPhone und ggf. Windows programmiert. Android und Windows werden sofort geprüft
-  (CI bei jedem Push), **auf das iPhone wird dabei nicht gewartet.** Die iPhone-Prüfung
-  (Workflow „iPhone“, `ios.yml`) läuft nicht mehr bei jedem Push, sondern nur, wenn die
-  Besitzerin „iPhone-Test“ / „Apple-Test“ sagt (`gh workflow run ios.yml`): dann wird alles seit
-  dem letzten iPhone-Test auf einmal geprüft (voller Durchlauf mit Simulator). Nachschau nach
-  ca. 20 min, Fehler beheben und neu starten. Welche Änderungen noch ungeprüft sind, steht in
-  `docs/OFFEN.md`. Der Release iPhone prüft ohnehin selbst noch einmal.
+- **Prüfen beim Programmieren:** CI (Android + Windows-Tests) läuft bei Push auf `main`; auf
+  Zweigen von Hand (`gh workflow run ci.yml --ref <zweig>`). Größere Pakete auf eigenem Zweig,
+  erst wenn alles grün ist nach `main` (abgesprochen 18.12.2026).
 - **CI-Stand von der Besitzerin:** Schickt sie einen Screenshot/Text vom Actions-Stand, darauf
   reagieren (Fehler beheben) und die geplanten Nachschauen prüfen: überholte löschen,
   nötige anpassen oder neu anlegen.
