@@ -124,9 +124,10 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   (abgesprochen 17.12.2026). Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
   3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
   versucht wurde).
-- **Immer auf `main` arbeiten (abgesprochen 21.12.2026):** keine eigenen Zweige – die Besitzerin
-  testet in Android Studio immer `main`. CI (Android + Windows-Tests) läuft bei jedem Push auf
-  `main`. Release nur, wenn sie es sagt.
+- **Testbarer Stand immer auf `main` (abgesprochen 21.12.2026):** Nebenzweige sind erlaubt, wenn
+  sinnvoll – aber alles Fertige kommt sofort nach `main`; die Besitzerin testet in Android Studio
+  immer `main`. CI (Android + Windows-Tests) läuft bei jedem Push auf `main`. Release nur, wenn sie
+  es sagt.
 - **CI-Stand von der Besitzerin:** Schickt sie einen Screenshot/Text vom Actions-Stand, darauf
   reagieren (Fehler beheben) und die geplanten Nachschauen prüfen: überholte löschen,
   nötige anpassen oder neu anlegen.

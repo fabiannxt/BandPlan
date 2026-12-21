@@ -23,6 +23,13 @@ Studio auf `main`). Release Android + Windows nur auf ihr Wort. Immer auf `main`
   die Besitzerin geschickt – sie entscheidet, was bleibt.
 - Demo-Version „aktuell machen“ = nach oben schieben (`DemoPart.promoted`).
 - Responsiv (`responsiveWidth`, max. 860 dp, PC-Fenster min. 360×480).
+- 21.12. nachgezogen: Schnittmenge pflegt je Genauigkeit automatisch eine Setlist (`maintainBlends`,
+  nur auf dem Gerät der startenden Person); TIDAL-Lieblingssongs (Scope `collection.read`, muss im
+  TIDAL-Dashboard erlaubt sein, danach neu verbinden); Verknüpfungs-Anfrage + Schnittmenge als
+  Neuigkeit/Benachrichtigung; klassisches Design eigenständig (BottomNav, TeTag, SegmentMeter,
+  DemoTile, Farben).
+- **Vorgeschlagen, wartet auf Ok:** Hinweis „Für Lieblingssongs Spotify/TIDAL neu verbinden“ schon
+  vorher anzeigen (heute erst als Fehlermeldung nach dem Versuch).
 - **Offen:** Microsoft Graph (braucht App-Registrierung der Besitzerin), Abo-Link ändern-Knopf,
   Hinweistexte am PC.
 

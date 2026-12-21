@@ -15,6 +15,13 @@
   Stimme bei Proben, Termine beider Geräte im Kalender, eine Person bei der Schnittmenge und in der
   Mitgliederzahl. Gilt erst, wenn beide Konten es wählen.
 - **Ältere Demo-Version** wird beim „aktuell machen“ nach oben geschoben statt kopiert.
+- **Schnittmenge:** Je Genauigkeit entsteht automatisch eine Setlist, sobald genug Leute gewählt
+  haben; wählt noch jemand, werden die Listen aktualisiert und die nächste kommt dazu. TIDAL-
+  Lieblingssongs sind jetzt auch wählbar.
+- **Neuigkeiten + Benachrichtigung:** „X möchte sein Konto mit deinem verknüpfen“ (mit
+  Bestätigen-Knopf) und „Schnittmenge wartet auf deine Playlists“.
+- **Klassisches Design** sieht jetzt eigenständig aus (Material-Leiste unten, Karten, runde
+  Etiketten, Fortschrittsbalken, eigene Farben).
 - **Responsiv:** Auf Tablets und großen PC-Fenstern steht der Inhalt mittig; das PC-Fenster lässt
   sich frei vergrößern und verkleinern (Demo- und ganze Version).
 
