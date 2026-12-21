@@ -3,11 +3,18 @@ name: Release Android
 # Startet nur von Hand: Actions → Release Android → Run workflow (auf main).
 # Baut, testet (Unit-Tests + Emulator), signiert und veröffentlicht die APK als
 # GitHub-Release mit Versions-Tag (Obtainium findet sie dort).
+# Häkchen „windows“ (oder -f windows=true): startet danach von selbst Release Windows.
 on:
   workflow_dispatch:
+    inputs:
+      windows:
+        description: "Danach auch Release Windows starten"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   android:
@@ -89,3 +96,9 @@ jobs:
           # GitHub-Konten benachrichtigt und als „Contributors“ angezeigt) → als Code `@Name`
           sed -i -E 's/(^|[^`A-Za-z0-9])@([A-Za-z0-9_-]+)/\1`@\2`/g' notes.md
           gh release create "v$V" "BandPlan-$V.apk" --target "$GITHUB_SHA" --title "BandPlan $V" --notes-file notes.md
+
+      - name: Release Windows anstoßen (nur wenn gewünscht)
+        if: ${{ inputs.windows }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-windows.yml --ref main -f version=${{ steps.v.outputs.version }} -R "${{ github.repository }}"
