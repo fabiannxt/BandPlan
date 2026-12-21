@@ -153,6 +153,8 @@ interface UiActions {
     /** Meine Playlists (Dienst → Playlist-ID, Name) einlesen und beitragen. Fehlertext oder null. */
     fun contributeBlend(band: Band, blendId: String, picks: List<Triple<String, String, String>>, done: (String?) -> Unit) = done(null)
     fun deleteBlend(band: Band, blendId: String) {}
+    /** Songlisten der Schnittmengen laden und Ergebnis-Setlists pflegen. */
+    fun refreshBlends() {}
     /** Ergebnisliste als Setlist übernehmen (dann wie jede Setlist zu Spotify/TIDAL). */
     fun blendToSetlist(band: Band, title: String, songs: List<io.github.fabiannxt.bandplan.data.BlendSong>): String = ""
     /** Verbundene Playlists einer Liste sofort gründlich abgleichen; liefert eine Meldung. */

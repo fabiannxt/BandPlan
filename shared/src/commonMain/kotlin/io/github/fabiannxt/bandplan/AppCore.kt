@@ -206,6 +206,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     fun refreshAll() = worker.execute {
         sync.refreshAll()
         syncRehearsals()
+        loadBlendFiles()
         maintainBlends()
     }
 
@@ -215,6 +216,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         // Was man in der offenen App sieht, wird später nicht mehr gemeldet
         checkNews(notify = false)
         syncRehearsals()
+        loadBlendFiles()
         maintainBlends()
         cleanupDemoFiles()
         if (store.data.value.pendingFileRemovals.isNotEmpty()) removePendingFiles()
@@ -671,7 +673,9 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val d = store.data.value
         val me = d.profile ?: return
         val keep = d.bands.flatMap { b ->
-            io.github.fabiannxt.bandplan.data.Demos.merge(b, me).flatMap { v -> v.uploads.map { it.file.id } }
+            io.github.fabiannxt.bandplan.data.Demos.merge(b, me).flatMap { v ->
+                v.uploads.map { it.file.id } + v.notes.mapNotNull { it.audio?.id }
+            } + (b.myBlends + b.members.values.flatMap { it.blends }).mapNotNull { it.file?.id }
         }.toSet()
         runCatching { files.cleanup(keep) }
     }
@@ -937,12 +941,37 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                     )
                 songs += items.map { it.song }
             }
+            // Songliste als verschlüsselte Datei (keine Grenze durch den Bandstand)
+            val lines = io.github.fabiannxt.bandplan.data.Blends.packAll(songs)
+            val file = files.upload(band, lines.joinToString("\n").encodeToByteArray(), "txt", 0)
+                ?: return@execute done("Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}")
+            io.github.fabiannxt.bandplan.data.Blends.cache.value = io.github.fabiannxt.bandplan.data.Blends.cache.value + (file.id to lines)
+            val old = store.data.value.bands.firstOrNull { it.id == band.id }?.myBlends?.firstOrNull { it.id == blendId }?.file
+            if (old != null) store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + ("${band.id}/${old.id}" to 0)) }
             updateBlends(band) {
-                io.github.fabiannxt.bandplan.data.Blends.contribute(it, blendId, songs, picks.map { p -> p.third }, nowMs())
+                io.github.fabiannxt.bandplan.data.Blends.contributeFile(it, blendId, file, lines.size, picks.map { p -> p.third }, nowMs())
             }
             maintainBlends()
             done(null)
         }
+
+    /** Songlisten-Dateien der Schnittmengen laden (einmal je Datei, danach aus dem Zwischenspeicher). */
+    private fun loadBlendFiles() {
+        val cache = io.github.fabiannxt.bandplan.data.Blends.cache
+        for (band in store.data.value.bands) {
+            val parts = band.myBlends + band.members.values.flatMap { it.blends }
+            parts.filter { !it.deleted }.mapNotNull { it.file }.filter { it.id !in cache.value }.forEach { f ->
+                val path = files.get(band, f) ?: return@forEach
+                val text = io.github.fabiannxt.bandplan.data.LocalFiles.readBytes(path)?.decodeToString() ?: return@forEach
+                cache.value = cache.value + (f.id to text.split('\n').filter { l -> l.isNotBlank() })
+            }
+        }
+    }
+
+    override fun refreshBlends() = worker.execute {
+        loadBlendFiles()
+        maintainBlends()
+    }
 
     /**
      * Wer eine Schnittmenge gestartet hat, pflegt je Genauigkeit eine Setlist (gewünscht 21.12.2026):
@@ -1005,8 +1034,13 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     private fun blendServiceName(id: String) = if (id == MusicAuth.SPOTIFY) "Spotify" else "TIDAL"
 
-    override fun deleteBlend(band: Band, blendId: String) =
+    override fun deleteBlend(band: Band, blendId: String) {
+        // Meine Songliste vom Server löschen
+        band.myBlends.firstOrNull { it.id == blendId }?.file?.let { f ->
+            store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + ("${band.id}/${f.id}" to 0)) }
+        }
         updateBlends(band) { io.github.fabiannxt.bandplan.data.Blends.delete(it, blendId, nowMs()) }
+    }
 
     override fun blendToSetlist(band: Band, title: String, songs: List<io.github.fabiannxt.bandplan.data.BlendSong>): String {
         val id = newId()

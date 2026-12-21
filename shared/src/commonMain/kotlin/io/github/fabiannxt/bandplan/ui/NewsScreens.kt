@@ -243,6 +243,10 @@ private fun ProposalCard(
     var confirmCancel by remember { mutableStateOf(false) }
     val p = v.proposal
     val shown = next ?: Proposals.occurrence(p, 0)
+    // Am PC: Probe als Kalenderdatei speichern (Doppelklick öffnet sie in Outlook)
+    val saveIcs = rememberCreateFile("text/calendar") { file ->
+        if (file != null) app.writeTextFile(file, io.github.fabiannxt.bandplan.data.IcsExport.proposal(p, nowMs()))
+    }
     val needsMe = Proposals.needsMyAnswer(v, now)
     val container = when {
         needsMe -> MaterialTheme.colorScheme.primaryContainer
@@ -337,6 +341,11 @@ private fun ProposalCard(
                         onClick = { app.answer(band, p, v.myAnswer != true) },
                     ) {
                         Text(if (v.myAnswer == true) "Doch absagen" else "Doch zusagen")
+                    }
+                }
+                if (app.isComputer && v.status == ProposalStatus.ACCEPTED) {
+                    TextButton(onClick = { saveIcs("Probe ${p.title}.ics".replace(Regex("[^A-Za-z0-9ÄÖÜäöüß ._-]"), "")) }) {
+                        Text("Als Kalenderdatei")
                     }
                 }
                 if (!v.mine && isAdmin) {

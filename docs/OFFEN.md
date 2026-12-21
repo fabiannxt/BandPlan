@@ -29,8 +29,9 @@ Studio auf `main`). Release Android + Windows nur auf ihr Wort. Immer auf `main`
   Neuigkeit/Benachrichtigung; klassisches Design eigenständig (BottomNav, TeTag, SegmentMeter,
   DemoTile, Farben).
 - 21.12.: Passive Mitglieder werden bei der Schnittmenge nicht gefragt (dürfen freiwillig).
-- **Vorgeschlagen, wartet auf Ok:** Songlisten der Schnittmenge als verschlüsselte Datei im Speicher
-  (`bp-files`) statt im Bandstand → keine 1500er-Grenze; bräuchte Erweiterung der Storage-Ausnahme.
+- 21.12.: Songlisten der Schnittmenge als verschlüsselte Datei in `bp-files` (`BlendPart.file`,
+  `Blends.cache`, `loadBlendFiles`) – Ausnahme in CLAUDE.md erweitert. PC: „Als Kalenderdatei“
+  (`IcsExport`) bei festen Proben.
 - **Vorgeschlagen, wartet auf Ok:** Hinweis „Für Lieblingssongs Spotify/TIDAL neu verbinden“ schon
   vorher anzeigen (heute erst als Fehlermeldung nach dem Versuch).
 - **Verworfen 21.12.:** Microsoft Graph (Besitzerin will keine Azure-Registrierung mit Kreditkarte).

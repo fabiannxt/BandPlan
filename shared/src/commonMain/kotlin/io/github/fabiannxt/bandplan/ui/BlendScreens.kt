@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,7 +53,10 @@ private fun persons(band: Band, me: Profile): List<String> {
 
 @Composable
 fun BlendSection(app: UiActions, band: Band, me: Profile) {
-    val blends = Blends.merge(band, me)
+    // Geladene Songlisten: Ergebnis neu berechnen, sobald eine Datei da ist
+    val loaded by Blends.cache.collectAsState()
+    LaunchedEffect(band.id) { app.refreshBlends() }
+    val blends = remember(band, loaded) { Blends.merge(band, me) }
     var starting by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<BlendView?>(null) }
     val c = MaterialTheme.colorScheme

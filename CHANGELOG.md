@@ -22,6 +22,11 @@
   Bestätigen-Knopf) und „Schnittmenge wartet auf deine Playlists“.
 - **Klassisches Design** sieht jetzt eigenständig aus (Material-Leiste unten, Karten, runde
   Etiketten, Fortschrittsbalken, eigene Farben).
+- **Schnittmenge ohne Song-Grenze:** Die Songlisten liegen jetzt als verschlüsselte Datei im
+  Speicher (statt im Bandstand) – auch große Lieblingssongs-Sammlungen zählen komplett.
+- **PC: „Als Kalenderdatei“** bei festen Proben – speichert eine .ics-Datei, die sich per
+  Doppelklick in Outlook öffnet.
+- **Passive Mitglieder** werden bei der Schnittmenge nicht gefragt (dürfen freiwillig).
 - **Responsiv:** Auf Tablets und großen PC-Fenstern steht der Inhalt mittig; das PC-Fenster lässt
   sich frei vergrößern und verkleinern (Demo- und ganze Version).
 

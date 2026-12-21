@@ -18,8 +18,15 @@ data class BlendPart(
     val created: Long = 0,
     /** Habe ich meine Playlists gewählt? */
     val joined: Boolean = false,
-    /** Kompakt: „Titel\tKünstler\tSpotify-ID\tTIDAL-ID“ je Song */
+    /** Kompakt: „Titel\tKünstler\tSpotify-ID\tTIDAL-ID“ je Song (alte Stände; neu: [file]) */
     val songs: List<String> = emptyList(),
+    /**
+     * Songliste als verschlüsselte Datei im Speicher (seit 21.12.2026, abgesprochen): keine
+     * Größengrenze durch den Bandstand. Inhalt wie [songs], eine Zeile je Song.
+     */
+    val file: DemoFile? = null,
+    /** Anzahl Songs (zur Anzeige, ohne die Datei zu laden) */
+    val count: Int = 0,
     /** Gewählte Playlists (nur Namen, zur Anzeige) */
     val sources: List<String> = emptyList(),
     val at: Long = 0,
@@ -51,8 +58,21 @@ data class BlendView(
 }
 
 object Blends {
-    /** Höchstens so viele Songs je Mitglied (Server-Grenze für verschlüsselte Stände) */
+    /** Nur für Songs direkt im Bandstand (alte Stände/Tests); als Datei gibt es keine Grenze */
     const val MAX_SONGS = 1500
+
+    /** Geladene Songlisten-Dateien (Datei-ID → Zeilen); lädt AppCore im Hintergrund. */
+    val cache = kotlinx.coroutines.flow.MutableStateFlow<Map<String, List<String>>>(emptyMap())
+
+    /** Alle Songs als Zeilen (doppelte nach Titel/Künstler entfernt), ohne Grenze. */
+    fun packAll(songs: List<SongInfo>): List<String> = songs.distinctBy { matchKey(it.title, it.artist) }.map(::pack)
+
+    /** Beitrag mit Songliste als Datei. */
+    fun contributeFile(mine: List<BlendPart>, id: String, file: DemoFile, count: Int, sources: List<String>, now: Long): List<BlendPart> {
+        val existing = mine.firstOrNull { it.id == id }
+        val part = (existing ?: BlendPart(id)).copy(joined = true, songs = emptyList(), file = file, count = count, sources = sources, at = now)
+        return if (existing == null) mine + part else mine.map { if (it.id == id) part else it }
+    }
 
     /** Ergebnis-Song als Setlist-Eintrag (Spotify/TIDAL-Kennungen bleiben erhalten). */
     fun songInfo(s: BlendSong) = SongInfo(
@@ -95,7 +115,7 @@ object Blends {
 
     fun delete(mine: List<BlendPart>, id: String, now: Long): List<BlendPart> {
         val existing = mine.firstOrNull { it.id == id }
-        val part = (existing ?: BlendPart(id)).copy(deleted = true, songs = emptyList(), at = now)
+        val part = (existing ?: BlendPart(id)).copy(deleted = true, songs = emptyList(), file = null, at = now)
         return if (existing == null) mine + part else mine.map { if (it.id == id) part else it }
     }
 
@@ -121,7 +141,8 @@ object Blends {
             // Je Song: wie viele verschiedene Mitglieder haben ihn?
             val byKey = LinkedHashMap<String, MutableList<Pair<String, List<String>>>>()
             joined.forEach { (who, p) ->
-                p.songs.forEach { line ->
+                val lines = p.songs.ifEmpty { p.file?.let { cache.value[it.id] }.orEmpty() }
+                lines.forEach { line ->
                     val f = unpack(line)
                     byKey.getOrPut(matchKey(f[0], f[1])) { mutableListOf() } += who to f
                 }

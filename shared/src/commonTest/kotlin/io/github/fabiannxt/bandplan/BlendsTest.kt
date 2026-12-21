@@ -67,3 +67,27 @@ class PersonsTest {
         assertEquals(listOf("Du"), p.calendarPeople(band("b", "a", passive = listOf("c")), me).map { it.first })
     }
 }
+
+/** Songliste als Datei: Ergebnis kommt aus dem Zwischenspeicher der geladenen Dateien. */
+class BlendFileTest {
+    @Test
+    fun songsAusDatei() {
+        val me = io.github.fabiannxt.bandplan.data.Profile("a", "A")
+        val f1 = io.github.fabiannxt.bandplan.data.DemoFile("f1", 10, "txt")
+        val f2 = io.github.fabiannxt.bandplan.data.DemoFile("f2", 10, "txt")
+        val songs = (1..3000).map { SongInfo("k$it", "Song $it", "X") }
+        Blends.cache.value = mapOf(
+            "f1" to Blends.packAll(songs),
+            "f2" to Blends.packAll(songs.take(10)),
+        )
+        val mine = Blends.contributeFile(Blends.start(emptyList(), "b1", "Test", 2, 1), "b1", f1, 3000, listOf("♥"), 2)
+        val band = Band(
+            id = "r", name = "Band", key = "k", myBlends = mine,
+            members = mapOf("b" to MemberState(id = "b", name = "B", blends = Blends.contributeFile(emptyList(), "b1", f2, 10, listOf("P"), 3))),
+        )
+        val v = Blends.merge(band, me).single()
+        assertEquals(3000, v.songs.size)
+        assertEquals(10, v.levels.single { it.first == 2 }.second.size)
+        Blends.cache.value = emptyMap()
+    }
+}

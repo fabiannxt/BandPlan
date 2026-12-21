@@ -29,6 +29,9 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   Pfad = Raum-Kennung/zufällige ID; nicht auflistbar, nur neue Dateien hochladen,
   kein Überschreiben, max. 50 MB. WAV/FLAC und Dateien über 20 MB werden vorher
   in M4A umgewandelt.
+  **Erweitert (21.12.2026):** im selben Bucket, genauso verschlüsselt, auch Audio-Notizen und die
+  Songlisten der Musik-Schnittmenge (Titel/Künstler/Spotify-/TIDAL-Kennung, eine Datei je
+  Mitglied und Schnittmenge) – keine Größengrenze durch den Bandstand.
   **Geändert (16.12.2026):** Löschen ist erlaubt, damit gelöschte Aufnahmen/Songs ihren
   Platz freigeben (Regeln SELECT+DELETE nur für Pfade Raum/Datei-ID; Risiko besprochen:
   (Ex-)Mitglieder mit Bandschlüssel könnten Dateien ihres Raums löschen, nie lesen).
