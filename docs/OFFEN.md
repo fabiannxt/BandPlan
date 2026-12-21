@@ -32,7 +32,11 @@ Stand: 18.12.2026
 - 21.12.: Songlisten der Schnittmenge als verschlüsselte Datei in `bp-files` (`BlendPart.file`,
   `Blends.cache`, `loadBlendFiles`) – Ausnahme in CLAUDE.md erweitert. PC: „Als Kalenderdatei“
   (`IcsExport`) bei festen Proben.
-- **Vorgeschlagen 21.12., wartet auf Ok (verknüpfte Konten):** (1) Kalender-Status je Person
+- **Erledigt 21.12. (auf main, noch nicht veröffentlicht, versionName schon 0.17.1):** die drei
+  Punkte zu verknüpften Konten, Schnittmenge bearbeiten, „Neu in BandPlan“ (`AppNews.kt`),
+  Speicher-Aufteilung, Mitglieder nach Rang, neue Benachrichtigungen.
+- **Vorgeschlagen, wartet auf Besprechung:** Onboarding „Was ist neu“ nach Update (kurze Seiten).
+- ~~Vorgeschlagen 21.12. (verknüpfte Konten):~~ (1) Kalender-Status je Person
   („über dein Handy geteilt“) statt „nicht verbunden“ beim PC-Konto; (2) Playlist-Verknüpfungen
   zwischen verknüpften Konten teilen, damit nicht zwei gleiche Playlists im selben Spotify-Konto
   entstehen; (3) @Erwähnungen gelten für beide Namen.

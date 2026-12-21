@@ -1,8 +1,21 @@
 # Änderungen
 
-## Noch nicht veröffentlicht
+## Noch nicht veröffentlicht (wird 0.17.1)
 
 ### 21.12.2026
+- **Neu in BandPlan** auf der Startseite (über den Mitgliedern, einklappbar): zeigt, was seit
+  deiner letzten Version neu ist – auch über mehrere Versionen, Wichtiges zuerst.
+- **Verknüpfte Konten:** Kalender-Status je Person („über … geteilt“, kein Hinweis am PC),
+  gemeinsame Playlists statt doppelter, @Erwähnungen gelten für beide Namen.
+- **Schnittmenge:** Name und Genauigkeit änderbar (Setlists passen sich an), Hinweis beim Anlegen,
+  wenn es schon eine gibt, Ladesymbol im Auswahl-Fenster, Knöpfe nicht mehr gequetscht,
+  Genauigkeit mindestens 2, automatische Setlists höchstens 150 Songs, gelöschte Schnittmengen
+  räumen ihre Songlisten bei allen weg.
+- **Mitglieder** nach Rang sortiert, darin alphabetisch.
+- **Speicher-Anzeige** (Demos) aufklappbar: Anteil von Aufnahmen, Audio-Notizen, Schnittmengen
+  und je Song.
+- **Neue Benachrichtigungen:** Verknüpfung bestätigt, „du bist passiv“, neue Schnittmengen-Liste,
+  Audio-Notiz.
 - **Großer Bildschirm (PC, Tablet quer):** Das Menü steht fest links statt fast den ganzen
   Bildschirm zu überdecken; ausgeklappt ist es höchstens 360 dp breit. Untere Leisten stehen
   mittig, der Bandkalender nutzt mehr Breite.
