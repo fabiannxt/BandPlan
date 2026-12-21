@@ -41,3 +41,29 @@ class BlendsTest {
         assertEquals("t1", song1.tidalId)
     }
 }
+
+/** Verknüpfte Konten und passive Mitglieder (künstliche Daten). */
+class PersonsTest {
+    private val me = io.github.fabiannxt.bandplan.data.Profile("a", "Anna")
+
+    private fun band(myLink: String?, bLink: String?, passive: List<String> = emptyList()) = Band(
+        id = "r", name = "Band", key = "k",
+        myLinkedTo = myLink,
+        info = io.github.fabiannxt.bandplan.data.BandInfo(name = "Band", passive = passive),
+        members = mapOf(
+            "b" to MemberState(id = "b", name = "Anna (PC)", linkedTo = bLink),
+            "c" to MemberState(id = "c", name = "Chris"),
+        ),
+    )
+
+    @Test
+    fun verknuepfungNurGegenseitig() {
+        val p = io.github.fabiannxt.bandplan.data.Persons
+        assertEquals(null, p.partner(band("b", null), me, "a"))
+        assertEquals("b", p.partner(band("b", "a"), me, "a"))
+        assertEquals(2, p.canonical(band("b", "a"), me).values.distinct().size)
+        // Kalender: Anna einmal (mit beiden Konten), Chris; passiv fällt raus
+        assertEquals(listOf("Du", "Chris"), p.calendarPeople(band("b", "a"), me).map { it.first })
+        assertEquals(listOf("Du"), p.calendarPeople(band("b", "a", passive = listOf("c")), me).map { it.first })
+    }
+}

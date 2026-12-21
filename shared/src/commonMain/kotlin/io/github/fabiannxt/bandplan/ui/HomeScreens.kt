@@ -456,25 +456,39 @@ private fun BandContent(
                     ) { Avatar(n, p, 36.dp) }
                 }
             }
-            Text("${people.size}", style = MaterialTheme.typography.displaySmall)
+            // Verknüpfte Konten (Handy + PC) zählen als eine Person
+            val count = io.github.fabiannxt.bandplan.data.Persons.canonical(band, me).values.distinct().size
+            Text("$count", style = MaterialTheme.typography.displaySmall)
             Text(
-                if (people.size == 1) " PERSON" else " LEUTE",
+                if (count == 1) " PERSON" else " LEUTE",
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(top = 14.dp),
             )
         }
     }
     if (showMembers) Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        val myPartner = io.github.fabiannxt.bandplan.data.Persons.partner(band, me, me.id)
         ListItem(
             headlineContent = { Text(me.name) },
-            supportingContent = { Text("Du") },
+            supportingContent = {
+                Text(
+                    "Du" +
+                        (if (io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, me.id)) " · passiv" else "") +
+                        when {
+                            myPartner != null -> " · verknüpft mit „${band.members[myPartner]?.name}“"
+                            band.myLinkedTo != null ->
+                                " · Verknüpfung mit „${band.members[band.myLinkedTo]?.name ?: "?"}“ wartet: dort auch „Das bin auch ich“ wählen"
+                            else -> ""
+                        },
+                )
+            },
             leadingContent = { Avatar(me.name, me.photo, 40.dp) },
             trailingContent = { RoleLabel(band.roleOf(me.pub)) },
             colors = transparentItem(),
         )
         band.members.values.sortedBy { it.name.lowercase() }.forEach { m ->
             val role = band.roleOf(m.pub)
-            val canManage = iAmAdmin && role != Role.FOUNDER && m.pub.isNotEmpty()
+            val partner = io.github.fabiannxt.bandplan.data.Persons.partner(band, me, m.id)
             ListItem(
                 headlineContent = { Text(m.name) },
                 supportingContent = {
@@ -483,12 +497,19 @@ private fun BandContent(
                             m.demosOnly -> "Computer, nur für Demos"
                             m.synced > 0 -> "Kalender geteilt ${relativeText(m.synced)}"
                             else -> "Kalender noch nicht geteilt"
-                        },
+                        } +
+                            (if (io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, m.id)) " · passiv" else "") +
+                            when (partner) {
+                                null -> ""
+                                me.id -> " · dein anderes Konto"
+                                else -> " · gleiche Person wie „${band.members[partner]?.name}“"
+                            },
                     )
                 },
                 leadingContent = { Avatar(m.name, m.photo, 40.dp) },
                 trailingContent = { RoleLabel(role) },
-                modifier = if (canManage) Modifier.clickable { selected = m } else Modifier,
+                // Alle können „Das bin auch ich“ wählen; Rollen ändern nur Gründer/Co-Gründer
+                modifier = if (m.pub.isNotEmpty()) Modifier.clickable { selected = m } else Modifier,
                 colors = transparentItem(),
             )
         }
@@ -499,7 +520,7 @@ private fun BandContent(
         }
     }
 
-    selected?.let { m -> MemberDialog(app, band, m) { selected = null } }
+    selected?.let { m -> MemberDialog(app, band, me, m, iAmAdmin) { selected = null } }
 }
 
 @Composable
@@ -520,10 +541,16 @@ private fun RoleLabel(role: Role) {
     }
 }
 
-/** Rolle eines Mitglieds ändern oder es entfernen (nur Gründer und Co-Gründer). */
+/**
+ * Mitglied: „Das bin auch ich“ (Konten verknüpfen, alle); Rolle, passiv, entfernen (nur Gründer und
+ * Co-Gründer; den Gründer selbst kann niemand ändern).
+ */
 @Composable
-private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDismiss: () -> Unit) {
+private fun MemberDialog(app: UiActions, band: Band, me: Profile, member: MemberState, iAmAdmin: Boolean, onDismiss: () -> Unit) {
     val isCo = band.roleOf(member.pub) == Role.CO_FOUNDER
+    val canManage = iAmAdmin && band.roleOf(member.pub) != Role.FOUNDER
+    val passive = member.id in band.info?.passive.orEmpty()
+    val linkedByMe = band.myLinkedTo == member.id
     var confirmRemove by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -539,12 +566,32 @@ private fun MemberDialog(app: UiActions, band: Band, member: MemberState, onDism
                     )
                 } else {
                     TextButton(onClick = {
+                        app.linkAccount(band, if (linkedByMe) null else member.id)
+                        onDismiss()
+                    }) {
+                        Text(if (linkedByMe) "Verknüpfung lösen" else "Das bin auch ich (Konten verknüpfen)")
+                    }
+                    if (!linkedByMe) {
+                        Text(
+                            "Zum Beispiel Handy und PC: Beide Konten zählen dann als eine Person – eine Stimme bei " +
+                                "Proben, Termine beider Geräte im Kalender. Gilt, sobald du es auch am anderen Gerät wählst.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (canManage) TextButton(onClick = {
+                        app.setPassive(band, member.id, !passive)
+                        onDismiss()
+                    }) {
+                        Text(if (passive) "Wieder aktives Mitglied" else "Passives Mitglied (stimmt nicht ab)")
+                    }
+                    if (canManage) TextButton(onClick = {
                         if (app.setCoFounder(band, member.pub, !isCo)) onDismiss()
                         else error = "Das geht nicht: Du würdest dir damit selbst die Rechte entziehen."
                     }) {
                         Text(if (isCo) "Co-Gründer-Rolle entziehen" else "Zum Co-Gründer ernennen")
                     }
-                    TextButton(onClick = { confirmRemove = true }) {
+                    if (canManage) TextButton(onClick = { confirmRemove = true }) {
                         Text("Aus der Band entfernen", color = MaterialTheme.colorScheme.error)
                     }
                 }

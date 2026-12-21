@@ -43,12 +43,23 @@ object Proposals {
         val all = band.myProposals.map { me.id to it } +
             band.members.values.flatMap { m -> m.proposals.map { m.id to it } }
         val cancelled = band.info?.cancelled.orEmpty().toSet()
+        val person = Persons.canonical(band, me)
+        val demosOnly = band.members.filterValues { it.demosOnly }.keys
         return all.filter { it.second.id !in cancelled }.map { (by, p) ->
-            // Nur wer noch in der Band ist, muss zustimmen (Computer nur für Demos nie)
-            val demosOnly = band.members.filterValues { it.demosOnly }.keys
-            val needed = p.invitees.filter { it in names && it !in demosOnly }
-            val state = needed.associateWith { id -> if (id == by) true else answers[id]?.get(p.answerKey) }
-            fun named(v: Boolean?) = state.filterValues { it == v }.keys.map { names.getValue(it) }.sorted()
+            // Nur wer noch in der Band ist, muss zustimmen (Computer nur für Demos und passive
+            // Mitglieder nie). Verknüpfte Konten = eine Person: eine Stimme von irgendeinem Konto.
+            val needed = p.invitees.filter { it in names && it !in demosOnly && !Persons.isPassive(band, me, it) }
+            val groups = needed.groupBy { person[it] ?: it }
+            fun answerOf(id: String) = if (id == by) true else answers[id]?.get(p.answerKey)
+            val state = groups.mapValues { (_, ids) ->
+                val a = ids.map(::answerOf) + (Persons.partner(band, me, ids.first())?.let { listOf(answerOf(it)) } ?: emptyList())
+                when {
+                    a.any { it == false } -> false
+                    a.any { it == true } -> true
+                    else -> null
+                }
+            }
+            fun named(v: Boolean?) = state.filterValues { it == v }.keys.map { Persons.name(band, me, it) }.sorted()
             val no = named(false)
             val waiting = named(null)
             ProposalView(
@@ -64,7 +75,14 @@ object Proposals {
                     else -> ProposalStatus.OPEN
                 },
                 mine = by == me.id,
-                myAnswer = if (by == me.id) true else band.myAnswers[p.answerKey],
+                myAnswer = when {
+                    by == me.id -> true
+                    band.myAnswers[p.answerKey] != null -> band.myAnswers[p.answerKey]
+                    // Mein verknüpftes Konto hat schon für mich abgestimmt
+                    else -> Persons.partner(band, me, me.id)?.let { other ->
+                        if (other == by) true else answers[other]?.get(p.answerKey)
+                    }
+                },
             )
         }.sortedBy { it.proposal.s }
     }

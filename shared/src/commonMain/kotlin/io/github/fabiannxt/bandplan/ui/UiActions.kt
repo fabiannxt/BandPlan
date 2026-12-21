@@ -141,6 +141,12 @@ interface UiActions {
     /** Bestehende Playlist als neue Band-Liste übernehmen und verbinden; liefert die Listen-ID oder null. */
     fun importPlaylist(band: Band, service: String, playlistId: String, name: String, done: (String?) -> Unit)
 
+    // ───────── Personen ─────────
+    /** Mitglied passiv machen (nur Gründer/Co-Gründer): macht alles mit, stimmt aber nicht ab. */
+    fun setPassive(band: Band, memberId: String, on: Boolean) {}
+    /** „Das bin auch ich“: mein Konto mit [memberId] verknüpfen (null = lösen). Gilt, wenn beide es tun. */
+    fun linkAccount(band: Band, memberId: String?) {}
+
     // ───────── Musik-Schnittmenge ─────────
     /** Neue Schnittmenge starten (Titel, Genauigkeit k); gibt die ID zurück. */
     fun startBlend(band: Band, title: String, k: Int): String = ""

@@ -170,6 +170,7 @@ class Sync(
             answers = band.myAnswers,
             setlists = band.mySetlists,
             blends = band.myBlends,
+            linkedTo = band.myLinkedTo,
             demos = band.myDemos,
             rooms = band.myRooms,
             demosOnly = me.demosOnly,

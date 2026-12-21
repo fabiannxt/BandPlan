@@ -44,6 +44,8 @@ data class MemberState(
     val demos: List<DemoPart> = emptyList(),
     /** Musik-Schnittmengen (Beiträge dieses Mitglieds) */
     val blends: List<BlendPart> = emptyList(),
+    /** „Das bin auch ich“: Mitglieds-ID des anderen Kontos derselben Person (gilt nur gegenseitig) */
+    val linkedTo: String? = null,
     /** Markierungen „Proberaum reserviert“: Termin-Schlüssel → Markierung. */
     val rooms: Map<String, RoomMark> = emptyMap(),
     /**
@@ -166,6 +168,8 @@ data class BandInfo(
     val dayEnd: Int = 24,
     /** Link zum Buchungsplan des Proberaums (z. B. SuperSaaS). Leer = keiner. */
     val roomUrl: String = "",
+    /** Passive Mitglieder (Mitglieds-IDs): machen alles mit, stimmen aber nicht ab (seit 21.12.2026). */
+    val passive: List<String> = emptyList(),
 )
 
 /** [BandInfo] als Text, unterschrieben von [by]. So liegt es (verschlüsselt) auf dem Server. */
@@ -198,6 +202,8 @@ data class Band(
     val mySetlists: List<SetlistPart> = emptyList(),
     /** Meine Beiträge zu Musik-Schnittmengen */
     val myBlends: List<BlendPart> = emptyList(),
+    /** Mein anderes Konto in dieser Band (verknüpft, wenn es mich auch angibt) */
+    val myLinkedTo: String? = null,
     /** Meine Beiträge zu den Demos (werden geteilt). */
     val myDemos: List<DemoPart> = emptyList(),
     /** Meine Markierungen „Proberaum reserviert“ (werden geteilt). */

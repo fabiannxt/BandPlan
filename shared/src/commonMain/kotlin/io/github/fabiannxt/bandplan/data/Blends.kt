@@ -90,8 +90,11 @@ object Blends {
 
     /** Alle Schnittmengen der Band (ich + Mitglieder), neueste zuerst. */
     fun merge(band: Band, me: Profile): List<BlendView> {
+        // Verknüpfte Konten zählen als eine Person
+        val person = Persons.canonical(band, me)
         val parts: List<Pair<String, BlendPart>> =
-            band.myBlends.map { me.id to it } + band.members.values.flatMap { m -> m.blends.map { m.id to it } }
+            (band.myBlends.map { me.id to it } + band.members.values.flatMap { m -> m.blends.map { m.id to it } })
+                .map { (who, p) -> (person[who] ?: who) to p }
         return parts.groupBy { it.second.id }.mapNotNull { (id, all) ->
             if (all.any { it.second.deleted }) return@mapNotNull null
             val start = all.filter { it.second.k > 0 }.minByOrNull { it.second.created } ?: return@mapNotNull null

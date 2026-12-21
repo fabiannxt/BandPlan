@@ -39,8 +39,11 @@ import io.github.fabiannxt.bandplan.data.Profile
  * Starten → alle wählen ihre Playlists (Spotify oder TIDAL) → Listen „genau k Leute“ …
  */
 
-/** Alle Mitglieder, die im Kalender zählen (ohne Demo-Zweitgeräte), inkl. mir. */
-private fun participants(band: Band) = band.calendarMembers.size + 1
+/** Personen (verknüpfte Konten zusammen, ohne Demo-Zweitgeräte), inkl. mir – als Personen-IDs. */
+private fun persons(band: Band, me: Profile): List<String> {
+    val c = io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)
+    return (listOf(me.id) + band.calendarMembers.map { it.id }).map { c[it] ?: it }.distinct()
+}
 
 @Composable
 fun BlendSection(app: UiActions, band: Band, me: Profile) {
@@ -48,7 +51,8 @@ fun BlendSection(app: UiActions, band: Band, me: Profile) {
     var starting by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<BlendView?>(null) }
     val c = MaterialTheme.colorScheme
-    fun who(id: String) = if (id == me.id) me.name else band.members[id]?.name ?: band.info?.formerNames?.get(id) ?: "?"
+    fun who(id: String) = if (band.members[id] == null && id != me.id) band.info?.formerNames?.get(id) ?: "?"
+    else io.github.fabiannxt.bandplan.data.Persons.name(band, me, id)
 
     Card(colors = CardDefaults.cardColors(c.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -67,7 +71,7 @@ fun BlendSection(app: UiActions, band: Band, me: Profile) {
         }
     }
 
-    if (starting) StartBlendDialog(participants(band)) { title, k ->
+    if (starting) StartBlendDialog(persons(band, me).size) { title, k ->
         starting = false
         if (title != null) {
             val id = app.startBlend(band, title, k)
@@ -88,8 +92,8 @@ private fun BlendCard(
     onPick: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    val total = participants(band)
-    val iJoined = me.id in b.joined
+    val total = persons(band, me).size
+    val iJoined = (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) in b.joined
     var open by rememberFold("blend.${b.id}", false)
     var made by remember { mutableStateOf<String?>(null) }
     Card(colors = CardDefaults.cardColors(c.surfaceContainerHigh), modifier = Modifier.fillMaxWidth()) {
@@ -109,7 +113,7 @@ private fun BlendCard(
                 Button(onClick = onPick, modifier = Modifier.fillMaxWidth()) { Text("Wartet auf dich: Playlists wählen") }
             }
             if (open) {
-                val waiting = (band.calendarMembers.map { it.id } + me.id).filter { it !in b.joined }
+                val waiting = persons(band, me).filter { it !in b.joined }
                 if (waiting.isNotEmpty()) {
                     Text(
                         "Noch nicht gewählt: " + waiting.joinToString(", ") { who(it) },
@@ -154,7 +158,7 @@ private fun BlendCard(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (iJoined) OutlinedButton(onClick = onPick) { Text("Meine Auswahl ändern") }
-                    if (b.starterId == me.id || me.pub in band.admins) {
+                    if (b.starterId == (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) || me.pub in band.admins) {
                         TextButton(onClick = { app.deleteBlend(band, b.id) }) {
                             Text("Löschen", color = c.error)
                         }

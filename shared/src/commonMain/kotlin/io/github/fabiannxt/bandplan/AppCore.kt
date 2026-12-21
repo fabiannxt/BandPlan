@@ -154,6 +154,16 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         return true
     }
 
+    override fun setPassive(band: Band, memberId: String, on: Boolean) = worker.execute {
+        val info = currentInfo(band)
+        val list = if (on) (info.passive + memberId).distinct() else info.passive - memberId
+        sync.publishInfo(band, info.copy(passive = list))
+    }
+
+    override fun linkAccount(band: Band, memberId: String?) {
+        updateBandData(band) { it.copy(myLinkedTo = memberId) }
+    }
+
     override fun removeMember(band: Band, memberPub: String) {
         val me = store.data.value.profile ?: return
         val info = currentInfo(band)

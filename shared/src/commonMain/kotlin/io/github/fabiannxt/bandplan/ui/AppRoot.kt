@@ -175,7 +175,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     fun conflictText(band: Band, d: io.github.fabiannxt.bandplan.data.Draft): String? {
         val start = nowMs()
         val occ = Proposals.draftOccurrences(d, start, start + io.github.fabiannxt.bandplan.data.SHARE_DAYS * 24L * 60 * 60 * 1000)
-        val people = listOf("Du" to band.myBusy) + band.calendarMembers.map { it.name to it.busy }
+        val people = io.github.fabiannxt.bandplan.data.Persons.calendarPeople(band, me)
         val c = Proposals.conflicts(occ, people)
         if (c.isEmpty()) return null
         val who = c.entries.joinToString("\n") { (name, hits) ->
