@@ -214,7 +214,7 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
             app.musicPlaylists(svc) { list, err ->
                 runOnMain {
                     if (list != null) {
-                        val extra = if (svc == MusicAuth.SPOTIFY) listOf("liked" to "♥ Lieblingssongs") else emptyList()
+                        val extra = listOf("liked" to "♥ Lieblingssongs")
                         lists = lists + (svc to extra + list)
                     } else {
                         error = err

@@ -443,7 +443,13 @@ class TidalService(token: String) : MusicService {
 
     override fun items(playlistId: String): List<RemoteTrack>? {
         val refs = mutableListOf<Pair<String, String>>() // Track-ID, itemId
-        var url: String? = "$base/playlists/$playlistId/relationships/items?countryCode=$cc"
+        // „liked“ = Lieblingssongs (Meine Sammlung → Tracks), für die Musik-Schnittmenge
+        var url: String? = if (playlistId == "liked") {
+            val uid = http.call("GET", "$base/users/me")?.path("data", "id").str() ?: return null
+            "$base/userCollections/$uid/relationships/tracks?countryCode=$cc"
+        } else {
+            "$base/playlists/$playlistId/relationships/items?countryCode=$cc"
+        }
         while (url != null) {
             val page = http.call("GET", url) ?: return null
             page["data"].arr().orEmpty().mapNotNull { it.obj() }.forEach { d ->
@@ -563,7 +569,7 @@ object MusicAuth {
                         "user-library-read",
                 )
             else -> "https://login.tidal.com/authorize?$common&scope=" +
-                enc("playlists.read playlists.write search.read user.read")
+                enc("playlists.read playlists.write search.read user.read collection.read")
         }
     }
 

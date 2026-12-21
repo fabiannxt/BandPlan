@@ -88,6 +88,12 @@ object Blends {
         return if (existing == null) mine + part else mine.map { if (it.id == id) part else it }
     }
 
+    /** Schnittmengen, für die ich (bzw. meine Person) noch keine Playlists gewählt habe. */
+    fun waitingForMe(band: Band, me: Profile): List<BlendView> {
+        val mine = Persons.canonical(band, me)[me.id] ?: me.id
+        return merge(band, me).filter { mine !in it.joined && !me.demosOnly }
+    }
+
     /** Alle Schnittmengen der Band (ich + Mitglieder), neueste zuerst. */
     fun merge(band: Band, me: Profile): List<BlendView> {
         // Verknüpfte Konten zählen als eine Person

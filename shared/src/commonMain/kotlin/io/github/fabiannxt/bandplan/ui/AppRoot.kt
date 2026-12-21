@@ -220,7 +220,9 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         val t = nowMs()
         data.bands.sumOf { b ->
             Proposals.views(b, me).count { Proposals.needsMyAnswer(it, t) } + newSetlists(b, me).size +
-                newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me)).size
+                newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me)).size +
+                io.github.fabiannxt.bandplan.data.Persons.linkRequests(b, me).size +
+                io.github.fabiannxt.bandplan.data.Blends.waitingForMe(b, me).size
         }
     }
     // Demos-Reiter: wie viele Songs etwas Neues haben

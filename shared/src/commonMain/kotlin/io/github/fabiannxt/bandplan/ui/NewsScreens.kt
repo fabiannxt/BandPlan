@@ -134,6 +134,49 @@ fun NewsScreen(
             }
         }
 
+        // Konto-Verknüpfung bestätigen (gewünscht 21.12.2026)
+        val linkAsks = data.bands.flatMap { b -> io.github.fabiannxt.bandplan.data.Persons.linkRequests(b, me).map { b to it } }
+        linkAsks.forEach { (band, m) ->
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Konten verknüpfen" + if (data.bands.size > 1) " · ${band.title}" else "",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text("„${m.name}“ sagt: Das bin auch ich.", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Wenn ihr dieselbe Person seid (z. B. Handy und PC), zählt ihr dann als eine Person: " +
+                            "eine Stimme bei Proben, Termine beider Geräte im Kalender.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.Button(onClick = { app.linkAccount(band, m.id) }) { Text("Ja, das bin ich") }
+                    }
+                    Text(
+                        "Nicht du? Dann ignorier das einfach – ohne deine Bestätigung passiert nichts.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        // Musik-Schnittmenge: meine Playlists fehlen noch
+        val blendAsks = data.bands.flatMap { b -> io.github.fabiannxt.bandplan.data.Blends.waitingForMe(b, me).map { b to it } }
+        blendAsks.forEach { (band, b) ->
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Musik-Schnittmenge" + if (data.bands.size > 1) " · ${band.title}" else "",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text("„${b.title}“ wartet auf deine Playlists", style = MaterialTheme.typography.titleMedium)
+                    Text("Zu finden unter Setlists, ganz oben.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
         newLists.forEach { (band, list) ->
             Card(
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer),
@@ -156,7 +199,7 @@ fun NewsScreen(
             }
         }
 
-        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty()) {
+        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty()) {
             Text(
                 "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
                 textAlign = TextAlign.Center,

@@ -78,6 +78,15 @@ object Notifier {
             }
         }
 
+        // Konto-Verknüpfung: jemand hat „Das bin auch ich“ bei mir gewählt
+        io.github.fabiannxt.bandplan.data.Persons.linkRequests(band, me).forEach { m ->
+            add(Item("lk:${m.id}", Kind.MEMBER, "${m.name} möchte sein Konto mit deinem verknüpfen – bitte in den Neuigkeiten bestätigen"))
+        }
+        // Musik-Schnittmenge: meine Playlists werden gebraucht
+        io.github.fabiannxt.bandplan.data.Blends.waitingForMe(band, me).forEach { b ->
+            add(Item("bl:${b.id}", Kind.SETLIST, "Musik-Schnittmenge „${b.title}“: wähl deine Playlists (Setlists)"))
+        }
+
         // Setlists: neue Listen anderer und Änderungen anderer an einer Liste
         val lists = Setlists.merge(band, me)
         lists.filter { it.creatorId != null && it.creatorId != me.id }.forEach { l ->

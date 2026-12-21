@@ -253,7 +253,9 @@ fun HomeScreen(
                         val now = nowMs()
                         val open = data.bands.sumOf { b ->
                             Proposals.views(b, me).count { Proposals.needsMyAnswer(it, now) } +
-                                newSetlists(b, me).size
+                                newSetlists(b, me).size +
+                                io.github.fabiannxt.bandplan.data.Persons.linkRequests(b, me).size +
+                                io.github.fabiannxt.bandplan.data.Blends.waitingForMe(b, me).size
                         }
                         if (!new || band == null) IconButton(onClick = { go(Screen.News) }) {
                             BadgedBox(badge = { if (open > 0) Badge { Text("$open") } }) {

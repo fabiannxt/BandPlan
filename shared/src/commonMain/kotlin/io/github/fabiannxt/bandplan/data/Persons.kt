@@ -25,6 +25,10 @@ object Persons {
         return out
     }
 
+    /** Wer möchte sein Konto mit meinem verknüpfen (hat mich gewählt, ich ihn noch nicht)? */
+    fun linkRequests(band: Band, me: Profile): List<MemberState> =
+        band.members.values.filter { it.linkedTo == me.id && band.myLinkedTo != it.id }
+
     /** Mit wem ist dieses Konto gegenseitig verknüpft? */
     fun partner(band: Band, me: Profile, id: String): String? {
         val c = canonical(band, me)
