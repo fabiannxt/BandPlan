@@ -222,7 +222,13 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
     /** Dienst → (ID, Name) */
     var lists by remember { mutableStateOf<Map<String, List<Pair<String, String>>>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
-    var chosen by remember { mutableStateOf(setOf<Pair<String, String>>()) }
+    // Meine bisherige Auswahl vorab anhaken („Meine Auswahl ändern“)
+    var chosen by remember {
+        mutableStateOf(
+            band.myBlends.firstOrNull { it.id == b.id }?.picks.orEmpty()
+                .mapNotNull { k -> k.split('|').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toSet(),
+        )
+    }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         services.forEach { svc ->
@@ -263,6 +269,12 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
                         }
                     }
                 }
+                Text(
+                    "Songs, die in mehreren deiner Playlists stehen, zählen nur einmal.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
                 if (busy) Text("Wird eingelesen …", modifier = Modifier.padding(top = 8.dp))
             }
         },

@@ -29,6 +29,8 @@ data class BlendPart(
     val count: Int = 0,
     /** Gewählte Playlists (nur Namen, zur Anzeige) */
     val sources: List<String> = emptyList(),
+    /** Gewählte Playlists als „Dienst|ID“ – damit „Meine Auswahl ändern“ sie vorab anhakt */
+    val picks: List<String> = emptyList(),
     val at: Long = 0,
     val deleted: Boolean = false,
     /** Nur bei der startenden Person: Genauigkeit → automatisch gepflegte Setlist */
@@ -68,9 +70,14 @@ object Blends {
     fun packAll(songs: List<SongInfo>): List<String> = songs.distinctBy { matchKey(it.title, it.artist) }.map(::pack)
 
     /** Beitrag mit Songliste als Datei. */
-    fun contributeFile(mine: List<BlendPart>, id: String, file: DemoFile, count: Int, sources: List<String>, now: Long): List<BlendPart> {
+    fun contributeFile(
+        mine: List<BlendPart>, id: String, file: DemoFile, count: Int, sources: List<String>, now: Long,
+        picks: List<String> = emptyList(),
+    ): List<BlendPart> {
         val existing = mine.firstOrNull { it.id == id }
-        val part = (existing ?: BlendPart(id)).copy(joined = true, songs = emptyList(), file = file, count = count, sources = sources, at = now)
+        val part = (existing ?: BlendPart(id)).copy(
+            joined = true, songs = emptyList(), file = file, count = count, sources = sources, picks = picks, at = now,
+        )
         return if (existing == null) mine + part else mine.map { if (it.id == id) part else it }
     }
 

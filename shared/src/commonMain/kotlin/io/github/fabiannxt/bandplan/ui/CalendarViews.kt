@@ -180,6 +180,7 @@ fun SharedCalendarScreen(
         title = "Gemeinsamer Kalender",
         onBack = onBack,
         scroll = false,
+        maxWidth = MAX_CALENDAR_WIDTH,
         actions = {
             TextButton(onClick = { todayRequest++ }, enabled = !onFirstPage) { Text("Heute") }
             if (band.roomUrl.isNotBlank()) {

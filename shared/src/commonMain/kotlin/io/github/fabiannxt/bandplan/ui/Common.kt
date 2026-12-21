@@ -186,6 +186,8 @@ fun Page(
     /** false: Inhalt scrollt nicht selbst (z. B. wenn ein Teil eigenen Bildlauf hat). */
     scroll: Boolean = true,
     modifier: Modifier = Modifier,
+    /** Breiteste Inhaltsspalte; Kalender dürfen auf großen Bildschirmen breiter werden */
+    maxWidth: androidx.compose.ui.unit.Dp = MAX_CONTENT_WIDTH,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
@@ -228,7 +230,7 @@ fun Page(
                 .imePadding()
                 .fillMaxSize()
                 .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .responsiveWidth()
+                .responsiveWidth(maxWidth)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(if (scroll) 16.dp else 8.dp),
             content = content,
@@ -238,6 +240,9 @@ fun Page(
 
 /** Breiteste Inhaltsspalte (Tablet, PC-Fenster): darüber bleibt der Inhalt mittig, gut lesbar. */
 val MAX_CONTENT_WIDTH = 860.dp
+
+/** Kalender-Ansichten (Woche/Monat) nutzen auf großen Bildschirmen mehr Breite */
+val MAX_CALENDAR_WIDTH = 1400.dp
 
 /**
  * Responsiv (gewünscht 21.12.2026): Auf schmalen Bildschirmen volle Breite, auf breiten

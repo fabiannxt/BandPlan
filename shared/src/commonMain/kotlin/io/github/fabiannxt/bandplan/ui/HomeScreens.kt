@@ -61,6 +61,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -181,12 +182,17 @@ fun HomeScreen(
         action()
     }
 
+    // Responsiv: Auf breiten Bildschirmen (PC, Tablet quer) steht das Menü fest links,
+    // sonst klappt es aus – höchstens 360 dp breit, damit es nie den Bildschirm füllt
+    androidx.compose.foundation.layout.BoxWithConstraints {
+    val wide = maxWidth >= WIDE_SCREEN
     ModalNavigationDrawer(
         drawerState = drawer,
+        gesturesEnabled = !wide,
         drawerContent = {
             ModalDrawerSheet(
-                // Nur gut drei Viertel der Breite: rechts bleibt die Startseite sichtbar
-                modifier = Modifier.fillMaxWidth(0.78f),
+                // Gut drei Viertel der Breite, höchstens 360 dp: rechts bleibt die Startseite sichtbar
+                modifier = Modifier.fillMaxWidth(0.78f).widthIn(max = 360.dp),
                 drawerShape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.background,
             ) {
@@ -204,6 +210,27 @@ fun HomeScreen(
             }
         },
     ) {
+      Row(Modifier.fillMaxSize()) {
+        if (wide) {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.width(300.dp).fillMaxHeight(),
+            ) {
+                MenuPanel(
+                    me = me,
+                    bands = data.bands,
+                    current = band?.id,
+                    onClose = {},
+                    onSelectBand = onSelectBand,
+                    onBands = { go(Screen.Bands) },
+                    onCalendar = { go(Screen.MyCalendar) },
+                    onSettings = openSettings,
+                    onProfile = { go(Screen.Profile) },
+                    permanent = true,
+                )
+            }
+        }
+      Box(Modifier.weight(1f)) {
         val new = isNewDesign
         Scaffold(
             modifier = Modifier.background(MaterialTheme.colorScheme.background).dotGrid(),
@@ -225,7 +252,9 @@ fun HomeScreen(
                         TopAppBarDefaults.topAppBarColors()
                     },
                     navigationIcon = {
-                        if (new) {
+                        if (wide) {
+                            // Menü steht schon links
+                        } else if (new) {
                             FilledIconButton(
                                 onClick = { scope.launch { drawer.open() } },
                                 modifier = Modifier.padding(start = 4.dp).size(44.dp),
@@ -292,8 +321,14 @@ fun HomeScreen(
                 }
             }
         }
+      }
+      }
+    }
     }
 }
+
+/** Ab dieser Breite gilt der Bildschirm als „breit“ (Menü fest links, zwei Spalten). */
+val WIDE_SCREEN = 1000.dp
 
 @Composable
 private fun NoBand(go: (Screen) -> Unit) {
@@ -1251,6 +1286,8 @@ private fun MenuPanel(
     onCalendar: () -> Unit,
     onSettings: () -> Unit,
     onProfile: () -> Unit,
+    /** Dauerhaft sichtbar (breiter Bildschirm): kein Schließen-Pfeil */
+    permanent: Boolean = false,
 ) {
     val c = MaterialTheme.colorScheme
     Column(
@@ -1261,9 +1298,9 @@ private fun MenuPanel(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
-            IconButton(onClick = onClose) {
+            if (!permanent) IconButton(onClick = onClose) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menü schließen")
-            }
+            } else androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
             SignalDot()
             Text("BANDPLAN", style = MaterialTheme.typography.titleLarge.copy(fontFamily = DotFont))
         }

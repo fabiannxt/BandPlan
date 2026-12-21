@@ -512,6 +512,8 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
             }
+            // Leisten unten: auf breiten Bildschirmen mittig und nicht über die ganze Breite
+            Column(Modifier.responsiveWidth(640.dp)) {
             UndoHost()
             // Abspiel-Leiste überall, auch auf der Seite des laufenden Songs (gewünscht 17.12.2026)
             MiniPlayer(openPlaying)
@@ -527,6 +529,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 modifier = Modifier.navigationBarsPadding(),
                 onSelect = ::openTab,
             )
+            }
         }
     } else {
         // Undurchsichtiger Hintergrund, damit nie das helle Fenster durchscheint

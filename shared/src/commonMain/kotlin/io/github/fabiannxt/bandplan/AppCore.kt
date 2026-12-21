@@ -949,7 +949,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             val old = store.data.value.bands.firstOrNull { it.id == band.id }?.myBlends?.firstOrNull { it.id == blendId }?.file
             if (old != null) store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + ("${band.id}/${old.id}" to 0)) }
             updateBlends(band) {
-                io.github.fabiannxt.bandplan.data.Blends.contributeFile(it, blendId, file, lines.size, picks.map { p -> p.third }, nowMs())
+                io.github.fabiannxt.bandplan.data.Blends.contributeFile(
+                    it, blendId, file, lines.size, picks.map { p -> p.third }, nowMs(),
+                    picks = picks.map { p -> "${p.first}|${p.second}" },
+                )
             }
             maintainBlends()
             done(null)
