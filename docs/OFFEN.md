@@ -9,7 +9,7 @@ Stand: 18.12.2026
 
 ### Stand 21.12.2026 – veröffentlicht als 0.17.0 (Android + Windows)
 
-Release 0.17.0 Android + Windows am 21.12. auf Wunsch gestartet. Am Gerät noch kaum getestet.
+0.17.0 ist für Android und Windows veröffentlicht (21.12., APK und MSI an v0.17.0). Am Gerät noch kaum getestet.
 - 21.12.: PC-Hinweis „Kalender nicht mehr aktuell“ (`AppData.icsExported`, `IcsExport.stale`).
 - Neuigkeiten an Demo-Kacheln (`demoBadge` mit Zahl, Tag in Kachel-Textfarbe).
 - iPhone komplett entfernt (iosApp, iosMain, Workflows, SideStore; Regeln angepasst).
