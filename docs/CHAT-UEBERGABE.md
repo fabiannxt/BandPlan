@@ -37,6 +37,7 @@ Zum Start eines neuen Chats einfügen:
 
 ## Arbeitsweise (Kurzfassung)
 
+- **Sparsam:** möglichst wenige Token und GitHub-Minuten (Einzelheiten in `CLAUDE.md`).
 - Eine **Frage ist kein Auftrag**: erst antworten, dann auf ihr Ok warten.
 - Alles Fertige kommt sofort auf `main`. Die CI-Prüfung muss grün sein; testen tut sie in
   Android Studio.

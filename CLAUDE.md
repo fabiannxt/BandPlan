@@ -90,8 +90,13 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
 - Testen: Bei jeder Änderung Build und Unit-Tests.
   Vor jedem Release ein Emulator-Durchlauf.
   Neue Bildschirme bekommen dabei eigene Testschritte.
-- Sparsam sein, sowohl bei Claude-Token als auch bei GitHub-Minuten
-  (CI nur bei Push auf `main` und beim Release, Caches nutzen).
+- **So sparsam und effizient wie möglich (bekräftigt 21.12.2026, gilt für alle Anfragen):**
+  - Claude-Token: nur die Dateien/Abschnitte lesen, die für die Aufgabe nötig sind (erst `grep`, dann
+    gezielt), nichts doppelt lesen, kurze Antworten, keine Unter-Agenten.
+  - GitHub-Minuten: Änderungen sammeln und mit **einem** Push nach `main` bringen; Logik vorher lokal
+    prüfen (siehe `docs/OFFEN.md`, Hinweise). Keine zusätzlichen CI-Läufe auf Nebenzweigen, außer bei
+    großen, riskanten Umbauten. Reine Doku-Änderungen lösen keine CI aus.
+  - Ablauf-Stand nicht im Sekundentakt abfragen: eine geplante Nachschau, so selten wie sinnvoll.
 - Auf sinnvolle und schöne Zeilenumbrüche achten.
 - **Android und Windows immer auf demselben Stand (geändert 18.12.2026):** Das iPhone ist
   eingestellt (iPhone-App, -Prüfung, -Release, SideStore entfernt – gewünscht). Jede Funktion
