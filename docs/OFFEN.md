@@ -12,7 +12,11 @@ Stand: 18.12.2026
 
 ## Offen
 
-### Wünsche vom 21.12.2026 (abends) – noch nicht begonnen, später umsetzen
+### NÄCHSTER AUFTRAG: Wünsche vom 21.12.2026 (abends) – freigegeben, noch nicht begonnen
+
+Punkte 1–4 sind klare Aufträge, Punkt 5 ist als Konzept freigegeben. Alles umsetzen, dann
+auf `main`; Release nur, wenn die Besitzerin es sagt. Details zu 1–4 vorher im Code ansehen
+(`BlendScreens.kt`, Setlist-/Playlist-Bildschirme).
 
 1. **Schnittmengen-Playlists ohne Cover:** Cover fehlen, sollen wie bei Setlisten angezeigt werden.
 2. **Playlist-Ansicht:** Songname und Interpret eine Zeile **unter** Cover, Abspielknopf,
@@ -21,12 +25,41 @@ Stand: 18.12.2026
    auch in Schnittmengen-Playlists (geht dort noch nicht).
 4. **„Schnittmenge neu erstellen“ ins Plus-Menü der Setlist-Seite** verschieben. Die Kachel mit
    dem Stand (wie viele gewählt haben, wer zugesagt hat und wer nicht) bleibt auf der Seite.
-5. **Songideen (neues Feature, Konzept wartet auf Ok der Besitzerin):** fest ganz oben im
-   Demo-Tab eine Kachel im Demo-Kachel-Stil. Darin kurze Ideen als Audio hochladen oder
-   aufnehmen, mit Notiz; die ganze Band sieht sie. Idee → „In Demo umwandeln“ (wird
-   Gesamtspur). Zwischenschritt für mehrere Spuren (Bass + Gitarre) – Vorschlag siehe Chat:
-   Idee kann mehrere Spuren haben (Mischpult), Ideen lassen sich zusammenlegen; beim Umwandeln
-   werden alle Spuren zu Demo-Spuren. Android und Windows.
+5. **Songideen – Konzept von der Besitzerin freigegeben (21.12.2026, „passt so“).**
+   Ziel: eine Sammlung kleiner Ideenschnipsel (Riffs, Melodien, Basslinien), die die ganze Band
+   anhören kann, wenn jemand einen neuen Song schreiben will. Android **und** Windows.
+   - **Kachel „Songideen“** fest ganz oben im Demo-Tab, sieht aus wie eine Demo-Kachel
+     (z. B. „SONGIDEEN · 7“), mit NEU-Markierung/Zahl wie die anderen Kacheln (`demoBadge`).
+     Nimmt nicht an der Sortierung/am Ziehen der Demos teil. In beiden Designs (TE + Klassisch).
+   - **Ideen-Seite:** Liste der Ideen, je Idee: Abspielen, Name, wer, wann, Notiz, Kommentare
+     (wie bei Demo-Spuren, inkl. @Erwähnungen und NEU). Plus-Menü: „Aufnehmen“ (vorhandener
+     RecordDialog) und „Datei hochladen“ (gleiche Umwandlung wie Demo-Spuren: WAV/FLAC und
+     > 20 MB → M4A). Dateien verschlüsselt in `bp-files` wie Demo-Aufnahmen (keine neue
+     Ausnahme nötig – Tonspuren der Band). Name und Notiz änderbar.
+   - **Mehrere Spuren pro Idee (der gewünschte Zwischenschritt):** „Spur dazu“ → aufnehmen
+     (während die vorhandenen Spuren laufen) oder Datei hochladen. Jedes Bandmitglied darf
+     Spuren zu jeder Idee hinzufügen. Abspielen über die vorhandene `MixEngine`/Mischpult
+     (Lautstärke, Stumm, Solo). Regler **„Versatz“** je Spur (z. B. −500…+500 ms), weil
+     Aufnahmen zu laufender Musik am Handy verzögert ankommen (bei Bluetooth deutlich);
+     der Versatz wird beim Abspielen und beim Umwandeln berücksichtigt.
+   - **Zusammenlegen:** langes Drücken = Auswahlmodus (Prinzip), mehrere Ideen wählen →
+     „Zusammenlegen“ → eine Idee mit allen Spuren, Notizen und Kommentaren; Rückfrage.
+   - **In Demo umwandeln:** eine Spur → wird die Gesamtspur (MIX) der neuen Demo; mehrere
+     Spuren → jede wird eine eigene Demo-Spur. Notizen/Kommentare gehen mit. Danach
+     verschwindet die Idee aus der Sammlung (Dateien werden weiterverwendet, nicht neu
+     hochgeladen und nicht gelöscht). Rückfrage + Rückgängig wie beim Löschen.
+   - **Löschen:** Rückfrage + Rückgängig (`Confirm.delete`); Dateien geben ihren Platz frei
+     (`queueFileRemovals`), nur wer hochgeladen hat oder Admin.
+   - **Daten:** wie Demos – jedes Mitglied schreibt nur seinen eigenen Teil
+     (z. B. `IdeaPart` mit eigenen Ideen/Spuren/Notizen), Zusammenführen nach neuestem `at`,
+     Grabsteine fürs Löschen. Spuren anderer an „meiner“ Idee liegen im Teil der Person, die
+     sie hochgeladen hat. Unit-Tests für Zusammenführen, Zusammenlegen, Umwandeln.
+   - **Mitpflegen (Regeln):** Neuigkeit/Benachrichtigung „Neue Songidee von X“ bzw. „X hat eine
+     Spur zu deiner Idee hinzugefügt“; Eintrag in `AppNews.kt` (Wichtigkeit 3); Anleitung in
+     `Guides.kt` mit „Ausprobieren“; Info-Knopf (i) der Demo-Seite und der neuen Ideen-Seite;
+     Einführung/Onboarding; CHANGELOG; Testschritte für die neue Seite; `Previews.kt`.
+   - **Ähnliche Stellen** (nach Regel vorschlagen, Besitzerin entscheidet): z. B. Idee direkt
+     an eine bestehende Demo als neue Spur anhängen.
 
 ### Stand 21.12.2026 – veröffentlicht als 0.17.0 (Android + Windows)
 
