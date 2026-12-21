@@ -206,6 +206,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     fun refreshAll() = worker.execute {
         sync.refreshAll()
         syncRehearsals()
+        maintainBlends()
     }
 
     /** Regelmäßig (Sicherheitsnetz), solange die App offen ist: Änderungen der anderen holen. */
@@ -214,6 +215,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         // Was man in der offenen App sieht, wird später nicht mehr gemeldet
         checkNews(notify = false)
         syncRehearsals()
+        maintainBlends()
         cleanupDemoFiles()
         if (store.data.value.pendingFileRemovals.isNotEmpty()) removePendingFiles()
         if (nowMs() - lastFullMusic > MUSIC_ALL_MS) syncMusic()
@@ -938,8 +940,68 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             updateBlends(band) {
                 io.github.fabiannxt.bandplan.data.Blends.contribute(it, blendId, songs, picks.map { p -> p.third }, nowMs())
             }
+            maintainBlends()
             done(null)
         }
+
+    /**
+     * Wer eine Schnittmenge gestartet hat, pflegt je Genauigkeit eine Setlist (gewünscht 21.12.2026):
+     * „genau 3“ entsteht, sobald 3 Personen gewählt haben; reicht eine 4. ein, werden die Listen
+     * darunter aktualisiert und „genau 4“ kommt dazu. Die Setlists verhalten sich wie alle anderen
+     * (zu Spotify/TIDAL übertragen). Eine gelöschte Liste wird nicht neu angelegt.
+     */
+    private fun maintainBlends() {
+        val data = store.data.value
+        val me = data.profile ?: return
+        for (band in data.bands) {
+            val started = band.myBlends.filter { it.k > 0 && !it.deleted }
+            if (started.isEmpty()) continue
+            val views = io.github.fabiannxt.bandplan.data.Blends.merge(band, me).associateBy { it.id }
+            val lists = Setlists.merge(band, me).associateBy { it.id }
+            val gone = Setlists.deletedIds(band, me)
+            var setl = band.mySetlists
+            var blends = band.myBlends
+            var changed = false
+            val now = nowMs()
+            for (part in started) {
+                val v = views[part.id] ?: continue
+                val levels = v.levels.toMap()
+                val wantedLevels = levels.keys + part.lists.keys
+                for (count in wantedLevels) {
+                    val songs = levels[count].orEmpty()
+                    var listId = part.lists[count]
+                    if (listId != null && listId in gone) continue
+                    if (listId == null) {
+                        if (songs.isEmpty()) continue
+                        listId = newId()
+                        setl = Setlists.create(setl, listId, "${v.title.ifBlank { "Schnittmenge" }} · genau $count", now)
+                        val id = listId
+                        blends = blends.map { if (it.id == part.id) it.copy(lists = it.lists + (count to id), at = now) else it }
+                        changed = true
+                    }
+                    val current = lists[listId]
+                    val have = current?.songs.orEmpty().map { it.key }.toSet()
+                    val wanted = songs.map(io.github.fabiannxt.bandplan.data.Blends::songInfo)
+                    var order = (current?.orders?.maxOrNull() ?: 0.0) + 1
+                    wanted.filter { it.key !in have }.forEach { info ->
+                        setl = Setlists.addSong(setl, listId, info, order++, now)
+                        changed = true
+                    }
+                    val wantedKeys = wanted.map { it.key }.toSet()
+                    current?.songs.orEmpty().filter { it.key !in wantedKeys }.forEach { old ->
+                        setl = Setlists.removeSong(setl, listId, old, now)
+                        changed = true
+                    }
+                }
+            }
+            if (changed) {
+                store.update { d ->
+                    d.copy(bands = d.bands.map { if (it.id == band.id) it.copy(mySetlists = setl, myBlends = blends) else it })
+                }
+                store.data.value.bands.firstOrNull { it.id == band.id }?.let(sync::publish)
+            }
+        }
+    }
 
     private fun blendServiceName(id: String) = if (id == MusicAuth.SPOTIFY) "Spotify" else "TIDAL"
 

@@ -24,6 +24,8 @@ data class BlendPart(
     val sources: List<String> = emptyList(),
     val at: Long = 0,
     val deleted: Boolean = false,
+    /** Nur bei der startenden Person: Genauigkeit → automatisch gepflegte Setlist */
+    val lists: Map<Int, String> = emptyMap(),
 )
 
 /** Ein Ergebnis-Song mit allen bekannten Kennungen. */
@@ -51,6 +53,15 @@ data class BlendView(
 object Blends {
     /** Höchstens so viele Songs je Mitglied (Server-Grenze für verschlüsselte Stände) */
     const val MAX_SONGS = 1500
+
+    /** Ergebnis-Song als Setlist-Eintrag (Spotify/TIDAL-Kennungen bleiben erhalten). */
+    fun songInfo(s: BlendSong) = SongInfo(
+        key = s.spotifyId?.let { "spotify:$it" } ?: s.tidalId?.let { "tidal:$it" } ?: ("blend:" + matchKey(s.title, s.artist)),
+        title = s.title,
+        artist = s.artist,
+        spotifyId = s.spotifyId,
+        tidalId = s.tidalId,
+    )
 
     fun pack(s: SongInfo): String =
         listOf(s.title.take(80), s.artist.take(60), s.spotifyId.orEmpty(), s.tidalId.orEmpty())

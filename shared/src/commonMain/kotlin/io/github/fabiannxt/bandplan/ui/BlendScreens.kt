@@ -95,7 +95,6 @@ private fun BlendCard(
     val total = persons(band, me).size
     val iJoined = (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) in b.joined
     var open by rememberFold("blend.${b.id}", false)
-    var made by remember { mutableStateOf<String?>(null) }
     Card(colors = CardDefaults.cardColors(c.surfaceContainerHigh), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,6 +128,14 @@ private fun BlendCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                if (levels.isNotEmpty()) {
+                    Text(
+                        "Jede Liste steht automatisch auch als Setlist „${b.title} · genau …“ unten – dort zu " +
+                            "Spotify/TIDAL übertragen. Wählt noch jemand, werden sie aktualisiert.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.onSurfaceVariant,
+                    )
+                }
                 levels.forEach { (count, songs) ->
                     var showSongs by remember { mutableStateOf(false) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,11 +145,7 @@ private fun BlendCard(
                             fontWeight = FontWeight.Medium,
                         )
                         TextButton(onClick = { showSongs = !showSongs }) { Text(if (showSongs) "Weniger" else "Songs") }
-                        TextButton(onClick = {
-                            app.blendToSetlist(band, "${b.title.ifBlank { "Schnittmenge" }} · genau $count", songs)
-                            made = "Setlist „${b.title} · genau $count“ angelegt – unten in der Liste, " +
-                                "dort auch zu Spotify/TIDAL übertragen."
-                        }) { Text("Als Setlist") }
+
                     }
                     if (showSongs) {
                         Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
@@ -165,7 +168,6 @@ private fun BlendCard(
                     }
                 }
             }
-            made?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.primary) }
         }
     }
 }
