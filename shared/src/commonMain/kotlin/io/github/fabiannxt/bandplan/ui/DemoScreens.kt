@@ -247,7 +247,7 @@ fun DemosScreen(
                     handle = handle,
                 )
             }
-            StorageMeter(demos.sumOf { it.bytes })
+            StorageMeter(band, demos)
         }
     }
     if (creating) {
@@ -1458,22 +1458,58 @@ private fun ClassicDemoTile(
 
 /** Speicherverbrauch der Band als Pegel (kostenloser Speicher: 1 GB). */
 @Composable
-private fun StorageMeter(bytes: Long) {
+private fun StorageMeter(band: Band, demos: List<DemoView>) {
     val c = MaterialTheme.colorScheme
+    // Aufteilung nach Funktion (gewünscht 21.12.2026): Aufnahmen, Audio-Notizen, Schnittmengen-Listen
+    val recordings = demos.sumOf { it.bytes }
+    val notes = demos.sumOf { it.noteBytes }
+    val blends = (band.myBlends + band.members.values.flatMap { it.blends })
+        .filter { !it.deleted }.mapNotNull { it.file }.distinctBy { it.id }.sumOf { it.size }
+    val bytes = recordings + notes + blends
     val mb = bytes / 1024.0 / 1024.0
+    var open by rememberFold("demos.storage", false)
+    fun size(b: Long): String = when {
+        b >= 1024L * 1024 -> "${kotlin.math.round(b / 1024.0 / 1024.0 * 10) / 10.0} MB"
+        b >= 1024 -> "${b / 1024} KB"
+        else -> "$b B"
+    }
     Column(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(c.surfaceContainerLow)
+            .clickable { open = !open }
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("SPEICHER DER BAND", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("SPEICHER DER BAND", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(if (open) "WENIGER" else "AUFTEILUNG", style = MaterialTheme.typography.labelSmall, color = c.primary)
+        }
         Row(verticalAlignment = Alignment.Bottom) {
             Text(kotlin.math.round(mb).toLong().toString(), style = MaterialTheme.typography.displaySmall)
             Text(" / 1024 MB", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 6.dp))
         }
         SegmentMeter(filled = ((mb / 1024.0) * 12).toInt().coerceIn(if (bytes > 0) 1 else 0, 12), total = 12)
+        if (open) {
+            @Composable
+            fun line(name: String, b: Long, strong: Boolean = false) = Row {
+                Text(
+                    name,
+                    style = if (strong) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(size(b) + if (bytes > 0) " · ${(b * 100 / bytes)} %" else "", style = MaterialTheme.typography.bodySmall)
+            }
+            line("Demo-Aufnahmen", recordings, true)
+            line("Audio-Notizen", notes, true)
+            line("Musik-Schnittmenge (Songlisten)", blends, true)
+            Text("JE SONG", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            demos.map { it.title to it.bytes + it.noteBytes }.sortedByDescending { it.second }.forEach { (t, b) ->
+                line(t, b)
+            }
+        }
     }
 }

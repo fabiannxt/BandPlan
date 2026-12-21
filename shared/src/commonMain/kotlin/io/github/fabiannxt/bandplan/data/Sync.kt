@@ -171,6 +171,8 @@ class Sync(
             setlists = band.mySetlists,
             blends = band.myBlends,
             linkedTo = band.myLinkedTo,
+            // Nur für das eigene andere Gerät nötig: ohne Verknüpfung nichts senden
+            playlists = if (band.myLinkedTo != null) band.myLinks.mapValues { it.value.playlistId } else emptyMap(),
             demos = band.myDemos,
             rooms = band.myRooms,
             demosOnly = me.demosOnly,

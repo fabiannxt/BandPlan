@@ -25,6 +25,13 @@ object Persons {
         return out
     }
 
+    /** Meine Namen (auch der meines verknüpften Kontos) – @Erwähnungen gelten für beide. */
+    fun myNames(band: Band, me: Profile): List<String> =
+        listOfNotNull(me.name, partner(band, me, me.id)?.let { band.members[it]?.name }).distinct()
+
+    /** Wurde ich (unter einem meiner Namen) erwähnt? */
+    fun mentionsMe(band: Band, me: Profile, text: String) = myNames(band, me).any { Demos.mentions(text, it) }
+
     /** Wer möchte sein Konto mit meinem verknüpfen (hat mich gewählt, ich ihn noch nicht)? */
     fun linkRequests(band: Band, me: Profile): List<MemberState> =
         band.members.values.filter { it.linkedTo == me.id && band.myLinkedTo != it.id }

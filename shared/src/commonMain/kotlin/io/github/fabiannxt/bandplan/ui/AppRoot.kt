@@ -228,7 +228,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     }
     // Demos-Reiter: wie viele Songs etwas Neues haben
     val newDemos = if (!showNav) 0 else current?.let { b ->
-        io.github.fabiannxt.bandplan.data.Demos.merge(b, me).count { demoBadge(data, me, it) != null }
+        io.github.fabiannxt.bandplan.data.Demos.merge(b, me).count { demoBadge(data, me, it, b) != null }
     } ?: 0
     fun openTab(i: Int) {
         val band = current ?: return
@@ -458,7 +458,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
                     onBack = ::back,
-                    badge = { d -> demoBadge(data, me, d) },
+                    badge = { d -> demoBadge(data, me, d, band) },
                 ) { demoId -> go(Screen.Demo(band.id, demoId)) }
             }
 

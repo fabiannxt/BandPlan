@@ -182,7 +182,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
                     app, band, Demos.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
                     onBack = ::home,
-                    badge = { d -> demoBadge(data, me, d) },
+                    badge = { d -> demoBadge(data, me, d, band) },
                 ) { demoId -> go(DPage.Demo(band.id, demoId)) }
             }
 

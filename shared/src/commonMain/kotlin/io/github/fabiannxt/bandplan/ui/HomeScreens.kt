@@ -506,25 +506,41 @@ private fun BandContent(
     }
     if (showMembers) Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         val myPartner = io.github.fabiannxt.bandplan.data.Persons.partner(band, me, me.id)
-        ListItem(
-            headlineContent = { Text(me.name) },
-            supportingContent = {
-                Text(
-                    "Du" +
-                        (if (io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, me.id)) " · passiv" else "") +
-                        when {
-                            myPartner != null -> " · verknüpft mit „${band.members[myPartner]?.name}“"
-                            band.myLinkedTo != null ->
-                                " · Verknüpfung mit „${band.members[band.myLinkedTo]?.name ?: "?"}“ wartet: dort auch „Das bin auch ich“ wählen"
-                            else -> ""
-                        },
-                )
-            },
-            leadingContent = { Avatar(me.name, me.photo, 40.dp) },
-            trailingContent = { RoleLabel(band.roleOf(me.pub)) },
-            colors = transparentItem(),
+        @Composable
+        fun meRow() {
+            ListItem(
+                headlineContent = { Text(me.name) },
+                supportingContent = {
+                    Text(
+                        "Du" +
+                            (if (io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, me.id)) " · passiv" else "") +
+                            when {
+                                myPartner != null -> " · verknüpft mit „${band.members[myPartner]?.name}“"
+                                band.myLinkedTo != null ->
+                                    " · Verknüpfung mit „${band.members[band.myLinkedTo]?.name ?: "?"}“ wartet: dort auch „Das bin auch ich“ wählen"
+                                else -> ""
+                            },
+                    )
+                },
+                leadingContent = { Avatar(me.name, me.photo, 40.dp) },
+                trailingContent = { RoleLabel(band.roleOf(me.pub)) },
+                colors = transparentItem(),
+            )
+        }
+        // Sortiert nach Rang (Gründer, Co-Gründer, Mitglied, passiv), darin alphabetisch (gewünscht 21.12.2026)
+        fun rank(pub: String, id: String) = when (band.roleOf(pub)) {
+            Role.FOUNDER -> 0
+            Role.CO_FOUNDER -> 1
+            else -> if (io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, id)) 3 else 2
+        }
+        val ordered: List<MemberState?> = (listOf<MemberState?>(null) + band.members.values).sortedWith(
+            compareBy({ m -> if (m == null) rank(me.pub, me.id) else rank(m.pub, m.id) }, { m -> (m?.name ?: me.name).lowercase() }),
         )
-        band.members.values.sortedBy { it.name.lowercase() }.forEach { m ->
+        ordered.forEach { m ->
+            if (m == null) {
+                meRow()
+                return@forEach
+            }
             val role = band.roleOf(m.pub)
             val partner = io.github.fabiannxt.bandplan.data.Persons.partner(band, me, m.id)
             ListItem(
@@ -534,6 +550,9 @@ private fun BandContent(
                         when {
                             m.demosOnly -> "Computer, nur für Demos"
                             m.synced > 0 -> "Kalender geteilt ${relativeText(m.synced)}"
+                            // Verknüpftes Konto teilt den Kalender schon (z. B. Handy statt PC)
+                            partner != null && (if (partner == me.id) band.mySynced else band.members[partner]?.synced ?: 0) > 0 ->
+                                "Kalender über „${if (partner == me.id) me.name else band.members[partner]?.name}“ geteilt"
                             else -> "Kalender noch nicht geteilt"
                         } +
                             (if (io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, m.id)) " · passiv" else "") +
@@ -900,6 +919,9 @@ private fun CalendarCard(onOpen: () -> Unit) {
 @Composable
 private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings: () -> Unit) {
     val loader = rememberCalendarLoader(app) { done -> app.shareCalendar(band, done) }
+    // Verknüpftes Konto (z. B. Handy) teilt schon: hier muss nichts geteilt werden
+    val me = app.store.data.value.profile
+    val partner = me?.let { io.github.fabiannxt.bandplan.data.Persons.partner(band, it, it.id) }?.let { band.members[it] }
     var checking by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -907,8 +929,13 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
             headlineContent = { Text("Dein Kalender") },
             supportingContent = {
                 Text(
-                    if (band.mySynced > 0) "Zeiten geteilt ${relativeText(band.mySynced)}"
-                    else "Zeiten noch nicht geteilt",
+                    when {
+                        band.mySynced > 0 -> "Zeiten geteilt ${relativeText(band.mySynced)}"
+                        partner != null && partner.synced > 0 ->
+                            "Kommt von deinem verknüpften Konto „${partner.name}“ (${relativeText(partner.synced)}) – " +
+                                "hier musst du nichts teilen"
+                        else -> "Zeiten noch nicht geteilt"
+                    },
                 )
             },
             leadingContent = { Icon(Icons.Default.DateRange, contentDescription = null) },

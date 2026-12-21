@@ -822,8 +822,13 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         // Gibt es dort schon eine Playlist mit genau diesem Namen? Dann diese verbinden statt eine zweite anlegen
         val taken = fresh.myLinks.filterKeys { !it.startsWith("$listId|") }.values
             .filter { it.service == serviceId }.map { it.playlistId }.toSet()
-        val existing = svc.myPlaylists()
-            ?.firstOrNull { (id, name) -> name.trim().equals(view.title.trim(), ignoreCase = true) && id !in taken }
+        val mine = svc.myPlaylists()
+        // Mein verknüpftes Konto (z. B. PC) hat diese Setlist schon mit einer Playlist in
+        // meinem Konto verbunden? Dann genau diese nutzen (keine doppelte Playlist)
+        val partnerPid = io.github.fabiannxt.bandplan.data.Persons.partner(fresh, me, me.id)
+            ?.let { fresh.members[it]?.playlists?.get(linkKey(listId, serviceId)) }
+        val existing = mine?.firstOrNull { (id, _) -> id == partnerPid && id !in taken }
+            ?: mine?.firstOrNull { (id, name) -> name.trim().equals(view.title.trim(), ignoreCase = true) && id !in taken }
         if (existing != null) {
             store.update { d ->
                 d.copy(

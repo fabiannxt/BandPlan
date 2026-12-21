@@ -46,6 +46,11 @@ data class MemberState(
     val blends: List<BlendPart> = emptyList(),
     /** „Das bin auch ich“: Mitglieds-ID des anderen Kontos derselben Person (gilt nur gegenseitig) */
     val linkedTo: String? = null,
+    /**
+     * Verknüpfte Playlists („Setlist-ID|Dienst“ → Playlist-ID), nur gesendet, wenn ein Konto
+     * verknüpft ist – damit das andere Gerät derselben Person dieselbe Playlist nutzt statt einer zweiten.
+     */
+    val playlists: Map<String, String> = emptyMap(),
     /** Markierungen „Proberaum reserviert“: Termin-Schlüssel → Markierung. */
     val rooms: Map<String, RoomMark> = emptyMap(),
     /**

@@ -63,14 +63,14 @@ object Notifier {
                 add(Item("u:${u.id}", Kind.UPLOAD, "${nameOf(u.by)}: neue Aufnahme „$track“ in ${d.title}", d.id))
             }
             d.comments.filter { it.by != me.id && !it.deleted }.forEach { c ->
-                if (Demos.mentions(c.text, me.name)) {
+                if (io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, c.text)) {
                     add(Item("mc:${c.id}", Kind.MENTION, "${nameOf(c.by)} erwähnt dich in ${d.title}: ${c.text}", d.id))
                 } else {
                     add(Item("c:${c.id}", Kind.COMMENT, "${nameOf(c.by)} kommentiert ${d.title}: ${c.text}", d.id))
                 }
             }
             d.notes.filter { it.by != me.id && !it.deleted }.forEach { n ->
-                if (Demos.mentions(n.text, me.name)) {
+                if (io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, n.text)) {
                     add(Item("mn:${n.id}", Kind.MENTION, "${nameOf(n.by)} erwähnt dich in ${d.title}: ${n.text}", d.id))
                 } else {
                     add(Item("n:${n.id}", Kind.NOTE, "${nameOf(n.by)}: Notiz in ${d.title}: ${n.text}", d.id))

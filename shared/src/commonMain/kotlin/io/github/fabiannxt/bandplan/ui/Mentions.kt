@@ -36,17 +36,20 @@ data class Mention(val band: Band, val demo: DemoView, val by: String, val text:
 fun newMentions(data: AppData, band: Band, me: Profile, demos: List<DemoView>): List<Mention> =
     demos.flatMap { d ->
         val since = seenSince(data, d.id)
-        d.comments.filter { it.by != me.id && it.created > since && Demos.mentions(it.text, me.name) }
+        d.comments.filter { it.by != me.id && it.created > since && io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, it.text) }
             .map { Mention(band, d, it.by, it.text, it.created) } +
-            d.notes.filter { it.by != me.id && it.created > since && Demos.mentions(it.text, me.name) }
+            d.notes.filter { it.by != me.id && it.created > since && io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, it.text) }
                 .map { Mention(band, d, it.by, it.text, it.created) }
     }.sortedByDescending { it.at }
 
 /** Markierung für die Demo-Kachel: „@DICH“ (erwähnt) vor „NEU“ (etwas Neues von anderen). */
-fun demoBadge(data: AppData, me: Profile, d: DemoView): String? {
+fun demoBadge(data: AppData, me: Profile, d: DemoView, band: Band? = null): String? {
     val since = seenSince(data, d.id)
     val mentioned = (d.comments.map { Triple(it.by, it.created, it.text) } + d.notes.map { Triple(it.by, it.created, it.text) })
-        .any { (by, at, text) -> by != me.id && at > since && Demos.mentions(text, me.name) }
+        .any { (by, at, text) ->
+            by != me.id && at > since &&
+                (if (band != null) io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, text) else Demos.mentions(text, me.name))
+        }
     val n = d.newCountBy({ it != me.id }, since)
     return when {
         mentioned -> "@DICH"

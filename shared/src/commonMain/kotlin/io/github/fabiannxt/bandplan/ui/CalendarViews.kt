@@ -212,7 +212,10 @@ fun SharedCalendarScreen(
     ) {
         ModeSwitch(CalView.entries.map { it.label }, CalView.entries.indexOf(view)) { switchTo(CalView.entries[it]) }
 
-        if (band.mySynced == 0L) {
+        // Hinweis nur, wenn auch kein verknüpftes Konto (z. B. das Handy) die Zeiten teilt
+        val partnerSynced = io.github.fabiannxt.bandplan.data.Persons.partner(band, me, me.id)
+            ?.let { band.members[it]?.synced } ?: 0L
+        if (band.mySynced == 0L && partnerSynced == 0L) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                 Text(
                     "Deine eigenen Zeiten fehlen noch – lade sie unter Einstellungen → Band → „Dein Kalender“ hoch.",

@@ -250,6 +250,9 @@ data class DemoView(
 
     /** Speicherbedarf aller Dateien (jede Datei nur einmal gezählt). */
     val bytes: Long get() = uploads.map { it.file }.distinctBy { it.id }.sumOf { it.size }
+
+    /** Speicher der Audio-Notizen dieses Songs */
+    val noteBytes: Long get() = notes.mapNotNull { it.audio }.distinctBy { it.id }.sumOf { it.size }
 }
 
 object Demos {
