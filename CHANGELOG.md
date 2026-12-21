@@ -1,5 +1,23 @@
 # Änderungen
 
+## Noch nicht veröffentlicht (Zweig `feature/windows-voll`)
+
+### 18.–21.12.2026
+- **Demo-Kacheln** zeigen, wie viel in einem Song neu ist („● 3 NEU“), auf jeder Kachelfarbe gut sichtbar.
+- **iPhone eingestellt:** keine iPhone-App, -Prüfung und -Releases mehr.
+- **Audio-Notizen:** auf der Notizen-Seite eines Songs aufnehmen, mit Text versehen, abhaken.
+- **Klassisches Design** wieder wählbar (Einstellungen → Anzeige → Design). Funktionen gleich.
+- **Musik-Schnittmenge** (Setlists-Seite): Alle wählen Playlists aus Spotify oder TIDAL (auch
+  Spotify-Lieblingssongs), BandPlan bildet Listen „genau 3 Leute“, „genau 4 Leute“ … – jede als
+  Setlist übernehmbar.
+- **Passive Mitglieder:** machen alles mit, stimmen aber nicht ab und blockieren keine Probenzeiten.
+- **Konten verknüpfen** („Das bin auch ich“, z. B. Handy + PC): zählen als eine Person – eine
+  Stimme bei Proben, Termine beider Geräte im Kalender, eine Person bei der Schnittmenge und in der
+  Mitgliederzahl. Gilt erst, wenn beide Konten es wählen.
+- **Ältere Demo-Version** wird beim „aktuell machen“ nach oben geschoben statt kopiert.
+- **Responsiv:** Auf Tablets und großen PC-Fenstern steht der Inhalt mittig; das PC-Fenster lässt
+  sich frei vergrößern und verkleinern (Demo- und ganze Version).
+
 ## 0.16.7 – 18.12.2026 (Android und Windows)
 
 - **Windows: eigener Outlook-Kalender** über einen Abo-Link (nur lesen). Beim ersten „Kalender

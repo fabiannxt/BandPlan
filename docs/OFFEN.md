@@ -7,6 +7,26 @@ Stand: 18.12.2026
 
 ## Offen
 
+### Stand 21.12.2026 – Zweig `feature/windows-voll` (noch nicht in `main`, kein Release)
+
+Fertig programmiert, CI grün, **noch nicht am Gerät getestet** (die Besitzerin testet über Android
+Studio auf diesem Zweig). Danach: nach `main` zusammenführen, Version erhöhen, Release Android +
+Windows (nur auf ihr Wort).
+- Neuigkeiten an Demo-Kacheln (`demoBadge` mit Zahl, Tag in Kachel-Textfarbe).
+- iPhone komplett entfernt (iosApp, iosMain, Workflows, SideStore; Regeln angepasst).
+  UEBERGABE/ARCHITEKTUR/PRINZIPIEN erwähnen das iPhone noch – beim Release aufräumen.
+- Audio-Notizen (`DemoNote.audio`, `addAudioNote`, RecordDialog wiederverwendet).
+- Klassisches Design (`AppData.design`, `BandPlanTheme(design=)`; Demo-Kacheln in beiden Designs).
+- Musik-Schnittmenge (`Blends.kt`, `BlendScreens.kt`, oben auf der Setlists-Seite; Spotify-Scope
+  `user-library-read` neu → für Lieblingssongs einmal neu verbinden). TIDAL-Favoriten noch nicht.
+- Passive Mitglieder (`BandInfo.passive`) + verknüpfte Konten (`MemberState.linkedTo`,
+  `Persons.kt`): Abstimmungen, Kalender, Schnittmenge, Mitgliederzahl. Liste der Teilfunktionen an
+  die Besitzerin geschickt – sie entscheidet, was bleibt.
+- Demo-Version „aktuell machen“ = nach oben schieben (`DemoPart.promoted`).
+- Responsiv (`responsiveWidth`, max. 860 dp, PC-Fenster min. 360×480).
+- **Offen:** Microsoft Graph (braucht App-Registrierung der Besitzerin), Abo-Link ändern-Knopf,
+  Hinweistexte am PC.
+
 ### NÄCHSTER AUFTRAG – abgestimmt am 18.12.2026, Start ab Mo 21.12. 14:00 (Claude-Limit)
 
 Die Besitzerin hat alles freigegeben: **alles in einem Durchgang programmieren, dann EIN Release

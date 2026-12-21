@@ -475,3 +475,11 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      aktualisieren“ → kein Assistent, nur kurzer Fortschrittsbalken → BandPlan öffnet sich von
      selbst wieder, weiter in der Band angemeldet, Aufnahmen da. Daten liegen in
      `%LOCALAPPDATA%\BandPlan-Daten`.
+168. **Demo-Kacheln:** Jemand anderes kommentiert/lädt hoch → Kachel zeigt „● 1 NEU“ (auch auf orangen Kacheln lesbar), nach dem Öffnen weg.
+169. **Audio-Notiz:** Song → Notizen → „Audio-Notiz aufnehmen“ → aufnehmen, Text → erscheint mit ▶ bei allen; abhaken.
+170. **Klassisches Design:** Einstellungen → Anzeige → Design „Klassisch“ → alle Seiten bedienbar, zurück zu „TE“.
+171. **Schnittmenge:** Setlists → Musik-Schnittmenge „Neu“ (Genauigkeit) → Playlists wählen → zweites Gerät wählt auch → Listen „genau …“ → „Als Setlist“.
+172. **Passiv:** Gründer → Mitglied antippen → „Passives Mitglied“ → bei neuer Probe nicht unter „wartet“, Kalender ohne die Person.
+173. **Verknüpfen:** Handy: Mitglied „PC“ → „Das bin auch ich“; PC: Mitglied „Handy“ → dasselbe → eine Person, eine Stimme reicht, Mitgliederzahl −1.
+174. **Version hochschieben:** Spur → Verlauf → ältere Version „aktuell“ → steht oben, keine Kopie.
+175. **Responsiv:** PC-Fenster ganz schmal und ganz breit ziehen (Demos-only und ganze App) → nichts abgeschnitten, Inhalt mittig.
