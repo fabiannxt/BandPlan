@@ -1,6 +1,6 @@
 # Änderungen
 
-## Noch nicht veröffentlicht (wird 0.17.2)
+## 0.17.2 – 21.12.2026 (Android)
 
 ### 21.12.2026
 - „Neu in BandPlan“ zeigt nur noch die wichtigsten Neuerungen (höchstens 4).
