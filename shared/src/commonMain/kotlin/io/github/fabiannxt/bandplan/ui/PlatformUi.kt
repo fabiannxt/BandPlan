@@ -90,3 +90,10 @@ interface Recorder {
 
 @Composable
 expect fun rememberRecorder(): Recorder
+
+/**
+ * Am PC: Outlook-Abo-Link ändern oder trennen (öffnet das Fenster dafür). null = gibt es hier nicht
+ * (Handy: eigener Kalender) oder es ist noch kein Link eingetragen.
+ */
+@Composable
+expect fun rememberCalendarLinkEditor(): (() -> Unit)?

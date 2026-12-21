@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.17.3** (21.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
+Aktuelle Version: **0.17.4** (21.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -25,21 +25,19 @@ herunterladen und öffnen. Für Updates dasselbe mit der neuen Version.
 
 Danach: BandPlan öffnen → Profil anlegen → Einladungslink der Band antippen.
 
-**Windows-PC (nur Demos):** Auf der Release-Seite die neueste `BandPlan-….msi`
+**Windows-PC:** Auf der Release-Seite die neueste `BandPlan-….msi`
 herunterladen und öffnen. Windows warnt einmal, weil die App nicht von Microsoft
 signiert ist: **Weitere Informationen → Trotzdem ausführen**. Installiert wird ohne
 Administrator-Rechte, nur für dich; danach im Startmenü **BandPlan**. Beim ersten Start
-einen Namen für den PC wählen (z. B. „Fabian (PC)“) und die Einladung der Band einfügen –
-der PC wird ein eigenes Mitglied, nur für Demos (kein Kalender, keine Proben).
-Tonspuren (z. B. Ableton-Export als WAV) einfach ins Fenster ziehen.
-**Wichtig:** Vorher sollten alle Handys der Band mindestens Version 0.14.0 haben –
-ältere Versionen warten sonst bei Proben auf die Zustimmung des PCs.
-Updates: Ab Version 0.16.0 fragt die Windows-App von selbst (höchstens einmal am Tag), wenn es
-eine neue Version gibt, und installiert sie auf Wunsch. Sonst: neue MSI herunterladen und öffnen
-(Daten bleiben erhalten).
+einen Namen wählen und die Einladung der Band einfügen – der PC wird ein eigenes Mitglied.
+Bist du schon mit dem Handy in der Band: „Zweitgerät nur für Demos“ anhaken (kein Kalender, keine
+Proben) oder beide Konten mit „Das bin auch ich“ verknüpfen. Umschalten geht später in beide
+Richtungen (Einstellungen → Über BandPlan bzw. Startseite).
+Updates: Die Windows-App fragt von selbst, wenn es eine neue Version gibt, und installiert sie auf
+Wunsch. Sonst: neue MSI herunterladen und öffnen (Daten bleiben erhalten).
 
 **Benachrichtigungen (ab 0.15.0):** Einstellungen → Benachrichtigungen. Android fragt einmal nach
-der Erlaubnis. Manche Samsung-/Xiaomi-Handys bremsen Apps im Hintergrund: dann in den
+der Erlaubnis. Ab 0.17.4 auch für neue Songideen (abschaltbar). Manche Samsung-/Xiaomi-Handys bremsen Apps im Hintergrund: dann in den
 Android-Einstellungen bei BandPlan Akku → „Nicht eingeschränkt“ wählen.
 Am PC gibt es keine Benachrichtigungen (abgesprochen) – Neues steht in den Neuigkeiten.
 
@@ -142,15 +140,10 @@ Android-Releases und hängt die MSI daran. Am PC meldet die App das Update selbs
   Spotify-Entwicklerbereich unter **User Management** mit Namen und
   Spotify-E-Mail eintragen.
 - **Tidal:** keine Freischaltung einzelner Personen nötig.
-- **iPhone (SideStore):** kostenlos, kein Apple-Entwicklerkonto nötig. Die IPA ist
-  unsigniert; SideStore unterschreibt sie auf dem iPhone mit der Apple-ID des Mitglieds.
-  Die SideStore-Quelle liegt in `sidestore/source.json` und wird beim Release
-  automatisch aktualisiert. Die iPhone-App wird auf dem Mac von GitHub gebaut
-  (Ablauf **iPhone**; bei öffentlichem Repository kostenlos).
 - **Windows-App:** unsigniert (ein Zertifikat von Microsoft kostet jährlich Geld),
   deshalb die einmalige Warnung beim Installieren. Enthält FFmpeg (freie Software, LGPL)
   zum Umwandeln und Abspielen; es läuft nur auf dem PC. Daten liegen in
-  `%LOCALAPPDATA%\BandPlan`. Gebaut auf dem Windows-Rechner von GitHub
+  `%LOCALAPPDATA%\BandPlan-Daten`. Gebaut auf dem Windows-Rechner von GitHub
   (bei öffentlichem Repository kostenlos).
 - **Android-Entwicklerbestätigung (ab 2027 auch in Deutschland geplant):** Für
   Apps außerhalb des Play Stores gibt es ein **kostenloses Konto für begrenzte

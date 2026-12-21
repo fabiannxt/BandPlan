@@ -62,6 +62,8 @@ kotlin {
         }
         val desktopTest by getting {
             dependencies {
+                // Bildschirme ohne Fenster zeichnen (ScreensTest)
+                implementation(compose.desktop.linux_x64)
                 // Tests laufen auf Linux (GitHub): dafür die Linux-Teile von FFmpeg
                 implementation("org.bytedeco:javacpp:$javacppVersion:linux-x86_64")
                 implementation("org.bytedeco:ffmpeg:$ffmpegVersion:linux-x86_64")

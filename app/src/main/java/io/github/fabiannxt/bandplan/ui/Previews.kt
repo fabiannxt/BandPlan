@@ -178,6 +178,28 @@ private object Sample {
             "d" to MemberState(id = "d", name = "Testperson D"),
         ),
     )
+    private fun idea(id: String, title: String, note: String, tracks: List<String>) = io.github.fabiannxt.bandplan.data.DemoPart(
+        id = "idea-$id", created = now - 7_200_000, title = title, titleAt = now,
+        tracks = tracks.mapIndexed { i, t -> "$id$i" to io.github.fabiannxt.bandplan.data.TrackDef("$id$i", t, "guitar", i.toDouble(), now) }.toMap(),
+        uploads = tracks.indices.map {
+            io.github.fabiannxt.bandplan.data.TrackUpload(
+                "u$id$it", "$id$it", io.github.fabiannxt.bandplan.data.DemoFile("f$id$it", 400_000, "m4a", 21_000), now - 3_600_000, "me",
+            )
+        },
+        notes = listOf(io.github.fabiannxt.bandplan.data.DemoNote("n$id", note, by = "me", created = now, at = now)),
+    )
+    val ideas = band.copy(
+        myIdeas = listOf(
+            idea("a", "Riff in E", "Langsam gedacht, vielleicht Strophe", listOf("Riff", "Basslinie")),
+            idea("b", "Refrain-Melodie", "Gesummt", listOf("Melodie")),
+        ),
+        myDemos = io.github.fabiannxt.bandplan.data.Demos.setFinished(
+            io.github.fabiannxt.bandplan.data.Demos.create(
+                io.github.fabiannxt.bandplan.data.Demos.create(emptyList(), "d1", "Fertiger Song", now), "d2", "Song in Arbeit", now - 1,
+            ),
+            "d1", true, now,
+        ),
+    )
     private val band2 = Band(id = "b".repeat(64), name = "Jazz-Projekt", key = "")
 
     val data = AppData(
@@ -273,3 +295,28 @@ private fun JoinPreview() = Frame { JoinScreen("", Sample.data.bands, {}) {} }
 @Preview(name = "11 Einstellungen", showBackground = true, widthDp = 360, heightDp = 1000)
 @Composable
 private fun SettingsPreview() = Frame { SettingsScreen(FakeActions, Sample.data, {}) }
+
+@Preview(name = "12 Demos (Fertig / In Arbeit)", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun DemosPreview() = Frame {
+    DemosScreen(
+        FakeActions, Sample.ideas, io.github.fabiannxt.bandplan.data.Demos.merge(Sample.ideas, Sample.me), { true }, {},
+        ideas = io.github.fabiannxt.bandplan.data.Ideas.merge(Sample.ideas, Sample.me), ideasBadge = "● 2 NEU", onIdeas = {},
+    ) {}
+}
+
+@Preview(name = "13 Songideen", showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+private fun IdeasPreview() = Frame {
+    IdeasScreen(
+        FakeActions, Sample.ideas, Sample.me, io.github.fabiannxt.bandplan.data.Ideas.merge(Sample.ideas, Sample.me), { true }, {},
+    ) {}
+}
+
+@Preview(name = "14 Eine Songidee", showBackground = true, widthDp = 360, heightDp = 1000)
+@Composable
+private fun IdeaPreview() = Frame {
+    IdeaScreen(
+        FakeActions, Sample.ideas, Sample.me, io.github.fabiannxt.bandplan.data.Ideas.merge(Sample.ideas, Sample.me).first(), true, {},
+    )
+}

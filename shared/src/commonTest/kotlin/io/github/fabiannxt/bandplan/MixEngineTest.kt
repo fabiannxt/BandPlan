@@ -1,6 +1,7 @@
 package io.github.fabiannxt.bandplan
 
 import io.github.fabiannxt.bandplan.ui.MIX_RATE
+import io.github.fabiannxt.bandplan.ui.OffsetSource
 import io.github.fabiannxt.bandplan.ui.PcmMixLoop
 import io.github.fabiannxt.bandplan.ui.PcmQueue
 import io.github.fabiannxt.bandplan.ui.PcmResampler
@@ -98,6 +99,44 @@ class MixEngineTest {
         // Ganz bis zum Ende der längsten Spur
         assertEquals(MIX_RATE * 2 - MIX_RATE / 2, sink.left.size)
         assertEquals(2000L, loop.position())
+    }
+
+    @Test
+    fun versatzVerschiebtDieSpur() {
+        val buf = ShortArray(MIX_RATE * 2)
+        // 100 ms später: vorne Stille, dann der Anfang der Spur
+        val late = OffsetSource(Ramp(MIX_RATE, offset = 1, piece = MIX_RATE), 100)
+        assertEquals(1100L, late.lengthMs)
+        late.seek(0)
+        assertEquals(4410, late.read(buf, MIX_RATE))
+        assertTrue((0 until 8820).all { buf[it].toInt() == 0 })
+        late.read(buf, 10)
+        assertEquals(1, buf[0].toInt())
+        // Sprung hinter die Stille
+        late.seek(200)
+        late.read(buf, 10)
+        assertEquals(4411, buf[0].toInt())
+        // 100 ms früher: der Anfang wird übersprungen
+        val early = OffsetSource(Ramp(MIX_RATE, piece = MIX_RATE), -100)
+        assertEquals(900L, early.lengthMs)
+        early.seek(0)
+        early.read(buf, 10)
+        assertEquals(4410, buf[0].toInt())
+    }
+
+    @Test
+    fun versatzImLaufendenMischpult() {
+        val sink = Recorder()
+        var idle = 0
+        lateinit var loop: PcmMixLoop
+        loop = PcmMixLoop(listOf(OffsetSource(Ramp(MIX_RATE))), sink) { if (++idle > 20) loop.release() }
+        loop.setOffset(0, 500)
+        assertEquals(1500L, loop.lengthMs)
+        loop.play()
+        loop.run()
+        assertEquals(MIX_RATE + MIX_RATE / 2, sink.left.size)
+        assertEquals(0, sink.left[MIX_RATE / 2 - 1].toInt())
+        assertEquals(1, sink.left[MIX_RATE / 2 + 1].toInt())
     }
 
     @Test

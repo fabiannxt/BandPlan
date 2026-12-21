@@ -183,6 +183,18 @@ class CalendarReader(private val context: Context) : CalendarAccess {
         val write = canWrite()
         fun yn(b: Boolean) = if (b) "ja" else "nein"
         val out = StringBuilder("Diagnose: Android ${android.os.Build.VERSION.SDK_INT} · Lesen ${yn(read)} · Schreiben ${yn(write)}")
+        // Läuft BandPlan in einem eigenen Bereich (Arbeitsprofil, Privater Bereich, zweiter Nutzer)?
+        // Dort sieht die App die Kalender des Hauptbereichs nicht. Nur ja/nein und Anzahl, keine Namen.
+        runCatching {
+            val um = context.getSystemService(android.os.UserManager::class.java)
+            val area = when {
+                android.os.Build.VERSION.SDK_INT >= 30 && um.isManagedProfile -> "Arbeitsprofil"
+                android.os.Build.VERSION.SDK_INT >= 30 && um.isProfile -> "eigener Bereich (z. B. Privater Bereich)"
+                um.isSystemUser -> "Hauptnutzer"
+                else -> "zweiter Nutzer"
+            }
+            out.append(" · Bereich $area · Bereiche auf dem Handy ${um.userProfiles.size}")
+        }
         if (!read) return out.toString()
         // Direkt beim Kalenderspeicher nachfragen, Fehler nicht verschlucken (nur Arten/Zahlen, keine Namen)
         try {

@@ -276,6 +276,19 @@ class Confirm {
         this.detail = detail
         pending = what to { Undo.offer(undoText, ids, action) }
     }
+
+    /** Wie [delete], aber mit eigenem Knopftext (z. B. „Zusammenlegen“); [then] läuft sofort nach dem Ja. */
+    fun undoable(
+        what: String, detail: String, button: String, undoText: String, ids: Set<String>,
+        then: () -> Unit = {}, action: () -> Unit,
+    ) {
+        this.button = button
+        this.detail = detail
+        pending = what to {
+            Undo.offer(undoText, ids, action)
+            then()
+        }
+    }
 }
 
 @Composable

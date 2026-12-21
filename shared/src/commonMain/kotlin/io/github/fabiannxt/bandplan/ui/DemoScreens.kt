@@ -81,11 +81,11 @@ import io.github.fabiannxt.bandplan.data.TrackUpload
 // ───────── Hilfen ─────────
 
 
-private fun date(ms: Long) = shortDateTimeText(ms)
+internal fun date(ms: Long) = shortDateTimeText(ms)
 
 private fun megabytes(bytes: Long) = oneDecimal(bytes / 1024.0 / 1024.0) + " MB"
 
-private fun nameOf(band: Band, me: Profile, id: String) =
+internal fun nameOf(band: Band, me: Profile, id: String) =
     if (id == me.id) me.name else band.members[id]?.name ?: band.info?.formerNames?.get(id) ?: "Ehemaliges Mitglied"
 
 /** Versionsnummer innerhalb der Spur (v1 = älteste). */
@@ -156,6 +156,10 @@ fun DemosScreen(
     onBack: () -> Unit,
     /** Markierung auf der Kachel („NEU“, „@DICH“) */
     badge: (DemoView) -> String? = { null },
+    /** Songideen der Band: feste Kachel ganz oben (null = keine Kachel) */
+    ideas: List<DemoView> = emptyList(),
+    ideasBadge: String? = null,
+    onIdeas: (() -> Unit)? = null,
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
@@ -169,12 +173,22 @@ fun DemosScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     val listConfirm = rememberConfirm()
     BackHandler(enabled = selecting) { selectedIds = emptySet() }
+    // Filter nach Stand (gewünscht 21.12.2026), auf dem Gerät gemerkt
+    var hideOpen by rememberFold("demos.hideOpen", false)
+    var hideDone by rememberFold("demos.hideDone", false)
+    val shown = demos.filter { if (it.finished) !hideDone else !hideOpen }
 
     Page(
         title = selected?.title ?: if (selecting) "${selectedDemos.size} ausgewählt" else "Demos",
         onBack = if (selecting) ({ selectedIds = emptySet() }) else onBack,
         actions = {
             if (selecting) {
+                // Stand für alle ausgewählten Songs auf einmal setzen
+                val allDone = selectedDemos.all { it.finished }
+                TextButton(onClick = {
+                    app.setDemoFinished(band, selectedDemos.map { it.id }, !allDone)
+                    selectedIds = emptySet()
+                }) { Text(if (allDone) "In Arbeit" else "✓ Fertig") }
                 if (selected != null) {
                     IconButton(onClick = { renaming = true }) { Icon(Icons.Default.Edit, contentDescription = "Umbenennen") }
                 }
@@ -201,11 +215,15 @@ fun DemosScreen(
                     "zusätzlich gespeichert – alte Versionen bleiben im Verlauf („+“ → Verlauf) und lassen sich " +
                     "wiederherstellen. Mit dem Lesezeichen speichert ihr einen benannten Stand aller Spuren. " +
                     "Die Dateien werden auf dem Handy verschlüsselt, bevor sie hochgeladen werden. " +
-                    "Lange auf einen Song drücken zum Umbenennen oder Löschen (mehrere möglich). " +
+                    "Lange auf einen Song drücken zum Umbenennen, Löschen oder als „Fertig“ markieren (mehrere möglich). " +
+                    "Fertige Songs haben eine gefüllte Taste mit Haken, Songs in Arbeit nur einen Rahmen; oben " +
+                    "filterst du die Liste danach. Unter „Songideen“ ganz oben sammelt ihr kurze Schnipsel für neue Songs. " +
                     "Am Griff (≡) ziehst du einen Song an eine andere Stelle – die Reihenfolge gilt für alle.",
             )
         },
     ) {
+        // Songideen: feste Kachel, nimmt nicht am Sortieren und Filtern teil
+        if (onIdeas != null) IdeasTile(ideas, ideasBadge) { if (!selecting) onIdeas() }
         if (demos.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 48.dp),
@@ -226,13 +244,35 @@ fun DemosScreen(
         } else {
             // Beide Designs: dieselben Kacheln (Funktionen gleich: Neuigkeiten, Verschieben)
             val keys = teKeyColors()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val done = demos.count { it.finished }
+                fun show(open: Boolean, finished: Boolean) {
+                    hideOpen = !open
+                    hideDone = !finished
+                    selectedIds = emptySet()
+                }
+                FilterChip(!hideOpen && !hideDone, { show(true, true) }, { Text("Alle ${demos.size}") })
+                FilterChip(!hideOpen && hideDone, { show(true, false) }, { Text("In Arbeit ${demos.size - done}") })
+                FilterChip(hideOpen && !hideDone, { show(false, true) }, { Text("Fertig $done") })
+            }
+            if (shown.isEmpty()) {
+                Text(
+                    if (hideOpen) "Noch kein Song ist fertig. Öffne einen Song und stell ihn oben auf „Fertig“ – " +
+                        "oder drück in der Liste lange darauf."
+                    else "Alle Songs sind fertig.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+            }
             // Reihenfolge am Griff (≡) ändern – gilt für die ganze Band
             ReorderColumn(
-                items = demos,
+                items = shown,
                 key = { it.id },
                 spacing = 10.dp,
-                onMove = { list -> app.reorderDemos(band, list.map { it.id }) },
-            ) { i, d, handle ->
+                onMove = { list -> app.reorderDemos(band, Demos.mergeOrder(demos.map { it.id }, list.map { it.id })) },
+            ) { at, d, handle ->
+                // Nummer und Farbe wie in der ganzen Liste, auch wenn gefiltert ist
+                val i = if (shown.size == demos.size) at else demos.indexOfFirst { it.id == d.id }.coerceAtLeast(0)
                 val isSelected = d.id in selectedIds
                 DemoTile(
                     index = i,
@@ -247,13 +287,17 @@ fun DemosScreen(
                     handle = handle,
                 )
             }
-            StorageMeter(band, demos)
+            StorageMeter(band, demos, ideas)
         }
     }
     if (creating) {
         TitleDialog("Neuer Song", "") { title ->
             creating = false
-            if (title != null) onOpen(app.createDemo(band, title))
+            if (title != null) {
+                // Neue Songs sind „In Arbeit“ – sie sollen nicht vom Filter versteckt werden
+                hideOpen = false
+                onOpen(app.createDemo(band, title))
+            }
         }
     }
     if (renaming && selected != null) {
@@ -400,7 +444,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             }
             InfoButton(
                 "Spuren und Versionen",
-                "Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
+                "Oben stellst du ein, ob der Song noch „In Arbeit“ oder „Fertig“ ist – das sehen alle in der " +
+                    "Demo-Liste. Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
                     "Verlauf zu sehen. Die vorige Aufnahme bleibt im Verlauf. Kommentare an Aufnahmen " +
                     "stehen unter der Spur und bei den Notizen. Im „+“-Menü findest du außerdem " +
                     "Herunterladen, Name und Symbol ändern und Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
@@ -412,6 +457,11 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     ) {
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         info?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+
+        // Stand des Songs, für die ganze Band (gewünscht 21.12.2026)
+        ModeSwitch(listOf("In Arbeit", "Fertig"), if (demo.finished) 1 else 0) {
+            if ((it == 1) != demo.finished) app.setDemoFinished(band, listOf(demo.id), it == 1)
+        }
 
         // Spuren
         val te = isTeDesign
@@ -611,6 +661,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             },
                         )
                     }
+                    // Versatz (kommt aus Songideen mit): nur, wenn für diese Aufnahme einer gesetzt ist
+                    if (cur != null && cur.id in demo.offsets) OffsetRow(app, band, demo, cur)
                     // Kommentare immer sichtbar: offene ausgeklappt, erledigte zugeklappt
                     if (cur != null) {
                         TrackComments(
@@ -947,7 +999,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
 }
 
 @Composable
-private fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, onClick: () -> Unit) {
+internal fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, onClick: () -> Unit) {
     if (loading == u.id) {
         CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
         return
@@ -976,7 +1028,7 @@ private fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, onC
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PlayerBar(
+internal fun PlayerBar(
     player: DemoPlayer,
     comments: List<TrackComment> = emptyList(),
     onAdd: ((Long) -> Unit)? = null,
@@ -1028,7 +1080,7 @@ private fun PlayerBar(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TrackComments(
+internal fun TrackComments(
     comments: List<TrackComment>,
     foldKey: String,
     nameOf: (String) -> String,
@@ -1114,7 +1166,7 @@ private fun TrackComments(
 /** Name und Symbol einer Spur festlegen. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, String) -> Unit) {
+internal fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, String) -> Unit) {
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var icon by remember { mutableStateOf(initial?.icon ?: "note") }
     fun save() { if (name.isNotBlank()) onDone(name.trim(), icon) }
@@ -1155,40 +1207,85 @@ private fun TrackDialog(heading: String, initial: TrackDef?, onDone: (String?, S
     )
 }
 
+/** Aufnahmen aller [tracks] laden (mit Versatz) – im Haupt-Thread fertig; null = eine ließ sich nicht laden. */
+internal fun loadMix(
+    app: UiActions, band: Band, demo: DemoView, tracks: List<TrackDef>, done: (List<MixPlayer.Source>?) -> Unit,
+) {
+    val current = tracks.mapNotNull { t -> demo.current[t.id]?.let { t to it } }
+    if (current.isEmpty()) return done(null)
+    val sources = arrayOfNulls<MixPlayer.Source>(current.size)
+    var left = current.size
+    current.forEachIndexed { i, (t, u) ->
+        app.demoAudio(band, u.file) { path ->
+            runOnMain {
+                if (path != null) sources[i] = MixPlayer.Source(t.id, t.name, path, demo.offsets[u.id] ?: 0)
+                left--
+                if (left == 0) done(sources.filterNotNull().takeIf { it.size == current.size })
+            }
+        }
+    }
+}
+
+/**
+ * Versatz einer Aufnahme: Aufnahmen zu laufender Musik kommen am Handy verzögert an (bei Bluetooth
+ * deutlich). Nach links = früher. Wirkt im Mischpult, für alle in der Band.
+ */
+@Composable
+internal fun OffsetRow(app: UiActions, band: Band, demo: DemoView, upload: TrackUpload) {
+    val saved = demo.offsets[upload.id] ?: 0
+    var ms by remember(upload.id, saved) { mutableStateOf(saved) }
+    fun save(v: Long) {
+        ms = v.coerceIn(-Demos.MAX_OFFSET_MS, Demos.MAX_OFFSET_MS)
+        if (AudioHub.mixer.demoId == demo.id) AudioHub.mixer.setOffset(upload.trackId, ms)
+        if (ms != saved) app.setTrackOffset(band, demo.id, upload.id, ms)
+    }
+    val max = Demos.MAX_OFFSET_MS.toFloat()
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp)) {
+        Text(
+            "Versatz: " + when {
+                ms == 0L -> "keiner"
+                ms < 0 -> "${-ms} ms früher"
+                else -> "$ms ms später"
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { save(ms - 10) }) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            Slider(
+                value = ms.toFloat(),
+                onValueChange = { ms = kotlin.math.round(it / 5f).toLong() * 5 },
+                onValueChangeFinished = { save(ms) },
+                valueRange = -max..max,
+                modifier = with(SwipeGuard) { Modifier.weight(1f).blocksPageSwipe() },
+            )
+            IconButton(onClick = { save(ms + 10) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
+    }
+}
+
 /** Spuren: im TE-Design einzelne Kanäle untereinander, sonst eine gemeinsame Karte. */
 /**
  * Mischpult: spielt alle Spuren gleichzeitig. Je Spur ein Lautstärke-Regler, M (stumm)
  * und S (solo – nur Solo-Spuren sind zu hören). Läuft wie Einzel-Aufnahmen in der App weiter.
  */
 @Composable
-private fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<TrackDef>, onError: (String) -> Unit) {
+internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<TrackDef>, onError: (String) -> Unit) {
     val mixer = AudioHub.mixer
     val mine = mixer.active && mixer.demoId == demo.id
     var loading by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     fun start() {
         loading = true
-        val sources = arrayOfNulls<MixPlayer.Source>(tracks.size)
-        var left = tracks.size
-        var failed = false
-        tracks.forEachIndexed { i, t ->
-            val u = demo.current[t.id] ?: return@forEachIndexed
-            app.demoAudio(band, u.file) { path ->
-                runOnMain {
-                    if (path == null) failed = true else sources[i] = MixPlayer.Source(t.id, t.name, path)
-                    left--
-                    if (left == 0) {
-                        loading = false
-                        if (failed) {
-                            onError("Nicht alle Spuren konnten geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler"))
-                        } else {
-                            AudioHub.playMix(
-                                NowPlaying(band.id, demo.id, demo.title, "Mischpult · ${tracks.size} Spuren"),
-                                demo.id, sources.filterNotNull(),
-                            )
-                        }
-                    }
-                }
+        loadMix(app, band, demo, tracks) { sources ->
+            loading = false
+            if (sources == null) {
+                onError("Nicht alle Spuren konnten geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler"))
+            } else {
+                AudioHub.playMix(
+                    NowPlaying(band.id, demo.id, demo.title, "Mischpult · ${tracks.size} Spuren"),
+                    demo.id, sources,
+                )
             }
         }
     }
@@ -1232,7 +1329,7 @@ private fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<
                 mixer.channels.forEach { ch ->
                     // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –
                     // und hat die Datei an dieser Stelle überhaupt Ton? Ableton-Spuren sind oft still)
-                    val level = Loudness.at(ch.envelope, mixer.position)
+                    val level = Loudness.at(ch.envelope, mixer.position - ch.offset)
                     val audible = !mixer.paused && !ch.mute && ch.volume > 0.01f && (!anySolo || ch.solo) &&
                         !Loudness.silent(level)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1337,12 +1434,20 @@ private fun DemoTile(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(76.dp).clip(RoundedCornerShape(8.dp)).background(bg),
+            // Fertig = gefüllte Taste mit Haken, in Arbeit = nur der Rahmen
+            Modifier.size(76.dp).clip(RoundedCornerShape(8.dp))
+                .then(if (demo.finished) Modifier.background(bg) else Modifier.border(2.dp, bg, RoundedCornerShape(8.dp))),
             contentAlignment = Alignment.Center,
         ) {
+            val onKey = if (demo.finished) fg else fgText
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(pad2(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = fg)
-                Icon(Instruments.Mix, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+                Text(pad2(index + 1), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DotFont), color = onKey)
+                Icon(
+                    if (demo.finished) Icons.Default.Check else Instruments.Mix,
+                    contentDescription = null,
+                    tint = onKey,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
         Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1367,9 +1472,13 @@ private fun DemoTile(
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (demo.finished) TeTag("✓ FERTIG", bg, filled = true, onFill = fg) else TeTag("IN ARBEIT", fgText)
                 // In Kachel-Textfarbe gefüllt: auf jeder Tastenfarbe sichtbar (auch auf Orange)
-                if (badge != null) TeTag(badge, fgText, filled = true, onFill = bg)
+                if (badge != null) TeTag(badge, fgText, filled = true, onFill = c.surface)
                 TeTag("$filled/${demo.tracks.size} SPUREN", fgText)
                 if (demo.snapshots.isNotEmpty()) TeTag("${demo.snapshots.size} STÄNDE", fgText)
             }
@@ -1410,10 +1519,16 @@ private fun ClassicDemoTile(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(c.primaryContainer),
+                // Fertig = gefüllter Kreis, in Arbeit = nur der Rahmen
+                Modifier.size(48.dp).clip(CircleShape)
+                    .then(if (demo.finished) Modifier.background(c.primary) else Modifier.border(2.dp, c.outline, CircleShape)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("${index + 1}", style = MaterialTheme.typography.titleLarge, color = c.onPrimaryContainer)
+                Text(
+                    "${index + 1}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (demo.finished) c.onPrimary else c.onSurface,
+                )
             }
             Column(Modifier.weight(1f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1431,6 +1546,7 @@ private fun ClassicDemoTile(
                         ) { Text(sentenceCase(badge.removePrefix("● "))) }
                     }
                 }
+                TeTag(if (demo.finished) "✓ Fertig" else "In Arbeit", c.onSurface, filled = demo.finished)
                 Text(
                     demo.uploads.maxOfOrNull { it.at }?.let { "Zuletzt ${date(it)}" } ?: "Noch leer",
                     style = MaterialTheme.typography.bodySmall,
@@ -1458,14 +1574,15 @@ private fun ClassicDemoTile(
 
 /** Speicherverbrauch der Band als Pegel (kostenloser Speicher: 1 GB). */
 @Composable
-private fun StorageMeter(band: Band, demos: List<DemoView>) {
+private fun StorageMeter(band: Band, demos: List<DemoView>, ideas: List<DemoView>) {
     val c = MaterialTheme.colorScheme
     // Aufteilung nach Funktion (gewünscht 21.12.2026): Aufnahmen, Audio-Notizen, Schnittmengen-Listen
     val recordings = demos.sumOf { it.bytes }
     val notes = demos.sumOf { it.noteBytes }
     val blends = (band.myBlends + band.members.values.flatMap { it.blends })
         .filter { !it.deleted }.mapNotNull { it.file }.distinctBy { it.id }.sumOf { it.size }
-    val bytes = recordings + notes + blends
+    val ideaBytes = ideas.sumOf { it.bytes + it.noteBytes }
+    val bytes = recordings + notes + ideaBytes + blends
     val mb = bytes / 1024.0 / 1024.0
     var open by rememberFold("demos.storage", false)
     fun size(b: Long): String = when {
@@ -1505,6 +1622,7 @@ private fun StorageMeter(band: Band, demos: List<DemoView>) {
             }
             line("Demo-Aufnahmen", recordings, true)
             line("Audio-Notizen", notes, true)
+            line("Songideen", ideaBytes, true)
             line("Musik-Schnittmenge (Songlisten)", blends, true)
             Text("JE SONG", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             demos.map { it.title to it.bytes + it.noteBytes }.sortedByDescending { it.second }.forEach { (t, b) ->

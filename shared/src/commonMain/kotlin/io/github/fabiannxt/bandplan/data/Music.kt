@@ -579,7 +579,11 @@ object MusicAuth {
     /** Ergebnis einer Token-Anfrage: Token, oder [invalid] = neu anmelden nötig. */
     class Result(val token: MusicToken?, val invalid: Boolean)
 
-    private fun request(service: String, form: String, oldRefresh: String?): Result {
+    /** Weiß man sicher, dass die Erlaubnis für Lieblingssongs fehlt (Anmeldung von vor 0.17.0)? */
+    fun likesMissing(service: String, token: MusicToken): Boolean =
+        token.scope.isNotBlank() && (if (service == SPOTIFY) "user-library-read" else "collection.read") !in token.scope.split(' ')
+
+    private fun request(service: String, form: String, oldRefresh: String?, oldScope: String = ""): Result {
         return try {
             val r = Net.request(
                 "POST", tokenUrl(service), body = form.encodeToByteArray(),
@@ -591,7 +595,7 @@ object MusicAuth {
             val access = o["access_token"].str() ?: return Result(null, false)
             val refresh = o["refresh_token"].str() ?: oldRefresh ?: ""
             val expires = (o["expires_in"] as? JsonPrimitive)?.longOrNull ?: 3600
-            Result(MusicToken(access, refresh, nowMs() + (expires - 60) * 1000), false)
+            Result(MusicToken(access, refresh, nowMs() + (expires - 60) * 1000, o["scope"].str() ?: oldScope), false)
         } catch (e: Exception) {
             Result(null, false)
         }
@@ -619,5 +623,6 @@ object MusicAuth {
                 "refresh_token" to token.refresh,
             ),
             token.refresh,
+            token.scope,
         )
 }

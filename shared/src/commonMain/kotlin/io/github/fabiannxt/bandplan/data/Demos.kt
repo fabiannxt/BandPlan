@@ -156,7 +156,19 @@ data class DemoPart(
     /** Platz in der Demo-Liste (per Ziehen geändert; neueste Angabe gewinnt) */
     val position: Double = 0.0,
     val positionAt: Long = 0,
+    /** Song als „Fertig“ markiert (gewünscht 21.12.2026); sonst „In Arbeit“. Neueste Angabe gewinnt. */
+    val finished: Boolean = false,
+    val finishedAt: Long = 0,
+    /** Versatz je Aufnahme (Upload-ID → ms), für Aufnahmen zu laufender Musik; neueste Angabe gewinnt */
+    val offsets: Map<String, OffsetMark> = emptyMap(),
+    /** Nur Songideen: zusammengelegt mit dieser Idee bzw. „demo:<id>“ = in Demo umgewandelt ([Ideas]) */
+    val movedTo: String = "",
+    val movedAt: Long = 0,
 )
+
+/** Versatz einer Aufnahme: positiv = später, negativ = früher. */
+@Serializable
+data class OffsetMark(val ms: Long, val at: Long)
 
 /** Kommentar an einer Stelle einer Aufnahme, z. B. „1:23 – Bass hier zu laut“. */
 @Serializable
@@ -216,7 +228,16 @@ data class DemoView(
     val sortKey: Double = 0.0,
     /** Wann eine Version zuletzt wieder nach oben geschoben wurde (Aufnahme-ID → Zeit) */
     val promoted: Map<String, Long> = emptyMap(),
+    /** Als „Fertig“ markiert (sonst „In Arbeit“), seit wann und von wem (Mitglieds-ID) */
+    val finished: Boolean = false,
+    val finishedAt: Long = 0,
+    val finishedBy: String? = null,
+    /** Versatz je Aufnahme in ms (nur gesetzte) */
+    val offsets: Map<String, Long> = emptyMap(),
 ) {
+    /** Versatz der aktuellen Aufnahme einer Spur in ms */
+    fun offsetOf(trackId: String): Long = current[trackId]?.let { offsets[it.id] } ?: 0
+
     /** Platz in der Reihenfolge: hochgeladen oder zuletzt wieder nach oben geschoben */
     fun shownAt(u: TrackUpload) = maxOf(u.at, promoted[u.id] ?: 0)
 
@@ -296,6 +317,7 @@ object Demos {
             }.toSet()
             val promoted = ps.flatMap { it.promoted.entries }.groupBy { it.key }
                 .mapValues { (_, l) -> l.maxOf { it.value } }
+            val status = all.filter { it.third.finishedAt > 0 }.maxByOrNull { it.third.finishedAt }
             DemoView(
                 id = id,
                 title = title,
@@ -303,6 +325,11 @@ object Demos {
                 created = creator?.third?.created ?: 0,
                 tracks = tracks,
                 promoted = promoted,
+                finished = status?.third?.finished == true,
+                finishedAt = status?.third?.finishedAt ?: 0,
+                finishedBy = status?.first,
+                offsets = ps.flatMap { it.offsets.entries }.groupBy { it.key }
+                    .mapValues { (_, l) -> l.maxBy { it.value.at }.value.ms },
                 uploads = allUploads.filter { it.id !in goneUploads }
                     .sortedByDescending { maxOf(it.at, promoted[it.id] ?: 0) },
                 snapshots = ps.flatMap { it.snapshots }.distinctBy { it.id }
@@ -415,9 +442,38 @@ object Demos {
             notes = newest(a.notes, b.notes, { it.id }, { it.at }),
             comments = newest(a.comments, b.comments, { it.id }, { it.at }),
             removedUploads = b.removedUploads + a.removedUploads,
+            promoted = (a.promoted.keys + b.promoted.keys).associateWith { maxOf(a.promoted[it] ?: 0, b.promoted[it] ?: 0) },
+            finished = if (b.finishedAt > a.finishedAt) b.finished else a.finished,
+            finishedAt = maxOf(a.finishedAt, b.finishedAt),
+            offsets = (a.offsets.keys + b.offsets.keys).associateWith { k ->
+                listOfNotNull(a.offsets[k], b.offsets[k]).maxBy { it.at }
+            },
+            movedTo = if (b.movedAt > a.movedAt) b.movedTo else a.movedTo,
+            movedAt = maxOf(a.movedAt, b.movedAt),
             position = if (b.positionAt > a.positionAt) b.position else a.position,
             positionAt = maxOf(a.positionAt, b.positionAt),
         )
+    }
+
+    /** Songs als „Fertig“ bzw. wieder „In Arbeit“ markieren */
+    fun setFinished(mine: List<DemoPart>, id: String, on: Boolean, now: Long) =
+        upsert(mine, id) { it.copy(finished = on, finishedAt = now) }
+
+    /** Versatz einer Aufnahme setzen (begrenzt auf ±[MAX_OFFSET_MS]) */
+    fun setOffset(mine: List<DemoPart>, id: String, uploadId: String, ms: Long, now: Long) = upsert(mine, id) {
+        it.copy(offsets = it.offsets + (uploadId to OffsetMark(ms.coerceIn(-MAX_OFFSET_MS, MAX_OFFSET_MS), now)))
+    }
+
+    const val MAX_OFFSET_MS = 500L
+
+    /**
+     * Gefilterte Liste umsortiert: neue Gesamt-Reihenfolge. Die sichtbaren Songs ([moved], neue
+     * Reihenfolge) tauschen nur untereinander die Plätze; ausgeblendete bleiben, wo sie sind.
+     */
+    fun mergeOrder(all: List<String>, moved: List<String>): List<String> {
+        val set = moved.toSet()
+        val queue = ArrayDeque(moved.filter { it in all })
+        return all.map { if (it in set) queue.removeFirst() else it }
     }
 
     /** Neue Reihenfolge der Demo-Liste (IDs von oben nach unten) */

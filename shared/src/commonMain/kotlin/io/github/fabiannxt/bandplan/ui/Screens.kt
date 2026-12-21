@@ -254,7 +254,7 @@ fun MyCalendarScreen(app: UiActions, data: AppData, onBack: () -> Unit) {
             }
         },
     ) {
-        if (loader.denied) DeniedHint()
+        if (loader.denied) DeniedHint(app.isComputer)
         CalendarMessage(loader.message)
         if (data.ownSynced == 0L) {
             Column(
@@ -434,7 +434,18 @@ fun SettingsScreen(
             }
         }
 
-        if (foldTitle("Proben in meinen Kalender", "settings.write") {
+        // Am PC kann BandPlan nichts eintragen (nur lesen über den Abo-Link) – dort gibt es die Kalenderdatei
+        if (app.isComputer) {
+            rememberCalendarLinkEditor()?.let { edit ->
+                OutlinedButton(onClick = edit, modifier = Modifier.fillMaxWidth()) { Text("Outlook-Link ändern") }
+            }
+            Text(
+                "Feste Proben trägst du am PC über eine Datei ein: Neuigkeiten → „Als Kalenderdatei“ → " +
+                    "Datei per Doppelklick öffnen.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (foldTitle("Proben in meinen Kalender", "settings.write") {
             InfoButton(
                 "Proben eintragen",
                 "Steht eine Probe fest (alle haben zugestimmt), trägt BandPlan sie mit Titel, Ort " +
@@ -470,7 +481,8 @@ fun SettingsScreen(
             if (chooseWrite) WriteCalendarChooser(app) { chooseWrite = false }
         }
 
-        NotifySection(app, data)
+        // Am PC gibt es keine Benachrichtigungen (abgesprochen) – Neues steht in den Neuigkeiten
+        if (!app.isComputer) NotifySection(app, data)
 
         if (foldTitle("Musikdienste", "settings.music") {
             InfoButton(
@@ -497,7 +509,10 @@ fun SettingsScreen(
                                             io.github.fabiannxt.bandplan.data.MusicLimits.untilText(
                                                 io.github.fabiannxt.bandplan.data.MusicLimits.pausedUntil(id)!!,
                                             ) + " gesperrt. Bis dahin wird nicht abgeglichen."
+                                    connected && app.musicLikesMissing(id) ->
+                                        "Verbunden · Für Lieblingssongs einmal trennen und neu verbinden"
                                     connected -> "Verbunden"
+                                    id in data.musicExpired -> "Anmeldung abgelaufen – bitte neu verbinden"
                                     else -> "Nicht verbunden"
                                 },
                             )
@@ -542,7 +557,7 @@ fun SettingsScreen(
                         app.setDesign(designs[it].first)
                     }
                     Text("Hell / Dunkel", style = MaterialTheme.typography.labelLarge)
-                    val modes = listOf("system" to "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
+                    val modes = listOf("system" to if (app.isComputer) "Wie Windows" else "Wie Handy", "light" to "Hell", "dark" to "Dunkel")
                     ModeSwitch(modes.map { it.second }, modes.indexOfFirst { it.first == data.theme }) {
                         app.setTheme(modes[it].first)
                     }
@@ -587,8 +602,8 @@ fun SettingsScreen(
         if (foldTitle("Sicherung", "settings.backup") {
             InfoButton(
                 "Sicherung",
-                "Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung, " +
-                    "z. B. vor einem Handywechsel. Sie enthält die Schlüssel deiner Bands – " +
+                "Deine Daten liegen nur auf diesem ${if (app.isComputer) "Computer" else "Handy"}. Speichere ab und zu eine Sicherung, " +
+                    "z. B. vor einem Wechsel auf ein neues Gerät. Sie enthält die Schlüssel deiner Bands – " +
                     "gib sie nicht weiter.",
             )
         }) {
@@ -627,6 +642,7 @@ fun SettingsScreen(
                     colors = transparentItem(),
                 )
             }
+            if (app.isComputer) OnlyDemosSwitch(app)
             val updateMsg by io.github.fabiannxt.bandplan.data.AppUpdate.message.collectAsState()
             updateMsg?.let {
                 AlertDialog(
@@ -665,4 +681,31 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+/** Windows-App: von der ganzen App zurück zu „nur Demos“ (Zweitgerät). */
+@Composable
+private fun OnlyDemosSwitch(app: UiActions) {
+    var ask by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { ask = true }, modifier = Modifier.fillMaxWidth()) { Text("Auf diesem PC nur Demos nutzen") }
+    if (!ask) return
+    AlertDialog(
+        onDismissRequest = { ask = false },
+        title = { Text("Nur noch Demos?") },
+        text = {
+            Text(
+                "Dieser PC zeigt dann nur Demos und Songideen und zählt nicht mehr bei Proben und im Kalender. " +
+                    "Sinnvoll, wenn du schon mit dem Handy in der Band bist. Nichts wird gelöscht; zurück geht " +
+                    "es mit „Ganze App nutzen“ auf der Startseite.",
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                ask = false
+                app.store.update { d -> d.copy(profile = d.profile?.copy(demosOnly = true)) }
+                app.publish()
+            }) { Text("Nur Demos") }
+        },
+        dismissButton = { TextButton(onClick = { ask = false }) { Text("Abbrechen") } },
+    )
 }

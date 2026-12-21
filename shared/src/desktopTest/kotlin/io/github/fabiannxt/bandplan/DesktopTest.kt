@@ -184,4 +184,19 @@ class DesktopTest {
             io.github.fabiannxt.bandplan.desktop.DesktopIcs.normalize("webcal://outlook.live.com/owa/calendar/x/calendar.ics"),
         )
     }
+
+    @Test
+    fun fotoLageErkennen() {
+        // Kleinster JPEG-Kopf mit EXIF (Motorola-Reihenfolge) und Lage 6
+        fun head(orientation: Int) = byteArrayOf(
+            0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 0xe1.toByte(), 0, 34,
+            'E'.code.toByte(), 'x'.code.toByte(), 'i'.code.toByte(), 'f'.code.toByte(), 0, 0,
+            0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1,
+            0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation.toByte(), 0, 0, 0, 0, 0, 0,
+        )
+        val d = io.github.fabiannxt.bandplan.desktop.DesktopDialogs
+        assertEquals(6, d.exifOrientation(head(6)))
+        assertEquals(3, d.exifOrientation(head(3)))
+        assertEquals(1, d.exifOrientation(byteArrayOf(1, 2, 3)))
+    }
 }

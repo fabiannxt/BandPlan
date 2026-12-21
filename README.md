@@ -1,6 +1,6 @@
 # BandPlan
 
-Planungs-App für Bands (Android und iPhone; Windows-App nur für Demos).
+Planungs-App für Bands (Android und Windows).
 Findet gemeinsame Probenzeiten, ohne dass jemand sieht, *warum* du keine Zeit hast.
 
 - Kein Tracking, keine Werbung, keine Google-Dienste

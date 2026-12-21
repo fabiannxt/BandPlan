@@ -59,10 +59,18 @@ sealed interface Screen {
     data class Setlist(val id: String, val listId: String) : Screen
     data class Demos(val id: String) : Screen
     data class Demo(val id: String, val demoId: String) : Screen
+    data class Ideas(val id: String) : Screen
+    data class Idea(val id: String, val ideaId: String) : Screen
     data class DemoSheet(val id: String, val demoId: String, val sheet: String) : Screen
     data class SongSearch(val id: String, val listId: String) : Screen
     data object MyCalendar : Screen
     data object Settings : Screen
+
+    companion object {
+        /** Song oder Songidee – je nach Kennung */
+        fun song(bandId: String, demoId: String): Screen =
+            if (io.github.fabiannxt.bandplan.data.Ideas.isIdea(demoId)) Idea(bandId, demoId) else Demo(bandId, demoId)
+    }
 }
 
 @Composable
@@ -112,7 +120,12 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     if (me == null) {
         ProfileScreen(initial = null, onBack = null) { profile ->
             val (priv, pub) = Sign.newKeyPair()
-            app.store.update { it.copy(profile = profile.copy(priv = priv, pub = pub)) }
+            app.store.update { // Neu dabei: nicht gleich „Was ist neu“ zeigen, für dich ist alles neu
+                it.copy(
+                    profile = profile.copy(priv = priv, pub = pub),
+                    appNewsSeen = it.appNewsSeen.ifBlank { io.github.fabiannxt.bandplan.data.AppConfig.version },
+                )
+            }
         }
         return
     }
@@ -164,7 +177,8 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             if (data.bands.any { it.id == bandId }) {
                 app.store.update { it.copy(currentBand = bandId) }
                 stack.add(Screen.Demos(bandId))
-                stack.add(Screen.Demo(bandId, demoId))
+                if (io.github.fabiannxt.bandplan.data.Ideas.isIdea(demoId)) stack.add(Screen.Ideas(bandId))
+                stack.add(Screen.song(bandId, demoId))
             }
         } else {
             stack.add(Screen.News)
@@ -211,7 +225,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         Screen.Home -> 0
         is Screen.Shared -> 1
         is Screen.Setlists -> 2
-        is Screen.Demos -> 3
+        is Screen.Demos, is Screen.Ideas -> 3
         Screen.News -> 4
         else -> -1
     }
@@ -220,15 +234,17 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         val t = nowMs()
         data.bands.sumOf { b ->
             Proposals.views(b, me).count { Proposals.needsMyAnswer(it, t) } + newSetlists(b, me).size +
-                newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me)).size +
+                newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me) +
+                    io.github.fabiannxt.bandplan.data.Ideas.merge(b, me)).size +
+                ideaNews(data, b, me).size +
                 io.github.fabiannxt.bandplan.data.Persons.linkRequests(b, me).size +
                 io.github.fabiannxt.bandplan.data.Blends.waitingForMe(b, me).size +
                 io.github.fabiannxt.bandplan.data.IcsExport.stale(b, me, data.icsExported).size
-        }
+        } + data.musicExpired.size
     }
-    // Demos-Reiter: wie viele Songs etwas Neues haben
+    // Demos-Reiter: wie viele Songs und Ideen etwas Neues haben
     val newDemos = if (!showNav) 0 else current?.let { b ->
-        io.github.fabiannxt.bandplan.data.Demos.merge(b, me).count { demoBadge(data, me, it, b) != null }
+        (io.github.fabiannxt.bandplan.data.Demos.merge(b, me) + io.github.fabiannxt.bandplan.data.Ideas.merge(b, me)).count { demoBadge(data, me, it, b) != null }
     } ?: 0
     fun openTab(i: Int) {
         val band = current ?: return
@@ -346,7 +362,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             Screen.News -> NewsScreen(
                 app, data, ::back,
                 onSettings = { go(Screen.Settings) },
-                onOpenDemo = { band, demoId -> go(Screen.Demo(band.id, demoId)) },
+                onOpenDemo = { band, demoId -> go(Screen.song(band.id, demoId)) },
             ) { band, v, i ->
                 openProposal(band, v, i)
             }
@@ -454,12 +470,41 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     LaunchedEffect(Unit) { home() }
                     return@body
                 }
+                val ideas = io.github.fabiannxt.bandplan.data.Ideas.merge(band, me).filter { it.id !in Undo.hidden }
                 DemosScreen(
                     app, band, io.github.fabiannxt.bandplan.data.Demos.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
                     onBack = ::back,
                     badge = { d -> demoBadge(data, me, d, band) },
+                    ideas = ideas,
+                    ideasBadge = ideasBadge(data, me, ideas, band),
+                    onIdeas = { go(Screen.Ideas(band.id)) },
                 ) { demoId -> go(Screen.Demo(band.id, demoId)) }
+            }
+
+            is Screen.Ideas -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                IdeasScreen(
+                    app, band, me,
+                    io.github.fabiannxt.bandplan.data.Ideas.merge(band, me).filter { it.id !in Undo.hidden },
+                    canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
+                    onBack = ::back,
+                    badge = { d -> demoBadge(data, me, d, band) },
+                ) { ideaId -> go(Screen.Idea(band.id, ideaId)) }
+            }
+
+            is Screen.Idea -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                val idea = band?.let { io.github.fabiannxt.bandplan.data.Ideas.merge(it, me).firstOrNull { d -> d.id == screen.ideaId } }
+                if (band == null || idea == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                IdeaScreen(app, band, me, idea, canDelete = idea.creatorId == me.id || me.pub in band.admins, onBack = ::back)
             }
 
             is Screen.Demo -> {
@@ -502,10 +547,10 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     CompositionLocalProvider(LocalFolds provides remember { Folds(app::fold, app::setFold) }) {
     AudioHubTicker()
     // Kleine Abspiel-Leiste: überall, außer auf der Seite des Songs, der gerade läuft
-    val onPlayingSong = (top as? Screen.Demo)?.demoId == AudioHub.now?.demoId
+    val onPlayingSong = ((top as? Screen.Demo)?.demoId ?: (top as? Screen.Idea)?.ideaId) == AudioHub.now?.demoId
     val openPlaying: (NowPlaying) -> Unit = { n ->
         // Auf der Seite des laufenden Songs nichts tun, sonst Song öffnen
-        if (!onPlayingSong && data.bands.any { it.id == n.bandId }) go(Screen.Demo(n.bandId, n.demoId))
+        if (!onPlayingSong && data.bands.any { it.id == n.bandId }) go(Screen.song(n.bandId, n.demoId))
     }
     if (showNav) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

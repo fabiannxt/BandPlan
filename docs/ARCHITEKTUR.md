@@ -51,10 +51,10 @@ Nur quelloffen und ohne Google-Datenübertragung:
 AndroidX/Compose, kotlinx.serialization, OkHttp.
 Verschlüsselung mit dem in Android eingebauten `javax.crypto` (AES-GCM).
 
-## Gemeinsamer Teil für Android und iPhone (`shared/`)
+## Gemeinsamer Teil für Android und Windows (`shared/`)
 
-Seit dem iPhone-Umbau (Dezember 2026) liegt alles ohne Gerätebezug im Modul
-`shared` (Kotlin Multiplatform, Ziele: JVM für Android, iosArm64, iosSimulatorArm64):
+Seit Dezember 2026 liegt alles ohne Gerätebezug im Modul
+`shared` (Kotlin Multiplatform, Ziele: Android und `jvm("desktop")` für Windows):
 Datenmodell, Setlists, Demos, Proben, Rollen, Raum, Transponieren, Tabs,
 Verschlüsselung (`Crypto`), Einladungslinks, Speichern (`Store`), Abgleich (`Sync`),
 Sofort-Signal (`Realtime`), Tonspuren-Speicher (`FileStore`) und Spotify/Tidal (`Music`).
@@ -69,9 +69,8 @@ Steuerung: `AppCore` (gemeinsam) setzt `UiActions` um und bekommt Gerätefunktio
 Android-App: `BandPlanApp` erzeugt `AppCore` mit `AndroidPlatform`, `CalendarReader`, `Audio`;
 `MainActivity` zeigt `AppRoot` und steuert den Abgleich-Takt. Dazu die Vorschauen.
 Formate sind auf allen Systemen gleich; `CompatTest` prüft das gegen die alte Android-Umsetzung.
-iPhone-Krypto: `cryptography-kotlin` (Provider „optimal“ → CryptoKit/Security), nur in `iosMain`.
-`CrossPlatformTest` (commonTest) enthält feste Prüfwerte aus der Android-Krypto und läuft auf
-Android und im iPhone-Simulator (Workflow „iPhone“, Mac von GitHub, nur von Hand gestartet: „iPhone-Test“).
+`CrossPlatformTest` (commonTest) enthält feste Prüfwerte aus der Android-Krypto und läuft für
+Android und Windows.
 Die CI prüft mit `compileCommonMainKotlinMetadata`, dass im gemeinsamen Teil
 keine reinen Java-/Android-Funktionen landen.
 
@@ -153,30 +152,20 @@ keine reinen Java-/Android-Funktionen landen.
 - Probentermin direkt in den Kalender eintragen (Schreibrecht)
 - QR-Code zum Einladen
 
-## iPhone-App (`iosApp/` und `shared/src/iosMain/`)
+## Songideen (`data/Ideas.kt`, seit 21.12.2026)
 
-- `iosApp/project.yml` beschreibt das Xcode-Projekt (erzeugt mit XcodeGen auf dem Mac
-  von GitHub, nicht im Repository). `BandPlanApp.swift` ist nur der Rahmen: zeigt die
-  Compose-Oberfläche (`MainViewController`), reicht `bandplan://`-Adressen weiter und
-  meldet Vorder-/Hintergrund (`BandPlanIos.foreground/background`).
-- Der Kotlin-Teil wird beim Xcode-Bau als statisches Framework „Shared“ gebaut
-  (`embedAndSignAppleFrameworkForXcode`, kopiert auch Schriften/Bilder).
-- `ios/IosPlatform.kt`: Dateien (Application Support, von iCloud-Sicherung
-  ausgenommen), Audio-Umwandlung (AVAssetExportSession → M4A), Teilen, Adressen öffnen.
-- `ios/IosCalendar.kt`: EventKit. iOS-Kennungen (Text) werden auf feste Zahlen
-  abgebildet und in `kalender-kennungen.txt` gemerkt.
-- `ui/PlatformUi.ios.kt`: Dateiauswahl (UIDocumentPicker), Foto (PHPicker),
-  Abspielen (AVAudioPlayer), Zurück per Wischen vom linken Rand.
-- `data/NetIos.kt`: Internet über NSURLSession, Sofort-Signal über
-  NSURLSessionWebSocketTask.
-- Einstellungen (Supabase, Client-IDs, Version) erzeugt `shared/build.gradle.kts`
-  als `IosConfig` aus `gradle.properties` und `app/build.gradle.kts`.
-- Bauen/Prüfen: `iosApp/build.sh sim` (Simulator-Start), `iosApp/build.sh ipa` (Release).
+- Aufbau wie Demos (`DemoPart`), eigene Listen `Band.myIdeas` / `MemberState.ideas`; Kennung `idea-…`.
+  `Ideas.merge` ordnet die Teile zu und nutzt dann `Demos.merge`.
+- `movedTo` + `movedAt`: Ziel-Idee (Zusammenlegen) oder `demo:<id>` (umgewandelt). Beim Lesen landen
+  alle Teile einer zusammengelegten Idee beim Ziel, auch später hinzugekommene.
+- Umwandeln kopiert Aufnahmen (dieselben Dateien), Kommentare, Notizen und Versatz in den eigenen
+  Demo-Teil; beides in einem Schritt, damit keine Datei als „unbenutzt“ gilt.
+- Versatz: `DemoPart.offsets` je Aufnahme; `OffsetSource` verschiebt die Spur im Mischpult.
 
 ## Windows-App (`desktopApp/` und `shared/src/desktopMain/`)
 
-Abgesprochen 17.12.2026: Die Windows-App kann **nur Demos** (hören, hochladen, aufnehmen,
-Notizen/Kommentare/Blätter wie auf dem Handy). Der PC tritt per Einladungslink als
+Seit 18.12.2026 zeigt die Windows-App die ganze App (`AppRoot`); ein PC kann aber auch **nur Demos**
+nutzen (`DesktopRoot`: hören, hochladen, aufnehmen, Songideen, Notizen/Kommentare/Blätter). Der PC tritt per Einladungslink als
 **eigenes Mitglied** bei (z. B. „Fabian (PC)“) und kennt danach den Bandschlüssel.
 
 - `shared` hat dafür das Ziel `jvm("desktop")`. `data/` (Net, LocalFiles, Platform, Sign)
@@ -188,14 +177,14 @@ Notizen/Kommentare/Blätter wie auf dem Handy). Der PC tritt per Einladungslink 
   (`Band.calendarMembers`). In der Mitgliederliste steht „Computer, nur für Demos“.
   Ältere Handy-Versionen (bis 0.13.0) kennen das noch nicht.
 - `desktop/DesktopRoot.kt`: eigene kleine Oberfläche (Start mit Bands, Beitreten, Profil;
-  dann die gemeinsamen `DemosScreen`/`DemoScreen`/`SheetScreen`). Dateien ins Fenster
+  dann die gemeinsamen `DemosScreen`/`DemoScreen`/`SheetScreen`/`IdeasScreen`). Dateien ins Fenster
   ziehen → Dialog „Song/Spur/Notiz“ → `uploadTrack`. Esc = Zurück (`DesktopBack`).
 - `desktop/DesktopAudio.kt`: **FFmpeg** (JavaCPP `org.bytedeco:ffmpeg`, steckt in der App,
   läuft nur lokal) liest alle üblichen Formate, wandelt WAV/AIFF/FLAC und Dateien über
   20 MB in M4A (AAC 256 kbit/s) und liefert Rohdaten zum Abspielen.
   `DesktopPlayer` spielt sie über Java Sound ab (Springen = FFmpeg neu starten),
   `DesktopRecorder` nimmt über Java Sound als WAV auf.
-- `desktop/DesktopPlatform.kt`: Daten in `%LOCALAPPDATA%\BandPlan`, kein Kalender,
+- `desktop/DesktopPlatform.kt`: Daten in `%LOCALAPPDATA%\BandPlan-Daten`, Kalender nur lesend über den Outlook-Abo-Link (`DesktopIcs`),
   Teilen = Zwischenablage. Datei-Dialoge von Windows in `DesktopDialogs`.
 - `desktop/DesktopApp.kt`: Fenster, Abgleich alle 30 s und Sofort-Signal, solange offen.
   `--selbsttest DATEI` (Verschlüsselung, Ton) und `--fenstertest` (künstliche Daten,
@@ -207,8 +196,7 @@ Notizen/Kommentare/Blätter wie auf dem Handy). Der PC tritt per Einladungslink 
 
 ## Benachrichtigungen (abgesprochen 17.12.2026)
 
-- Ohne Push-Dienst: Android `NewsWorker` (WorkManager, `app/…/data/Notify.kt`) bzw. iPhone
-  `BGAppRefreshTask` (`BandPlanApp.swift`) rufen im eingestellten Abstand
+- Ohne Push-Dienst: Android `NewsWorker` (WorkManager, `app/…/data/Notify.kt`) ruft im eingestellten Abstand
   `AppCore.backgroundCheck()` auf: abgleichen, dann `Notifier` (gemeinsam) bestimmt Neues.
 - `Notifier.items` gibt jeder Neuigkeit anderer einen festen Schlüssel (z. B. `u:<Upload>`,
   `mc:<Kommentar>` für Erwähnungen, `p:<Vorschlag#Fassung>`). `AppData.notifySeen` merkt
@@ -228,5 +216,4 @@ Notizen/Kommentare/Blätter wie auf dem Handy). Der PC tritt per Einladungslink 
   `MediaSessionCompat` und `MediaStyle`-Benachrichtigung; spiegelt `AudioHub` zweimal pro
   Sekunde, Audiofokus/Kopfhörer abziehen → Pause, `onTaskRemoved` → Stopp.
   `MainActivity` startet ihn, sobald `AudioHub.now` gesetzt ist.
-- iPhone `ios/IosNowPlaying.kt`: `MPNowPlayingInfoCenter` und `MPRemoteCommandCenter`.
 - `AudioHub` hat dafür `isPlaying`, `toggle`, `seekTo`, `skip`, `tick` (ohne Oberfläche).

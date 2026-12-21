@@ -115,8 +115,8 @@ fun runDesktopApp(args: Array<String>) {
             var testStep by remember { mutableStateOf(0) }
             if (windowTest) {
                 LaunchedEffect(Unit) {
-                    // Start → Demos der Band (automatisch) → Song → Gesamt-Blatt → zurück
-                    for (step in 1..3) {
+                    // Start → Demos der Band (automatisch) → Song → zurück → Songideen → eine Idee
+                    for (step in 1..5) {
                         delay(3_000)
                         testStep = step
                     }
@@ -125,7 +125,7 @@ fun runDesktopApp(args: Array<String>) {
                     core.store.update { d -> d.copy(profile = d.profile?.copy(demosOnly = false)) }
                     delay(4_000)
                     val out = System.getProperty("bandplan.fenstertest") ?: File(DesktopPaths.data, "fenstertest.txt").path
-                    File(out).writeText("Fenster OK (Demos, Song, zurück, ganze App)\n")
+                    File(out).writeText("Fenster OK (Demos, Song, zurück, Songideen, ganze App)\n")
                     exitApplication()
                 }
             }
@@ -158,6 +158,13 @@ private fun fillTestData(core: AppCore) {
     val now = io.github.fabiannxt.bandplan.data.nowMs()
     val band = io.github.fabiannxt.bandplan.data.Band(
         id = Crypto.roomId(key), name = "Testband", key = key, founderKey = pub,
+        myIdeas = io.github.fabiannxt.bandplan.data.Ideas.create(
+            emptyList(), "idea-test", "Testriff", "t1",
+            io.github.fabiannxt.bandplan.data.TrackUpload(
+                "u1", "t1", io.github.fabiannxt.bandplan.data.DemoFile("0".repeat(32), 1000, "m4a", 5000), now, "test-pc",
+            ),
+            now,
+        ),
         myDemos = io.github.fabiannxt.bandplan.data.Demos.create(emptyList(), "test-song", "Testsong", now),
     )
     core.store.update {

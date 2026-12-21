@@ -48,6 +48,7 @@ import io.github.fabiannxt.bandplan.AppCore
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Crypto
 import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.Ideas
 import io.github.fabiannxt.bandplan.data.Sign
 import io.github.fabiannxt.bandplan.data.TrackDef
 import io.github.fabiannxt.bandplan.ui.AudioHub
@@ -68,6 +69,9 @@ import io.github.fabiannxt.bandplan.ui.Undo
 import io.github.fabiannxt.bandplan.ui.UndoHost
 import io.github.fabiannxt.bandplan.ui.responsiveWidth
 import io.github.fabiannxt.bandplan.ui.demoBadge
+import io.github.fabiannxt.bandplan.ui.IdeaScreen
+import io.github.fabiannxt.bandplan.ui.IdeasScreen
+import io.github.fabiannxt.bandplan.ui.ideasBadge
 import io.github.fabiannxt.bandplan.ui.newId
 import io.github.fabiannxt.bandplan.ui.submitOnEnter
 import java.awt.datatransfer.DataFlavor
@@ -80,6 +84,8 @@ private sealed interface DPage {
     data class Join(val text: String = "") : DPage
     data class Demos(val bandId: String) : DPage
     data class Demo(val bandId: String, val demoId: String) : DPage
+    data class IdeaList(val bandId: String) : DPage
+    data class Idea(val bandId: String, val ideaId: String) : DPage
     data class Sheet(val bandId: String, val demoId: String, val sheet: String) : DPage
 }
 
@@ -115,7 +121,12 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
             Box(Modifier.weight(1f)) {
                 ProfileScreen(initial = null, onBack = null) { profile ->
                     val (priv, pub) = Sign.newKeyPair()
-                    app.store.update { it.copy(profile = profile.copy(priv = priv, pub = pub, demosOnly = onlyDemos)) }
+                    app.store.update { it.copy(
+                            profile = profile.copy(priv = priv, pub = pub, demosOnly = onlyDemos),
+                            // Neu dabei: nicht gleich „Was ist neu“ zeigen
+                            appNewsSeen = io.github.fabiannxt.bandplan.data.AppConfig.version,
+                        )
+                    }
                 }
             }
         }
@@ -133,6 +144,8 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
         when (testStep) {
             2 -> Demos.merge(band, me).firstOrNull()?.let { go(DPage.Demo(band.id, it.id)) }
             3 -> back()
+            4 -> go(DPage.IdeaList(band.id))
+            5 -> go(DPage.Idea(band.id, "idea-test"))
         }
     }
 
@@ -141,6 +154,8 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
     val bandOfPage = when (val top = stack.last()) {
         is DPage.Demos -> top.bandId
         is DPage.Demo -> top.bandId
+        is DPage.IdeaList -> top.bandId
+        is DPage.Idea -> top.bandId
         is DPage.Sheet -> top.bandId
         else -> null
     }
@@ -178,12 +193,40 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
                     LaunchedEffect(Unit) { home() }
                     return@body
                 }
+                val ideas = Ideas.merge(band, me).filter { it.id !in Undo.hidden }
                 DemosScreen(
                     app, band, Demos.merge(band, me).filter { it.id !in Undo.hidden },
                     canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
                     onBack = ::home,
                     badge = { d -> demoBadge(data, me, d, band) },
+                    ideas = ideas,
+                    ideasBadge = ideasBadge(data, me, ideas, band),
+                    onIdeas = { go(DPage.IdeaList(band.id)) },
                 ) { demoId -> go(DPage.Demo(band.id, demoId)) }
+            }
+
+            is DPage.IdeaList -> {
+                val band = data.bands.firstOrNull { it.id == page.bandId }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                IdeasScreen(
+                    app, band, me, Ideas.merge(band, me).filter { it.id !in Undo.hidden },
+                    canDelete = { d -> d.creatorId == me.id || me.pub in band.admins },
+                    onBack = ::back,
+                    badge = { d -> demoBadge(data, me, d, band) },
+                ) { ideaId -> go(DPage.Idea(band.id, ideaId)) }
+            }
+
+            is DPage.Idea -> {
+                val band = data.bands.firstOrNull { it.id == page.bandId }
+                val idea = band?.let { Ideas.merge(it, me).firstOrNull { d -> d.id == page.ideaId } }
+                if (band == null || idea == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                IdeaScreen(app, band, me, idea, canDelete = idea.creatorId == me.id || me.pub in band.admins, onBack = ::back)
             }
 
             is DPage.Demo -> {
@@ -236,9 +279,11 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
     CompositionLocalProvider(LocalFolds provides remember { Folds(app::fold, app::setFold) }) {
         AudioHubTicker()
         val top = stack.last()
-        val onPlayingSong = (top as? DPage.Demo)?.demoId == AudioHub.now?.demoId
+        val onPlayingSong = ((top as? DPage.Demo)?.demoId ?: (top as? DPage.Idea)?.ideaId) == AudioHub.now?.demoId
         val openPlaying: (NowPlaying) -> Unit = { n ->
-            if (!onPlayingSong && data.bands.any { it.id == n.bandId }) go(DPage.Demo(n.bandId, n.demoId))
+            if (!onPlayingSong && data.bands.any { it.id == n.bandId }) {
+                go(if (Ideas.isIdea(n.demoId)) DPage.Idea(n.bandId, n.demoId) else DPage.Demo(n.bandId, n.demoId))
+            }
         }
         Box(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).fileDrop { dropped = it },

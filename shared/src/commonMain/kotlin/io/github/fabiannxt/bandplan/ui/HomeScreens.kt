@@ -146,9 +146,11 @@ fun CalendarMessage(text: String?) {
 }
 
 @Composable
-fun DeniedHint() {
+fun DeniedHint(computer: Boolean = false) {
     Text(
-        "Ohne Kalender-Zugriff geht das nicht. Du kannst ihn in den " +
+        if (computer) "Am PC brauchst du dafür den Abo-Link deines Outlook-Kalenders. Tippe noch einmal auf " +
+            "den Knopf, die Anleitung steht im Fenster."
+        else "Ohne Kalender-Zugriff geht das nicht. Du kannst ihn in den " +
             "Android-Einstellungen bei BandPlan erlauben.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
@@ -178,18 +180,20 @@ fun HomeScreen(
 ) {
     val me = data.profile ?: return
     var showGuides by remember { mutableStateOf(false) }
-    if (showGuides) {
-        GuidesDialog(app.isComputer, onTry = { t ->
-            when (t) {
-                GuideTarget.CALENDAR -> band?.let { go(Screen.Shared(it.id)) }
-                GuideTarget.SETLISTS -> band?.let { go(Screen.Setlists(it.id)) }
-                GuideTarget.DEMOS -> band?.let { go(Screen.Demos(it.id)) }
-                GuideTarget.NEWS -> go(Screen.News)
-                GuideTarget.SETTINGS -> openSettings()
-                GuideTarget.HOME -> {}
-            }
-        }) { showGuides = false }
+    fun openTarget(t: GuideTarget) {
+        when (t) {
+            GuideTarget.CALENDAR -> band?.let { go(Screen.Shared(it.id)) }
+            GuideTarget.SETLISTS -> band?.let { go(Screen.Setlists(it.id)) }
+            GuideTarget.DEMOS -> band?.let { go(Screen.Demos(it.id)) }
+            GuideTarget.IDEAS -> band?.let { go(Screen.Ideas(it.id)) }
+            GuideTarget.NEWS -> go(Screen.News)
+            GuideTarget.SETTINGS -> openSettings()
+            GuideTarget.HOME -> {}
+        }
     }
+    if (showGuides) GuidesDialog(app.isComputer, onTry = ::openTarget) { showGuides = false }
+    // Nach einem Update einmal die wichtigsten Neuerungen vorstellen (nicht über anderen Fragen)
+    else if (data.notice == null) WhatsNewDialog(app, data, ::openTarget)
     val drawer = rememberDrawerState(if (drawerOpen) DrawerValue.Open else DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     fun closeAnd(action: () -> Unit) {
@@ -964,7 +968,12 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
             trailingContent = {
                 InfoButton(
                     "Dein Kalender",
-                    "„Hochladen“ (Pfeil nach oben): BandPlan liest deinen Kalender und teilt nur " +
+                    if (app.isComputer) "„Zeiten hochladen“: BandPlan liest deinen Outlook-Kalender über den Abo-Link " +
+                        "und teilt nur deine belegten Zeiten mit „${band.title}“ – nie Titel oder Grund. Tippe " +
+                        "erneut, wenn sich dein Kalender geändert hat. Den Link änderst oder trennst du mit " +
+                        "„Outlook-Link ändern“.\n\nEintragen kann BandPlan am PC nichts: Speichere feste Proben in " +
+                        "den Neuigkeiten mit „Als Kalenderdatei“ und öffne die Datei per Doppelklick."
+                    else "„Hochladen“ (Pfeil nach oben): BandPlan liest deinen Kalender und teilt nur " +
                         "deine belegten Zeiten mit „${band.title}“ – nie Titel oder Grund. Tippe erneut, " +
                         "wenn sich dein Kalender geändert hat.\n\n" +
                         "„Aktualisieren“ (Pfeile im Kreis): BandPlan prüft deinen eigenen Kalender " +
@@ -984,7 +993,11 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
                 else Icon(Instruments.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text("  Zeiten hochladen")
             }
-            OutlinedButton(
+            // Am PC: Abo-Link ändern oder trennen; eintragen geht dort nur über die Kalenderdatei
+            rememberCalendarLinkEditor()?.let { edit ->
+                OutlinedButton(onClick = edit, modifier = Modifier.fillMaxWidth()) { Text("Outlook-Link ändern") }
+            }
+            if (!app.isComputer) OutlinedButton(
                 onClick = {
                     if (!writeOn) {
                         onSettings()
@@ -1015,7 +1028,7 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
                 Text("  Proben aktualisieren")
             }
         }
-        if (!writeOn) {
+        if (!writeOn && !app.isComputer) {
             Text(
                 "Zum Abgleichen zuerst in den Einstellungen „Proben in meinen Kalender“ einschalten.",
                 style = MaterialTheme.typography.bodySmall,
@@ -1033,7 +1046,7 @@ private fun MyShareCard(app: UiActions, band: Band, writeOn: Boolean, onSettings
         }
         if (loader.denied || loader.message != null) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                if (loader.denied) DeniedHint()
+                if (loader.denied) DeniedHint(app.isComputer)
                 CalendarMessage(loader.message)
             }
         }

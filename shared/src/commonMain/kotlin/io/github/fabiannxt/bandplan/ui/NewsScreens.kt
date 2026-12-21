@@ -93,10 +93,12 @@ fun NewsScreen(
         onBack = onBack,
         actions = {
             InfoButton(
-                "Probenvorschläge",
+                "Neuigkeiten",
                 "Jedes Mitglied kann im gemeinsamen Kalender eine Probe vorschlagen, auch " +
                     "regelmäßig wiederkehrend. Erst wenn alle zugestimmt haben, steht sie fest " +
-                    "und erscheint im Bandkalender. Lehnt jemand ab, ist der Vorschlag vom Tisch.",
+                    "und erscheint im Bandkalender. Lehnt jemand ab, ist der Vorschlag vom Tisch.\n\n" +
+                    "Hier stehen außerdem Erwähnungen, neue Songideen, neue Setlists und Hinweise, " +
+                    "wenn du etwas tun musst.",
             )
         },
     ) {
@@ -104,10 +106,16 @@ fun NewsScreen(
             band to Proposals.views(band, me).filter { Proposals.isCurrent(it.proposal, now) }
         }.filter { it.second.isNotEmpty() }
         val linker = rememberLinker(app)
+        MusicExpiredCards(app, data)
         val newLists = data.bands.flatMap { b -> newSetlists(b, me).map { b to it } }
 
         // Erwähnungen (@Name) in Kommentaren und Notizen, bis ich den Song öffne
-        val mentions = data.bands.flatMap { b -> newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me)) }
+        val mentions = data.bands.flatMap { b -> 
+            newMentions(
+                data, b, me,
+                io.github.fabiannxt.bandplan.data.Demos.merge(b, me) + io.github.fabiannxt.bandplan.data.Ideas.merge(b, me),
+            )
+        }
         mentions.forEach { m ->
             Card(
                 onClick = { onOpenDemo(m.band, m.demo.id) },
@@ -126,7 +134,31 @@ fun NewsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "Antippen öffnet den Song",
+                        if (io.github.fabiannxt.bandplan.data.Ideas.isIdea(m.demo.id)) "Antippen öffnet die Songidee" else "Antippen öffnet den Song",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        // Songideen: neue Ideen und neue Spuren anderer, bis ich sie öffne
+        val ideas = data.bands.flatMap { b -> ideaNews(data, b, me) }
+        ideas.forEach { n ->
+            Card(
+                onClick = { onOpenDemo(n.band, n.idea.id) },
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        n.text + if (data.bands.size > 1) " · ${n.band.title}" else "",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(n.idea.title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Antippen öffnet die Songidee",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -236,7 +268,7 @@ fun NewsScreen(
             }
         }
 
-        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty() && staleIcs.isEmpty()) {
+        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && ideas.isEmpty() && data.musicExpired.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty() && staleIcs.isEmpty()) {
             Text(
                 "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
                 textAlign = TextAlign.Center,
