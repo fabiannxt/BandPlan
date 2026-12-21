@@ -7,18 +7,18 @@ Zum Start eines neuen Chats einfügen:
 
 ## Stand
 
-- **0.17.3** ist für Android und Windows veröffentlicht.
+- **0.17.4** ist für Android und Windows veröffentlicht.
 - Das iPhone ist eingestellt. Es gibt nur noch Android und Windows, beide immer mit denselben
   Funktionen; was beide gemeinsam haben, liegt in `shared/`.
-- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.4** gesetzt werden
-  (versionCode 31). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
+- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.5** gesetzt werden
+  (versionCode 32). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
 
 ## Wichtige Dateien
 
 - Regeln: `CLAUDE.md`; ausführlich in `docs/PRINZIPIEN.md`.
 - Offene Punkte und verworfene Ideen: `docs/OFFEN.md`.
 - Release-Anleitung: `docs/UEBERGABE.md`. Testschritte: `docs/TESTSCHRITTE.md`
-  (zuletzt Nr. 177).
+  (zuletzt Nr. 189).
 - „Neu in BandPlan“: `shared/.../data/AppNews.kt`. Angezeigt wird nur Wichtigkeit 3,
   höchstens 4 Einträge.
 - „Funktionen kennenlernen“ (der ⓘ-Knopf): `shared/.../ui/Guides.kt`. Jede neue Funktion
@@ -30,6 +30,8 @@ Zum Start eines neuen Chats einfügen:
   - Windows: `desktop/DesktopUpdater.kt`.
 - Kernlogik: `AppCore.kt`.
 - Datenmodell: `data/Model.kt`.
+- Songideen: `data/Ideas.kt` mit `ui/IdeaScreens.kt`.
+- Hinweise und Vorstellung nach Updates: `ui/Hints.kt`.
 - Musik-Schnittmenge: `data/Blends.kt` mit `ui/BlendScreens.kt`.
 - Verknüpfte Konten und passive Mitglieder: `data/Persons.kt`.
 
@@ -50,10 +52,6 @@ Zum Start eines neuen Chats einfügen:
 - `gh release view` geht in dieser Umgebung nicht, stattdessen
   `gh api repos/fabiannxt/BandPlan/releases/tags/vX.Y.Z`.
 
-## Wartet auf ihr Ok
+## Wartet
 
-- Nach einem Update von selbst eine kurze Vorstellung der neuen Funktionen zeigen
-  (Seiten mit „Ausprobieren“).
-- Hinweis „Spotify/TIDAL neu verbinden“, wenn die Anmeldung abläuft.
-- Pauls Kalender (0 Kalender auf dem Pixel, Android 17): Die Diagnose soll erweitert werden;
-  vermutlich liegt es an unterschiedlichen Profilen.
+- Vorschläge und offene Rückmeldungen (Paul, Windows-Spurname): siehe `docs/OFFEN.md`.

@@ -1,0 +1,123 @@
+package io.github.fabiannxt.bandplan
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.BlendPart
+import io.github.fabiannxt.bandplan.data.Blends
+import io.github.fabiannxt.bandplan.data.CoreConfig
+import io.github.fabiannxt.bandplan.data.DemoFile
+import io.github.fabiannxt.bandplan.data.DemoNote
+import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.Ideas
+import io.github.fabiannxt.bandplan.data.MemberState
+import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.Setlists
+import io.github.fabiannxt.bandplan.data.SongInfo
+import io.github.fabiannxt.bandplan.data.TrackComment
+import io.github.fabiannxt.bandplan.data.TrackDef
+import io.github.fabiannxt.bandplan.data.TrackUpload
+import io.github.fabiannxt.bandplan.desktop.DesktopPlatform
+import io.github.fabiannxt.bandplan.ui.BandPlanTheme
+import io.github.fabiannxt.bandplan.ui.DemoScreen
+import io.github.fabiannxt.bandplan.ui.DemosScreen
+import io.github.fabiannxt.bandplan.ui.IdeaScreen
+import io.github.fabiannxt.bandplan.ui.IdeasScreen
+import io.github.fabiannxt.bandplan.ui.SetlistScreen
+import io.github.fabiannxt.bandplan.ui.SetlistsScreen
+import org.jetbrains.skia.EncodedImageFormat
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Zeichnet wichtige Bildschirme ohne Fenster, in beiden Designs: Sie dürfen nicht abstürzen.
+ * Alle Daten sind künstlich. Die Bilder liegen danach in `shared/build/bilder`.
+ */
+class ScreensTest {
+    private val me = Profile("a", "Anna")
+    private val now = 1_790_000_000_000
+
+    private fun up(id: String, track: String, by: String) = TrackUpload(id, track, DemoFile("f$id", 900_000, "m4a", 21_000), now, by)
+
+    private val band: Band = run {
+        var ideas = Ideas.create(
+            emptyList(), "idea-1", "Riff in E", "t1", up("u1", "t1", "a"), now,
+            listOf(DemoNote("n1", "Langsam gedacht, vielleicht als Strophe", by = "a", created = now, at = now)),
+        )
+        ideas = Demos.setOffset(ideas, "idea-1", "u2", -120, now)
+        ideas = Demos.saveComment(ideas, "idea-1", TrackComment("c1", "u1", 4_000, "Hier noch mal wiederholen", "b", now, now))
+        val theirs = Demos.addUpload(Demos.setTrack(emptyList(), "idea-1", TrackDef("t2", "Basslinie", "bass", now / 1000.0 + 1, now)), "idea-1", up("u2", "t2", "b"))
+        var demos = Demos.create(emptyList(), "d1", "Fertiger Song", now)
+        demos = Demos.addUpload(Demos.setFinished(demos, "d1", true, now), "d1", up("u3", Demos.MIX, "a"))
+        demos = Demos.create(Demos.create(demos, "d2", "Noch in Arbeit", now - 2_000), "d3", "Auch noch nicht fertig", now - 4_000)
+        demos = Demos.setFinished(Demos.create(demos, "d4", "Zweiter fertiger Song", now - 6_000), "d4", true, now)
+        val songs = listOf(
+            SongInfo("spotify:1", "Ein ziemlich langer Songtitel, der früher abgeschnitten war", "Die Beispielband & Gäste", 201_000, spotifyId = "1"),
+            SongInfo("spotify:2", "Kurz", "Solo", 180_000, spotifyId = "2"),
+            SongInfo("demo:d1", "Fertiger Song", "Eigener Song"),
+        )
+        var lists = Setlists.create(emptyList(), "l1", "Sommerfest", now)
+        songs.forEachIndexed { i, s -> lists = Setlists.addSong(lists, "l1", s, i + 1.0, now) }
+        val lines = Blends.packAll(songs.take(2))
+        Band(
+            id = "x", name = "Testband", key = "", myDemos = demos, myIdeas = ideas, mySetlists = lists,
+            myBlends = Blends.start(emptyList(), "b1", "Coversongs", 2, now).map { it.copy(joined = true, songs = lines) },
+            members = mapOf(
+                "b" to MemberState("b", "Ben", ideas = theirs, blends = listOf(BlendPart("b1", joined = true, songs = lines))),
+                "c" to MemberState("c", "Clara"),
+            ),
+        )
+    }
+
+    private fun draw(name: String, dark: Boolean, design: String, height: Int, content: @Composable () -> Unit) {
+        val scene = ImageComposeScene(400, height, Density(1f)) {
+            BandPlanTheme(mode = if (dark) "dark" else "light", design = design) { content() }
+        }
+        try {
+            // Mehrmals, bis Schriften geladen und Effekte gelaufen sind
+            var image = scene.render(0)
+            for (i in 1..5) {
+                Thread.sleep(60)
+                image = scene.render(i * 100_000_000L)
+            }
+            val bytes = image.encodeToData(EncodedImageFormat.JPEG, 60)!!.bytes
+            assertTrue(bytes.size > 2_000, "$name ist leer")
+            File("build/bilder").apply { mkdirs() }.resolve("$name.jpg").writeBytes(bytes)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun bildschirmeZeichnen() {
+        System.setProperty("java.awt.headless", "true")
+        if (System.getProperty("bandplan.data") == null) {
+            System.setProperty("bandplan.data", Files.createTempDirectory("bandplan-bilder").toString())
+        }
+        val app = AppCore(
+            DesktopPlatform,
+            CoreConfig("https://offline.invalid", "", "", "", "bandplan", "0.0.0", isTestApp = false, isComputer = true),
+        )
+        app.store.update { it.copy(profile = me, bands = listOf(band)) }
+        val demos = Demos.merge(band, me)
+        val ideas = Ideas.merge(band, me)
+        for (design in listOf("te", "classic")) {
+            val dark = design == "classic"
+            draw("demos-$design", dark, design, 900) {
+                DemosScreen(app, band, demos, { true }, {}, badge = { if (it.id == "d2") "● 3 NEU" else null }, ideas = ideas, ideasBadge = "● 2 NEU", onIdeas = {}) {}
+            }
+            draw("ideen-$design", dark, design, 420) { IdeasScreen(app, band, me, ideas, { true }, {}, badge = { "● 1 NEU" }) {} }
+            draw("idee-$design", dark, design, 1000) { IdeaScreen(app, band, me, ideas.single(), true, {}) }
+            draw("song-$design", dark, design, 700) { DemoScreen(app, band, me, demos.first { it.id == "d1" }, {}) {} }
+            draw("setlist-$design", dark, design, 700) {
+                SetlistScreen(app, band, Setlists.merge(band, me).single(), emptyMap(), {}, {}, demos) {}
+            }
+            draw("setlists-$design", dark, design, 700) {
+                SetlistsScreen(app, band, Setlists.merge(band, me), { true }, {}, me) {}
+            }
+        }
+    }
+}

@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.text.font.FontWeight
@@ -128,6 +129,70 @@ fun LinkButtons(app: UiActions, linked: Set<String>, onSettings: () -> Unit, onL
     }
 }
 
+/**
+ * Tipp aufs Cover: Song in Spotify/Tidal öffnen, in der verknüpften Playlist der Liste (falls es
+ * eine gibt). Sind beide Dienste verbunden, wird gefragt – außer die Wahl ist gemerkt.
+ */
+@Composable
+fun rememberSongPlayer(app: UiActions, band: Band): (listId: String, song: SongInfo) -> Unit {
+    /** Cover angetippt und beide Dienste verbunden → fragen, wo abgespielt wird. */
+    var choosing by remember { mutableStateOf<Pair<String, SongInfo>?>(null) }
+    val playable = MusicServices.filter { app.musicConnected(it.first) }
+    choosing?.let { (listId, song) ->
+        var keep by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { choosing = null },
+            title = { Text("Abspielen in …") },
+            text = {
+                Column {
+                    Text(song.title)
+                    Row(
+                        Modifier
+                            .padding(top = 12.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { keep = !keep },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = keep, onCheckedChange = { keep = it })
+                        Text("Diese Entscheidung merken")
+                    }
+                    if (keep) {
+                        Text(
+                            "Ändern kannst du das in den Einstellungen unter „Musikdienste“.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Row {
+                    playable.forEach { (id, name) ->
+                        TextButton(onClick = {
+                            choosing = null
+                            if (keep) app.setPlayService(id)
+                            app.playSong(band, listId, song, id)
+                        }) { Text(name) }
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { choosing = null }) { Text("Abbrechen") } },
+        )
+    }
+    return { listId, song ->
+        when {
+            song.key.startsWith("manual:") -> Unit
+            playable.isEmpty() -> app.store.update {
+                it.copy(notice = "Verbinde zuerst Spotify oder Tidal (Einstellungen → Musikdienste), dann öffnet ein Tipp aufs Cover den Song.")
+            }
+            playable.size == 1 -> app.playSong(band, listId, song, playable.single().first)
+            // Gemerkte Wahl (änderbar in den Einstellungen unter „Musikdienste“)
+            playable.any { it.first == app.playService() } -> app.playSong(band, listId, song, app.playService())
+            else -> choosing = listId to song
+        }
+    }
+}
+
 // ───────────────────────── Übersicht ─────────────────────────
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -142,6 +207,7 @@ fun SetlistsScreen(
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
+    var startingBlend by remember { mutableStateOf(false) }
     /** Lang gedrückte Listen (Mehrfachauswahl): oben erscheinen Umbenennen (nur bei einer) und Löschen. */
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     val selectedLists = lists.filter { it.id in selectedIds }
@@ -179,7 +245,22 @@ fun SetlistsScreen(
                 }
                 return@Page
             }
-            IconButton(onClick = { creating = true }) { Icon(Icons.Default.Add, contentDescription = "Neue Liste") }
+            Box {
+                var menu by remember { mutableStateOf(false) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Default.Add, contentDescription = "Neu anlegen") }
+                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Neue Liste") },
+                        onClick = { menu = false; creating = true },
+                    )
+                    if (me != null) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Neue Musik-Schnittmenge") },
+                            onClick = { menu = false; startingBlend = true },
+                        )
+                    }
+                }
+            }
             InfoButton(
                 "Setlists",
                 "Hier plant ihr Setlists und Songs, die ihr spielen könntet. Lange auf eine Liste " +
@@ -187,7 +268,10 @@ fun SetlistsScreen(
                     "Listen anlegen und Songs hinzufügen, entfernen oder umsortieren. Löschen dürfen " +
                     "nur, wer die Liste angelegt hat, Gründer und Co-Gründer. Jede Liste kann jedes " +
                     "Mitglied als eigene Playlist in Spotify oder Tidal übernehmen – Änderungen " +
-                    "werden in beide Richtungen abgeglichen, solange BandPlan offen ist.",
+                    "werden in beide Richtungen abgeglichen, solange BandPlan offen ist.\n\n" +
+                    "„+“ → „Neue Musik-Schnittmenge“: Alle wählen Playlists aus Spotify oder Tidal, und BandPlan " +
+                    "findet die Songs, die mehrere von euch haben. Die Karte oben zeigt, wer schon gewählt hat. " +
+                    "Ein Tipp auf ein Cover öffnet den Song in Spotify bzw. Tidal.",
             )
         },
     ) {
@@ -214,7 +298,10 @@ fun SetlistsScreen(
             }
         }
         // Musik-Schnittmenge (Spotify/TIDAL) oben
-        if (me != null) BlendSection(app, band, me)
+        if (me != null) {
+            MusicExpiredCards(app, app.store.data.collectAsState().value)
+            BlendSection(app, band, me, startingBlend) { startingBlend = false }
+        }
         if (lists.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 48.dp),
@@ -467,8 +554,7 @@ fun SetlistScreen(
             }
         }
     }
-    /** Cover angetippt und beide Dienste verbunden → fragen, wo abgespielt wird. */
-    var choosing by remember { mutableStateOf<SongInfo?>(null) }
+    val playSong = rememberSongPlayer(app, band)
     var checking by remember { mutableStateOf(false) }
     var checkResult by remember { mutableStateOf<String?>(null) }
     // Solange diese Liste offen ist, wird sie öfter abgeglichen
@@ -477,17 +563,6 @@ fun SetlistScreen(
         onDispose { app.setOpenList(null) }
     }
     val linker = rememberLinker(app)
-    val playable = MusicServices.filter { app.musicConnected(it.first) }
-    fun play(song: SongInfo) {
-        when {
-            song.key.startsWith("manual:") || playable.isEmpty() -> Unit
-            playable.size == 1 -> app.playSong(band, list.id, song, playable.single().first)
-            // Gemerkte Wahl (änderbar in den Einstellungen unter „Musikdienste“)
-            playable.any { it.first == app.playService() } -> app.playSong(band, list.id, song, app.playService())
-            else -> choosing = song
-        }
-    }
-
     Page(title = list.title, onBack = onBack) {
         Card(
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -561,8 +636,11 @@ fun SetlistScreen(
                                 .background(MaterialTheme.colorScheme.outlineVariant),
                         )
                     }
-                    ListItem(
-                        leadingContent = {
+                    // Oben Nummer, Cover und Tasten, darunter Titel und Interpret in voller Breite
+                    // (gewünscht 21.12.2026, vorher kaum lesbar)
+                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (isTeDesign) {
                                     Text(
@@ -607,38 +685,11 @@ fun SetlistScreen(
                                             )
                                         }
                                     }
-                                } else Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable { play(song) }) {
+                                } else Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable { playSong(list.id, song) }) {
                                     Cover(song.coverUrl)
                                 }
                             }
-                        },
-                        headlineContent = {
-                            val demoTitle = song.demoId?.let { id -> demos.firstOrNull { it.id == id }?.title }
-                            Text(demoTitle ?: song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        supportingContent = {
-                            if (song.demoId != null) {
-                                val has = demos.firstOrNull { it.id == song.demoId }?.current?.get(io.github.fabiannxt.bandplan.data.Demos.MIX) != null
-                                Text(
-                                    if (has) "EIGENER SONG · MASTER" else "EIGENER SONG · NOCH KEINE MASTER-AUFNAHME",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                )
-                            } else if (isTeDesign) Text(
-                                listOf(song.artist.uppercase(), if (song.durationMs > 0) duration(song.durationMs) else "")
-                                    .filter { it.isNotBlank() }.joinToString(" · "),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            ) else Text(
-                                listOf(song.artist, if (song.durationMs > 0) duration(song.durationMs) else "")
-                                    .filter { it.isNotBlank() }.joinToString(" · "),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        trailingContent = {
+                            }
                             Row {
                                 IconButton(
                                     onClick = {
@@ -660,55 +711,42 @@ fun SetlistScreen(
                                     Icon(Icons.Default.Close, contentDescription = "Entfernen")
                                 }
                             }
-                        },
-                        colors = transparentItem(),
-                    )
+                        }
+                        Column(Modifier.padding(end = 12.dp, top = 4.dp)) {
+                            val demoTitle = song.demoId?.let { id -> demos.firstOrNull { it.id == id }?.title }
+                            Text(
+                                demoTitle ?: song.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (song.demoId != null) {
+                                val has = demos.firstOrNull { it.id == song.demoId }?.current?.get(io.github.fabiannxt.bandplan.data.Demos.MIX) != null
+                                Text(
+                                    if (has) "EIGENER SONG · MASTER" else "EIGENER SONG · NOCH KEINE MASTER-AUFNAHME",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                )
+                            } else if (isTeDesign) Text(
+                                listOf(song.artist.uppercase(), if (song.durationMs > 0) duration(song.durationMs) else "")
+                                    .filter { it.isNotBlank() }.joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            ) else Text(
+                                listOf(song.artist, if (song.durationMs > 0) duration(song.durationMs) else "")
+                                    .filter { it.isNotBlank() }.joinToString(" · "),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 
-    choosing?.let { song ->
-        var keep by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { choosing = null },
-            title = { Text("Abspielen in …") },
-            text = {
-                Column {
-                    Text(song.title)
-                    Row(
-                        Modifier
-                            .padding(top = 12.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { keep = !keep },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.material3.Checkbox(checked = keep, onCheckedChange = { keep = it })
-                        Text("Diese Entscheidung merken")
-                    }
-                    if (keep) {
-                        Text(
-                            "Ändern kannst du das in den Einstellungen unter „Musikdienste“.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Row {
-                    playable.forEach { (id, name) ->
-                        TextButton(onClick = {
-                            choosing = null
-                            if (keep) app.setPlayService(id)
-                            app.playSong(band, list.id, song, id)
-                        }) { Text(name) }
-                    }
-                }
-            },
-            dismissButton = { TextButton(onClick = { choosing = null }) { Text("Abbrechen") } },
-        )
-    }
     removing?.let { song ->
         AlertDialog(
             onDismissRequest = { removing = null },

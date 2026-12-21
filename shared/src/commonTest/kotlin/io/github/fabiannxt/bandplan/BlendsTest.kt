@@ -42,6 +42,45 @@ class BlendsTest {
     }
 }
 
+class BlendCoverTest {
+    private fun s(t: String, cover: String?) = SongInfo("k:$t", t, "X", durationMs = 1000, isrc = "I$t", spotifyId = "s$t", coverUrl = cover)
+
+    private fun view(lines: List<String>) = Blends.merge(
+        Band(id = "r", name = "B", key = "k", myBlends = Blends.start(emptyList(), "b", "C", 2, 1).map { it.copy(joined = true, songs = lines) }),
+        Profile("a", "A"),
+    ).single().songs.single()
+
+    @Test
+    fun coverKommtMit() {
+        val song = view(Blends.packAll(listOf(s("Eins", "https://i.scdn.co/1"))))
+        assertEquals("https://i.scdn.co/1", song.coverUrl)
+        assertEquals(1000, song.durationMs)
+        assertEquals("IEins", Blends.songInfo(song).isrc)
+    }
+
+    @Test
+    fun alteListenWerdenErgaenzt() {
+        val old = listOf("Eins\tX\tsEins\t")
+        assertEquals(true, Blends.withoutDetails(old))
+        assertEquals(null, view(old).coverUrl)
+        // Neue Songs der Playlist kommen dabei nicht dazu
+        val new = Blends.addDetails(old, listOf(s("Eins", "https://i.scdn.co/1"), s("Zwei", "https://i.scdn.co/2")))
+        assertEquals(1, new.size)
+        assertEquals(false, Blends.withoutDetails(new))
+        assertEquals("https://i.scdn.co/1", view(new).coverUrl)
+    }
+
+    @Test
+    fun coverInSetlistNurEinmalErgaenzen() {
+        val sl = io.github.fabiannxt.bandplan.data.Setlists
+        val mine = sl.addSong(sl.create(emptyList(), "l", "L", 1), "l", s("Eins", null), 1.0, 1)
+        val once = sl.addCover(mine, "l", s("Eins", "https://i.scdn.co/1"))
+        assertEquals("https://i.scdn.co/1", once.single().songs.values.single().song.coverUrl)
+        assertEquals(once, sl.addCover(once, "l", s("Eins", "https://i.scdn.co/9")))
+        assertEquals(mine, sl.addCover(mine, "anders", s("Eins", "https://i.scdn.co/1")))
+    }
+}
+
 /** Verknüpfte Konten und passive Mitglieder (künstliche Daten). */
 class PersonsTest {
     private val me = io.github.fabiannxt.bandplan.data.Profile("a", "Anna")

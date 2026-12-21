@@ -64,6 +64,16 @@ object AudioHub {
         mixer.load(demoId, tracks)
     }
 
+    /**
+     * Mischpult laden, aber noch nicht starten – zum Aufnehmen, während die vorhandenen Spuren
+     * laufen. [onReady]: true = bereit ([toggle] startet), false = ließ sich nicht öffnen.
+     */
+    internal fun prepareMix(info: NowPlaying, demoId: String, tracks: List<MixPlayer.Source>, onReady: (Boolean) -> Unit) {
+        player.stop()
+        now = info
+        mixer.load(demoId, tracks, autoPlay = false, onReady = onReady)
+    }
+
     /** Läuft gerade das Mischpult (statt einer einzelnen Aufnahme)? */
     internal val mixing: Boolean get() = mixer.active
 
@@ -140,9 +150,12 @@ internal fun AudioHubTicker() {
  */
 internal class MixPlayer {
     /** Eine Spur fürs Mischpult: Kennung, Name, Datei */
-    data class Source(val trackId: String, val name: String, val path: String)
+    data class Source(val trackId: String, val name: String, val path: String, val offsetMs: Long = 0)
 
-    class Channel(val trackId: String, val name: String) {
+    class Channel(val trackId: String, val name: String, offsetMs: Long = 0) {
+        /** Versatz in ms (positiv = später) */
+        var offset by mutableStateOf(offsetMs)
+            internal set
         var volume by mutableStateOf(1f)
         var mute by mutableStateOf(false)
         var solo by mutableStateOf(false)
@@ -173,11 +186,11 @@ internal class MixPlayer {
     var demoId: String? = null
         private set
 
-    fun load(demoId: String, sources: List<Source>) {
+    fun load(demoId: String, sources: List<Source>, autoPlay: Boolean = true, onReady: ((Boolean) -> Unit)? = null) {
         stop()
         this.demoId = demoId
         active = true
-        val chans = sources.map { Channel(it.trackId, it.name) }
+        val chans = sources.map { Channel(it.trackId, it.name, it.offsetMs) }
         channels = chans
         sources.forEachIndexed { i, src ->
             val ch = chans[i]
@@ -189,14 +202,29 @@ internal class MixPlayer {
         val e = MixEngine()
         engine = e
         applyVolumes()
-        e.load(sources.map { it.path }) { lengths ->
-            if (channels !== chans || engine !== e) return@load
+        e.load(sources.map { it.path }, sources.map { it.offsetMs }) { lengths ->
+            if (channels !== chans || engine !== e) {
+                onReady?.invoke(false)
+                return@load
+            }
             chans.forEachIndexed { i, ch -> ch.length = lengths.getOrElse(i) { 0L } }
-            begin()
+            begin(autoPlay)
+            onReady?.invoke(ready)
         }
     }
 
-    private fun begin() {
+    /** Versatz einer Spur ändern (sofort zu hören, falls das Mischpult gerade läuft). */
+    fun setOffset(trackId: String, ms: Long) {
+        val i = channels.indexOfFirst { it.trackId == trackId }
+        val ch = channels.getOrNull(i) ?: return
+        if (ch.offset == ms) return
+        if (ch.length > 0) ch.length = maxOf(0, ch.length - ch.offset + ms)
+        ch.offset = ms
+        engine?.setOffset(i, ms)
+        if (ready) length = channels.maxOfOrNull { it.length } ?: 0
+    }
+
+    private fun begin(autoPlay: Boolean) {
         length = channels.maxOfOrNull { it.length } ?: 0
         if (length <= 0) {
             // Keine Spur ließ sich öffnen
@@ -204,10 +232,10 @@ internal class MixPlayer {
             return
         }
         ready = true
-        paused = false
+        paused = !autoPlay
         position = 0
         applyVolumes()
-        engine?.play()
+        if (autoPlay) engine?.play()
     }
 
     fun toggle() {

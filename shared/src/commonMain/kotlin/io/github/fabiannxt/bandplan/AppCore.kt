@@ -26,6 +26,11 @@ import io.github.fabiannxt.bandplan.data.CalendarInfo
 import io.github.fabiannxt.bandplan.data.FreeTime
 import io.github.fabiannxt.bandplan.data.OwnEvent
 import io.github.fabiannxt.bandplan.data.Draft
+import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.DemoPart
+import io.github.fabiannxt.bandplan.data.DemoView
+import io.github.fabiannxt.bandplan.data.Ideas
+import io.github.fabiannxt.bandplan.data.Persons
 import io.github.fabiannxt.bandplan.data.MusicAuth
 import io.github.fabiannxt.bandplan.data.MusicService
 import io.github.fabiannxt.bandplan.data.PendingAuth
@@ -172,16 +177,19 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         // Seine Demo-Beiträge übernehmen, damit Songs und Aufnahmen für alle bleiben
         val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
         val gone = fresh.members.values.firstOrNull { it.pub == memberPub }
-        if (gone != null && gone.demos.isNotEmpty()) {
+        if (gone != null && (gone.demos.isNotEmpty() || gone.ideas.isNotEmpty())) {
             store.update { d ->
                 d.copy(bands = d.bands.map {
-                    if (it.id == band.id) it.copy(myDemos = io.github.fabiannxt.bandplan.data.Demos.adopt(it.myDemos, gone.demos, gone.id)) else it
+                    if (it.id != band.id) it else it.copy(
+                        myDemos = Demos.adopt(it.myDemos, gone.demos, gone.id),
+                        myIdeas = Demos.adopt(it.myIdeas, gone.ideas, gone.id),
+                    )
                 })
             }
         }
         worker.execute {
             // Erst die übernommenen Beiträge hochladen, dann entfernen – so fehlt nie etwas
-            if (gone != null && gone.demos.isNotEmpty()) sync.publish(band)
+            if (gone != null && (gone.demos.isNotEmpty() || gone.ideas.isNotEmpty())) sync.publish(band)
             val names = if (gone == null) info.formerNames else info.formerNames + (gone.id to gone.name)
             sync.publishInfo(band, info.copy(grants = grants, removed = (info.removed + memberPub).distinct(), formerNames = names))
             sync.refresh(band)
@@ -192,7 +200,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         // Aufgelöste Band: alle Aufnahmen aller Songs geben ihren Platz frei
         val me = store.data.value.profile
         val fileIds = if (me == null) emptyList() else
-            io.github.fabiannxt.bandplan.data.Demos.merge(band, me).flatMap { v -> v.uploads.map { it.file.id } }
+            (Demos.merge(band, me) + Ideas.merge(band, me)).flatMap(::fileIdsOf)
         queueFileRemovals(band.id, fileIds.toSet())
         worker.execute {
             sync.publishInfo(band, currentInfo(band).copy(deleted = true))
@@ -442,22 +450,31 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     // ───────── Demos ─────────
 
-    private fun updateDemos(band: Band, change: (List<io.github.fabiannxt.bandplan.data.DemoPart>) -> List<io.github.fabiannxt.bandplan.data.DemoPart>) {
+    /** Meinen Teil der Demos ändern – oder der Songideen, wenn [id] zu einer Idee gehört. */
+    private fun updateDemos(band: Band, id: String = "", change: (List<DemoPart>) -> List<DemoPart>) {
         val me = store.data.value.profile ?: return
         store.update { d ->
             d.copy(bands = d.bands.map {
-                if (it.id == band.id) it.copy(myDemos = io.github.fabiannxt.bandplan.data.Demos.backup(it, me, change(it.myDemos))) else it
+                when {
+                    it.id != band.id -> it
+                    Ideas.isIdea(id) -> it.copy(myIdeas = Demos.backup(Ideas.asDemos(it), me, change(it.myIdeas)))
+                    else -> it.copy(myDemos = Demos.backup(it, me, change(it.myDemos)))
+                }
             })
         }
         worker.execute { sync.publish(band) }
     }
+
+    /** Alle Dateien eines Songs oder einer Idee (Aufnahmen und Audio-Notizen). */
+    private fun fileIdsOf(v: DemoView) = v.uploads.map { it.file.id } + v.notes.mapNotNull { it.audio?.id }
 
     private fun myId() = store.data.value.profile?.id.orEmpty()
 
     private fun demoView(band: Band, demoId: String): io.github.fabiannxt.bandplan.data.DemoView? {
         val me = store.data.value.profile ?: return null
         val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return null
-        return io.github.fabiannxt.bandplan.data.Demos.merge(fresh, me).firstOrNull { it.id == demoId }
+        val all = if (Ideas.isIdea(demoId)) Ideas.merge(fresh, me) else Demos.merge(fresh, me)
+        return all.firstOrNull { it.id == demoId }
     }
 
     override fun createDemo(band: Band, title: String): String {
@@ -467,12 +484,12 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     }
 
     override fun renameDemo(band: Band, demoId: String, title: String) =
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.rename(it, demoId, title, nowMs()) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.rename(it, demoId, title, nowMs()) }
 
     override fun deleteDemo(band: Band, demoId: String) {
         // Alle Aufnahmen des Songs geben ihren Platz auf dem Server frei
-        val fileIds = demoView(band, demoId)?.uploads?.map { it.file.id }?.toSet().orEmpty()
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.delete(it, demoId, nowMs()) }
+        val fileIds = demoView(band, demoId)?.let(::fileIdsOf)?.toSet().orEmpty()
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.delete(it, demoId, nowMs()) }
         if (fileIds.isNotEmpty()) {
             store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + fileIds.map { f -> "${band.id}/$f" to 0 }) }
         }
@@ -483,14 +500,14 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     }
 
     override fun saveTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) =
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setTrack(it, demoId, track.copy(at = nowMs())) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.setTrack(it, demoId, track.copy(at = maxOf(nowMs(), track.at + 1))) }
 
     override fun deleteTrack(band: Band, demoId: String, track: io.github.fabiannxt.bandplan.data.TrackDef) {
         // Aufnahmen der Spur, die kein gespeicherter Stand mehr braucht, geben ihren Platz frei
         val view = demoView(band, demoId)
         val inSnapshots = view?.snapshots?.flatMap { it.picks.values }?.toSet().orEmpty()
         val fileIds = view?.historyOf(track.id)?.filter { it.id !in inSnapshots }?.map { it.file.id }?.toSet().orEmpty()
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.deleteTrack(it, demoId, track, nowMs()) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.deleteTrack(it, demoId, track, nowMs()) }
         queueFileRemovals(band.id, fileIds)
     }
 
@@ -532,7 +549,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                             newId(), text.trim().ifEmpty { "Audio-Notiz" }.take(500),
                             by = myId(), created = now, audio = uploaded,
                         )
-                        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = now)) }
+                        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = now)) }
                         null
                     }
                 }
@@ -563,11 +580,96 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                 val upload = io.github.fabiannxt.bandplan.data.TrackUpload(
                     newId(), trackId, uploaded, nowMs(), myId(), note.trim().take(200),
                 )
-                updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addUpload(it, demoId, upload) }
+                updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.addUpload(it, demoId, upload) }
                 done(null)
             }
         }
     }
+
+    // ───────── Songideen (gewünscht 21.12.2026) ─────────
+
+    /** Datei vorbereiten und verschlüsselt hochladen; [done] bekommt die Datei oder eine Fehlermeldung. */
+    private fun uploadAudio(band: Band, key: String, file: PickedFile, done: (io.github.fabiannxt.bandplan.data.DemoFile?, String?) -> Unit) {
+        uploadsRunning.value = uploadsRunning.value + key
+        fileWorker.execute {
+            var result: io.github.fabiannxt.bandplan.data.DemoFile? = null
+            var problem: String? = "Die Aufnahme konnte nicht hochgeladen werden."
+            try {
+                when (val r = platform.prepareAudio(file)) {
+                    AudioResult.Unsupported -> problem =
+                        "Dieses Format lässt sich nicht abspielen. Bitte vorher z. B. in MP3, M4A oder WAV umwandeln."
+                    AudioResult.TooLarge -> problem =
+                        "Die Datei ist auch umgewandelt noch größer als 50 MB. Bitte kürzen oder teilen."
+                    AudioResult.Failed -> problem = "Die Datei konnte nicht gelesen werden."
+                    is AudioResult.Ok -> {
+                        result = files.upload(band, r.bytes, r.ext, r.durationMs)
+                        problem = if (result != null) null
+                        else "Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}"
+                    }
+                }
+                done(result, problem)
+            } finally {
+                uploadsRunning.value = uploadsRunning.value - key
+                problem?.let(::notice)
+            }
+        }
+    }
+
+    override fun addIdea(band: Band, title: String, file: PickedFile, note: String, done: (String?) -> Unit) =
+        uploadAudio(band, UiActions.NEW_IDEA, file) { uploaded, problem ->
+            if (uploaded != null) {
+                val now = nowMs()
+                val trackId = newId()
+                val upload = io.github.fabiannxt.bandplan.data.TrackUpload(newId(), trackId, uploaded, now, myId())
+                // Als Notiz, damit sie jeder später ändern oder ergänzen kann
+                val notes = note.trim().take(500).ifEmpty { null }?.let {
+                    listOf(io.github.fabiannxt.bandplan.data.DemoNote(newId(), it, by = myId(), created = now, at = now))
+                }.orEmpty()
+                val id = Ideas.PREFIX + newId()
+                updateDemos(band, id) { Ideas.create(it, id, title.trim().take(80), trackId, upload, now, notes) }
+            }
+            done(problem)
+        }
+
+    override fun addIdeaTrack(
+        band: Band, ideaId: String, name: String, icon: String, file: PickedFile, note: String, done: (String?) -> Unit,
+    ) = uploadAudio(band, "$ideaId/${UiActions.NEW_TRACK}", file) { uploaded, problem ->
+        if (uploaded != null) {
+            val now = nowMs()
+            val trackId = newId()
+            val order = (demoView(band, ideaId)?.tracks?.maxOfOrNull { it.order } ?: 0.0) + 1
+            val track = io.github.fabiannxt.bandplan.data.TrackDef(trackId, name.trim().take(40), icon, order, now)
+            val upload = io.github.fabiannxt.bandplan.data.TrackUpload(newId(), trackId, uploaded, now, myId(), note.trim().take(200))
+            updateDemos(band, ideaId) { Demos.addUpload(Demos.setTrack(it, ideaId, track), ideaId, upload) }
+        }
+        done(problem)
+    }
+
+    override fun mergeIdeas(band: Band, targetId: String, sourceIds: List<String>) =
+        updateDemos(band, targetId) { Ideas.mergeInto(it, targetId, sourceIds, nowMs()) }
+
+    override fun ideaToDemo(band: Band, ideaId: String) {
+        val me = store.data.value.profile ?: return
+        val idea = demoView(band, ideaId) ?: return
+        val demoId = newId()
+        val now = nowMs()
+        // Beides in einem Schritt: Die Aufnahmen gehören immer zu genau einem von beiden
+        store.update { d ->
+            d.copy(bands = d.bands.map {
+                if (it.id != band.id) it else it.copy(
+                    myDemos = Demos.backup(it, me, it.myDemos + Ideas.toDemo(idea, demoId, now)),
+                    myIdeas = Ideas.markConverted(it.myIdeas, ideaId, demoId, now),
+                )
+            })
+        }
+        worker.execute { sync.publish(band) }
+    }
+
+    override fun setTrackOffset(band: Band, demoId: String, uploadId: String, ms: Long) =
+        updateDemos(band, demoId) { Demos.setOffset(it, demoId, uploadId, ms, nowMs()) }
+
+    override fun setDemoFinished(band: Band, demoIds: Collection<String>, on: Boolean) =
+        updateDemos(band) { mine -> demoIds.fold(mine) { acc, id -> Demos.setFinished(acc, id, on, nowMs()) } }
 
     /** Laufende Uploads („Song/Spur“) – bleiben sichtbar, auch wenn man die Seite verlässt. */
     private val uploadsRunning = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
@@ -575,26 +677,26 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     override fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
         // Nach oben schieben statt kopieren (gewünscht 21.12.2026)
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.promote(it, demoId, upload.id, nowMs()) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.promote(it, demoId, upload.id, nowMs()) }
     }
 
     override fun saveSnapshot(band: Band, demoId: String, name: String) {
         val view = demoView(band, demoId) ?: return
         val picks = view.tracks.mapNotNull { t -> view.current[t.id]?.let { t.id to it.id } }.toMap()
         val snap = io.github.fabiannxt.bandplan.data.DemoSnapshot(newId(), name, nowMs(), myId(), picks)
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addSnapshot(it, demoId, snap) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.addSnapshot(it, demoId, snap) }
     }
 
     override fun saveSheet(
         band: Band, demoId: String,
         before: List<io.github.fabiannxt.bandplan.data.SheetSection>,
         after: List<io.github.fabiannxt.bandplan.data.SheetSection>,
-    ) = updateDemos(band) {
+    ) = updateDemos(band, demoId) {
         io.github.fabiannxt.bandplan.data.Demos.saveSheet(it, demoId, before, after, nowMs())
     }
 
     override fun setDemoKey(band: Band, demoId: String, key: String) =
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
 
     override fun markDemoSeen(demoId: String): Long {
         val before = store.data.value.seenDemos[demoId] ?: store.data.value.newSince
@@ -606,10 +708,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setPositions(it, ids, nowMs()) }
 
     override fun reorderTracks(band: Band, demoId: String, tracks: List<io.github.fabiannxt.bandplan.data.TrackDef>) =
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.setTrackOrder(it, demoId, tracks, nowMs()) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.setTrackOrder(it, demoId, tracks, nowMs()) }
 
     override fun removeUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeUpload(it, demoId, upload.id, nowMs()) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.removeUpload(it, demoId, upload.id, nowMs()) }
         // Datei auch vom Server löschen – aber nur, wenn keine andere Version sie noch nutzt
         // (z. B. „Wiederherstellen“ legt eine neue Version mit derselben Datei an)
         val stillUsed = demoView(band, demoId)?.uploads?.any { it.file.id == upload.file.id } == true
@@ -636,13 +738,13 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     }
 
     override fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment) =
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveComment(it, demoId, comment.copy(at = nowMs())) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.saveComment(it, demoId, comment.copy(at = nowMs())) }
 
     override fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote) =
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = nowMs())) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = nowMs())) }
 
     override fun deleteSnapshot(band: Band, demoId: String, snapshotId: String) =
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.removeSnapshot(it, demoId, snapshotId, nowMs()) }
+        updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.removeSnapshot(it, demoId, snapshotId, nowMs()) }
 
     override fun restoreSnapshot(band: Band, demoId: String, snapshotId: String) {
         val view = demoView(band, demoId) ?: return
@@ -651,7 +753,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         // Gewählte Versionen nach oben schieben (keine Kopien)
         val ids = snap.picks.values.filter { id -> view.upload(id) != null && view.current.values.none { it.id == id } }
         if (ids.isEmpty()) return
-        updateDemos(band) { mine -> ids.fold(mine) { acc, id -> io.github.fabiannxt.bandplan.data.Demos.promote(acc, demoId, id, now) } }
+        updateDemos(band, demoId) { mine -> ids.fold(mine) { acc, id -> io.github.fabiannxt.bandplan.data.Demos.promote(acc, demoId, id, now) } }
     }
 
     override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (String?) -> Unit) =
@@ -679,9 +781,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val d = store.data.value
         val me = d.profile ?: return
         val keep = d.bands.flatMap { b ->
-            io.github.fabiannxt.bandplan.data.Demos.merge(b, me).flatMap { v ->
-                v.uploads.map { it.file.id } + v.notes.mapNotNull { it.audio?.id }
-            } + (b.myBlends + b.members.values.flatMap { it.blends }).mapNotNull { it.file?.id }
+            (Demos.merge(b, me) + Ideas.merge(b, me)).flatMap(::fileIdsOf) + (b.myBlends + b.members.values.flatMap { it.blends }).mapNotNull { it.file?.id }
         }.toSet()
         runCatching { files.cleanup(keep) }
     }
@@ -695,6 +795,9 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     override fun musicConnected(service: String) = store.data.value.music.containsKey(service)
 
+    override fun musicLikesMissing(service: String) =
+        store.data.value.music[service]?.let { MusicAuth.likesMissing(service, it) } == true
+
     /** Eigener Faden fürs Abspielen (wartet ggf. auf Spotify), damit der Abgleich nicht hängt. */
     private val player = Worker(1)
 
@@ -705,10 +808,33 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         for (u in uris) if (platform.openUrl(u)) return
     }
 
+    /** Verknüpfte Playlist einer Liste – meine oder die meines verknüpften Kontos (z. B. PC). */
+    private fun playlistOf(band: Band, listId: String, service: String): String? =
+        band.linksFor(listId)[service]?.playlistId
+            ?: store.data.value.profile?.let { me -> Persons.partner(band, me, me.id) }
+                ?.let { band.members[it]?.playlists?.get(linkKey(listId, service)) }
+
+    /**
+     * Song nur vom anderen Dienst bekannt (z. B. aus einer Schnittmenge): beim Antippen einmal nach
+     * Titel und Künstler suchen; das Ergebnis wird gemerkt.
+     */
+    private fun searchId(svc: MusicService, song: SongInfo): String? {
+        val match = io.github.fabiannxt.bandplan.data.Blends.matchKey(song.title, song.artist)
+        val key = "${svc.id}|titel|$match"
+        idCache[key]?.let { if (it.isNotEmpty()) return it }
+        val hit = svc.search("${song.title} ${song.artist}")?.firstOrNull {
+            io.github.fabiannxt.bandplan.data.Blends.matchKey(it.title, it.artist) == match
+        } ?: return null
+        val id = (if (svc.id == MusicAuth.SPOTIFY) hit.spotifyId else hit.tidalId) ?: return null
+        idCache[key] = id
+        runCatching { LocalFiles.append(idFile, "$key=$id\n") }
+        return id
+    }
+
     override fun playSong(band: Band, listId: String, song: SongInfo, service: String) = player.execute {
         val svc = service(service) ?: return@execute
         val name = if (service == MusicAuth.SPOTIFY) "Spotify" else "Tidal"
-        val trackId = (if (service == MusicAuth.SPOTIFY) song.spotifyId else song.tidalId) ?: idFor(svc, song)
+        val trackId = (if (service == MusicAuth.SPOTIFY) song.spotifyId else song.tidalId) ?: idFor(svc, song) ?: searchId(svc, song)
         if (trackId == null) {
             notice("„${song.title}“ gibt es bei $name leider nicht.")
             return@execute
@@ -716,29 +842,32 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: band
         if (svc !is SpotifyService) {
             // Tidal erlaubt anderen Apps kein direktes Abspielen: verknüpfte Playlist in der Tidal-App öffnen
-            val tidalList = fresh.linksFor(listId)[MusicAuth.TIDAL]?.playlistId
+            val tidalList = playlistOf(fresh, listId, MusicAuth.TIDAL)
             open(tidalList?.let { "https://tidal.com/browse/playlist/$it" } ?: "https://tidal.com/browse/track/$trackId")
             return@execute
         }
-        val pid = fresh.linksFor(listId)[MusicAuth.SPOTIFY]?.playlistId
+        val pid = playlistOf(fresh, listId, MusicAuth.SPOTIFY)
         val link = "https://open.spotify.com/track/$trackId"
+        // Mit verknüpfter Playlist: Song innerhalb dieser Playlist öffnen
+        val targets = if (pid == null) arrayOf("spotify:track:$trackId", link)
+        else arrayOf("$link?context=" + UrlCodec.encode("spotify:playlist:$pid"), "spotify:track:$trackId")
         when (svc.play(pid, trackId, null)) {
             SpotifyService.Play.OK -> Unit
-            SpotifyService.Play.PREMIUM -> open("spotify:track:$trackId", link)
+            SpotifyService.Play.PREMIUM -> open(*targets)
             SpotifyService.Play.PERMISSION -> notice(
                 "Zum Abspielen braucht BandPlan eine neue Erlaubnis von Spotify. Bitte in den Einstellungen " +
                     "Spotify trennen und neu verbinden.",
             )
             SpotifyService.Play.NO_DEVICE -> {
                 // Spotify läuft gerade nicht: App öffnen und kurz warten, bis sie bereit ist
-                open("spotify:track:$trackId", link)
+                open(*targets)
                 repeat(8) {
                     sleepMs(1_500)
                     val device = svc.device() ?: return@repeat
                     if (svc.play(pid, trackId, device) == SpotifyService.Play.OK) return@execute
                 }
             }
-            SpotifyService.Play.FAILED -> open("spotify:track:$trackId", link)
+            SpotifyService.Play.FAILED -> open(*targets)
         }
     }
 
@@ -767,7 +896,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             store.update { it.copy(notice = "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.") }
             return@execute
         }
-        store.update { it.copy(music = it.music + (pending.service to token)) }
+        store.update { it.copy(music = it.music + (pending.service to token), musicExpired = it.musicExpired - pending.service) }
         pending.thenLink?.split("/")?.takeIf { it.size == 2 }?.let { (bandId, listId) ->
             store.data.value.bands.firstOrNull { it.id == bandId }?.let { doLink(it, listId, pending.service) }
         }
@@ -777,7 +906,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         store.update { d ->
             // Verknüpfungen bleiben: nach erneutem Anmelden geht es mit derselben Playlist weiter
             // (sonst entstünde jedes Mal eine neue, doppelte Playlist)
-            d.copy(music = d.music - service)
+            d.copy(music = d.music - service, musicExpired = d.musicExpired - service)
         }
     }
 
@@ -796,6 +925,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                     store.update {
                         it.copy(
                             music = it.music - id,
+                            musicExpired = it.musicExpired + id,
                             notice = "Bitte melde dich in den Einstellungen neu bei $name an " +
                                 "(das verlangt $name regelmäßig).",
                         )
@@ -982,8 +1112,37 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         }
     }
 
+    /** Schnittmengen, deren Cover in dieser Sitzung schon versucht wurden (höchstens ein Versuch). */
+    private val coversTried = HashSet<String>()
+
+    /**
+     * Songlisten von vor 0.17.4 kennen keine Cover: meine gewählten Playlists einmal neu lesen und
+     * die Angaben ergänzen. Die Songs selbst bleiben, wie sie beigetragen wurden.
+     */
+    private fun addBlendCovers() {
+        val blends = io.github.fabiannxt.bandplan.data.Blends
+        for (band in store.data.value.bands) {
+            for (part in band.myBlends) {
+                val old = part.file ?: continue
+                if (part.deleted || !part.joined || part.picks.isEmpty()) continue
+                val lines = blends.cache.value[old.id] ?: continue
+                if (!blends.withoutDetails(lines) || !coversTried.add(part.id)) continue
+                val songs = part.picks.flatMap<String, SongInfo> { pick ->
+                    service(pick.substringBefore('|'))?.items(pick.substringAfter('|')).orEmpty().map { it.song }
+                }
+                if (songs.isEmpty()) continue
+                val new = blends.addDetails(lines, songs)
+                val file = files.upload(band, new.joinToString("\n").encodeToByteArray(), "txt", 0) ?: continue
+                blends.cache.value = blends.cache.value + (file.id to new)
+                store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + ("${band.id}/${old.id}" to 0)) }
+                updateBlends(band) { mine -> mine.map { if (it.id == part.id) it.copy(file = file, at = nowMs()) else it } }
+            }
+        }
+    }
+
     override fun refreshBlends() = worker.execute {
         loadBlendFiles()
+        addBlendCovers()
         maintainBlends()
     }
 
@@ -1064,6 +1223,14 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                     wanted.filter { it.key !in have }.forEach { info ->
                         setl = Setlists.addSong(setl, listId, info, order++, now)
                         changed = true
+                    }
+                    // Songs von früher ohne Cover: Angaben ergänzen (einmal, nur im eigenen Beitrag)
+                    wanted.filter { it.coverUrl != null }.forEach { info ->
+                        val next = Setlists.addCover(setl, listId, info)
+                        if (next != setl) {
+                            setl = next
+                            changed = true
+                        }
                     }
                     val wantedKeys = wanted.map { it.key }.toSet()
                     current?.songs.orEmpty().filter { it.key !in wantedKeys }.forEach { old ->
@@ -1609,7 +1776,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     /** Erklärung, wenn Android BandPlan keinen Kalender zeigt (mit Diagnose). */
     private fun noCalendarsText() =
-        "BandPlan findet auf diesem Handy keinen Kalender. Meist ist die Kalender-Synchronisierung " +
+        if (config.isComputer) "Es ist kein Outlook-Abo-Link eingetragen. Tippe auf „Zeiten hochladen“ und füge ihn ein."
+        else "BandPlan findet auf diesem Handy keinen Kalender. Meist ist die Kalender-Synchronisierung " +
             "des Google-Kontos aus: Einstellungen → Konten → dein Konto → Kontosynchronisierung → " +
             "„Kalender“ einschalten. Liegt dein Konto in einem Arbeitsprofil oder im privaten Bereich, " +
             "sieht BandPlan es nicht.\n" + calendar.diagnosis()

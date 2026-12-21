@@ -121,6 +121,23 @@ interface UiActions {
     fun restoreSnapshot(band: Band, demoId: String, snapshotId: String)
     /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */
     fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (path: String?) -> Unit)
+    // Songideen: Kennungen beginnen mit „idea-“; damit wirken auch die Demo-Funktionen oben auf Ideen
+    // (Umbenennen, Löschen, Spuren, Kommentare, Notizen).
+    /** Neue Idee aus einer Aufnahme oder Datei; [done] bekommt null bei Erfolg, sonst eine Meldung. */
+    fun addIdea(band: Band, title: String, file: PickedFile, note: String, done: (String?) -> Unit) = done(null)
+    /** Weitere Spur zu einer Idee (jedes Mitglied darf). */
+    fun addIdeaTrack(
+        band: Band, ideaId: String, name: String, icon: String, file: PickedFile, note: String, done: (String?) -> Unit,
+    ) = done(null)
+    /** Ideen [sourceIds] mit [targetId] zusammenlegen. */
+    fun mergeIdeas(band: Band, targetId: String, sourceIds: List<String>) {}
+    /** Idee in eine Demo umwandeln; sie verschwindet aus der Sammlung. */
+    fun ideaToDemo(band: Band, ideaId: String) {}
+    /** Versatz einer Aufnahme in ms (Songideen und Demos). */
+    fun setTrackOffset(band: Band, demoId: String, uploadId: String, ms: Long) {}
+    /** Songs als „Fertig“ markieren oder zurück auf „In Arbeit“. */
+    fun setDemoFinished(band: Band, demoIds: Collection<String>, on: Boolean) {}
+
     fun demoAudioLocal(file: io.github.fabiannxt.bandplan.data.DemoFile): Boolean
     /** Grund des letzten Fehlers beim Laden einer Aufnahme. */
     fun demoProblem(): String?
@@ -130,6 +147,8 @@ interface UiActions {
     // Spotify/Tidal:
     fun musicConfigured(service: String): Boolean
     fun musicConnected(service: String): Boolean
+    /** Fehlt der Anmeldung sicher die Erlaubnis für Lieblingssongs (neu verbinden nötig)? */
+    fun musicLikesMissing(service: String): Boolean = false
     /** Song in Spotify/Tidal abspielen (Tipp aufs Cover). */
     fun playSong(band: Band, listId: String, song: SongInfo, service: String)
     /** Adresse für die Anmeldung im Browser; [thenLink] = danach „bandId/listId“ verknüpfen. */
@@ -210,4 +229,10 @@ interface UiActions {
     fun removeMember(band: Band, memberPub: String)
     // Nur für den Gründer:
     fun deleteBand(band: Band)
+
+    companion object {
+        /** Kennungen in [uploads], solange eine neue Idee bzw. eine neue Spur einer Idee hochlädt */
+        const val NEW_IDEA = "idea-neu"
+        const val NEW_TRACK = "neu"
+    }
 }

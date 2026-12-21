@@ -52,18 +52,43 @@ data class Guide(
     val computerOnly: Boolean = false,
 )
 
-enum class GuideTarget { HOME, CALENDAR, SETLISTS, DEMOS, NEWS, SETTINGS }
+enum class GuideTarget { HOME, CALENDAR, SETLISTS, DEMOS, IDEAS, NEWS, SETTINGS }
 
 val Guides = listOf(
+    Guide(
+        "Songideen", Instruments.Record,
+        "Kurze Schnipsel (Riff, Melodie, Basslinie) sammeln, gemeinsam ausbauen und zum Song machen.",
+        listOf(
+            "Demos öffnen → ganz oben „Songideen“.",
+            "„+“ → aufnehmen oder Datei hochladen, dann einen Namen geben.",
+            "Idee öffnen → „Spur dazu“: Die vorhandenen Spuren laufen beim Aufnehmen mit.",
+            "Klingt die neue Spur verzögert? Regler „Versatz“ nach links schieben.",
+            "In der Liste lange drücken und mehrere wählen → „Zusammenlegen“.",
+            "Wird mehr daraus: Idee öffnen → „In Demo umwandeln“.",
+        ),
+        GuideTarget.IDEAS,
+    ),
+    Guide(
+        "Songs: In Arbeit oder Fertig", Instruments.Mix,
+        "Zeigt der ganzen Band, welche Songs fertig sind und an welchen ihr noch arbeitet.",
+        listOf(
+            "Demos → Song öffnen → oben „In Arbeit“ oder „Fertig“ wählen.",
+            "Mehrere auf einmal: in der Liste lange drücken, weitere antippen → „✓ Fertig“.",
+            "Fertige Songs haben eine gefüllte Taste mit Haken, die anderen nur einen Rahmen.",
+            "Über der Liste filtern: „Alle“, „In Arbeit“, „Fertig“.",
+        ),
+        GuideTarget.DEMOS,
+    ),
     Guide(
         "Musik-Schnittmenge", Instruments.Note,
         "Findet Songs, die mehrere von euch in ihren Spotify- oder TIDAL-Playlists haben.",
         listOf(
             "Einstellungen → Musikdienste: Spotify oder TIDAL verbinden.",
-            "Setlists öffnen → oben „Musik-Schnittmenge“ → „Neu“.",
+            "Setlists öffnen → „+“ → „Neue Musik-Schnittmenge“.",
             "Name und Genauigkeit wählen (ab wie vielen Leuten ein Song zählt) → „Starten“.",
             "Eigene Playlists oder „♥ Lieblingssongs“ anhaken → „Beitragen“.",
-            "Die anderen bekommen eine Nachricht. Je Genauigkeit entsteht automatisch eine Setlist.",
+            "Die anderen bekommen eine Nachricht. Die Karte oben zeigt, wer schon gewählt hat; je Genauigkeit entsteht automatisch eine Setlist.",
+            "Tipp auf ein Cover öffnet den Song in Spotify bzw. TIDAL.",
         ),
         GuideTarget.SETLISTS,
     ),
@@ -82,7 +107,7 @@ val Guides = listOf(
         "Setlists gemeinsam planen und als Playlist in Spotify oder TIDAL abgleichen.",
         listOf(
             "Setlists öffnen → „+“ für eine neue Liste.",
-            "Songs suchen und hinzufügen, am Griff verschieben.",
+            "Songs suchen und hinzufügen, mit den Pfeilen verschieben. Tipp aufs Cover öffnet den Song.",
             "„Als Playlist übernehmen“: Änderungen werden in beide Richtungen abgeglichen.",
         ),
         GuideTarget.SETLISTS,
@@ -138,6 +163,7 @@ val Guides = listOf(
         "Am PC liest BandPlan deinen Outlook-Kalender über einen Abo-Link; Proben gibt es als Datei.",
         listOf(
             "Einstellungen → Band → „Dein Kalender“ → hochladen → Outlook-Abo-Link einfügen (Anleitung im Fenster).",
+            "Link ändern oder trennen: an derselben Stelle „Outlook-Link ändern“.",
             "Bei festen Proben in den Neuigkeiten: „Als Kalenderdatei“ → Datei per Doppelklick öffnen.",
             "Ändert sich die Probe, erinnert dich BandPlan, die Datei neu zu speichern.",
         ),

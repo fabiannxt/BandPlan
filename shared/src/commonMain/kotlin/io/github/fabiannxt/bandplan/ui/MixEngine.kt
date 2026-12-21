@@ -15,8 +15,11 @@ expect class MixEngine() {
     /**
      * Dateien laden. [onReady] kommt im Haupt-Thread mit der Länge je Spur in ms
      * (0 = Datei ließ sich nicht öffnen, die Spur bleibt dann still).
+     * [offsets] = Versatz je Spur in ms; die Länge enthält ihn schon.
      */
-    fun load(paths: List<String>, onReady: (List<Long>) -> Unit)
+    fun load(paths: List<String>, offsets: List<Long>, onReady: (List<Long>) -> Unit)
+    /** Versatz der Spur [index] in ms: positiv = später, negativ = früher */
+    fun setOffset(index: Int, ms: Long)
     /** Lautstärke der Spur [index], 0..1 */
     fun setVolume(index: Int, volume: Float)
     fun play()
@@ -37,6 +40,35 @@ interface PcmSource {
     fun read(buf: ShortArray, frames: Int): Int
     fun seek(ms: Long)
     fun close()
+}
+
+/**
+ * Spur mit Versatz: positiv = kommt später (vorne Stille), negativ = kommt früher (Anfang
+ * übersprungen). Gleicht aus, dass Aufnahmen zu laufender Musik verzögert ankommen.
+ * Ein neuer [offsetMs] wirkt beim nächsten [seek].
+ */
+class OffsetSource(private val inner: PcmSource, offset: Long = 0) : PcmSource {
+    @kotlin.concurrent.Volatile var offsetMs: Long = offset
+    /** Frames Stille, bevor die Spur beginnt */
+    private var silence = 0L
+
+    override val lengthMs: Long get() = if (inner.lengthMs <= 0) 0 else maxOf(0, inner.lengthMs + offsetMs)
+
+    override fun read(buf: ShortArray, frames: Int): Int {
+        if (silence <= 0) return inner.read(buf, frames)
+        val n = minOf(frames.toLong(), silence).toInt()
+        buf.fill(0, 0, n * 2)
+        silence -= n
+        return n
+    }
+
+    override fun seek(ms: Long) {
+        val t = ms - offsetMs
+        silence = if (t < 0) -t * MIX_RATE / 1000 else 0
+        inner.seek(maxOf(0, t))
+    }
+
+    override fun close() = inner.close()
 }
 
 /** Tonausgabe (Lautsprecher). */
@@ -73,7 +105,16 @@ class PcmMixLoop(
     @kotlin.concurrent.Volatile private var basePosMs = 0L
     @kotlin.concurrent.Volatile private var baseFrames = 0L
 
-    val lengthMs: Long = sources.maxOfOrNull { it?.lengthMs ?: 0L } ?: 0L
+    val lengthMs: Long get() = sources.maxOfOrNull { it?.lengthMs ?: 0L } ?: 0L
+
+    /** Versatz einer Spur ändern; alle Spuren werden an derselben Stelle neu angesetzt. */
+    fun setOffset(index: Int, ms: Long) {
+        val s = sources.getOrNull(index) as? OffsetSource ?: return
+        if (s.offsetMs == ms) return
+        val at = position()
+        s.offsetMs = ms
+        seek(at)
+    }
 
     fun setVolume(index: Int, volume: Float) {
         synchronized(lock) { if (index in volumes.indices) volumes[index] = volume.coerceIn(0f, 1f) }
@@ -324,17 +365,22 @@ class PcmMixEngineCore(
     /** Wünsche, die kommen, bevor alles geladen ist */
     private val earlyVolumes = HashMap<Int, Float>()
 
-    fun load(paths: List<String>, onReady: (List<Long>) -> Unit) {
+    /** Versatz, der sich ändert, bevor alles geladen ist */
+    private val earlyOffsets = HashMap<Int, Long>()
+
+    fun load(paths: List<String>, offsets: List<Long>, onReady: (List<Long>) -> Unit) {
         release()
         val gen = synchronized(lock) { ++generation }
-        startThread("Mischpult laden") { open(gen, paths, onReady) }
+        startThread("Mischpult laden") { open(gen, paths, offsets, onReady) }
     }
 
     private fun current(gen: Int) = synchronized(lock) { generation } == gen
 
     /** Im Hintergrund: Spuren und Ausgabe öffnen, Mischfaden starten. */
-    private fun open(gen: Int, paths: List<String>, onReady: (List<Long>) -> Unit) {
-        val sources = paths.map { p -> runCatching { openSource(p) }.getOrNull() }
+    private fun open(gen: Int, paths: List<String>, offsets: List<Long>, onReady: (List<Long>) -> Unit) {
+        val sources = paths.mapIndexed { i, p ->
+            runCatching { openSource(p) }.getOrNull()?.let { OffsetSource(it, offsets.getOrElse(i) { 0L }) }
+        }
         val sink = runCatching { openSink() }.getOrNull()
         val l = if (sink == null) null else PcmMixLoop(sources, sink, sleep)
         val ok = l != null && synchronized(lock) {
@@ -342,6 +388,7 @@ class PcmMixEngineCore(
                 false
             } else {
                 earlyVolumes.forEach { (i, v) -> l.setVolume(i, v) }
+                earlyOffsets.forEach { (i, ms) -> l.setOffset(i, ms) }
                 loop = l
                 true
             }
@@ -364,6 +411,13 @@ class PcmMixEngineCore(
         }
     }
 
+    fun setOffset(index: Int, ms: Long) {
+        synchronized(lock) {
+            earlyOffsets[index] = ms
+            loop
+        }?.setOffset(index, ms)
+    }
+
     fun play() { synchronized(lock) { loop }?.play() }
     fun pause() { synchronized(lock) { loop }?.pause() }
     fun seekTo(ms: Long) { synchronized(lock) { loop }?.seek(ms) }
@@ -375,6 +429,7 @@ class PcmMixEngineCore(
             loop?.release()
             loop = null
             earlyVolumes.clear()
+            earlyOffsets.clear()
         }
     }
 }

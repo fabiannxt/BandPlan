@@ -1,5 +1,32 @@
 # Änderungen
 
+## 0.17.4 – 21.12.2026 (Android und Windows)
+
+### 21.12.2026
+- **Songideen:** neue Kachel ganz oben im Demo-Tab. Riffs, Melodien und andere Schnipsel aufnehmen
+  oder hochladen, für die ganze Band zum Anhören, mit Notizen und Kommentaren.
+  - **Spur dazu:** Jeder kann etwas dazuspielen; die vorhandenen Spuren laufen beim Aufnehmen mit.
+    Klingt es verzögert, gleicht der Regler **Versatz** das aus.
+  - **Zusammenlegen:** mehrere Ideen lange drücken und zu einer machen.
+  - **In Demo umwandeln:** Aufnahmen, Notizen und Kommentare kommen mit.
+- **Songs als „Fertig“ markieren:** im Song oben „In Arbeit“ oder „Fertig“ wählen, oder in der Liste
+  lange drücken (auch mehrere). Fertige Songs haben eine gefüllte Taste mit Haken, die anderen nur
+  einen Rahmen. Über der Liste filterst du nach „Alle“, „In Arbeit“ und „Fertig“.
+- **Setlists besser lesbar:** Titel und Interpret stehen in voller Breite unter Cover und Tasten.
+- **Musik-Schnittmenge:** Cover werden angezeigt (auch bei bestehenden, nach kurzer Zeit). Neu
+  angelegt wird sie über „+“ auf der Setlist-Seite. Die Karte zeigt immer, wer schon gewählt hat.
+- **Tipp aufs Cover** öffnet den Song auch in Schnittmengen, möglichst in der verknüpften Playlist.
+- **Spotify/TIDAL neu verbinden:** Läuft die Anmeldung ab, steht der Knopf dafür in den Neuigkeiten
+  und bei den Setlists. Fehlt die Erlaubnis für Lieblingssongs, steht das jetzt vorher da.
+- **Nach einem Update** stellt BandPlan die wichtigsten Neuerungen einmal kurz vor.
+- **Neue Benachrichtigungen:** neue Songidee, neue Spur an einer Idee, Song als fertig markiert.
+- **Windows:** Outlook-Link ändern oder trennen, zurück zu „nur Demos“, passende Hinweistexte,
+  Handyfotos als Profilbild stehen richtig herum.
+- **Behoben:** Gelöschte Songs geben auch den Platz ihrer Audio-Notizen frei. Wird ein Mitglied
+  entfernt, bleibt erhalten, welche ältere Version einer Spur wieder aktuell war.
+- **Kalender-Diagnose** zeigt, ob BandPlan in einem eigenen Bereich des Handys läuft
+  (z. B. Arbeitsprofil).
+
 ## 0.17.3 – 21.12.2026 (Android und Windows)
 
 ### 21.12.2026

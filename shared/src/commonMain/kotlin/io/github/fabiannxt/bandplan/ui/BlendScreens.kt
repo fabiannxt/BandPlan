@@ -1,6 +1,8 @@
 package io.github.fabiannxt.bandplan.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.fabiannxt.bandplan.data.Band
@@ -38,7 +41,7 @@ import io.github.fabiannxt.bandplan.data.Profile
 
 /*
  * Musik-Schnittmenge (gewünscht 18.12.2026): oben auf der Setlist-Seite.
- * Starten → alle wählen ihre Playlists (Spotify oder TIDAL) → Listen „genau k Leute“ …
+ * Starten („+“ der Seite) → alle wählen ihre Playlists (Spotify oder TIDAL) → Listen „genau k Leute“ …
  */
 
 /**
@@ -53,36 +56,38 @@ private fun persons(band: Band, me: Profile): List<String> {
 }
 
 @Composable
-fun BlendSection(app: UiActions, band: Band, me: Profile) {
+fun BlendSection(
+    app: UiActions,
+    band: Band,
+    me: Profile,
+    /** „+“ → „Neue Musik-Schnittmenge“ gewählt (gewünscht 21.12.2026: Anlegen im Plus-Menü der Seite) */
+    starting: Boolean = false,
+    onStarted: () -> Unit = {},
+) {
     // Geladene Songlisten: Ergebnis neu berechnen, sobald eine Datei da ist
     val loaded by Blends.cache.collectAsState()
     LaunchedEffect(band.id) { app.refreshBlends() }
     val blends = remember(band, loaded) { Blends.merge(band, me) }
-    var starting by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<BlendView?>(null) }
     val c = MaterialTheme.colorScheme
     fun who(id: String) = if (band.members[id] == null && id != me.id) band.info?.formerNames?.get(id) ?: "?"
     else io.github.fabiannxt.bandplan.data.Persons.name(band, me, id)
 
-    Card(colors = CardDefaults.cardColors(c.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
+    // Karte mit dem Stand – nur, wenn es eine Schnittmenge gibt
+    if (blends.isNotEmpty()) Card(colors = CardDefaults.cardColors(c.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Musik-Schnittmenge", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Songs, die mehrere von euch in ihren Playlists haben (Spotify und TIDAL).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.onSurfaceVariant,
-                    )
-                }
-                OutlinedButton(onClick = { starting = true }) { Text("Neu") }
-            }
+            Text("Musik-Schnittmenge", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Songs, die mehrere von euch in ihren Playlists haben (Spotify und TIDAL).",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.onSurfaceVariant,
+            )
             blends.forEach { b -> BlendCard(app, band, me, b, ::who) { picking = b } }
         }
     }
 
     if (starting) StartBlendDialog(persons(band, me).size, existing = blends.map { it.title.ifBlank { "Schnittmenge" } }) { title, k ->
-        starting = false
+        onStarted()
         if (title != null) {
             val id = app.startBlend(band, title, k)
             // Wer startet, wählt gleich seine Playlists
@@ -102,6 +107,7 @@ private fun BlendCard(
     onPick: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
+    val playSong = rememberSongPlayer(app, band)
     val total = persons(band, me).size
     val iJoined = (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) in b.joined
     var open by rememberFold("blend.${b.id}", false)
@@ -127,6 +133,18 @@ private fun BlendCard(
                     if (t != null) app.editBlend(band, b.id, t, k)
                 }
             }
+            // Wer hat zugesagt, wer fehlt noch? Immer sichtbar (auch zugeklappt)
+            val waiting = persons(band, me).filter { it !in b.joined }
+            if (b.joined.isNotEmpty()) {
+                Text("✓ Dabei: " + b.joined.joinToString(", ") { who(it) }, style = MaterialTheme.typography.bodySmall)
+            }
+            if (waiting.isNotEmpty()) {
+                Text(
+                    "Noch nicht gewählt: " + waiting.joinToString(", ") { who(it) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.onSurfaceVariant,
+                )
+            }
             val iAmPassive = io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, me.id)
             if (!iJoined && !iAmPassive) {
                 Button(onClick = onPick, modifier = Modifier.fillMaxWidth()) { Text("Wartet auf dich: Playlists wählen") }
@@ -135,14 +153,6 @@ private fun BlendCard(
                 TextButton(onClick = onPick) { Text("Freiwillig mitmachen") }
             }
             if (open) {
-                val waiting = persons(band, me).filter { it !in b.joined }
-                if (waiting.isNotEmpty()) {
-                    Text(
-                        "Noch nicht gewählt: " + waiting.joinToString(", ") { who(it) },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.onSurfaceVariant,
-                    )
-                }
                 val levels = b.levels
                 if (levels.isEmpty()) {
                     Text(
@@ -174,11 +184,17 @@ private fun BlendCard(
                     if (showSongs) {
                         Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
                             songs.forEach { s ->
-                                Text(
-                                    "${s.title} – ${s.artist}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp),
-                                )
+                                Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    // Tipp aufs Cover öffnet den Song (in der verknüpften Playlist dieser Liste)
+                                    Box(
+                                        Modifier.clip(MaterialTheme.shapes.small)
+                                            .clickable { playSong(b.lists[count].orEmpty(), Blends.songInfo(s)) },
+                                    ) { Cover(s.coverUrl, 40.dp) }
+                                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                        Text(s.title, style = MaterialTheme.typography.bodyMedium)
+                                        Text(s.artist, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                                    }
+                                }
                             }
                         }
                     }
@@ -270,6 +286,7 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
         )
     }
     var busy by remember { mutableStateOf(false) }
+    val reconnect = rememberMusicLogin(app)
     LaunchedEffect(Unit) {
         services.forEach { svc ->
             app.musicPlaylists(svc) { list, err ->
@@ -309,6 +326,15 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 lists.forEach { (svc, items) ->
                     Text(serviceName(svc), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                    // Vorher sagen statt erst nach dem Fehlversuch
+                    if (app.musicLikesMissing(svc)) {
+                        Text(
+                            "Für „♥ Lieblingssongs“ braucht BandPlan eine neue Erlaubnis von ${serviceName(svc)}.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        TextButton(onClick = { reconnect(svc) }) { Text("${serviceName(svc)} neu verbinden") }
+                    }
                     items.forEach { (id, name) ->
                         val key = svc to id
                         Row(verticalAlignment = Alignment.CenterVertically) {

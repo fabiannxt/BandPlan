@@ -42,12 +42,24 @@ import io.github.fabiannxt.bandplan.data.nowMs
  * Direkt in der App aufnehmen (Demo-Spuren) und Kommentare mit Zeitmarke an Aufnahmen.
  */
 
+/** Begleitung beim Aufnehmen: vorhandene Spuren laden, mit der Aufnahme starten, wieder stoppen. */
+class RecordBacking(val prepare: ((Boolean) -> Unit) -> Unit, val start: () -> Unit, val stop: () -> Unit)
+
 /**
  * Aufnahme-Dialog: großer Knopf zum Starten/Stoppen, Zeit, Pegel. Danach anhören,
  * Notiz eintragen und hochladen – oder verwerfen. [onUpload] bekommt Datei und Notiz.
  */
 @Composable
-fun RecordDialog(trackName: String, onUpload: (PickedFile, String) -> Unit, onClose: () -> Unit) {
+fun RecordDialog(
+    trackName: String,
+    onUpload: (PickedFile, String) -> Unit,
+    /** Vorhandene Spuren, zu denen man spielen kann (abschaltbar) */
+    backing: RecordBacking? = null,
+    /** Text des letzten Knopfs und ob hier schon eine Notiz abgefragt wird */
+    confirm: String = "Hochladen",
+    withNote: Boolean = true,
+    onClose: () -> Unit,
+) {
     val recorder = rememberRecorder()
     /** 0 = bereit, 1 = nimmt auf, 2 = fertig */
     var phase by remember { mutableStateOf(0) }
@@ -58,7 +70,17 @@ fun RecordDialog(trackName: String, onUpload: (PickedFile, String) -> Unit, onCl
     var note by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<String?>(null) }
     val preview = remember { DemoPlayer() }
-    DisposableEffect(Unit) { onDispose { preview.stop() } }
+    var playAlong by remember { mutableStateOf(backing != null) }
+    var preparing by remember { mutableStateOf(false) }
+    /** Dialog schon zu? Dann darf eine spät geladene Begleitung nichts mehr starten. */
+    val closed = remember { booleanArrayOf(false) }
+    DisposableEffect(Unit) {
+        onDispose {
+            closed[0] = true
+            preview.stop()
+            if (preparing || phase == 1) backing?.stop?.invoke()
+        }
+    }
     if (phase == 1) KeepScreenOn()
 
     LaunchedEffect(phase) {
@@ -75,26 +97,41 @@ fun RecordDialog(trackName: String, onUpload: (PickedFile, String) -> Unit, onCl
         }
     }
 
-    fun start() {
-        problem = null
+    fun begin() {
         recorder.start { ok ->
             if (ok) {
                 startedAt = nowMs()
                 elapsed = 0
                 phase = 1
+                if (playAlong) backing?.start?.invoke()
             } else {
+                if (playAlong) backing?.stop?.invoke()
                 problem = "Aufnahme nicht möglich. Hast du das Mikrofon erlaubt? " +
                     "(Einstellungen → Apps → BandPlan → Berechtigungen)"
             }
         }
     }
+    fun start() {
+        if (preparing) return
+        problem = null
+        if (backing == null || !playAlong) return begin()
+        preparing = true
+        backing.prepare { ready ->
+            if (!closed[0]) {
+                preparing = false
+                if (ready) begin() else problem = "Die vorhandenen Spuren konnten nicht geladen werden."
+            }
+        }
+    }
     fun stop() {
         val f = recorder.stop()
+        if (playAlong) backing?.stop?.invoke()
         phase = if (f != null) 2 else 0
         file = f
         if (f == null) problem = "Die Aufnahme konnte nicht gespeichert werden."
     }
     fun discard() {
+        if (phase == 1 && playAlong) backing?.stop?.invoke()
         preview.stop()
         recorder.cancel()
         file = null
@@ -146,10 +183,28 @@ fun RecordDialog(trackName: String, onUpload: (PickedFile, String) -> Unit, onCl
                             )
                         }
                         Text(
-                            if (phase == 0) "Tippen zum Aufnehmen" else "Nimmt auf … tippen zum Stoppen",
+                            if (preparing) "Spuren werden geladen …" else if (phase == 0) "Tippen zum Aufnehmen" else "Nimmt auf … tippen zum Stoppen",
                             style = MaterialTheme.typography.labelMedium,
                             color = c.onSurfaceVariant,
                         )
+                        if (backing != null && phase == 0) {
+                            Row(
+                                Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !preparing) { playAlong = !playAlong },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.material3.Checkbox(playAlong, { playAlong = it }, enabled = !preparing)
+                                Text("Vorhandene Spuren dabei abspielen", style = MaterialTheme.typography.bodyMedium)
+                            }
+                            if (playAlong) {
+                                Text(
+                                    "Am besten mit Kabel-Kopfhörern. Klingt die Aufnahme danach verzögert, " +
+                                        "gleichst du das mit dem Regler „Versatz“ aus.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
                     }
                     else -> {
                         val f = file
@@ -175,7 +230,7 @@ fun RecordDialog(trackName: String, onUpload: (PickedFile, String) -> Unit, onCl
                                 style = MaterialTheme.typography.labelLarge,
                             )
                         }
-                        OutlinedTextField(
+                        if (withNote) OutlinedTextField(
                             value = note,
                             onValueChange = { note = it.take(200) },
                             label = { Text("Notiz (freiwillig)") },
@@ -200,7 +255,7 @@ fun RecordDialog(trackName: String, onUpload: (PickedFile, String) -> Unit, onCl
                     preview.stop()
                     file?.let { onUpload(it, note.trim()) }
                     onClose()
-                }) { Text("Hochladen") }
+                }) { Text(confirm) }
             }
         },
         dismissButton = {

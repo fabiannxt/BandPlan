@@ -111,15 +111,24 @@ actual fun rememberCalendarPermission(write: Boolean, onResult: (Boolean) -> Uni
     }
 }
 
+@Composable
+actual fun rememberCalendarLinkEditor(): (() -> Unit)? {
+    var open by remember { mutableStateOf(false) }
+    if (open) IcsLinkDialog { open = false }
+    if (io.github.fabiannxt.bandplan.desktop.DesktopIcs.url == null) return null
+    return { open = true }
+}
+
 /** Outlook-Abo-Link eintragen (oder ändern/entfernen). */
 @Composable
 fun IcsLinkDialog(onDone: (Boolean) -> Unit) {
     val ics = io.github.fabiannxt.bandplan.desktop.DesktopIcs
     var text by remember { mutableStateOf(ics.url.orEmpty()) }
     var error by remember { mutableStateOf(false) }
+    val connected = remember { ics.url != null }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { onDone(ics.url != null) },
-        title = { androidx.compose.material3.Text("Outlook-Kalender verbinden") },
+        title = { androidx.compose.material3.Text(if (connected) "Outlook-Link ändern" else "Outlook-Kalender verbinden") },
         text = {
             androidx.compose.foundation.layout.Column {
                 androidx.compose.material3.Text(
@@ -152,13 +161,22 @@ fun IcsLinkDialog(onDone: (Boolean) -> Unit) {
                     ics.url = u
                     onDone(true)
                 }
-            }) { androidx.compose.material3.Text("Verbinden") }
+            }) { androidx.compose.material3.Text(if (connected) "Speichern" else "Verbinden") }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = {
-                if (text.isBlank()) ics.url = null
-                onDone(ics.url != null)
-            }) { androidx.compose.material3.Text(if (text.isBlank() && ics.url != null) "Trennen" else "Abbrechen") }
+            androidx.compose.foundation.layout.Row {
+                if (connected) {
+                    androidx.compose.material3.TextButton(onClick = {
+                        ics.url = null
+                        onDone(false)
+                    }) {
+                        androidx.compose.material3.Text("Trennen", color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                    }
+                }
+                androidx.compose.material3.TextButton(onClick = { onDone(ics.url != null) }) {
+                    androidx.compose.material3.Text("Abbrechen")
+                }
+            }
         },
     )
 }

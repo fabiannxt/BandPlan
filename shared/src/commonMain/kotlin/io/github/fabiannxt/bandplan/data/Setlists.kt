@@ -151,6 +151,25 @@ object Setlists {
             p.copy(songs = p.songs + (song.key to SongMark(song, added = now, removed = old?.removed ?: 0, order = order, orderAt = now)))
         }
 
+    /** Cover und fehlende Angaben zu einem eigenen Eintrag ergänzen, der noch keins hat (sonst unverändert). */
+    fun addCover(mine: List<SetlistPart>, id: String, info: SongInfo): List<SetlistPart> = mine.map { p ->
+        val old = p.songs[info.key]
+        if (p.id != id || old == null || old.song.coverUrl != null || info.coverUrl == null) p
+        else p.copy(
+            songs = p.songs + (
+                info.key to old.copy(
+                    song = old.song.copy(
+                        coverUrl = info.coverUrl,
+                        durationMs = if (old.song.durationMs > 0) old.song.durationMs else info.durationMs,
+                        isrc = old.song.isrc ?: info.isrc,
+                        spotifyId = old.song.spotifyId ?: info.spotifyId,
+                        tidalId = old.song.tidalId ?: info.tidalId,
+                    ),
+                )
+                ),
+        )
+    }
+
     fun removeSong(mine: List<SetlistPart>, id: String, song: SongInfo, now: Long) =
         upsert(mine, id) { p ->
             val old = p.songs[song.key] ?: SongMark(song)

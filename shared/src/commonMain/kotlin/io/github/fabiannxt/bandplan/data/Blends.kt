@@ -18,7 +18,10 @@ data class BlendPart(
     val created: Long = 0,
     /** Habe ich meine Playlists gewählt? */
     val joined: Boolean = false,
-    /** Kompakt: „Titel\tKünstler\tSpotify-ID\tTIDAL-ID“ je Song (alte Stände; neu: [file]) */
+    /**
+     * Kompakt je Song: „Titel, Künstler, Spotify-ID, TIDAL-ID“ und seit 0.17.4 „Cover-Adresse, Länge,
+     * ISRC“, mit Tabulator getrennt (alte Stände; neu: [file])
+     */
     val songs: List<String> = emptyList(),
     /**
      * Songliste als verschlüsselte Datei im Speicher (seit 21.12.2026, abgesprochen): keine
@@ -38,7 +41,16 @@ data class BlendPart(
 )
 
 /** Ein Ergebnis-Song mit allen bekannten Kennungen. */
-data class BlendSong(val title: String, val artist: String, val spotifyId: String?, val tidalId: String?, val count: Int)
+data class BlendSong(
+    val title: String,
+    val artist: String,
+    val spotifyId: String?,
+    val tidalId: String?,
+    val count: Int,
+    val coverUrl: String? = null,
+    val durationMs: Long = 0,
+    val isrc: String? = null,
+)
 
 /** Zusammengesetzte Ansicht einer Schnittmenge. */
 data class BlendView(
@@ -51,6 +63,8 @@ data class BlendView(
     val joined: List<String>,
     /** Alle Songs mit Anzahl der Mitglieder, die ihn haben */
     val songs: List<BlendSong>,
+    /** Genauigkeit → automatisch gepflegte Setlist */
+    val lists: Map<Int, String> = emptyMap(),
 ) {
     /** Listen „genau c Leute“ für c = k … Anzahl Teilnehmende (nur nicht leere) */
     val levels: List<Pair<Int, List<BlendSong>>>
@@ -91,13 +105,38 @@ object Blends {
         artist = s.artist,
         spotifyId = s.spotifyId,
         tidalId = s.tidalId,
+        coverUrl = s.coverUrl,
+        durationMs = s.durationMs,
+        isrc = s.isrc,
     )
 
     fun pack(s: SongInfo): String =
-        listOf(s.title.take(80), s.artist.take(60), s.spotifyId.orEmpty(), s.tidalId.orEmpty())
-            .joinToString("\t") { it.replace("\t", " ") }
+        listOf(
+            s.title.take(80), s.artist.take(60), s.spotifyId.orEmpty(), s.tidalId.orEmpty(),
+            s.coverUrl.orEmpty(), if (s.durationMs > 0) "${s.durationMs}" else "", s.isrc.orEmpty(),
+        ).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
 
-    private fun unpack(line: String): List<String> = line.split('\t').let { it + List(4 - minOf(4, it.size)) { "" } }
+    /** Songliste aus einer Version vor 0.17.4 (ohne Cover)? */
+    fun withoutDetails(lines: List<String>) = lines.isNotEmpty() && lines.none { it.count { c -> c == '\t' } >= 6 }
+
+    /** Cover, Länge und ISRC aus [songs] ergänzen; welche Songs es sind, ändert sich nicht. */
+    fun addDetails(lines: List<String>, songs: List<SongInfo>): List<String> {
+        val byKey = songs.groupBy { matchKey(it.title, it.artist) }
+        return lines.map { line ->
+            val f = unpack(line)
+            val hits = byKey[matchKey(f[0], f[1])].orEmpty()
+            val hit = hits.firstOrNull { it.coverUrl != null } ?: hits.firstOrNull()
+            pack(
+                SongInfo(
+                    key = "", title = f[0], artist = f[1],
+                    spotifyId = f[2].ifBlank { hit?.spotifyId.orEmpty() }, tidalId = f[3].ifBlank { hit?.tidalId.orEmpty() },
+                    coverUrl = hit?.coverUrl, durationMs = hit?.durationMs ?: 0, isrc = hit?.isrc,
+                ),
+            )
+        }
+    }
+
+    private fun unpack(line: String): List<String> = line.split('\t').let { it + List(7 - minOf(7, it.size)) { "" } }
 
     /**
      * Schlüssel zum Vergleichen über Fassungen und Dienste hinweg: Titel ohne Zusätze
@@ -165,6 +204,9 @@ object Blends {
                     spotifyId = hits.map { it.second[2] }.firstOrNull { it.isNotBlank() },
                     tidalId = hits.map { it.second[3] }.firstOrNull { it.isNotBlank() },
                     count = hits.map { it.first }.distinct().size,
+                    coverUrl = hits.map { it.second[4] }.firstOrNull { it.isNotBlank() },
+                    durationMs = hits.firstNotNullOfOrNull { it.second[5].toLongOrNull() } ?: 0,
+                    isrc = hits.map { it.second[6] }.firstOrNull { it.isNotBlank() },
                 )
             }
             BlendView(
@@ -175,6 +217,7 @@ object Blends {
                 created = start.second.created,
                 joined = joined.map { it.first }.distinct(),
                 songs = songs,
+                lists = start.second.lists,
             )
         }.sortedByDescending { it.created }
     }

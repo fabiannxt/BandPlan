@@ -1,5 +1,7 @@
 package io.github.fabiannxt.bandplan.data
 
+import io.github.fabiannxt.bandplan.ui.GuideTarget
+
 /**
  * „Neu in BandPlan“ auf der Startseite (gewünscht 21.12.2026). Bei jedem Release hier die neuen
  * Funktionen eintragen (Version, Wichtigkeit, kurzer Titel, ein Satz „wie benutzen“).
@@ -9,11 +11,31 @@ package io.github.fabiannxt.bandplan.data
  * gewünscht 21.12.2026. Kleinere Einträge (1–2) bleiben als Merkliste hier stehen.
  */
 object AppNews {
-    data class Entry(val version: String, val importance: Int, val title: String, val text: String)
+    data class Entry(
+        val version: String,
+        val importance: Int,
+        val title: String,
+        val text: String,
+        /** Wohin „Ausprobieren“ führt */
+        val target: GuideTarget = GuideTarget.HOME,
+    )
 
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.17.4", 3, "Songideen",
+            "Demos → ganz oben „Songideen“: Riff oder Melodie aufnehmen, die Band spielt Spuren dazu – daraus wird eine Demo.",
+            GuideTarget.IDEAS),
+        Entry("0.17.4", 3, "Songs als „Fertig“ markieren",
+            "Song öffnen → oben „In Arbeit“ oder „Fertig“ wählen. In der Demo-Liste siehst du es sofort und kannst danach filtern.",
+            GuideTarget.DEMOS),
+        Entry("0.17.4", 2, "Setlists besser lesbar",
+            "Titel und Interpret stehen jetzt in voller Breite unter Cover und Tasten.", GuideTarget.SETLISTS),
+        Entry("0.17.4", 2, "Schnittmenge mit Covern",
+            "Cover auch in Schnittmengen, ein Tipp darauf öffnet den Song. Neu anlegen über „+“ auf der Setlist-Seite.",
+            GuideTarget.SETLISTS),
+        Entry("0.17.4", 1, "Neu verbinden mit einem Tipp",
+            "Läuft die Anmeldung bei Spotify/TIDAL ab, steht der Knopf „Neu verbinden“ in den Neuigkeiten.", GuideTarget.NEWS),
         Entry("0.17.3", 2, "Nach Updates suchen",
             "Einstellungen → Über BandPlan → „Nach Updates suchen“ schaut sofort nach einer neuen Version."),
         Entry("0.17.1", 3, "Funktionen kennenlernen",
@@ -31,7 +53,7 @@ object AppNews {
         Entry("0.17.1", 1, "Mitglieder sortiert",
             "Die Mitgliederliste ist nach Rang sortiert (Gründer, Co-Gründer, Mitglied, passiv), darin alphabetisch."),
         Entry("0.17.0", 3, "Musik-Schnittmenge",
-            "Setlists → ganz oben: Alle wählen Playlists aus Spotify/TIDAL, BandPlan findet gemeinsame Songs."),
+            "Setlists → „+“ → „Neue Musik-Schnittmenge“: Alle wählen Playlists aus Spotify/TIDAL, BandPlan findet gemeinsame Songs."),
         Entry("0.17.0", 3, "Konten verknüpfen und passive Mitglieder",
             "Mitglied antippen → „Das bin auch ich“ für Handy + PC; Gründer können Mitglieder passiv stellen."),
         Entry("0.17.0", 2, "Audio-Notizen",

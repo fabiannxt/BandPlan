@@ -42,6 +42,8 @@ data class MemberState(
     val setlists: List<SetlistPart> = emptyList(),
     /** Beiträge dieses Mitglieds zu den Demos der Band. */
     val demos: List<DemoPart> = emptyList(),
+    /** Songideen (Beiträge dieses Mitglieds), Aufbau wie Demos – siehe [Ideas] */
+    val ideas: List<DemoPart> = emptyList(),
     /** Musik-Schnittmengen (Beiträge dieses Mitglieds) */
     val blends: List<BlendPart> = emptyList(),
     /** „Das bin auch ich“: Mitglieds-ID des anderen Kontos derselben Person (gilt nur gegenseitig) */
@@ -116,7 +118,13 @@ data class Occurrence(
 
 /** Zugang zu Spotify oder Tidal (nur auf diesem Handy, wird nie geteilt). */
 @Serializable
-data class MusicToken(val access: String, val refresh: String, val expiresAt: Long)
+data class MusicToken(
+    val access: String,
+    val refresh: String,
+    val expiresAt: Long,
+    /** Erteilte Erlaubnisse, durch Leerzeichen getrennt ("" = unbekannt, ältere Anmeldung) */
+    val scope: String = "",
+)
 
 /** Begonnene Anmeldung: wird beim Rücksprung aus dem Browser abgeschlossen. */
 @Serializable
@@ -211,6 +219,8 @@ data class Band(
     val myLinkedTo: String? = null,
     /** Meine Beiträge zu den Demos (werden geteilt). */
     val myDemos: List<DemoPart> = emptyList(),
+    /** Meine Beiträge zu den Songideen (werden geteilt), siehe [Ideas]. */
+    val myIdeas: List<DemoPart> = emptyList(),
     /** Meine Markierungen „Proberaum reserviert“ (werden geteilt). */
     val myRooms: Map<String, RoomMark> = emptyMap(),
     /** Nur für mich: Verknüpfung von Listen mit meinen Spotify-/Tidal-Playlists. */
@@ -271,6 +281,8 @@ data class AppData(
     val notice: String? = null,
     /** Verbundene Musikdienste ("spotify"/"tidal") mit Zugangsdaten. Nur auf diesem Handy. */
     val music: Map<String, MusicToken> = emptyMap(),
+    /** Dienste, deren Anmeldung abgelaufen ist („bitte neu verbinden“). Nur auf diesem Handy. */
+    val musicExpired: Set<String> = emptySet(),
     /** Laufende Anmeldung bei einem Musikdienst (Browser ist offen). */
     val pendingAuth: PendingAuth? = null,
     /** Zuletzt benutzte Ansicht des gemeinsamen Kalenders: "DAY", "WEEK" oder "MONTH". */
@@ -312,6 +324,8 @@ data class NotifySettings(
     val on: Boolean = false,
     val rehearsals: Boolean = false,
     val songs: Boolean = true,
+    /** Songideen: neue Ideen und neue Spuren daran */
+    val ideas: Boolean = true,
     val uploads: Boolean = false,
     val comments: Boolean = false,
     val notes: Boolean = false,

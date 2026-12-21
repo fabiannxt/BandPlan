@@ -320,19 +320,8 @@ Testdaten immer künstlich anlegen (z. B. Namen „Testperson A“).
 102. **Keine Doppelten:** Spotify trennen, neu verbinden → keine neue Playlist, Abgleich läuft
      weiter. Liste mit Namen einer vorhandenen Spotify-Playlist verbinden → Hinweis, keine zweite.
 103. **Meldung:** Song hinzufügen → unten „„Titel“ hinzugefügt“ für 2 Sekunden.
-104. **iPhone – Installation:** nach `docs/IPHONE.md` installieren → BandPlan startet,
-     Profil anlegen, Startbildschirm ohne Weiß.
-105. **iPhone – Band:** Einladung einfügen → Band erscheint, Daten der anderen kommen;
-     Änderung am Android-Handy → iPhone sieht sie nach Sekunden (und umgekehrt).
-106. **iPhone – Kalender:** Kalender erlauben → iCloud- und Outlook-Kalender werden
-     angeboten; eigene Termine erscheinen als „belegt“ bei den anderen (ohne Titel);
-     feste Probe eintragen → steht im iPhone-Kalender, Änderung/Löschen kommt mit.
-107. **iPhone – Demos:** MP3/M4A und WAV hochladen (WAV wird umgewandelt), am Android
-     abspielen; Android-Spur am iPhone abspielen, spulen, Pause; in Ordner speichern.
-108. **iPhone – Sonstiges:** Profilfoto wählen (steht richtig herum), Sicherung speichern
-     und laden, Einladung teilen, Spotify/Tidal verbinden (Browser → zurück in die App),
-     Zurück per Pfeil und per Wischen vom linken Rand, Songtext: Bildschirm bleibt an.
-109. **iPhone – Update:** neue Version in SideStore → Aktualisieren → Daten noch da.
+(104–109: iPhone, entfallen)
+
 110. **Demo-Verlauf:** Akkorde/Tabs/Songtext speichern → unter „Was ist passiert?“ steht
      „… hat die Akkorde hinzugefügt/bearbeitet“ (Tabs mit Instrument).
 111. **Kalenderblöcke:** Zwei Mitglieder direkt nacheinander belegt → eine Fläche, beide
@@ -436,7 +425,7 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 151. **Esc:** In einem Song Esc → zurück zur Liste.
 152. **Update:** Neuere MSI installieren → Daten (Profil, Band) bleiben.
 
-## Benachrichtigungen (Android und iPhone, zwei Geräte, Test-Band)
+## Benachrichtigungen (Android, zwei Geräte, Test-Band)
 
 153. **Frage nach dem Update:** App öffnen → „Benachrichtigungen?“ → Einschalten → Android
      fragt nach der Berechtigung → erlauben. „Nein“ → kommt nicht wieder.
@@ -444,7 +433,7 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      „Wie oft nachschauen?“ steht auf 30 min, Hinweis zu Akku ist sichtbar; Abstand 15 min wählen.
 154a. **Test:** „Test-Benachrichtigung schicken“ → nach ~5 s Benachrichtigung mit BP-Symbol in
      der Signalfarbe; Signalfarbe in Einstellungen → Design ändern → nächster Test in der neuen
-     Farbe. iPhone: dafür kurz zum Startbildschirm wechseln.
+     Farbe.
 155. **Melden:** Handy A schließen. Handy B legt einen Song an und erwähnt A mit @Name → nach
      spätestens etwa 15–30 min auf A eine Benachrichtigung „Testband: @Dich erwähnt · 1 neuer
      Song“ → antippen → der Song öffnet sich.
@@ -463,14 +452,12 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 162. **Wegwischen der App:** In „Zuletzt verwendet“ BandPlan wegwischen → Ton stoppt,
      Benachrichtigung verschwindet.
 163. **Mischpult:** im Hintergrund weiter synchron; Benachrichtigung zeigt „Mischpult · n Spuren“.
-164. **iPhone:** Abspielen → App verlassen → läuft weiter; Sperrbildschirm/Kontrollzentrum zeigen
-     Song, Fortschritt, ⏯ und ±10 s.
 165. **Windows-Update:** Startseite → „Nach Updates suchen“ → mit neuester Version: „Du hast die
      neueste Version“; mit älterer: Hinweis „Version … ist da“ → „Jetzt aktualisieren“ → App
      schließt sich, Installation läuft, danach neue Version mit allen Daten.
 166. **Mischpult deckungsgleich:** Song mit 8 Ableton-Spuren → „Mischpult“ ▶ → kein Versatz, kein
      Flanger/Hall-Effekt zwischen den Spuren; mehrmals springen, Pause/Weiter, Solo/Stumm → bleibt
-     deckungsgleich. Auch mit App im Hintergrund und auf Windows/iPhone.
+     deckungsgleich. Auch mit App im Hintergrund und auf Windows.
 167. **Windows-Update behält Daten:** In der Band angemeldet → „Nach Updates suchen“ → „Jetzt
      aktualisieren“ → kein Assistent, nur kurzer Fortschrittsbalken → BandPlan öffnet sich von
      selbst wieder, weiter in der Band angemeldet, Aufnahmen da. Daten liegen in
@@ -478,7 +465,7 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 168. **Demo-Kacheln:** Jemand anderes kommentiert/lädt hoch → Kachel zeigt „● 1 NEU“ (auch auf orangen Kacheln lesbar), nach dem Öffnen weg.
 169. **Audio-Notiz:** Song → Notizen → „Audio-Notiz aufnehmen“ → aufnehmen, Text → erscheint mit ▶ bei allen; abhaken.
 170. **Klassisches Design:** Einstellungen → Anzeige → Design „Klassisch“ → alle Seiten bedienbar, zurück zu „TE“.
-171. **Schnittmenge:** Setlists → Musik-Schnittmenge „Neu“ (Genauigkeit) → Playlists wählen → zweites Gerät wählt auch → Listen „genau …“ → „Als Setlist“.
+171. **Schnittmenge:** Setlists → „+“ → „Neue Musik-Schnittmenge“ (Genauigkeit) → Playlists wählen → zweites Gerät wählt auch → Listen „genau …“ → „Als Setlist“.
 172. **Passiv:** Gründer → Mitglied antippen → „Passives Mitglied“ → bei neuer Probe nicht unter „wartet“, Kalender ohne die Person.
 173. **Verknüpfen:** Handy: Mitglied „PC“ → „Das bin auch ich“; PC: Mitglied „Handy“ → dasselbe → eine Person, eine Stimme reicht, Mitgliederzahl −1.
 174. **Version hochschieben:** Spur → Verlauf → ältere Version „aktuell“ → steht oben, keine Kopie.
@@ -486,3 +473,36 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 176. **Funktionen kennenlernen:** Startseite → ⓘ neben dem Zahnrad → Funktion wählen → „Weiter“ bis zum Ende → „Ausprobieren“ öffnet die richtige Seite; „Zurück“/„Übersicht“ funktionieren.
 177. **Update-Hinweis:** Mit älterer Version öffnen → oben auf der Startseite „Update verfügbar“ → „Herunterladen“ öffnet die Release-Seite/APK im Browser.
 178. **Nach Updates suchen:** Einstellungen → Über BandPlan → „Nach Updates suchen“ → Meldung „neueste Version“ (bzw. Update-Hinweis); am PC in der vollständigen App ebenso.
+
+## Songideen, „Fertig“ und Setlists (0.17.4, zwei Geräte)
+
+179. **Idee aufnehmen:** Demos → „Songideen“ → „+“ → Aufnehmen → Stopp → Weiter → Name und Notiz →
+     Hochladen → Idee steht in der Liste, spielt mit ▶; das andere Gerät zeigt „NEU“ an der Kachel und
+     eine Karte in den Neuigkeiten, nach dem Öffnen weg. Dasselbe mit „Datei hochladen“ (WAV).
+180. **Spur dazu:** Am anderen Gerät Idee öffnen → „Spur dazu“ → Aufnehmen → Name/Symbol → Haken
+     „Vorhandene Spuren dabei abspielen“ → Aufnahme startet zusammen mit der ersten Spur, stoppt mit
+     ihr zusammen. „Verwerfen“ während der Aufnahme → nichts spielt weiter.
+181. **Versatz:** Mischpult ▶ → Regler „Versatz“ verschieben → sofort hörbar, Stelle bleibt; „−“/„+“
+     ändern um 10 ms; das andere Gerät hört es genauso.
+182. **Kommentare und Notizen:** Spur abspielen → „Kommentar bei …“ mit @Name → Erwähnung beim anderen,
+     Antippen öffnet die Idee. Notiz ändern und abhaken.
+183. **Zusammenlegen:** Zwei Ideen lange drücken → „Zusammenlegen“ → Rückfrage nennt den Namen →
+     eine Idee mit allen Spuren. „Rückgängig“ in 5 s → beide wieder da.
+184. **In Demo umwandeln:** Idee mit einer Spur → Aufnahme ist „Gesamt“; mit mehreren → je eine Spur,
+     Versatz stimmt im Mischpult. Kommentare und Notizen sind da, die Idee ist weg, Aufnahmen spielen
+     auf beiden Geräten.
+185. **Löschen:** Eigene Idee löschen → weg bei allen; fremde Idee als normales Mitglied → kein
+     Mülleimer.
+186. **Fertig / In Arbeit:** Song öffnen → „Fertig“ → in der Liste gefüllte Taste mit Haken, beim
+     anderen Gerät auch. Zwei Songs lange drücken → „✓ Fertig“. Filter „In Arbeit“/„Fertig“/„Alle“ mit
+     richtigen Zahlen; gefiltert am Griff verschieben → ausgeblendete Songs behalten ihren Platz.
+     Beide Designs, hell und dunkel.
+187. **Setlist-Zeilen:** Langer Titel und Interpret gut lesbar unter Cover und Tasten; Pfeile, ✕ und
+     Abspielen eigener Songs funktionieren.
+188. **Schnittmenge:** Cover sichtbar (bestehende nach kurzer Zeit); Tipp aufs Cover öffnet den Song in
+     Spotify/TIDAL, mit verknüpfter Setlist in dieser Playlist. Karte zeigt „Dabei“ und „Noch nicht
+     gewählt“ auch zugeklappt.
+189. **Hinweise und PC:** Nach dem Update erscheint einmal die Vorstellung, „Ausprobieren“ springt
+     richtig. PC: „Outlook-Link ändern“ → Speichern/Trennen; Einstellungen → Über BandPlan → „Auf diesem
+     PC nur Demos nutzen“ und zurück mit „Ganze App nutzen“; Songideen auch in „nur Demos“; hochkantes
+     Handyfoto als Profilbild steht richtig herum.

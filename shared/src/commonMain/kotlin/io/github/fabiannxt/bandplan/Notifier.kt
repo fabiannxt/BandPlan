@@ -1,7 +1,9 @@
 package io.github.fabiannxt.bandplan
 
 import io.github.fabiannxt.bandplan.data.Band
+import io.github.fabiannxt.bandplan.data.DemoView
 import io.github.fabiannxt.bandplan.data.Demos
+import io.github.fabiannxt.bandplan.data.Ideas
 import io.github.fabiannxt.bandplan.data.NotifySettings
 import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.ProposalStatus
@@ -17,7 +19,7 @@ import io.github.fabiannxt.bandplan.ui.shortDateTimeText
  * noch nicht bekannt ist. Eigene Änderungen zählen nie. Alles wird nur auf dem Gerät berechnet.
  */
 object Notifier {
-    enum class Kind { REHEARSAL, SONG, UPLOAD, COMMENT, NOTE, MENTION, SETLIST, MEMBER }
+    enum class Kind { REHEARSAL, SONG, STATUS, IDEA, UPLOAD, COMMENT, NOTE, MENTION, SETLIST, MEMBER }
 
     data class Item(val key: String, val kind: Kind, val text: String, val demoId: String? = null)
 
@@ -25,6 +27,24 @@ object Notifier {
     fun items(band: Band, me: Profile): List<Item> = buildList {
         val names = band.members.mapValues { it.value.name }
         fun nameOf(id: String) = names[id] ?: "Jemand"
+
+        /** Kommentare und Notizen anderer an einem Song oder einer Songidee */
+        fun talk(d: DemoView) {
+            d.comments.filter { it.by != me.id && !it.deleted }.forEach { c ->
+                if (io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, c.text)) {
+                    add(Item("mc:${c.id}", Kind.MENTION, "${nameOf(c.by)} erwähnt dich in ${d.title}: ${c.text}", d.id))
+                } else {
+                    add(Item("c:${c.id}", Kind.COMMENT, "${nameOf(c.by)} kommentiert ${d.title}: ${c.text}", d.id))
+                }
+            }
+            d.notes.filter { it.by != me.id && !it.deleted }.forEach { n ->
+                if (io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, n.text)) {
+                    add(Item("mn:${n.id}", Kind.MENTION, "${nameOf(n.by)} erwähnt dich in ${d.title}: ${n.text}", d.id))
+                } else {
+                    add(Item("n:${n.id}", Kind.NOTE, "${nameOf(n.by)}: ${if (n.audio != null) "Audio-Notiz" else "Notiz"} in ${d.title}: ${n.text}", d.id))
+                }
+            }
+        }
 
         // Mitglieder (auch Computer für Demos)
         band.members.values.forEach { m -> add(Item("mb:${m.id}", Kind.MEMBER, "${m.name} ist der Band beigetreten")) }
@@ -62,20 +82,22 @@ object Notifier {
                 val track = d.tracks.firstOrNull { it.id == u.trackId }?.name ?: "Spur"
                 add(Item("u:${u.id}", Kind.UPLOAD, "${nameOf(u.by)}: neue Aufnahme „$track“ in ${d.title}", d.id))
             }
-            d.comments.filter { it.by != me.id && !it.deleted }.forEach { c ->
-                if (io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, c.text)) {
-                    add(Item("mc:${c.id}", Kind.MENTION, "${nameOf(c.by)} erwähnt dich in ${d.title}: ${c.text}", d.id))
-                } else {
-                    add(Item("c:${c.id}", Kind.COMMENT, "${nameOf(c.by)} kommentiert ${d.title}: ${c.text}", d.id))
-                }
+            if (d.finished && d.finishedBy != null && d.finishedBy != me.id) {
+                add(Item("df:${d.id}:${d.finishedAt}", Kind.STATUS, "${nameOf(d.finishedBy)} hat „${d.title}“ als fertig markiert", d.id))
             }
-            d.notes.filter { it.by != me.id && !it.deleted }.forEach { n ->
-                if (io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, n.text)) {
-                    add(Item("mn:${n.id}", Kind.MENTION, "${nameOf(n.by)} erwähnt dich in ${d.title}: ${n.text}", d.id))
-                } else {
-                    add(Item("n:${n.id}", Kind.NOTE, "${nameOf(n.by)}: ${if (n.audio != null) "Audio-Notiz" else "Notiz"} in ${d.title}: ${n.text}", d.id))
-                }
+            talk(d)
+        }
+
+        // Songideen: neue Ideen und Spuren anderer, dazu Kommentare und Notizen wie bei Demos
+        Ideas.merge(band, me).forEach { d ->
+            if (d.creatorId != null && d.creatorId != me.id) {
+                add(Item("i:${d.id}", Kind.IDEA, "Neue Songidee von ${nameOf(d.creatorId)}: ${d.title}", d.id))
             }
+            d.uploads.filter { it.by != me.id }.forEach { u ->
+                val whose = if (d.creatorId == me.id) "deiner Idee" else "der Idee"
+                add(Item("u:${u.id}", Kind.IDEA, "${nameOf(u.by)} hat eine Spur zu $whose „${d.title}“ hinzugefügt", d.id))
+            }
+            talk(d)
         }
 
         // Konto-Verknüpfung bestätigt (beide Seiten haben gewählt)
@@ -116,7 +138,8 @@ object Notifier {
 
     fun enabled(s: NotifySettings, kind: Kind) = when (kind) {
         Kind.REHEARSAL -> s.rehearsals
-        Kind.SONG -> s.songs
+        Kind.SONG, Kind.STATUS -> s.songs
+        Kind.IDEA -> s.ideas
         Kind.UPLOAD -> s.uploads
         Kind.COMMENT -> s.comments
         Kind.NOTE -> s.notes
@@ -133,10 +156,12 @@ object Notifier {
         val new = items.filter { it.key !in seen }
         val newLists = new.filter { it.key.startsWith("s:") }.map { it.key.removePrefix("s:") }.toSet()
         val newSongs = new.filter { it.kind == Kind.SONG }.mapNotNull { it.demoId }.toSet()
+        val newIdeas = new.filter { it.key.startsWith("i:") }.mapNotNull { it.demoId }.toSet()
         return new.filter { item ->
             enabled(s, item.kind) &&
                 !(item.key.startsWith("sc:") && item.key.split(':').getOrNull(1) in newLists) &&
-                !(item.kind == Kind.UPLOAD && item.demoId in newSongs && s.songs)
+                !(item.kind == Kind.UPLOAD && item.demoId in newSongs && s.songs) &&
+                !((item.key.startsWith("u:") || item.kind == Kind.NOTE) && item.demoId in newIdeas)
         }
     }
 
@@ -152,6 +177,8 @@ object Notifier {
                 Kind.MENTION -> if (n == 1) "@Dich erwähnt" else "$n× @Dich erwähnt"
                 Kind.REHEARSAL -> if (n == 1) "1 Neuigkeit zu Proben" else "$n Neuigkeiten zu Proben"
                 Kind.SONG -> if (n == 1) "1 neuer Song" else "$n neue Songs"
+                Kind.STATUS -> if (n == 1) "1 Song fertig" else "$n Songs fertig"
+                Kind.IDEA -> if (n == 1) "1 Neuigkeit zu Songideen" else "$n Neuigkeiten zu Songideen"
                 Kind.UPLOAD -> if (n == 1) "1 neue Aufnahme" else "$n neue Aufnahmen"
                 Kind.COMMENT -> if (n == 1) "1 Kommentar" else "$n Kommentare"
                 Kind.NOTE -> if (n == 1) "1 Notiz" else "$n Notizen"

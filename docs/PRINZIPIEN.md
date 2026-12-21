@@ -16,7 +16,7 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - **Name:** …
 - **Zweck in einem Satz:** …
 - **Erste Funktionen:** …
-- **Plattformen:** Android zuerst; iPhone über gemeinsamen Code (siehe Abschnitt 6).
+- **Plattformen:** Android zuerst; weitere (z. B. Windows) über gemeinsamen Code (siehe Abschnitt 6).
 - **Wer benutzt sie:** eine kleine Gruppe (Band, Verein, Familie, Freunde) – keine Massen-App.
 - **Ausnahmen von den Datenschutzregeln** (mit Datum): keine / …
 
@@ -80,7 +80,7 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - **So wenige Berechtigungen wie möglich.** Jede Berechtigung steht im Manifest mit
   einem Kommentar, warum sie nötig ist.
 - **Daten bleiben lokal.** Android: `allowBackup="false"` und
-  `data_extraction_rules.xml`; iPhone: App-Daten von der iCloud-Sicherung ausnehmen.
+  `data_extraction_rules.xml`.
   Die App bietet eine **eigene Sicherung als Datei** an (speichern und laden).
 - Nur teilen, was nötig ist. Beispiel Kalender: Es wird **nur „belegt von–bis“** geteilt,
   nie Titel, Ort oder Grund.
@@ -167,22 +167,21 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 
 - **Kotlin Multiplatform + Compose Multiplatform:** Datenmodell, Logik, Verschlüsselung,
   Netzwerk, Abgleich **und die gesamte Oberfläche** liegen in einem gemeinsamen Modul
-  (`shared`). Android und iPhone sind nur dünne Rahmen mit Gerätefunktionen
+  (`shared`). Android und Windows sind nur dünne Rahmen mit Gerätefunktionen
   (Kalender, Dateien, Audio, Teilen …) über `expect/actual`.
-- **Beide Plattformen immer gleich:** Jede Funktion wird für Android und iPhone gebaut;
-  geprüft wird das iPhone aber nur auf Wunsch („iPhone-Test“), gesammelt für alle Änderungen
-  seit dem letzten Test – so wartet niemand bei jeder Änderung auf den Mac von GitHub.
+- **Beide Plattformen immer gleich:** Jede Funktion wird für Android und Windows gebaut, soweit am PC
+  sinnvoll; die CI prüft beide bei jedem Push.
 - **Eine Steuerung (`AppCore`)** hinter einer Schnittstelle (`UiActions`) – die Oberfläche
   ruft nur diese auf. So lässt sich die Oberfläche auch mit Vorschau-Daten zeigen.
 - **Verschlüsselung plattformübergreifend testen:** feste Prüfwerte (mit der einen
   Plattform erzeugt) müssen auf der anderen lesbar sein – Test läuft auf beiden.
-- **Nur Standard-Schnittstellen der Systeme:** Android-Kalenderspeicher, iPhone EventKit,
+- **Nur Standard-Schnittstellen der Systeme:** Android-Kalenderspeicher,
   Systemdateiauswahl usw. – damit alle Konten funktionieren (Google, iCloud, Outlook,
   DAVx⁵ …) ohne eigene Anbindung.
 - **Nicht-Kopplung an einen Kalenderanbieter:** Termine immer über das, was das Handy
   ohnehin synchronisiert.
 - Bauen ohne lokale Werkzeuge: alles läuft über **GitHub Actions** (Linux für Android,
-  Mac von GitHub für das iPhone). Lokale Builds sind nicht nötig.
+  Windows-Rechner von GitHub für die MSI). Lokale Builds sind nicht nötig.
 
 ---
 
@@ -210,8 +209,7 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   Info-Knöpfe, Anleitungen und Einführungen werden mit jedem neuen Feature aktualisiert.
 - **Die Tastatur verdeckt nie das Feld, in das man tippt;** wenn sie zugeht, sieht alles
   wieder aus wie vorher.
-- **Zurück:** Android-Zurück-Taste und Pfeil oben links; auf dem iPhone zusätzlich
-  Wischen vom linken Rand.
+- **Zurück:** Android-Zurück-Taste und Pfeil oben links; am PC die Esc-Taste.
 - **Wischen zwischen Geschwisterseiten** (z. B. Band- ↔ App-Einstellungen).
 - **Entscheidungen merken** anbieten, wenn sie sich ständig wiederholen
   (z. B. „Abspielen in Spotify oder Tidal?“ mit „Diese Entscheidung merken“) – und in den
@@ -271,11 +269,11 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 ## 9. Testen
 
 - **Unit-Tests** für Logik, Zusammenführen, Verschlüsselung, Zeitrechnung – mit
-  künstlichen Testdaten; plattformübergreifende Tests laufen auf Android und iPhone.
+  künstlichen Testdaten; plattformübergreifende Tests laufen für Android und Windows.
 - **Vor jedem Release ein Emulator-Durchlauf** (Android): installieren, starten, darf
-  nicht abstürzen. Für das iPhone: im Simulator bauen, starten, darf nicht abstürzen.
+  nicht abstürzen. Windows: Selbsttest und Fenstertest auf dem Windows-Rechner von GitHub.
 - **Von Hand testen** nach `docs/TESTSCHRITTE.md` auf echten Geräten (z. B. zwei
-  Android-Handys verschiedener Hersteller + ein iPhone).
+  Android-Handys verschiedener Hersteller + ein Windows-PC).
 - Probleme einzelner Geräte mit der eingebauten Diagnose eingrenzen, dann gezielt
   Lösungswege vorschlagen (und Gegenproben mit anderen Apps).
 
@@ -286,16 +284,11 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - **Kein Play Store / App Store** (Kosten, Tracking-Pflichten, Google-Abhängigkeit).
 - **Android:** signierte APK als **GitHub-Release**; Installation und Updates über
   **Obtainium** (holt neue Versionen direkt von GitHub).
-- **iPhone:** unsignierte IPA im selben GitHub-Release; Installation über **SideStore**
-  (kostenlos, mit normaler Apple-ID; Apps 7 Tage gültig, SideStore verlängert selbst)
-  und eine **eigene SideStore-Quelle** im Repository, damit Updates angezeigt werden.
-  Eine ausführliche Schritt-für-Schritt-Anleitung für Laien gehört dazu (`docs/IPHONE.md`).
+- **Windows:** unsignierte MSI im selben GitHub-Release; die App meldet neue Versionen selbst.
 - **Releases startet die Besitzerin per Satz** („jetzt neues release“) – die Entwicklung
   erhöht die Version, pflegt CHANGELOG und UEBERGABE und startet den Ablauf.
-- **Android und iPhone getrennt veröffentlichen:** Android schnell (≈10 Minuten);
-  iPhone, wann man will – das iPhone-Release baut immer den **Stand des neuesten
-  Android-Releases**, damit beide gleich sind, und zeigt alle Änderungen seit dem letzten
-  iPhone-Update.
+- **Android und Windows getrennt veröffentlichen:** Android zuerst (≈10 Minuten); das
+  Windows-Release baut immer den **Stand des neuesten Android-Releases**, damit beide gleich sind.
 - **Zusätzliche Plattform nur mit Teilumfang (Beispiel Windows, 17.12.2026):** Eine weitere
   Plattform darf weniger können (hier nur Demos). Das Gerät tritt als eigenes Mitglied bei
   und ist als solches gekennzeichnet, damit es Abläufe wie Proben-Zustimmungen nicht
@@ -304,10 +297,10 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   startet aber nur auf ausdrücklichen Wunsch, nie automatisch.
 - **Ähnliche Stellen mitdenken:** Bei jedem Funktionswunsch vorschlagen, wo dieselbe Idee
   noch passt (z. B. Wischen auch in anderen Wochen-/Listenansichten); die Besitzerin entscheidet.
-- **Releases nicht abwarten:** Während ein Release (Android oder iPhone) läuft,
+- **Releases nicht abwarten:** Während ein Release (Android oder Windows) läuft,
   wird weitergearbeitet; eine geplante Nachschau prüft das Ergebnis und benachrichtigt.
   So selten wie sinnvoll nachschauen (spart Claude-Kontingent): Android nach 5 min, dann
-  alle 5 min; iPhone nach ca. 45 min, dann alle 20 min.
+  alle 5 min; Windows nach ca. 15 min.
   Bei Fehlern selbst beheben und neu starten, nach 3 Fehlversuchen aufhören und berichten.
 - **Signieren in der CI** mit Secrets; der Schlüssel kommt nie ins Repo.
 - **GitHub-Eigenheit:** Die letzte Änderung vor einem Release darf nicht nur die
@@ -325,8 +318,8 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 4. `CHANGELOG.md`, `docs/ARCHITEKTUR.md`, `docs/TESTSCHRITTE.md`, `docs/UEBERGABE.md`
    anlegen.
 5. Kotlin Multiplatform-Gerüst mit `shared` (Logik + Oberfläche) und Android-Rahmen;
-   iPhone-Rahmen, sobald gewünscht.
-6. CI: Build + Tests bei Push auf `main`; Release-Abläufe von Hand (Android, iPhone getrennt).
+   Windows-Rahmen, sobald gewünscht.
+6. CI: Build + Tests bei Push auf `main`; Release-Abläufe von Hand (Android, Windows getrennt).
 7. Signaturschlüssel erzeugen, als Secrets hinterlegen, nie ins Repo.
 8. Erst wenn ein Server wirklich nötig ist: Ausnahme absprechen, Ende-zu-Ende
    verschlüsseln, Zugriff eng begrenzen.
