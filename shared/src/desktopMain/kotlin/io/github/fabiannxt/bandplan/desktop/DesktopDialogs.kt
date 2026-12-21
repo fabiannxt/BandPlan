@@ -21,7 +21,7 @@ object DesktopDialogs {
     val AUDIO = listOf("wav", "aif", "aiff", "flac", "mp3", "m4a", "aac", "ogg", "opus", "wma", "mp4")
     private val IMAGES = listOf("jpg", "jpeg", "png", "bmp", "gif")
 
-    private fun extensionsFor(mimeTypes: List<String>): List<String>? = when {
+    internal fun extensionsFor(mimeTypes: List<String>): List<String>? = when {
         mimeTypes.any { it.startsWith("audio") } -> AUDIO
         mimeTypes.any { it.startsWith("image") } -> IMAGES
         mimeTypes.any { it.contains("json") } -> listOf("json")

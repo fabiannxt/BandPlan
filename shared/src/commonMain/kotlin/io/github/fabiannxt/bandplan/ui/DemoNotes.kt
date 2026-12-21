@@ -220,6 +220,8 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             TeTag("${openNotes.size + openComments.size} OFFEN", c.onSurfaceVariant)
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Schließen") }
         }
+        // Tonart und Tempo gehören mit zu den Notizen (gewünscht 22.12.2026)
+        SongFacts(app, band, demo)
         // Zähler als Pegel: wie viel ist erledigt?
         if (total > 0) {
             val segs = total.coerceIn(1, 12)

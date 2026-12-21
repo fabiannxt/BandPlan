@@ -138,7 +138,7 @@ fun runDesktopApp(args: Array<String>) {
                         androidx.compose.ui.Modifier.fillMaxSize()
                             .background(androidx.compose.material3.MaterialTheme.colorScheme.background),
                     ) {
-                        AppRoot(core, invite = null, onInviteHandled = {})
+                        DropHost(core) { AppRoot(core, invite = null, onInviteHandled = {}) }
                     }
                     DesktopUpdateDialogs()
                 } else {

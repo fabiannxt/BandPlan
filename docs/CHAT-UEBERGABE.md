@@ -7,18 +7,18 @@ Zum Start eines neuen Chats einfügen:
 
 ## Stand
 
-- **0.17.4** ist für Android und Windows veröffentlicht.
+- **0.17.5** ist für Android und Windows veröffentlicht.
 - Das iPhone ist eingestellt. Es gibt nur noch Android und Windows, beide immer mit denselben
   Funktionen; was beide gemeinsam haben, liegt in `shared/`.
-- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.5** gesetzt werden
-  (versionCode 32). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
+- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.6** gesetzt werden
+  (versionCode 33). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
 
 ## Wichtige Dateien
 
 - Regeln: `CLAUDE.md`; ausführlich in `docs/PRINZIPIEN.md`.
 - Offene Punkte und verworfene Ideen: `docs/OFFEN.md`.
 - Release-Anleitung: `docs/UEBERGABE.md`. Testschritte: `docs/TESTSCHRITTE.md`
-  (zuletzt Nr. 189).
+  (zuletzt Nr. 192).
 - „Neu in BandPlan“: `shared/.../data/AppNews.kt`. Angezeigt wird nur Wichtigkeit 3,
   höchstens 4 Einträge.
 - „Funktionen kennenlernen“ (der ⓘ-Knopf): `shared/.../ui/Guides.kt`. Jede neue Funktion

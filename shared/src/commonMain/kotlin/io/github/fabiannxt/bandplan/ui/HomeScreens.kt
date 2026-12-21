@@ -1170,7 +1170,9 @@ fun BandSettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                androidx.compose.foundation.layout.Box(Modifier.clickable { pick() }) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.dropFiles(listOf("image/*")) { f -> photoFromFile(f.first())?.let { photo = it } }.clickable { pick() },
+                ) {
                     Avatar(name.ifBlank { "?" }, photo, 112.dp)
                     Surface(
                         color = MaterialTheme.colorScheme.primary,

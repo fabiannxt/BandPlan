@@ -139,6 +139,43 @@ class MixEngineTest {
         assertEquals(1, sink.left[MIX_RATE / 2 + 1].toInt())
     }
 
+    /** Loop: 2,0–3,5 s einer 5-s-Spur, Start bei 1,5 s – nahtlos, auch wenn das Gemerkte einspringt. */
+    @Test
+    fun loopOhneLuecke() {
+        val n = MIX_RATE * 5
+        fun value(i: Int) = (i % 30000).toShort()
+        lateinit var loop: PcmMixLoop
+        val left = ArrayList<Short>()
+        val sink = object : PcmSink {
+            var on = false
+            override fun write(buf: ShortArray, offsetFrames: Int, frames: Int): Int {
+                for (i in 0 until frames) left += buf[(offsetFrames + i) * 2]
+                if (left.size > MIX_RATE * 6) loop.release()
+                return frames
+            }
+            override fun play() { on = true }
+            override fun pause() { on = false }
+            override fun flush() {}
+            override fun playedFrames() = left.size.toLong()
+            override fun close() {}
+        }
+        loop = PcmMixLoop(listOf(Ramp(n), null), sink) { }
+        loop.setLoop(2_000, 3_500)
+        loop.seek(1_500)
+        loop.play()
+        loop.run()
+        val start = MIX_RATE * 2
+        val len = MIX_RATE * 3 / 2
+        val lead = MIX_RATE / 2
+        left.forEachIndexed { i, v ->
+            val frame = if (i < lead) MIX_RATE * 3 / 2 + i else start + (i - lead) % len
+            if (v != value(frame)) kotlin.test.fail("Frame $i: $v statt ${value(frame)}")
+        }
+        // Angezeigte Stelle liegt im Loop
+        val want = 2_000 + ((left.size - lead) % len) * 1000L / MIX_RATE
+        assertTrue(kotlin.math.abs(loop.position() - want) <= 1, "${loop.position()} statt $want")
+    }
+
     @Test
     fun umrechnenAufMischRate() {
         // 22,05 kHz Mono → 44,1 kHz Stereo: doppelt so viele Frames, Werte dazwischen gemittelt

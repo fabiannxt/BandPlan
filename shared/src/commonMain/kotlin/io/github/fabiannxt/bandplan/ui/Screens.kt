@@ -95,7 +95,7 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.clickable { pick() }) {
+            Box(Modifier.dropFiles(listOf("image/*")) { f -> photoFromFile(f.first())?.let { photo = it } }.clickable { pick() }) {
                 Avatar(name.ifBlank { "?" }, photo, 112.dp)
                 Surface(
                     color = MaterialTheme.colorScheme.primary,
@@ -607,7 +607,10 @@ fun SettingsScreen(
                     "gib sie nicht weiter.",
             )
         }) {
-            Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
+            Card(
+                colors = CardDefaults.cardColors(cardColor),
+                modifier = Modifier.fillMaxWidth().dropFiles(listOf("application/json")) { pendingRestore = it.first() },
+            ) {
                 ListItem(
                     headlineContent = { Text("Sicherung speichern") },
                     modifier = Modifier.clickable { save("bandplan-sicherung.json") },

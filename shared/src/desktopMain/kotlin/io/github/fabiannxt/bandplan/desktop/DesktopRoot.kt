@@ -1,9 +1,7 @@
 package io.github.fabiannxt.bandplan.desktop
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,11 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draganddrop.DragAndDropEvent
-import androidx.compose.ui.draganddrop.DragAndDropTarget
-import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.unit.dp
 import io.github.fabiannxt.bandplan.AppCore
 import io.github.fabiannxt.bandplan.data.Band
@@ -69,12 +63,12 @@ import io.github.fabiannxt.bandplan.ui.Undo
 import io.github.fabiannxt.bandplan.ui.UndoHost
 import io.github.fabiannxt.bandplan.ui.responsiveWidth
 import io.github.fabiannxt.bandplan.ui.demoBadge
+import io.github.fabiannxt.bandplan.ui.dropFiles
 import io.github.fabiannxt.bandplan.ui.IdeaScreen
 import io.github.fabiannxt.bandplan.ui.IdeasScreen
 import io.github.fabiannxt.bandplan.ui.ideasBadge
 import io.github.fabiannxt.bandplan.ui.newId
 import io.github.fabiannxt.bandplan.ui.submitOnEnter
-import java.awt.datatransfer.DataFlavor
 import java.io.File
 
 /** Seiten der Windows-App (nur Demos, abgesprochen 17.12.2026). */
@@ -304,27 +298,26 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
     }
 }
 
-/** Dateien aus dem Explorer (z. B. ein Ableton-Export) ins Fenster ziehen. */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+/**
+ * Ganze App am PC: Tonspuren irgendwo ins Fenster ziehen → fragen, zu welchem Song der aktuellen Band.
+ * Seiten mit eigenem Ziel (eine Spur, Songideen, Profilbild …) nehmen ihre Dateien selbst an.
+ */
 @Composable
-private fun Modifier.fileDrop(onFiles: (List<File>) -> Unit): Modifier {
-    val target = remember {
-        object : DragAndDropTarget {
-            override fun onDrop(event: DragAndDropEvent): Boolean {
-                val t = event.awtTransferable
-                if (!t.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return false
-                val files = (t.getTransferData(DataFlavor.javaFileListFlavor) as? List<*>)
-                    ?.filterIsInstance<File>()
-                    ?.filter { it.isFile && it.extension.lowercase() in DesktopDialogs.AUDIO }
-                    .orEmpty()
-                if (files.isEmpty()) return false
-                onFiles(files)
-                return true
-            }
-        }
+internal fun DropHost(app: AppCore, content: @Composable () -> Unit) {
+    val data by app.store.data.collectAsState()
+    var dropped by remember { mutableStateOf<List<File>>(emptyList()) }
+    val me = data.profile
+    val band = data.bands.firstOrNull { it.id == data.currentBand } ?: data.bands.firstOrNull()
+    Box(Modifier.fillMaxSize().fileDrop { dropped = it }) { content() }
+    if (dropped.isNotEmpty() && band != null && me != null) {
+        DropDialog(app, band, me.id, dropped, preselected = io.github.fabiannxt.bandplan.ui.OpenSong.id) { dropped = emptyList() }
     }
-    return dragAndDropTarget(shouldStartDragAndDrop = { true }, target = target)
 }
+
+/** Dateien aus dem Explorer (z. B. ein Ableton-Export) ins Fenster ziehen. */
+@Composable
+private fun Modifier.fileDrop(onFiles: (List<File>) -> Unit): Modifier =
+    dropFiles(listOf("audio/*")) { files -> onFiles(files.map { File(it.uri) }) }
 
 @Composable
 private fun StartPage(

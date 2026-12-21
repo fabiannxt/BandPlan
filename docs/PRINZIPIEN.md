@@ -298,12 +298,9 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - **Ähnliche Stellen mitdenken:** Bei jedem Funktionswunsch vorschlagen, wo dieselbe Idee
   noch passt (z. B. Wischen auch in anderen Wochen-/Listenansichten); die Besitzerin entscheidet.
 - **Sparsam arbeiten (21.12.2026):** möglichst wenige Claude-Token und GitHub-Minuten – gezielt lesen,
-  Änderungen bündeln, ein Push statt vieler, lokal vorprüfen, selten nachschauen.
-- **Releases nicht abwarten:** Während ein Release (Android oder Windows) läuft,
-  wird weitergearbeitet; eine geplante Nachschau prüft das Ergebnis und benachrichtigt.
-  So selten wie sinnvoll nachschauen (spart Claude-Kontingent): Android nach 5 min, dann
-  alle 5 min; Windows nach ca. 15 min.
-  Bei Fehlern selbst beheben und neu starten, nach 3 Fehlversuchen aufhören und berichten.
+  Änderungen bündeln, ein Push statt vieler, lokal vorprüfen, nicht auf Abläufe warten.
+- **Releases nicht abwarten (22.12.2026):** nur anstoßen; niemand schaut nach. Die Besitzerin meldet
+  Fehler, dann beheben und neu starten, nach 3 Fehlversuchen berichten.
 - **Signieren in der CI** mit Secrets; der Schlüssel kommt nie ins Repo.
 - **GitHub-Eigenheit:** Die letzte Änderung vor einem Release darf nicht nur die
   Abläufe (`.github/workflows/`) betreffen – sonst verweigert GitHub den Versions-Tag.

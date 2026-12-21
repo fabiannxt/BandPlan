@@ -615,7 +615,9 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         }
     }
 
-    override fun addIdea(band: Band, title: String, file: PickedFile, note: String, done: (String?) -> Unit) =
+    override fun addIdea(
+        band: Band, title: String, file: PickedFile, note: String, key: String, bpm: Int, done: (String?) -> Unit,
+    ) =
         uploadAudio(band, UiActions.NEW_IDEA, file) { uploaded, problem ->
             if (uploaded != null) {
                 val now = nowMs()
@@ -626,7 +628,12 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                     listOf(io.github.fabiannxt.bandplan.data.DemoNote(newId(), it, by = myId(), created = now, at = now))
                 }.orEmpty()
                 val id = Ideas.PREFIX + newId()
-                updateDemos(band, id) { Ideas.create(it, id, title.trim().take(80), trackId, upload, now, notes) }
+                updateDemos(band, id) { mine ->
+                    var next = Ideas.create(mine, id, title.trim().take(80), trackId, upload, now, notes)
+                    if (key.isNotEmpty()) next = Demos.setKey(next, id, key, now)
+                    if (bpm > 0) next = Demos.setBpm(next, id, bpm, now)
+                    next
+                }
             }
             done(problem)
         }
@@ -697,6 +704,9 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     override fun setDemoKey(band: Band, demoId: String, key: String) =
         updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
+
+    override fun setDemoBpm(band: Band, demoId: String, bpm: Int) =
+        updateDemos(band, demoId) { Demos.setBpm(it, demoId, bpm, nowMs()) }
 
     override fun markDemoSeen(demoId: String): Long {
         val before = store.data.value.seenDemos[demoId] ?: store.data.value.newSince

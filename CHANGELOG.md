@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.17.5 – 22.12.2026 (Android und Windows)
+
+### 22.12.2026
+- **Loop im Mischpult:** den ganzen Song oder eine Stelle ohne Pause wiederholen. „Start hier“ und
+  „Ende hier“ setzen die Stelle beim Hören, der Regler darunter stellt sie genau ein.
+- **Tonart und Tempo (BPM)** für Songs und Songideen: oben auf der Seite, bei den Notizen und beim
+  Anlegen einer Idee. Tempo unbekannt? Einfach im Takt tippen. Beides steht auch in den Listen und
+  kommt beim Umwandeln in eine Demo mit.
+- **Fertig markieren** ist jetzt ein Knopf zum Abhaken statt eines Umschalters.
+- **Windows – Dateien hineinziehen:** auf eine Spur, in die Songideen, in eine offene Idee, auf das
+  Profil- oder Bandbild und auf „Sicherung“. Auch in der ganzen App, nicht nur in „nur Demos“.
+
 ## 0.17.4 – 21.12.2026 (Android und Windows)
 
 ### 21.12.2026

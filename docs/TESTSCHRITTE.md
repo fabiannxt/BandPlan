@@ -493,7 +493,7 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      auf beiden Geräten.
 185. **Löschen:** Eigene Idee löschen → weg bei allen; fremde Idee als normales Mitglied → kein
      Mülleimer.
-186. **Fertig / In Arbeit:** Song öffnen → „Fertig“ → in der Liste gefüllte Taste mit Haken, beim
+186. **Fertig / In Arbeit:** Song öffnen → „Als fertig markieren“ → in der Liste gefüllte Taste mit Haken, beim
      anderen Gerät auch. Zwei Songs lange drücken → „✓ Fertig“. Filter „In Arbeit“/„Fertig“/„Alle“ mit
      richtigen Zahlen; gefiltert am Griff verschieben → ausgeblendete Songs behalten ihren Platz.
      Beide Designs, hell und dunkel.
@@ -506,3 +506,14 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      richtig. PC: „Outlook-Link ändern“ → Speichern/Trennen; Einstellungen → Über BandPlan → „Auf diesem
      PC nur Demos nutzen“ und zurück mit „Ganze App nutzen“; Songideen auch in „nur Demos“; hochkantes
      Handyfoto als Profilbild steht richtig herum.
+
+## Loop, Tonart/BPM, Ziehen am PC (0.17.5)
+
+190. **Loop:** Mischpult ▶ → „Loop“ → Song läuft am Ende ohne Pause von vorn. „Start hier“/„Ende hier“
+     → nur diese Stelle, ohne Lücke oder Knacken, auch mit 8 Spuren und am PC. Regler verschieben,
+     Stumm/Solo und Versatz währenddessen; „Loop“ aus → läuft normal weiter.
+191. **Tonart und BPM:** Im Song, in einer Idee und in den Notizen setzen, im Takt tippen, entfernen →
+     beim anderen Gerät gleich, steht in den Listen; Idee umwandeln → beides ist in der Demo.
+192. **Ziehen am PC:** WAV auf eine Spur → Notiz-Dialog dieser Spur; daneben → Auswahl mit diesem Song;
+     zwei Dateien auf die Songideen → nacheinander Namen; in eine Idee → neue Spur; Bild auf Profil-
+     und Bandbild; Sicherung auf „Sicherung“. Der Rand leuchtet beim Darüberziehen.

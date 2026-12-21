@@ -20,6 +20,8 @@ expect class MixEngine() {
     fun load(paths: List<String>, offsets: List<Long>, onReady: (List<Long>) -> Unit)
     /** Versatz der Spur [index] in ms: positiv = später, negativ = früher */
     fun setOffset(index: Int, ms: Long)
+    /** Stelle [startMs]–[endMs] im Kreis spielen; −1 = aus */
+    fun setLoop(startMs: Long, endMs: Long)
     /** Lautstärke der Spur [index], 0..1 */
     fun setVolume(index: Int, volume: Float)
     fun play()
@@ -71,6 +73,85 @@ class OffsetSource(private val inner: PcmSource, offset: Long = 0) : PcmSource {
     override fun close() = inner.close()
 }
 
+/**
+ * Merkt sich die erste Sekunde ab dem Loop-Start. Beim Zurückspringen kommt der Ton sofort von hier,
+ * während die Datei im Hintergrund an die richtige Stelle springt – so entsteht keine Lücke.
+ */
+internal class LoopHead(private val inner: PcmSource, private val index: Int) : PcmSource {
+    private var buf = ShortArray(0)
+    private var have = 0
+    private var start = -1L
+    /** Nächstes Frame, das [read] liefert */
+    private var pos = 0L
+    /** Stelle im Gemerkten; −1 = aus der Datei lesen */
+    private var serve = -1
+    private var seekAfterMs = -1L
+
+    override val lengthMs: Long get() = inner.lengthMs
+
+    fun arm(startFrame: Long) {
+        if (start == startFrame) return
+        start = startFrame
+        have = 0
+        if (buf.isEmpty()) buf = ShortArray(HEAD * 2)
+    }
+
+    /** Gemerktes verwerfen (z. B. anderer Versatz) */
+    fun forget() {
+        start = -1
+        have = 0
+    }
+
+    override fun read(buf: ShortArray, frames: Int): Int {
+        if (serve >= 0) {
+            // Dateien nacheinander neu ansetzen, damit der Mischfaden nie lange steht
+            if (seekAfterMs >= 0 && serve >= minOf(index * 2048, HEAD / 2)) {
+                inner.seek(seekAfterMs)
+                seekAfterMs = -1
+            }
+            val n = minOf(frames, have - serve)
+            this.buf.copyInto(buf, 0, serve * 2, (serve + n) * 2)
+            serve += n
+            pos += n
+            if (serve >= have) serve = -1
+            return n
+        }
+        val got = inner.read(buf, frames)
+        if (got > 0 && start >= 0 && have < HEAD) {
+            val skip = start + have - pos
+            if (skip in 0 until got.toLong()) {
+                val n = minOf(got - skip.toInt(), HEAD - have)
+                buf.copyInto(this.buf, have * 2, skip.toInt() * 2, (skip.toInt() + n) * 2)
+                have += n
+            }
+        }
+        if (got > 0) pos += got
+        return got
+    }
+
+    override fun seek(ms: Long) {
+        inner.seek(ms)
+        pos = ms * MIX_RATE / 1000
+        serve = -1
+        seekAfterMs = -1
+    }
+
+    /** Zurück zum Loop-Start [ms] */
+    fun jump(ms: Long) {
+        if (have < HEAD) return seek(ms)
+        serve = 0
+        pos = start
+        seekAfterMs = ms + 1000
+    }
+
+    override fun close() = inner.close()
+
+    private companion object {
+        /** Eine Sekunde */
+        const val HEAD = MIX_RATE
+    }
+}
+
 /** Tonausgabe (Lautsprecher). */
 interface PcmSink {
     /** Schreibt, ohne zu warten; Rückgabe = geschriebene Frames (0 = Puffer gerade voll). */
@@ -107,12 +188,29 @@ class PcmMixLoop(
 
     val lengthMs: Long get() = sources.maxOfOrNull { it?.lengthMs ?: 0L } ?: 0L
 
+    private val heads = sources.mapIndexed { i, s -> s?.let { LoopHead(it, i) } }
+    /** Gewünschter Loop (Start, Ende in ms); null = aus */
+    private var loop: Pair<Long, Long>? = null
+    private var forgetHeads = false
+
+    /** Rücksprünge im Loop: ab diesem ausgegebenen Frame gilt die neue Stelle (ms) */
+    private class Jump(val atFrame: Long, val ms: Long)
+    @kotlin.concurrent.Volatile private var jumps: List<Jump> = emptyList()
+
+    /** Stelle im Kreis spielen (mindestens [MIN_LOOP_MS]); negativer Start = aus. */
+    fun setLoop(startMs: Long, endMs: Long) {
+        synchronized(lock) {
+            loop = if (startMs < 0 || endMs - startMs < MIN_LOOP_MS) null else startMs / 10 * 10 to endMs
+        }
+    }
+
     /** Versatz einer Spur ändern; alle Spuren werden an derselben Stelle neu angesetzt. */
     fun setOffset(index: Int, ms: Long) {
         val s = sources.getOrNull(index) as? OffsetSource ?: return
         if (s.offsetMs == ms) return
         val at = position()
         s.offsetMs = ms
+        synchronized(lock) { forgetHeads = true }
         seek(at)
     }
 
@@ -139,7 +237,9 @@ class PcmMixLoop(
         val base = baseFrames
         // Manche Ausgaben zählen nach dem Verwerfen wieder ab 0
         val frames = if (played >= base) played - base else played
-        return (basePosMs + frames * 1000 / MIX_RATE).coerceIn(0, maxOf(0, lengthMs))
+        val jump = jumps.lastOrNull { it.atFrame <= frames }
+        val at = if (jump == null) basePosMs + frames * 1000 / MIX_RATE else jump.ms + (frames - jump.atFrame) * 1000 / MIX_RATE
+        return at.coerceIn(0, maxOf(0, lengthMs))
     }
 
     /** Läuft im eigenen Faden, bis [release] gerufen wird. */
@@ -154,22 +254,40 @@ class PcmMixLoop(
         var pendingFrames = 0
         var sourcesDone = false
         var running = false
+        /** Nächstes Frame, das gemischt wird, und wie viele seit dem letzten Sprung gemischt wurden */
+        var mixPos = 0L
+        var mixed = 0L
+        var lastLoop: Pair<Long, Long>? = null
         try {
             while (true) {
                 var seek: Long? = null
                 var play = false
+                var loop: Pair<Long, Long>? = null
+                var forget = false
                 synchronized(lock) {
                     if (released) return
                     seek = pendingSeek
                     pendingSeek = null
                     play = wantPlay
                     volumes.copyInto(vols)
+                    loop = this.loop
+                    forget = forgetHeads
+                    forgetHeads = false
+                }
+                if (forget) heads.forEach { it?.forget() }
+                // Neuer Loop, nachdem alles zu Ende war: wieder weitermischen
+                if (loop != lastLoop) {
+                    lastLoop = loop
+                    sourcesDone = false
                 }
                 if (seek != null) {
                     sink.pause()
                     sink.flush()
                     running = false
-                    sources.forEach { it?.seek(seek) }
+                    heads.forEach { it?.seek(seek) }
+                    mixPos = seek * MIX_RATE / 1000
+                    mixed = 0
+                    jumps = emptyList()
                     pendingOff = 0
                     pendingFrames = 0
                     sourcesDone = false
@@ -190,11 +308,27 @@ class PcmMixLoop(
                         sleep(15)
                         continue
                     }
-                    val got = mixChunk(sources, vols, tmp, acc, out, chunk)
+                    var limit = chunk
+                    val from = loop?.let { it.first * MIX_RATE / 1000 } ?: 0L
+                    fun back(ms: Long) {
+                        heads.forEach { it?.jump(ms) }
+                        mixPos = from
+                        jumps = jumps.takeLast(7) + Jump(mixed, ms)
+                    }
+                    if (loop != null) {
+                        heads.forEach { it?.arm(from) }
+                        val to = loop.second * MIX_RATE / 1000
+                        if (mixPos >= to) back(loop.first)
+                        limit = minOf(chunk.toLong(), to - mixPos).toInt()
+                    }
+                    val got = mixChunk(heads, vols, tmp, acc, out, limit)
                     if (got == 0) {
-                        sourcesDone = true
+                        // Alle Spuren zu Ende, bevor das Loop-Ende erreicht ist
+                        if (loop != null && mixPos > from) back(loop.first) else sourcesDone = true
                         continue
                     }
+                    mixPos += got
+                    mixed += got
                     pendingOff = 0
                     pendingFrames = got
                 }
@@ -210,6 +344,9 @@ class PcmMixLoop(
     }
 
     companion object {
+        /** Kürzester Loop */
+        const val MIN_LOOP_MS = 1_000L
+
         /** Frames je Mischschritt (~23 ms) */
         const val CHUNK = 1024
 
@@ -367,6 +504,7 @@ class PcmMixEngineCore(
 
     /** Versatz, der sich ändert, bevor alles geladen ist */
     private val earlyOffsets = HashMap<Int, Long>()
+    private var earlyLoop: Pair<Long, Long>? = null
 
     fun load(paths: List<String>, offsets: List<Long>, onReady: (List<Long>) -> Unit) {
         release()
@@ -389,6 +527,7 @@ class PcmMixEngineCore(
             } else {
                 earlyVolumes.forEach { (i, v) -> l.setVolume(i, v) }
                 earlyOffsets.forEach { (i, ms) -> l.setOffset(i, ms) }
+                earlyLoop?.let { l.setLoop(it.first, it.second) }
                 loop = l
                 true
             }
@@ -418,6 +557,13 @@ class PcmMixEngineCore(
         }?.setOffset(index, ms)
     }
 
+    fun setLoop(startMs: Long, endMs: Long) {
+        synchronized(lock) {
+            earlyLoop = startMs to endMs
+            loop
+        }?.setLoop(startMs, endMs)
+    }
+
     fun play() { synchronized(lock) { loop }?.play() }
     fun pause() { synchronized(lock) { loop }?.pause() }
     fun seekTo(ms: Long) { synchronized(lock) { loop }?.seek(ms) }
@@ -430,6 +576,7 @@ class PcmMixEngineCore(
             loop = null
             earlyVolumes.clear()
             earlyOffsets.clear()
+            earlyLoop = null
         }
     }
 }

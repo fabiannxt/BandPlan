@@ -204,13 +204,18 @@ fun IdeasScreen(
 
     var menu by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
-    /** Aufnahme oder Datei, die noch einen Namen braucht */
-    var fresh by remember { mutableStateOf<PickedFile?>(null) }
-    val picker = rememberOpenFile(listOf("audio/*")) { file -> if (file != null) fresh = file }
+    /** Aufnahmen oder Dateien, die noch einen Namen brauchen (nacheinander gefragt) */
+    var fresh by remember { mutableStateOf<List<PickedFile>>(emptyList()) }
+    /** Vorschlag aus dem Dateinamen; bei Aufnahmen (sprechen nicht) „Idee n“ */
+    var fromFile by remember { mutableStateOf(false) }
+    fun take(files: List<PickedFile>) { fromFile = true; fresh = fresh + files }
+    val picker = rememberOpenFile(listOf("audio/*")) { file -> if (file != null) take(listOf(file)) }
 
     Page(
         title = if (selecting) "${selected.size} ausgewählt" else "Songideen",
         onBack = if (selecting) ({ selectedIds = emptyList() }) else onBack,
+        // Am PC: Dateien auf die Seite ziehen = neue Ideen
+        modifier = Modifier.dropFiles(listOf("audio/*")) { take(it) },
         actions = {
             if (selecting) {
                 if (selected.size > 1) {
@@ -249,7 +254,7 @@ fun IdeasScreen(
             InfoButton(
                 "Songideen",
                 "Hier sammelt ihr kurze Schnipsel für neue Songs: ein Riff, eine Melodie, eine Basslinie. Mit „+“ " +
-                    "nimmst du etwas auf oder lädst eine Datei hoch. Öffne eine Idee, um Spuren dazuzuspielen, zu " +
+                    "nimmst du etwas auf oder lädst eine Datei hoch (am PC auch einfach hierher ziehen). Öffne eine Idee, um Spuren dazuzuspielen, zu " +
                     "kommentieren oder sie in eine Demo umzuwandeln. Lange drücken wählt Ideen aus – mehrere lassen " +
                     "sich zusammenlegen. Jeder in der Band kann alle Ideen hören und ergänzen; löschen kann sie, wer " +
                     "sie angelegt hat, Gründer und Co-Gründer.",
@@ -320,6 +325,7 @@ fun IdeasScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             badge(idea)?.let { TeTag(it, c.primary, filled = true, onFill = c.onPrimary) }
+                            factsText(idea)?.let { TeTag(it.uppercase(), fg) }
                             TeTag(if (tracks == 1) "1 SPUR" else "$tracks SPUREN", fg)
                             if (idea.comments.isNotEmpty()) {
                                 TeTag(if (idea.comments.size == 1) "1 KOMMENTAR" else "${idea.comments.size} KOMMENTARE", fg)
@@ -334,14 +340,23 @@ fun IdeasScreen(
     }
 
     if (recording) {
-        RecordDialog("Songidee", onUpload = { file, _ -> fresh = file }, confirm = "Weiter", withNote = false) { recording = false }
+        RecordDialog("Songidee", onUpload = { file, _ -> fromFile = false; fresh = fresh + file }, confirm = "Weiter", withNote = false) { recording = false }
     }
-    fresh?.let { file ->
-        NewIdeaDialog(suggestion = "Idee ${ideas.size + 1}") { title, note ->
-            fresh = null
-            if (title != null) app.addIdea(band, title, file, note) { }
+    fresh.firstOrNull()?.let { file ->
+        androidx.compose.runtime.key(fresh.size, file.uri) {
+            val name = if (fromFile) fileTitle(file) else null
+            NewIdeaDialog(suggestion = name ?: "Idee ${ideas.size + 1}") { title, note, key, bpm ->
+                fresh = fresh.drop(1)
+                if (title != null) app.addIdea(band, title, file, note, key, bpm) { }
+            }
         }
     }
+}
+
+/** Dateiname ohne Ordner und Endung als Vorschlag; null, wenn er nichts Lesbares enthält (Handy-Adressen). */
+private fun fileTitle(f: PickedFile): String? {
+    if (f.uri.startsWith("content:")) return null
+    return f.uri.replace('\\', '/').substringAfterLast('/').substringBeforeLast('.').take(60).ifBlank { null }
 }
 
 /** Läuft gerade etwas aus dieser Idee? Dann anhalten (sie verschwindet gleich). */
@@ -368,10 +383,12 @@ private fun SourceMenu(open: Boolean, onClose: () -> Unit, onRecord: () -> Unit,
 
 /** Name und Notiz einer neuen Idee; null = verworfen. */
 @Composable
-private fun NewIdeaDialog(suggestion: String, onDone: (String?, String) -> Unit) {
+private fun NewIdeaDialog(suggestion: String, onDone: (title: String?, note: String, key: String, bpm: Int) -> Unit) {
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    fun save() = onDone(title.trim().ifEmpty { suggestion }, note.trim())
+    var key by remember { mutableStateOf("") }
+    var bpm by remember { mutableStateOf(0) }
+    fun save() = onDone(title.trim().ifEmpty { suggestion }, note.trim(), key, bpm)
     AlertDialog(
         onDismissRequest = {},
         // Nicht versehentlich verwerfen: die Aufnahme ist noch nicht hochgeladen
@@ -391,13 +408,16 @@ private fun NewIdeaDialog(suggestion: String, onDone: (String?, String) -> Unit)
                     value = note,
                     onValueChange = { note = it.take(500) },
                     label = { Text("Notiz (freiwillig)") },
-                    placeholder = { Text("z. B. Riff in E, langsam gedacht") },
+                    placeholder = { Text("z. B. langsam gedacht, für die Strophe") },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KeyAndBpmChips(key, bpm, onKey = { key = it }, onBpm = { bpm = it })
+                }
             }
         },
         confirmButton = { TextButton(onClick = ::save) { Text("Hochladen") } },
-        dismissButton = { TextButton(onClick = { onDone(null, "") }) { Text("Verwerfen", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { onDone(null, "", "", 0) }) { Text("Verwerfen", color = MaterialTheme.colorScheme.error) } },
     )
 }
 
@@ -424,6 +444,8 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
     var naming by remember { mutableStateOf<Boolean?>(null) }
     var newTrack by remember { mutableStateOf<Pair<String, String>?>(null) }
     var recording by remember { mutableStateOf(false) }
+    /** Hereingezogene Dateien, die noch Name und Symbol brauchen */
+    var dropped by remember { mutableStateOf<List<PickedFile>>(emptyList()) }
     fun addTrack(file: PickedFile, note: String) {
         val (name, icon) = newTrack ?: return
         newTrack = null
@@ -468,7 +490,8 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
     Page(
         title = idea.title,
         onBack = onBack,
-        modifier = Modifier.onSwipeLeft { notesOpen = true },
+        // Am PC: Dateien auf die Seite ziehen = neue Spuren
+        modifier = Modifier.onSwipeLeft { notesOpen = true }.dropFiles(listOf("audio/*")) { dropped = dropped + it },
         actions = {
             IconButton(onClick = { notesOpen = true }) {
                 val open = idea.notes.count { !it.done }
@@ -481,7 +504,7 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
                 "Eine Songidee",
                 "„Spur dazu“: Spiel etwas zu dem, was schon da ist – die vorhandenen Spuren laufen beim Aufnehmen " +
                     "mit. Klingt die neue Spur verzögert (bei Bluetooth oft), schieb den „Versatz“ nach links, bis es passt. " +
-                    "Das Mischpult spielt alle Spuren zusammen. Beim Abspielen einer Spur kannst du an der " +
+                    "Das Mischpult spielt alle Spuren zusammen; mit „Loop“ wiederholst du alles oder eine Stelle. Beim Abspielen einer Spur kannst du an der " +
                     "aktuellen Stelle kommentieren; der Notizblock (oder nach links wischen) öffnet die Notizen. " +
                     "Wird mehr daraus: „In Demo umwandeln“ – Aufnahmen, Notizen und Kommentare kommen mit.",
             )
@@ -494,6 +517,7 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
             style = MaterialTheme.typography.bodyMedium,
             color = c.onSurfaceVariant,
         )
+        SongFacts(app, band, idea)
         if (tracks.size >= 2) MixerPanel(app, band, idea, tracks) { error = it }
 
         SectionTitle("Spuren · ${tracks.size}")
@@ -621,6 +645,14 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
         TrackDialog("Spur bearbeiten", t) { name, icon ->
             editing = null
             if (name != null && (name != t.name || icon != t.icon)) app.saveTrack(band, idea.id, t.copy(name = name, icon = icon))
+        }
+    }
+    dropped.firstOrNull()?.let { file ->
+        androidx.compose.runtime.key(dropped.size) {
+            TrackDialog("Neue Spur" + fileTitle(file)?.let { ": $it" }.orEmpty(), null) { name, icon ->
+                dropped = dropped.drop(1)
+                if (name != null) app.addIdeaTrack(band, idea.id, name, icon, file, "") { }
+            }
         }
     }
     naming?.let { record ->

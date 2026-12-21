@@ -56,6 +56,17 @@ enum class GuideTarget { HOME, CALENDAR, SETLISTS, DEMOS, IDEAS, NEWS, SETTINGS 
 
 val Guides = listOf(
     Guide(
+        "Dateien hineinziehen", Instruments.Upload,
+        "Am PC lädst du alles auch per Ziehen aus dem Explorer hoch.",
+        listOf(
+            "Song: Datei auf eine Spur ziehen = neue Aufnahme; daneben = BandPlan fragt nach Song und Spur.",
+            "Songideen: auf die Liste ziehen = neue Idee, in eine offene Idee = neue Spur. Mehrere Dateien gehen auch.",
+            "Profil- und Bandbild: Bild auf das alte Bild ziehen. Sicherung: Datei auf „Sicherung“ in den Einstellungen.",
+        ),
+        GuideTarget.IDEAS,
+        computerOnly = true,
+    ),
+    Guide(
         "Songideen", Instruments.Record,
         "Kurze Schnipsel (Riff, Melodie, Basslinie) sammeln, gemeinsam ausbauen und zum Song machen.",
         listOf(
@@ -72,7 +83,7 @@ val Guides = listOf(
         "Songs: In Arbeit oder Fertig", Instruments.Mix,
         "Zeigt der ganzen Band, welche Songs fertig sind und an welchen ihr noch arbeitet.",
         listOf(
-            "Demos → Song öffnen → oben „In Arbeit“ oder „Fertig“ wählen.",
+            "Demos → Song öffnen → oben „Als fertig markieren“; noch mal antippen macht es rückgängig.",
             "Mehrere auf einmal: in der Liste lange drücken, weitere antippen → „✓ Fertig“.",
             "Fertige Songs haben eine gefüllte Taste mit Haken, die anderen nur einen Rahmen.",
             "Über der Liste filtern: „Alle“, „In Arbeit“, „Fertig“.",
@@ -119,6 +130,8 @@ val Guides = listOf(
             "Demos öffnen → Song wählen oder neu anlegen.",
             "Bei einer Spur „+“ → aufnehmen oder Datei hochladen.",
             "„Mischpult“: alle Spuren gleichzeitig, mit Lautstärke, Stumm (M) und Solo (S).",
+            "„Loop“ im Mischpult: ganzen Song wiederholen oder an der gewünschten Stelle „Start hier“ und „Ende hier“ tippen.",
+            "Tonart und Tempo: oben im Song „Tonart?“ und „BPM?“ antippen.",
             "Verlauf einer Spur: ältere Version antippen → wird wieder aktuell (nach oben geschoben).",
         ),
         GuideTarget.DEMOS,

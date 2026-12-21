@@ -96,7 +96,12 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   - GitHub-Minuten: Änderungen sammeln und mit **einem** Push nach `main` bringen; Logik vorher lokal
     prüfen (siehe `docs/OFFEN.md`, Hinweise). Keine zusätzlichen CI-Läufe auf Nebenzweigen, außer bei
     großen, riskanten Umbauten. Reine Doku-Änderungen lösen keine CI aus.
-  - Ablauf-Stand nicht im Sekundentakt abfragen: eine geplante Nachschau, so selten wie sinnvoll.
+  - **Nicht warten, nicht nachschauen (22.12.2026):** Nach einem Push oder angestoßenen Release ist
+    Schluss, keine geplanten Nachschauen. Die Besitzerin meldet sich, wenn etwas fehlschlägt.
+    Einzige Ausnahme: „programmieren und dann releasen“ → die CI auf `main` abwarten (ein einziger
+    wartender Befehl), dann Release anstoßen und fertig.
+- **Ziehen und Ablegen am PC (22.12.2026):** Alles, was man am PC hochladen oder als Datei wählen kann,
+  muss auch per Drag-and-drop gehen (`Modifier.dropFiles`) – bei jeder neuen Upload-Stelle mitbauen.
 - Auf sinnvolle und schöne Zeilenumbrüche achten.
 - **Android und Windows immer auf demselben Stand (geändert 18.12.2026):** Das iPhone ist
   eingestellt (iPhone-App, -Prüfung, -Release, SideStore entfernt – gewünscht). Jede Funktion
@@ -138,18 +143,16 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   - **Release Windows** (`release-windows.yml`): baut die Windows-App auf dem Stand des neuesten
     Android-Releases, prüft sie auf dem Windows-Rechner von GitHub (Selbsttest, Fenstertest) und
     hängt die MSI an dieses Release. **Nur auf ausdrücklichen Wunsch** („Windows-Release“,
-    „beide“). Nachschau nach ca. 15 min.
+    „beide“) oder wenn der Release-Auftrag selbst Windows-Funktionen enthält.
 - Wenn die Besitzerin „jetzt neues release“ schreibt:
   Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
   **Release Android** starten. **Release Windows** nur, wenn sie es ausdrücklich sagt.
   In Android Studio muss sie nichts tun.
-- **Ablauf bei allen Releases (abgesprochen 16.12.2026):** Nicht warten, sondern
-  weiterarbeiten und per geplanter Nachschau (send_later) prüfen – Android nach 5 min,
-  dann alle 5 min; Windows nach ca. 15 min (so wenige Nachschauen wie möglich). Fertig → Besitzerin kurz
-  benachrichtigen, **immer mit einer kurzen Liste, was sich in diesem Release geändert hat**
-  (abgesprochen 17.12.2026). Fehlgeschlagen → selbst beheben und automatisch neu starten; nach
-  3 Fehlversuchen aufhören und sie über den Stand informieren (was schiefging, was
-  versucht wurde).
+- **Ablauf bei allen Releases (geändert 22.12.2026):** Nur anstoßen, nicht warten, nicht prüfen, keine
+  Nachschau. Android und Windows zusammen mit einem Befehl:
+  `gh workflow run release.yml -f windows=true` (Windows startet nach Android von selbst). Beim
+  Anstoßen gleich die kurze Liste der Änderungen schicken. Meldet die Besitzerin einen Fehler: beheben
+  und neu starten, nach 3 Fehlversuchen berichten.
 - **Testbarer Stand immer auf `main` (abgesprochen 21.12.2026):** Nebenzweige sind erlaubt, wenn
   sinnvoll – aber alles Fertige kommt sofort nach `main`; die Besitzerin testet in Android Studio
   immer `main`. CI (Android + Windows-Tests) läuft bei jedem Push auf `main`. Release nur, wenn sie

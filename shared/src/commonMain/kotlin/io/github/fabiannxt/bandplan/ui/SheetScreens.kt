@@ -1557,11 +1557,21 @@ private fun SongKeyRow(app: UiActions, band: Band, demo: DemoView, steps: Int) {
         )
         Icon(Icons.Default.Edit, contentDescription = "Tonart festlegen", modifier = Modifier.size(16.dp))
     }
-    if (choosing) {
+    if (choosing) KeyDialog(key) { picked ->
+        choosing = false
+        if (picked != null) app.setDemoKey(band, demo.id, picked)
+    }
+}
+
+/** Tonart wählen; [onDone] bekommt „G“, „Em“ …, "" = entfernen, null = abgebrochen. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun KeyDialog(key: String, onDone: (String?) -> Unit) {
+    run {
         var root by remember { mutableStateOf(key.removeSuffix("m").ifBlank { "C" }) }
         var minor by remember { mutableStateOf(key.endsWith("m")) }
         AlertDialog(
-            onDismissRequest = { choosing = false },
+            onDismissRequest = { onDone(null) },
             title = { Text("Tonart") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1584,18 +1594,17 @@ private fun SongKeyRow(app: UiActions, band: Band, demo: DemoView, steps: Int) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    choosing = false
-                    app.setDemoKey(band, demo.id, root + if (minor) "m" else "")
+                    onDone(root + if (minor) "m" else "")
                 }) { Text("Übernehmen") }
             },
             dismissButton = {
                 Row {
                     if (key.isNotBlank()) {
-                        TextButton(onClick = { choosing = false; app.setDemoKey(band, demo.id, "") }) {
+                        TextButton(onClick = { onDone("") }) {
                             Text("Entfernen", color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    TextButton(onClick = { choosing = false }) { Text("Abbrechen") }
+                    TextButton(onClick = { onDone(null) }) { Text("Abbrechen") }
                 }
             },
         )

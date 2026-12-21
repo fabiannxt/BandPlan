@@ -145,6 +145,9 @@ data class DemoPart(
     /** Tonart wie ein Akkord: "G" = G-Dur, "Em" = e-Moll, "" = keine; neueste Angabe gewinnt */
     val songKey: String = "",
     val songKeyAt: Long = 0,
+    /** Tempo in Schlägen pro Minute, 0 = nicht angegeben; neueste Angabe gewinnt */
+    val bpm: Int = 0,
+    val bpmAt: Long = 0,
     /** Notizen und Ideen zum Song (eigene Fassungen; neueste je ID gewinnt) */
     val notes: List<DemoNote> = emptyList(),
     /** Kommentare mit Zeitmarke an Aufnahmen (eigene Fassungen; neueste je ID gewinnt) */
@@ -220,6 +223,8 @@ data class DemoView(
     val sheetEdits: List<Pair<String, SheetEdit>> = emptyList(),
     /** Tonart ("G", "Em" …), "" = keine */
     val songKey: String = "",
+    /** Tempo, 0 = keins */
+    val bpm: Int = 0,
     /** Notizen, offene zuerst (älteste oben), dann erledigte */
     val notes: List<DemoNote> = emptyList(),
     /** Kommentare an Aufnahmen, nach Stelle sortiert */
@@ -347,6 +352,7 @@ object Demos {
                     log.map { who to it }
                 }.distinct().sortedByDescending { it.second.at },
                 songKey = ps.filter { it.songKeyAt > 0 }.maxByOrNull { it.songKeyAt }?.songKey ?: "",
+                bpm = ps.filter { it.bpmAt > 0 }.maxByOrNull { it.bpmAt }?.bpm ?: 0,
                 notes = ps.flatMap { it.notes }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
                     .filter { !it.deleted }
                     .sortedWith(compareBy({ it.done }, { it.created })),
@@ -439,6 +445,8 @@ object Demos {
             sheetLog = (a.sheetLog + b.sheetLog).sortedBy { it.at },
             songKey = if (b.songKeyAt > a.songKeyAt) b.songKey else a.songKey,
             songKeyAt = maxOf(a.songKeyAt, b.songKeyAt),
+            bpm = if (b.bpmAt > a.bpmAt) b.bpm else a.bpm,
+            bpmAt = maxOf(a.bpmAt, b.bpmAt),
             notes = newest(a.notes, b.notes, { it.id }, { it.at }),
             comments = newest(a.comments, b.comments, { it.id }, { it.at }),
             removedUploads = b.removedUploads + a.removedUploads,
@@ -507,6 +515,12 @@ object Demos {
 
     fun setKey(mine: List<DemoPart>, id: String, key: String, now: Long) =
         upsert(mine, id) { it.copy(songKey = key, songKeyAt = now) }
+
+    fun setBpm(mine: List<DemoPart>, id: String, bpm: Int, now: Long) =
+        upsert(mine, id) { it.copy(bpm = if (bpm <= 0) 0 else bpm.coerceIn(MIN_BPM, MAX_BPM), bpmAt = now) }
+
+    const val MIN_BPM = 20
+    const val MAX_BPM = 400
 
     /** Notiz anlegen oder ändern (auch fremde: die eigene Fassung mit neuerem Zeitpunkt gewinnt) */
     fun saveNote(mine: List<DemoPart>, id: String, note: DemoNote) =

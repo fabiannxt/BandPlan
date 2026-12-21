@@ -346,3 +346,10 @@ actual fun rememberRecorder(): Recorder {
 /** Am Handy liest BandPlan den Kalender des Geräts – kein Abo-Link. */
 @Composable
 actual fun rememberCalendarLinkEditor(): (() -> Unit)? = null
+
+@Composable
+actual fun androidx.compose.ui.Modifier.dropFiles(
+    mimeTypes: List<String>, onFiles: (List<PickedFile>) -> Unit,
+): androidx.compose.ui.Modifier = this
+
+actual fun photoFromFile(file: PickedFile): String? = null

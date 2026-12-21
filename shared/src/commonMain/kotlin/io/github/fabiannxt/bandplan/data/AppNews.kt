@@ -23,11 +23,19 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.17.5", 3, "Loop im Mischpult",
+            "Song oder Songidee mit mehreren Spuren → Mischpult ▶ → „Loop“: wiederholt alles oder die Stelle zwischen Start und Ende.",
+            GuideTarget.DEMOS),
+        Entry("0.17.5", 3, "Tonart und Tempo",
+            "Im Song, in der Songidee und bei den Notizen: „Tonart?“ und „BPM?“ antippen. Tempo unbekannt? Einfach im Takt tippen.",
+            GuideTarget.DEMOS),
+        Entry("0.17.5", 2, "Dateien am PC hineinziehen",
+            "Am PC: Tonspuren, Songideen, Profilbilder und Sicherungen einfach aus dem Explorer an die passende Stelle ziehen."),
         Entry("0.17.4", 3, "Songideen",
             "Demos → ganz oben „Songideen“: Riff oder Melodie aufnehmen, die Band spielt Spuren dazu – daraus wird eine Demo.",
             GuideTarget.IDEAS),
         Entry("0.17.4", 3, "Songs als „Fertig“ markieren",
-            "Song öffnen → oben „In Arbeit“ oder „Fertig“ wählen. In der Demo-Liste siehst du es sofort und kannst danach filtern.",
+            "Song öffnen → oben „Als fertig markieren“. In der Demo-Liste siehst du es sofort und kannst danach filtern.",
             GuideTarget.DEMOS),
         Entry("0.17.4", 2, "Setlists besser lesbar",
             "Titel und Interpret stehen jetzt in voller Breite unter Cover und Tasten.", GuideTarget.SETLISTS),

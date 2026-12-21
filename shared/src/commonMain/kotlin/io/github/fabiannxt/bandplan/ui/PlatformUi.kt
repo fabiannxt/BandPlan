@@ -97,3 +97,20 @@ expect fun rememberRecorder(): Recorder
  */
 @Composable
 expect fun rememberCalendarLinkEditor(): (() -> Unit)?
+
+/**
+ * Am PC: Dateien aus dem Explorer hierher ziehen (gilt für alles, was sich hochladen lässt –
+ * abgesprochen 22.12.2026). [onFiles] bekommt mindestens eine passende Datei. Am Handy ohne Wirkung.
+ */
+@Composable
+expect fun androidx.compose.ui.Modifier.dropFiles(
+    mimeTypes: List<String>, onFiles: (List<PickedFile>) -> Unit,
+): androidx.compose.ui.Modifier
+
+/** Gezogene Bilddatei als kleines Profilbild (nur PC). */
+expect fun photoFromFile(file: PickedFile): String?
+
+/** Song, der gerade offen ist (Ziel für Dateien, die neben eine Spur gezogen werden). */
+object OpenSong {
+    var id: String? = null
+}

@@ -101,6 +101,8 @@ object Ideas {
             uploads = uploads,
             comments = idea.comments.filter { it.uploadId in uploadIds },
             notes = idea.notes,
+            songKey = idea.songKey, songKeyAt = if (idea.songKey.isEmpty()) 0 else now,
+            bpm = idea.bpm, bpmAt = if (idea.bpm == 0) 0 else now,
             promoted = idea.promoted.filterKeys { it in uploadIds },
             offsets = idea.offsets.filter { it.key in uploadIds && it.value != 0L }.mapValues { OffsetMark(it.value, now) },
         )

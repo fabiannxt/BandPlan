@@ -22,6 +22,7 @@ actual class MixEngine actual constructor() {
     actual fun load(paths: List<String>, offsets: List<Long>, onReady: (List<Long>) -> Unit) =
         core.load(paths, offsets, onReady)
     actual fun setOffset(index: Int, ms: Long) = core.setOffset(index, ms)
+    actual fun setLoop(startMs: Long, endMs: Long) = core.setLoop(startMs, endMs)
     actual fun setVolume(index: Int, volume: Float) = core.setVolume(index, volume)
     actual fun play() = core.play()
     actual fun pause() = core.pause()

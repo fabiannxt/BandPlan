@@ -257,7 +257,7 @@ fun DemosScreen(
             }
             if (shown.isEmpty()) {
                 Text(
-                    if (hideOpen) "Noch kein Song ist fertig. Öffne einen Song und stell ihn oben auf „Fertig“ – " +
+                    if (hideOpen) "Noch kein Song ist fertig. Öffne einen Song und tippe oben auf „Als fertig markieren“ – " +
                         "oder drück in der Liste lange darauf."
                     else "Alle Songs sind fertig.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -340,6 +340,11 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
     val seenBefore = remember(demo.id) { app.markDemoSeen(demo.id) }
     val names = remember(band) { bandNames(band, me) }
     val others = remember(band) { band.members.values.map { it.name } }
+    // Für Dateien, die am PC neben eine Spur gezogen werden: dieser Song ist vorausgewählt
+    DisposableEffect(demo.id) {
+        OpenSong.id = demo.id
+        onDispose { if (OpenSong.id == demo.id) OpenSong.id = null }
+    }
     /** Upload-ID, deren Datei gerade geladen wird. */
     var loading by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -444,8 +449,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             }
             InfoButton(
                 "Spuren und Versionen",
-                "Oben stellst du ein, ob der Song noch „In Arbeit“ oder „Fertig“ ist – das sehen alle in der " +
-                    "Demo-Liste. Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
+                "Oben markierst du den Song als fertig (noch mal antippen: wieder in Arbeit) und gibst Tonart und " +
+                    "Tempo an – das sehen alle in der Demo-Liste. Im Mischpult wiederholt „Loop“ den ganzen Song " +
+                    "oder eine Stelle. Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
                     "Verlauf zu sehen. Die vorige Aufnahme bleibt im Verlauf. Kommentare an Aufnahmen " +
                     "stehen unter der Spur und bei den Notizen. Im „+“-Menü findest du außerdem " +
                     "Herunterladen, Name und Symbol ändern und Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
@@ -459,9 +465,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         info?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 
         // Stand des Songs, für die ganze Band (gewünscht 21.12.2026)
-        ModeSwitch(listOf("In Arbeit", "Fertig"), if (demo.finished) 1 else 0) {
-            if ((it == 1) != demo.finished) app.setDemoFinished(band, listOf(demo.id), it == 1)
-        }
+        SongFacts(app, band, demo, withStatus = true)
 
         // Spuren
         val te = isTeDesign
@@ -504,7 +508,12 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 Column(
                     Modifier
                         .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        // Am PC: Datei auf die Spur ziehen = neue Aufnahme für genau diese Spur
+                        .dropFiles(listOf("audio/*")) { files ->
+                            uploadFor = t.id
+                            picked = files.first()
+                        },
                 ) {
                   Row(verticalAlignment = Alignment.CenterVertically) {
                     if (handle != null) DragGrip(handle) else Box(Modifier.width(28.dp))
@@ -1325,6 +1334,7 @@ internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List
                     onValueChange = { mixer.seek((it * len).toLong()) },
                     modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
                 )
+                LoopControls(mixer)
                 val anySolo = mixer.channels.any { it.solo }
                 mixer.channels.forEach { ch ->
                     // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –
@@ -1379,6 +1389,46 @@ internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List
             }
         }
     }
+}
+
+/** Loop (gewünscht 22.12.2026): den ganzen Song oder eine Stelle (Start/Ende) ohne Pause wiederholen. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun LoopControls(mixer: MixPlayer) {
+    val c = MaterialTheme.colorScheme
+    // Zu kurz, um etwas zu wiederholen
+    if (mixer.length < MixPlayer.MIN_LOOP_MS) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(selected = mixer.loop, onClick = { mixer.toggleLoop() }, label = { Text("Loop") })
+        if (mixer.loop) {
+            androidx.compose.material3.AssistChip(
+                onClick = { mixer.setLoop(mixer.position, maxOf(mixer.loopEnd, mixer.position + MixPlayer.MIN_LOOP_MS)) },
+                label = { Text("Start hier") },
+            )
+            androidx.compose.material3.AssistChip(
+                onClick = { mixer.setLoop(minOf(mixer.loopStart, mixer.position - MixPlayer.MIN_LOOP_MS), mixer.position) },
+                label = { Text("Ende hier") },
+            )
+            if (mixer.loopStart > 0 || mixer.loopEnd < mixer.length) {
+                androidx.compose.material3.AssistChip(
+                    onClick = { mixer.setLoop(0, mixer.length) },
+                    label = { Text("Ganzer Song") },
+                )
+            }
+        }
+    }
+    if (!mixer.loop) return
+    val len = mixer.length.coerceAtLeast(1).toFloat()
+    androidx.compose.material3.RangeSlider(
+        value = (mixer.loopStart / len).coerceIn(0f, 1f)..(mixer.loopEnd / len).coerceIn(0f, 1f),
+        onValueChange = { r -> mixer.setLoop((r.start * len).toLong(), (r.endInclusive * len).toLong()) },
+        modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
+    )
+    Text(
+        "Wiederholt ${duration(mixer.loopStart)} – ${duration(mixer.loopEnd)}",
+        style = MaterialTheme.typography.labelMedium,
+        color = c.onSurfaceVariant,
+    )
 }
 
 /** Kleine Taste fürs Mischpult (M/S), leuchtet wenn an. */
@@ -1480,6 +1530,7 @@ private fun DemoTile(
                 // In Kachel-Textfarbe gefüllt: auf jeder Tastenfarbe sichtbar (auch auf Orange)
                 if (badge != null) TeTag(badge, fgText, filled = true, onFill = c.surface)
                 TeTag("$filled/${demo.tracks.size} SPUREN", fgText)
+                factsText(demo)?.let { TeTag(it.uppercase(), fgText) }
                 if (demo.snapshots.isNotEmpty()) TeTag("${demo.snapshots.size} STÄNDE", fgText)
             }
         }
@@ -1557,7 +1608,7 @@ private fun ClassicDemoTile(
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
                 )
                 Text(
-                    "$filled von ${demo.tracks.size} Spuren" +
+                    "$filled von ${demo.tracks.size} Spuren" + factsText(demo)?.let { " · $it" }.orEmpty() +
                         if (demo.snapshots.isNotEmpty()) " · ${demo.snapshots.size} Stände" else "",
                     style = MaterialTheme.typography.labelMedium,
                     color = c.onSurfaceVariant,

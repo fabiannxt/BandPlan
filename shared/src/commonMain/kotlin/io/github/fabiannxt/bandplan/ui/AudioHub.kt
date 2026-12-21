@@ -186,6 +186,34 @@ internal class MixPlayer {
     var demoId: String? = null
         private set
 
+    /** Loop an? Dann läuft [loopStart]–[loopEnd] (ms) ohne Pause im Kreis. */
+    var loop by mutableStateOf(false)
+        private set
+    var loopStart by mutableStateOf(0L)
+        private set
+    var loopEnd by mutableStateOf(0L)
+        private set
+
+    /** Beim Einschalten erst einmal der ganze Song; eine schon gewählte Stelle bleibt. */
+    fun toggleLoop() {
+        if (loop) {
+            loop = false
+            engine?.setLoop(-1, -1)
+        } else {
+            val chosen = loopEnd > loopStart
+            setLoop(if (chosen) loopStart else 0, if (chosen) loopEnd else length)
+        }
+    }
+
+    /** Stelle setzen (mindestens [MIN_LOOP_MS] lang, auf 10 ms gerundet). */
+    fun setLoop(start: Long, end: Long) {
+        if (length < MIN_LOOP_MS) return
+        loopStart = start.coerceIn(0, length - MIN_LOOP_MS) / 10 * 10
+        loopEnd = end.coerceIn(loopStart + MIN_LOOP_MS, length)
+        loop = true
+        engine?.setLoop(loopStart, loopEnd)
+    }
+
     fun load(demoId: String, sources: List<Source>, autoPlay: Boolean = true, onReady: ((Boolean) -> Unit)? = null) {
         stop()
         this.demoId = demoId
@@ -222,6 +250,7 @@ internal class MixPlayer {
         ch.offset = ms
         engine?.setOffset(i, ms)
         if (ready) length = channels.maxOfOrNull { it.length } ?: 0
+        if (loop && loopEnd > length) setLoop(loopStart, length)
     }
 
     private fun begin(autoPlay: Boolean) {
@@ -265,7 +294,7 @@ internal class MixPlayer {
         lastTick = now
         position = engine?.position() ?: position
         // Ende der längsten Spur = Song zu Ende
-        if (length > 0 && position >= length - 20) stop()
+        if (!loop && length > 0 && position >= length - 20) stop()
     }
 
     fun applyVolumes() {
@@ -290,6 +319,13 @@ internal class MixPlayer {
         position = 0
         length = 0
         demoId = null
+        loop = false
+        loopStart = 0
+        loopEnd = 0
+    }
+
+    companion object {
+        const val MIN_LOOP_MS = PcmMixLoop.MIN_LOOP_MS
     }
 }
 

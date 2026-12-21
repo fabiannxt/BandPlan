@@ -65,7 +65,7 @@ class IdeasTest {
 
     @Test
     fun eineSpurWirdGesamtspur() {
-        val mine = Demos.saveComment(riff, "idea-1", TrackComment("c1", "u1", 500, "gut", by = "a", created = 11, at = 11))
+        val mine = Demos.saveComment(Demos.setKey(Demos.setBpm(riff, "idea-1", 120, 12), "idea-1", "Em", 12), "idea-1", TrackComment("c1", "u1", 500, "gut", by = "a", created = 11, at = 11))
         val idea = Ideas.merge(band(mine), me).single()
         val after = band(Ideas.markConverted(mine, "idea-1", "d1", 100), demos = listOf(Ideas.toDemo(idea, "d1", 100)))
         assertTrue(Ideas.merge(after, me).isEmpty())
@@ -75,6 +75,8 @@ class IdeasTest {
         assertEquals("gut", d.commentsOf("u1").single().text)
         assertEquals("in E", d.notes.single().text)
         assertEquals(5, d.tracks.size)
+        assertEquals(120, d.bpm)
+        assertEquals("Em", d.songKey)
     }
 
     @Test

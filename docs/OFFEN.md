@@ -3,7 +3,7 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 21.12.2026 (0.17.4)
+Stand: 22.12.2026 (0.17.5)
 
 ## Zuletzt umgesetzt (0.17.4)
 
@@ -18,6 +18,11 @@ Stand: 21.12.2026 (0.17.4)
   einmal nachgetragen (`addBlendCovers`, liest dafür die gewählten Playlists einmal neu).
 - Neu-verbinden-Hinweis (`AppData.musicExpired`), Vorstellung nach Updates (`ui/Hints.kt`),
   erweiterte Kalender-Diagnose, PC-Punkte (Outlook-Link ändern, nur Demos, Hinweistexte, Fotos).
+
+## Zuletzt umgesetzt (0.17.5)
+
+- Loop im Mischpult (`PcmMixLoop.setLoop`, `LoopHead` überbrückt das Zurückspringen), Tonart/BPM
+  (`ui/SongFacts.kt`, `DemoPart.bpm`), Drag-and-drop am PC (`Modifier.dropFiles`, `DropHost`).
 
 ## Offen
 
@@ -35,6 +40,8 @@ Stand: 21.12.2026 (0.17.4)
 
 ### Vorschläge – die Besitzerin entscheidet
 
+- Loop auch für einzelne Aufnahmen (heute nur im Mischpult, also ab zwei Spuren).
+- Metronom/Vorzähler im angegebenen Tempo beim Aufnehmen.
 - Songidee direkt an eine bestehende Demo als neue Spur anhängen.
 - „Fertig“ auch beim Hinzufügen eigener Songs zu einer Setlist anzeigen.
 - Aufnehmen zu laufenden Spuren auch in Demos (heute nur bei Songideen).
