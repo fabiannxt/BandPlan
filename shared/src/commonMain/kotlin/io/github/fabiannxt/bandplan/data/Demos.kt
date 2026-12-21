@@ -151,6 +151,8 @@ data class DemoPart(
     val comments: List<TrackComment> = emptyList(),
     /** Gelöschte Aufnahmen (Versionen): Upload-ID → Zeitpunkt */
     val removedUploads: Map<String, Long> = emptyMap(),
+    /** Ältere Versionen wieder nach oben geschoben (Aufnahme-ID → Zeitpunkt), statt sie zu kopieren */
+    val promoted: Map<String, Long> = emptyMap(),
     /** Platz in der Demo-Liste (per Ziehen geändert; neueste Angabe gewinnt) */
     val position: Double = 0.0,
     val positionAt: Long = 0,
@@ -212,7 +214,12 @@ data class DemoView(
     val comments: List<TrackComment> = emptyList(),
     /** Sortierschlüssel in der Liste (kleiner = weiter oben) */
     val sortKey: Double = 0.0,
+    /** Wann eine Version zuletzt wieder nach oben geschoben wurde (Aufnahme-ID → Zeit) */
+    val promoted: Map<String, Long> = emptyMap(),
 ) {
+    /** Platz in der Reihenfolge: hochgeladen oder zuletzt wieder nach oben geschoben */
+    fun shownAt(u: TrackUpload) = maxOf(u.at, promoted[u.id] ?: 0)
+
     /** Wann zuletzt jemand anderes als [me] etwas geändert hat (Aufnahme, Kommentar, Notiz, Blatt). */
     fun lastActivityBy(others: (String) -> Boolean): Long = listOfNotNull(
         uploads.filter { others(it.by) }.maxOfOrNull { it.at },
@@ -234,9 +241,10 @@ data class DemoView(
 
     /** Aktuelle Version je Spur. */
     val current: Map<String, TrackUpload> =
-        uploads.groupBy { it.trackId }.mapValues { (_, list) -> list.maxBy { it.at } }
+        uploads.groupBy { it.trackId }.mapValues { (_, list) -> list.maxBy { shownAt(it) } }
 
-    fun historyOf(trackId: String) = uploads.filter { it.trackId == trackId }
+    /** Versionen einer Spur, oben die aktuelle */
+    fun historyOf(trackId: String) = uploads.filter { it.trackId == trackId }.sortedByDescending { shownAt(it) }
 
     fun upload(id: String) = uploads.firstOrNull { it.id == id }
 
@@ -283,13 +291,17 @@ object Demos {
                     u != null && (u.by == who || band.roleOf(pub) != Role.MEMBER)
                 }
             }.toSet()
+            val promoted = ps.flatMap { it.promoted.entries }.groupBy { it.key }
+                .mapValues { (_, l) -> l.maxOf { it.value } }
             DemoView(
                 id = id,
                 title = title,
                 creatorId = creatorId,
                 created = creator?.third?.created ?: 0,
                 tracks = tracks,
-                uploads = allUploads.filter { it.id !in goneUploads }.sortedByDescending { it.at },
+                promoted = promoted,
+                uploads = allUploads.filter { it.id !in goneUploads }
+                    .sortedByDescending { maxOf(it.at, promoted[it.id] ?: 0) },
                 snapshots = ps.flatMap { it.snapshots }.distinctBy { it.id }
                     .filter { it.id !in removed }.sortedByDescending { it.at },
                 sections = ps.flatMap { it.sections }.groupBy { it.id }
@@ -567,6 +579,10 @@ object Demos {
     /** Version erneut zur aktuellen machen (neuer Eintrag, alte bleiben erhalten). */
     fun restore(old: TrackUpload, newId: String, me: String, now: Long) =
         TrackUpload(newId, old.trackId, old.file, now, me, restoredFrom = old.id)
+
+    /** Ältere Version wieder nach oben schieben (wird zur aktuellen, ohne Kopie; gewünscht 21.12.2026). */
+    fun promote(mine: List<DemoPart>, demoId: String, uploadId: String, now: Long) =
+        upsert(mine, demoId) { it.copy(promoted = it.promoted + (uploadId to now)) }
 
     /** Neue Versionen, mit denen alle Spuren wieder so klingen wie im Stand [snap]. */
     fun restoreSnapshot(view: DemoView, snap: DemoSnapshot, me: String, now: Long, newId: () -> String) =

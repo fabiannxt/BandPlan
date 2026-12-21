@@ -564,8 +564,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun uploads(): kotlinx.coroutines.flow.StateFlow<Set<String>> = uploadsRunning
 
     override fun restoreUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload) {
-        val restored = io.github.fabiannxt.bandplan.data.Demos.restore(upload, newId(), myId(), nowMs())
-        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.addUpload(it, demoId, restored) }
+        // Nach oben schieben statt kopieren (gewünscht 21.12.2026)
+        updateDemos(band) { io.github.fabiannxt.bandplan.data.Demos.promote(it, demoId, upload.id, nowMs()) }
     }
 
     override fun saveSnapshot(band: Band, demoId: String, name: String) {
@@ -638,9 +638,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val view = demoView(band, demoId) ?: return
         val snap = view.snapshots.firstOrNull { it.id == snapshotId } ?: return
         val now = nowMs()
-        val ups = io.github.fabiannxt.bandplan.data.Demos.restoreSnapshot(view, snap, myId(), now, ::newId)
-        if (ups.isEmpty()) return
-        updateDemos(band) { mine -> ups.fold(mine) { acc, u -> io.github.fabiannxt.bandplan.data.Demos.addUpload(acc, demoId, u) } }
+        // Gewählte Versionen nach oben schieben (keine Kopien)
+        val ids = snap.picks.values.filter { id -> view.upload(id) != null && view.current.values.none { it.id == id } }
+        if (ids.isEmpty()) return
+        updateDemos(band) { mine -> ids.fold(mine) { acc, id -> io.github.fabiannxt.bandplan.data.Demos.promote(acc, demoId, id, now) } }
     }
 
     override fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (String?) -> Unit) =

@@ -42,6 +42,18 @@ class DemosTest {
     }
 
     @Test
+    fun alteVersionWirdHochgeschobenNichtKopiert() {
+        var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
+        mine = Demos.addUpload(mine, "d1", up("u1", "bass", "f1", 10))
+        mine = Demos.addUpload(mine, "d1", up("u2", "bass", "f2", 20))
+        mine = Demos.promote(mine, "d1", "u1", 30)
+        val view = Demos.merge(band(mine), me).single()
+        assertEquals("u1", view.current["bass"]?.id)
+        assertEquals(listOf("u1", "u2"), view.historyOf("bass").map { it.id })
+        assertEquals(2, view.uploads.size)
+    }
+
+    @Test
     fun restoreAndSnapshot() {
         var mine = Demos.create(emptyList(), "d1", "Testsong", 1)
         mine = Demos.addUpload(mine, "d1", up("u1", "bass", "f1", 10))
