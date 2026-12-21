@@ -1,6 +1,6 @@
 # Änderungen
 
-## Noch nicht veröffentlicht (Zweig `feature/windows-voll`)
+## Noch nicht veröffentlicht
 
 ### 18.–21.12.2026
 - **Demo-Kacheln** zeigen, wie viel in einem Song neu ist („● 3 NEU“), auf jeder Kachelfarbe gut sichtbar.

@@ -7,11 +7,10 @@ Stand: 18.12.2026
 
 ## Offen
 
-### Stand 21.12.2026 – Zweig `feature/windows-voll` (noch nicht in `main`, kein Release)
+### Stand 21.12.2026 – auf `main`, noch kein Release
 
 Fertig programmiert, CI grün, **noch nicht am Gerät getestet** (die Besitzerin testet über Android
-Studio auf diesem Zweig). Danach: nach `main` zusammenführen, Version erhöhen, Release Android +
-Windows (nur auf ihr Wort).
+Studio auf `main`). Release Android + Windows nur auf ihr Wort. Immer auf `main` arbeiten.
 - Neuigkeiten an Demo-Kacheln (`demoBadge` mit Zahl, Tag in Kachel-Textfarbe).
 - iPhone komplett entfernt (iosApp, iosMain, Workflows, SideStore; Regeln angepasst).
   UEBERGABE/ARCHITEKTUR/PRINZIPIEN erwähnen das iPhone noch – beim Release aufräumen.
