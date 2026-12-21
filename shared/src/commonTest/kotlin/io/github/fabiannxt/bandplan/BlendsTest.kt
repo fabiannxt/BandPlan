@@ -111,3 +111,18 @@ class IcsExportTest {
         kotlin.test.assertTrue("DTSTART:19700101T001640Z" in text)
     }
 }
+
+/** „Neu in BandPlan“: mehrere übersprungene Versionen, Wichtiges zuerst. */
+class AppNewsTest {
+    @Test
+    fun ueberspringen() {
+        val n = io.github.fabiannxt.bandplan.data.AppNews
+        assertEquals(true, n.newer("0.17.1", "0.17.0"))
+        assertEquals(false, n.newer("0.9.0", "0.17.0"))
+        val both = n.since("0.16.7", "0.17.1")
+        kotlin.test.assertTrue(both.any { it.version == "0.17.0" } && both.any { it.version == "0.17.1" })
+        assertEquals(3, both.first().importance)
+        assertEquals(0, n.since("0.17.1", "0.17.1").size)
+        kotlin.test.assertTrue(n.since("", "0.17.1").all { it.version == "0.17.1" })
+    }
+}

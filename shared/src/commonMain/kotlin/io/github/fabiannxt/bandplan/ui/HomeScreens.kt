@@ -59,6 +59,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -437,6 +438,8 @@ private fun BandContent(
         SetlistCard(setlistCount) { go(Screen.Setlists(band.id)) }
         DemoCard(demoCount) { go(Screen.Demos(band.id)) }
     }
+
+    AppNewsSection(app)
 
     val admins = band.admins
     val iAmAdmin = me.pub in admins
@@ -1409,3 +1412,61 @@ private fun MenuKey(icon: androidx.compose.ui.graphics.vector.ImageVector, bg: C
         contentAlignment = Alignment.Center,
     ) { Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp)) }
 }
+
+/**
+ * „Neu in BandPlan“ (gewünscht 21.12.2026): über den Mitgliedern, einklappbar. Zeigt alles, was
+ * seit der zuletzt gelesenen Version neu ist (auch über mehrere Versionen), Wichtiges zuerst.
+ * Ungelesen: aufgeklappt mit „Gelesen“; danach eingeklappt, die neueste Version bleibt abrufbar.
+ */
+@Composable
+private fun AppNewsSection(app: UiActions) {
+    val data by app.store.data.collectAsState()
+    val current = io.github.fabiannxt.bandplan.data.AppConfig.version
+    val news = io.github.fabiannxt.bandplan.data.AppNews
+    val unread = news.since(data.appNewsSeen, current).takeIf { data.appNewsSeen.isBlank() || news.newer(current, data.appNewsSeen) }.orEmpty()
+    val shown = unread.ifEmpty { news.since("", current) }
+    if (shown.isEmpty()) return
+    var open by rememberFold("home.appnews", false)
+    val expanded = open || unread.isNotEmpty()
+    val c = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (unread.isNotEmpty()) c.primaryContainer else c.surfaceContainerLow)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = !open },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (expanded) Icons.Default.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = if (expanded) "Zuklappen" else "Aufklappen",
+                tint = c.primary,
+            )
+            Text(
+                if (unread.isNotEmpty()) "Neu in BandPlan · ${unread.size}" else "Neu in BandPlan $current",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )
+        }
+        if (expanded) {
+            shown.forEach { e ->
+                Column {
+                    Text(
+                        (if (e.importance >= 3) "★ " else "") + e.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(e.text, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (unread.isNotEmpty()) {
+                TextButton(onClick = { app.store.update { it.copy(appNewsSeen = current) }; open = false }) { Text("Gelesen") }
+            }
+        }
+    }
+}
+

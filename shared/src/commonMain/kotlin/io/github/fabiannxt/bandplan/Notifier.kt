@@ -73,11 +73,25 @@ object Notifier {
                 if (io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, n.text)) {
                     add(Item("mn:${n.id}", Kind.MENTION, "${nameOf(n.by)} erwähnt dich in ${d.title}: ${n.text}", d.id))
                 } else {
-                    add(Item("n:${n.id}", Kind.NOTE, "${nameOf(n.by)}: Notiz in ${d.title}: ${n.text}", d.id))
+                    add(Item("n:${n.id}", Kind.NOTE, "${nameOf(n.by)}: ${if (n.audio != null) "Audio-Notiz" else "Notiz"} in ${d.title}: ${n.text}", d.id))
                 }
             }
         }
 
+        // Konto-Verknüpfung bestätigt (beide Seiten haben gewählt)
+        io.github.fabiannxt.bandplan.data.Persons.partner(band, me, me.id)?.let { p ->
+            add(Item("lkd:$p", Kind.MEMBER, "Deine Konten sind jetzt verknüpft (${band.members[p]?.name ?: "anderes Gerät"})"))
+        }
+        // Rolle: passives Mitglied (stimmt nicht ab)
+        if (me.id in band.info?.passive.orEmpty()) {
+            add(Item("ps:${me.id}", Kind.MEMBER, "Du bist jetzt passives Mitglied – du musst bei Proben nicht mehr zustimmen"))
+        }
+        // Musik-Schnittmenge: neue Ergebnisliste („genau c“) entstanden
+        io.github.fabiannxt.bandplan.data.Blends.merge(band, me).forEach { b ->
+            b.levels.forEach { (count, _) ->
+                add(Item("blv:${b.id}:$count", Kind.SETLIST, "Schnittmenge „${b.title}“: Liste „genau $count“ ist da"))
+            }
+        }
         // Konto-Verknüpfung: jemand hat „Das bin auch ich“ bei mir gewählt
         io.github.fabiannxt.bandplan.data.Persons.linkRequests(band, me).forEach { m ->
             add(Item("lk:${m.id}", Kind.MEMBER, "${m.name} möchte sein Konto mit deinem verknüpfen – bitte in den Neuigkeiten bestätigen"))

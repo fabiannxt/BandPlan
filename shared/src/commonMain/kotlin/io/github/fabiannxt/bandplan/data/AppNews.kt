@@ -1,0 +1,58 @@
+package io.github.fabiannxt.bandplan.data
+
+/**
+ * „Neu in BandPlan“ auf der Startseite (gewünscht 21.12.2026). Bei jedem Release hier die neuen
+ * Funktionen eintragen (Version, Wichtigkeit, kurzer Titel, ein Satz „wie benutzen“).
+ * Angezeigt wird alles, was seit der zuletzt gelesenen Version dazukam – wer zwei Versionen auf
+ * einmal überspringt, sieht beide. Sortiert nach Wichtigkeit (3 = groß, 1 = klein).
+ */
+object AppNews {
+    data class Entry(val version: String, val importance: Int, val title: String, val text: String)
+
+    val entries = listOf(
+        Entry("0.17.1", 3, "Konten verknüpfen klappt rund",
+            "Verknüpfte Konten (Handy + PC) teilen Kalender-Status, Playlists und @Erwähnungen – nichts doppelt."),
+        Entry("0.17.1", 2, "Schnittmenge bearbeiten",
+            "Auf der Karte der Schnittmenge: „Name / Genauigkeit ändern“; die Setlists passen sich an."),
+        Entry("0.17.1", 2, "Großer Bildschirm",
+            "Am PC steht das Menü fest links, Leisten unten bleiben mittig, der Kalender wird breiter."),
+        Entry("0.17.1", 1, "Speicher-Aufteilung",
+            "Demos → Speicher antippen: wie viel Aufnahmen, Audio-Notizen, Schnittmengen und jeder Song belegen."),
+        Entry("0.17.1", 1, "Mitglieder sortiert",
+            "Die Mitgliederliste ist nach Rang sortiert (Gründer, Co-Gründer, Mitglied, passiv), darin alphabetisch."),
+        Entry("0.17.0", 3, "Musik-Schnittmenge",
+            "Setlists → ganz oben: Alle wählen Playlists aus Spotify/TIDAL, BandPlan findet gemeinsame Songs."),
+        Entry("0.17.0", 3, "Konten verknüpfen und passive Mitglieder",
+            "Mitglied antippen → „Das bin auch ich“ für Handy + PC; Gründer können Mitglieder passiv stellen."),
+        Entry("0.17.0", 2, "Audio-Notizen",
+            "Song → Notizen → „Audio-Notiz aufnehmen“: kurze Aufnahme mit Text, abhakbar."),
+        Entry("0.17.0", 2, "Klassisches Design",
+            "Einstellungen → Anzeige → Design: „Klassisch“ oder „TE“ – gleiche Funktionen, anderer Look."),
+        Entry("0.17.0", 1, "Neuigkeiten an Song-Kacheln",
+            "Jede Song-Kachel zeigt, wie viel neu ist („3 neu“)."),
+    )
+
+    /** Versionen vergleichen („0.17.1“ > „0.17.0“). */
+    fun newer(a: String, b: String): Boolean {
+        val x = a.split('.').map { it.toIntOrNull() ?: 0 }
+        val y = b.split('.').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(x.size, y.size)) {
+            val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
+            if (d != 0) return d > 0
+        }
+        return false
+    }
+
+    /**
+     * Was ist neu seit [seen] (zuletzt gelesen) bis [current] (installiert)? Leeres [seen]
+     * (neu installiert): nur die aktuelle Version. Wichtiges zuerst, darin neueste Version zuerst.
+     */
+    fun since(seen: String, current: String): List<Entry> =
+        entries.filter { e ->
+            !newer(e.version, current) && (if (seen.isBlank()) e.version == latest(current) else newer(e.version, seen))
+        }.sortedWith(compareByDescending<Entry> { it.importance }.thenComparator { a, b -> if (newer(a.version, b.version)) -1 else if (newer(b.version, a.version)) 1 else 0 })
+
+    /** Neueste Version mit Einträgen, die nicht neuer als [current] ist. */
+    fun latest(current: String): String =
+        entries.map { it.version }.filter { !newer(it, current) }.maxWithOrNull { a, b -> if (newer(a, b)) 1 else if (newer(b, a)) -1 else 0 } ?: current
+}

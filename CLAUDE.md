@@ -96,6 +96,14 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   Am PC gibt es keine Benachrichtigungen (abgesprochen). Die Windows-App ist vollwertig;
   ein PC kann beim Start als „Zweitgerät nur für Demos“ beitreten.
   **Release Windows wird NICHT automatisch gestartet** – nur wenn die Besitzerin es sagt.
+- **Benachrichtigungen mitdenken (abgesprochen 21.12.2026):** Bei jeder neuen Funktion überlegen,
+  welche Neuigkeit/Benachrichtigung sinnvoll ist (`Notifier.items`, Neuigkeiten-Seite), und sie
+  gleich mit einbauen.
+- **„Neu in BandPlan“ pflegen (abgesprochen 21.12.2026):** Jede neue Funktion bekommt einen Eintrag
+  in `data/AppNews.kt` (Version, Wichtigkeit 1–3, Titel, ein Satz wie benutzen). Die Version im
+  Eintrag = die kommende Release-Version; `versionName` in `app/build.gradle.kts` steht schon auf
+  dieser Version, damit die Besitzerin es in Android Studio sieht – beim Release dann nicht noch
+  einmal erhöhen.
 - **Ähnliche Stellen vorschlagen (abgesprochen 17.12.2026):** Wünscht die Besitzerin eine
   Funktion (z. B. Wischen), nennen, wo sie sonst noch sinnvoll wäre – sie entscheidet.
 - **Keine bestehende Funktion entfernen**, solange die Besitzerin das nicht ausdrücklich
