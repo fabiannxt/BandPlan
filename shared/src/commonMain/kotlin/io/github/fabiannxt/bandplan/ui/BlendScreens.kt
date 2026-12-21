@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -152,8 +153,9 @@ private fun BlendCard(
                 }
                 if (levels.isNotEmpty()) {
                     Text(
-                        "Jede Liste steht automatisch auch als Setlist „${b.title} · genau …“ unten – dort zu " +
-                            "Spotify/TIDAL übertragen. Wählt noch jemand, werden sie aktualisiert.",
+                        "Jede Liste steht automatisch auch als Setlist „${b.title} · genau …“ unten (höchstens " +
+                            "${Blends.AUTO_LIST_MAX} Songs) – dort zu Spotify/TIDAL übertragen. Wählt noch jemand, " +
+                            "werden sie aktualisiert.",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.onSurfaceVariant,
                     )
@@ -200,32 +202,55 @@ private fun BlendCard(
     }
 }
 
-/** Titel und Genauigkeit festlegen. */
+/** Titel und Genauigkeit festlegen (neu) oder ändern ([initialTitle] gesetzt). */
 @Composable
-private fun StartBlendDialog(total: Int, onDone: (String?, Int) -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var k by remember { mutableStateOf(minOf(2, total).coerceAtLeast(1)) }
+private fun StartBlendDialog(
+    total: Int,
+    existing: List<String> = emptyList(),
+    initialTitle: String? = null,
+    initialK: Int = 2,
+    onDone: (String?, Int) -> Unit,
+) {
+    val edit = initialTitle != null
+    var title by remember { mutableStateOf(initialTitle.orEmpty()) }
+    // Mindestens 2: „genau 1“ wäre keine Schnittmenge
+    val maxK = maxOf(2, total)
+    var k by remember { mutableStateOf(initialK.coerceIn(2, maxK)) }
     AlertDialog(
         onDismissRequest = { onDone(null, k) },
-        title = { Text("Neue Schnittmenge") },
+        title = { Text(if (edit) "Schnittmenge ändern" else "Neue Schnittmenge") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!edit && existing.isNotEmpty()) {
+                    // Hinweis: Es gibt schon eine – die lässt sich bearbeiten (gewünscht 21.12.2026)
+                    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
+                        Text(
+                            "Es gibt schon: " + existing.joinToString(", ") { "„$it“" } + ". Eine bestehende " +
+                                "Schnittmenge kannst du auf ihrer Karte (Auf) bearbeiten: „Name / Genauigkeit ändern“ " +
+                                "und „Meine Auswahl ändern“ für deine Playlists. Eine neue brauchst du nur für ein " +
+                                "anderes Thema.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
                 OutlinedTextField(title, { title = it }, label = { Text("Name, z. B. „Coversongs“") }, singleLine = true)
                 Text("Genauigkeit: ab wie vielen Leuten kommt ein Song in eine Liste?")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { if (k > 1) k-- }) { Text("–") }
+                    OutlinedButton(onClick = { if (k > 2) k-- }) { Text("–") }
                     Text("$k", style = MaterialTheme.typography.headlineSmall)
-                    OutlinedButton(onClick = { if (k < total) k++ }) { Text("+") }
+                    OutlinedButton(onClick = { if (k < maxK) k++ }) { Text("+") }
                 }
                 Text(
-                    "Es entsteht je eine Liste für genau $k" + (if (k < total) " bis $total" else "") +
-                        " Leute. Alle anderen werden gebeten, ihre Playlists zu wählen.",
+                    "Es entsteht je eine Liste für genau $k" + (if (k < total) " bis $total" else "") + " Leute. " +
+                        if (edit) "Fehlende Listen entstehen neu, Listen unter $k fallen weg."
+                        else "Alle anderen werden gebeten, ihre Playlists zu wählen.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onDone(title.ifBlank { "Schnittmenge" }, k) }) { Text("Starten") } },
+        confirmButton = { TextButton(onClick = { onDone(title.ifBlank { "Schnittmenge" }, k) }) { Text(if (edit) "Speichern" else "Starten") } },
         dismissButton = { TextButton(onClick = { onDone(null, k) }) { Text("Abbrechen") } },
     )
 }
@@ -264,6 +289,17 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
         title = { Text("Deine Playlists für „${b.title}“") },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                // Drehendes Ladesymbol: beim Laden der Playlists und beim Einlesen (immer oben sichtbar)
+                val loadingLists = services.isNotEmpty() && lists.size < services.size && error == null
+                if (loadingLists || busy) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                        Text(
+                            if (busy) "  Wird eingelesen … (bei vielen Songs bis zu einer Minute)" else "  Playlists werden geladen …",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
                 if (services.isEmpty()) {
                     Text(
                         "Verbinde zuerst Spotify oder TIDAL (Einstellungen → Musikdienste). " +
@@ -290,7 +326,7 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                if (busy) Text("Wird eingelesen …", modifier = Modifier.padding(top = 8.dp))
+
             }
         },
         confirmButton = {
