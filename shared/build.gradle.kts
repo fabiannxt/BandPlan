@@ -1,3 +1,4 @@
+import java.util.Base64 as B64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Gemeinsamer Teil von BandPlan: läuft auf Android und Windows (iPhone eingestellt 18.12.2026).
@@ -126,7 +127,7 @@ tasks.matching { it.name == "desktopTest" }.configureEach {
     doLast {
         file("build/bilder").listFiles()?.sorted()?.forEach { f ->
             println("BILD ${f.name}")
-            java.util.Base64.getEncoder().encodeToString(f.readBytes()).chunked(4000).forEach { println("B64 $it") }
+            B64.getEncoder().encodeToString(f.readBytes()).chunked(4000).forEach { println("B64 $it") }
         }
     }
 }
