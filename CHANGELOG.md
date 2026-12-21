@@ -1,5 +1,11 @@
 # Änderungen
 
+## Noch nicht veröffentlicht
+
+### 21.12.2026
+- „Neu in BandPlan“ zeigt nur noch die wichtigsten Neuerungen (höchstens 4).
+- Der ⓘ-Knopf auf der Startseite hat keinen Rahmen mehr.
+
 ## 0.17.1 – 21.12.2026 (Android und Windows)
 
 ### 21.12.2026

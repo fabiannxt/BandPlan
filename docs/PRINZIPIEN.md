@@ -233,6 +233,13 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - Keine Schuldzuweisung an die Nutzerin; bei Problemen mit dem Handy konkrete Wege
   nennen (Einstellungen → … → …).
 
+### 7.4 Neues zeigen und erklären
+- „Funktionen kennenlernen“: zu jeder Funktion eine kurze Anleitung (was ist das, Schritte,
+  „Ausprobieren“ springt hin) – laufend mit jeder neuen Funktion pflegen.
+- „Neu in …“ nach Updates zeigt nur das Wichtigste (wenige Einträge, die Nutzer wirklich
+  bemerken); Fehlerbehebungen und Feinschliff gehören ins CHANGELOG, nicht dorthin.
+- Update-Hinweis beim Öffnen; herunterladen nur auf Tipp.
+
 ---
 
 ## 8. Arbeitsweise im Code

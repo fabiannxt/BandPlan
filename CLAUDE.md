@@ -106,6 +106,12 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   Eintrag = die kommende Release-Version; `versionName` in `app/build.gradle.kts` steht schon auf
   dieser Version, damit die Besitzerin es in Android Studio sieht – beim Release dann nicht noch
   einmal erhöhen.
+- **Anleitungen pflegen (abgesprochen 21.12.2026):** „Funktionen kennenlernen“ (ⓘ auf der
+  Startseite, `ui/Guides.kt`) laufend aktuell halten: jede neue Funktion bekommt eine Anleitung
+  (was ist das, Schritte, „Ausprobieren“-Ziel); ändert sich die Bedienung, Schritte anpassen.
+- **„Neu in BandPlan“ nur das Wichtigste (21.12.2026):** Angezeigt wird nur Wichtigkeit 3
+  (höchstens 4 Einträge). Wichtigkeit 3 nur für Dinge, die Nutzer wirklich bemerken und benutzen –
+  keine Fehlerbehebungen, Feinschliff oder Technik.
 - **Ähnliche Stellen vorschlagen (abgesprochen 17.12.2026):** Wünscht die Besitzerin eine
   Funktion (z. B. Wischen), nennen, wo sie sonst noch sinnvoll wäre – sie entscheidet.
 - **Keine bestehende Funktion entfernen**, solange die Besitzerin das nicht ausdrücklich

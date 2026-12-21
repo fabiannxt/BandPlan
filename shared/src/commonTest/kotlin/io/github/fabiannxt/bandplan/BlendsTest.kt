@@ -121,7 +121,8 @@ class AppNewsTest {
         assertEquals(false, n.newer("0.9.0", "0.17.0"))
         val both = n.since("0.16.7", "0.17.1")
         kotlin.test.assertTrue(both.any { it.version == "0.17.0" } && both.any { it.version == "0.17.1" })
-        assertEquals(3, both.first().importance)
+        kotlin.test.assertTrue(both.all { it.importance == 3 } && both.size <= n.MAX_SHOWN)
+        assertEquals("0.17.1", both.first().version)
         assertEquals(0, n.since("0.17.1", "0.17.1").size)
         kotlin.test.assertTrue(n.since("", "0.17.1").all { it.version == "0.17.1" })
     }

@@ -287,7 +287,7 @@ fun HomeScreen(
                     },
                     actions = {
                         // Funktionen kennenlernen: Anleitung je Funktion (gewünscht 21.12.2026)
-                        IconButton(onClick = { showGuides = true }, modifier = Modifier.roundOutline()) {
+                        IconButton(onClick = { showGuides = true }) {
                             Icon(Icons.Default.Info, contentDescription = "Funktionen kennenlernen")
                         }
                         if (band != null) {
@@ -1475,7 +1475,7 @@ private fun AppNewsSection(app: UiActions) {
             shown.forEach { e ->
                 Column {
                     Text(
-                        (if (e.importance >= 3) "★ " else "") + e.title,
+                        e.title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )

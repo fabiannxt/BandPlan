@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 /**
  * Funktionen kennenlernen (gewünscht 21.12.2026): Knopf neben dem Zahnrad → Funktion wählen →
  * kurze Anleitung Schritt für Schritt, mit „Ausprobieren“, das direkt an die Stelle springt.
+ * Laufend pflegen (abgesprochen 21.12.2026): jede neue Funktion bekommt hier eine Anleitung,
+ * geänderte Bedienung → Schritte anpassen.
  */
 data class Guide(
     val title: String,

@@ -5,20 +5,24 @@ package io.github.fabiannxt.bandplan.data
  * Funktionen eintragen (Version, Wichtigkeit, kurzer Titel, ein Satz „wie benutzen“).
  * Angezeigt wird alles, was seit der zuletzt gelesenen Version dazukam – wer zwei Versionen auf
  * einmal überspringt, sieht beide. Sortiert nach Wichtigkeit (3 = groß, 1 = klein).
+ * Angezeigt werden nur die für Nutzer wichtigsten (Wichtigkeit 3, höchstens [MAX_SHOWN]) –
+ * gewünscht 21.12.2026. Kleinere Einträge (1–2) bleiben als Merkliste hier stehen.
  */
 object AppNews {
     data class Entry(val version: String, val importance: Int, val title: String, val text: String)
 
+    const val MAX_SHOWN = 4
+
     val entries = listOf(
         Entry("0.17.1", 3, "Funktionen kennenlernen",
             "Startseite oben: das ⓘ neben dem Zahnrad – Funktion wählen, Schritt-für-Schritt-Anleitung, „Ausprobieren“."),
-        Entry("0.17.1", 2, "Update-Hinweis",
+        Entry("0.17.1", 3, "Update-Hinweis",
             "Beim Öffnen schaut BandPlan, ob es eine neue Version gibt, und zeigt sie oben auf der Startseite."),
-        Entry("0.17.1", 3, "Konten verknüpfen klappt rund",
+        Entry("0.17.1", 1, "Konten verknüpfen klappt rund",
             "Verknüpfte Konten (Handy + PC) teilen Kalender-Status, Playlists und @Erwähnungen – nichts doppelt."),
         Entry("0.17.1", 2, "Schnittmenge bearbeiten",
             "Auf der Karte der Schnittmenge: „Name / Genauigkeit ändern“; die Setlists passen sich an."),
-        Entry("0.17.1", 2, "Großer Bildschirm",
+        Entry("0.17.1", 1, "Großer Bildschirm",
             "Am PC steht das Menü fest links, Leisten unten bleiben mittig, der Kalender wird breiter."),
         Entry("0.17.1", 1, "Speicher-Aufteilung",
             "Demos → Speicher antippen: wie viel Aufnahmen, Audio-Notizen, Schnittmengen und jeder Song belegen."),
@@ -53,10 +57,12 @@ object AppNews {
      */
     fun since(seen: String, current: String): List<Entry> =
         entries.filter { e ->
-            !newer(e.version, current) && (if (seen.isBlank()) e.version == latest(current) else newer(e.version, seen))
-        }.sortedWith(compareByDescending<Entry> { it.importance }.thenComparator { a, b -> if (newer(a.version, b.version)) -1 else if (newer(b.version, a.version)) 1 else 0 })
+            e.importance >= 3 && !newer(e.version, current) &&
+                (if (seen.isBlank()) e.version == latest(current) else newer(e.version, seen))
+        }.sortedWith { a, b -> if (newer(a.version, b.version)) -1 else if (newer(b.version, a.version)) 1 else 0 }
+            .take(MAX_SHOWN)
 
     /** Neueste Version mit Einträgen, die nicht neuer als [current] ist. */
     fun latest(current: String): String =
-        entries.map { it.version }.filter { !newer(it, current) }.maxWithOrNull { a, b -> if (newer(a, b)) 1 else if (newer(b, a)) -1 else 0 } ?: current
+        entries.filter { it.importance >= 3 }.map { it.version }.filter { !newer(it, current) }.maxWithOrNull { a, b -> if (newer(a, b)) 1 else if (newer(b, a)) -1 else 0 } ?: current
 }
