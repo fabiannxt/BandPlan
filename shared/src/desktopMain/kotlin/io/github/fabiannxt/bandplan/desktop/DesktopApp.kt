@@ -96,6 +96,8 @@ fun runDesktopApp(args: Array<String>) {
             },
         ) {
             DesktopDialogs.owner = window
+            // Beliebig groß ziehen; nur nicht schmaler als ein kleines Handy
+            androidx.compose.runtime.LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(360, 480) }
             val data by core.store.data.collectAsState()
             // Solange das Fenster offen ist: Sofort-Signale empfangen und regelmäßig abgleichen
             // Neue Version? (höchstens einmal am Tag, nicht im Fenstertest)
@@ -127,15 +129,13 @@ fun runDesktopApp(args: Array<String>) {
             BandPlanTheme(mode = data.theme, slotColors = data.teSlotColors, signal = data.teSignal, design = data.design) {
                 val profile = data.profile
                 if (profile != null && !profile.demosOnly) {
-                    // Vollwertige App (gewünscht 18.12.2026): dieselben Bildschirme wie am Handy
+                    // Vollwertige App (gewünscht 18.12.2026): dieselben Bildschirme wie am Handy,
+                    // responsiv über die ganze Fensterbreite (Inhalt mittig, siehe responsiveWidth)
                     androidx.compose.foundation.layout.Box(
                         androidx.compose.ui.Modifier.fillMaxSize()
                             .background(androidx.compose.material3.MaterialTheme.colorScheme.background),
-                        contentAlignment = androidx.compose.ui.Alignment.TopCenter,
                     ) {
-                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-                            AppRoot(core, invite = null, onInviteHandled = {})
-                        }
+                        AppRoot(core, invite = null, onInviteHandled = {})
                     }
                     DesktopUpdateDialogs()
                 } else {

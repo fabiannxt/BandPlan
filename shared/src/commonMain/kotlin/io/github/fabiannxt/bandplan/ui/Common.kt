@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -212,12 +214,25 @@ fun Page(
                 .imePadding()
                 .fillMaxSize()
                 .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .responsiveWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(if (scroll) 16.dp else 8.dp),
             content = content,
         )
     }
 }
+
+/** Breiteste Inhaltsspalte (Tablet, PC-Fenster): darüber bleibt der Inhalt mittig, gut lesbar. */
+val MAX_CONTENT_WIDTH = 860.dp
+
+/**
+ * Responsiv (gewünscht 21.12.2026): Auf schmalen Bildschirmen volle Breite, auf breiten
+ * (PC, Tablet) eine mittige Spalte – Hintergrund und Bildlauf bleiben über die ganze Breite.
+ */
+fun Modifier.responsiveWidth(max: androidx.compose.ui.unit.Dp = MAX_CONTENT_WIDTH): Modifier =
+    this.fillMaxWidth()
+        .wrapContentWidth(Alignment.CenterHorizontally)
+        .widthIn(max = max)
 
 /** Rückfrage vor jedem Entfernen (Mülleimer oder ✕). */
 class Confirm {

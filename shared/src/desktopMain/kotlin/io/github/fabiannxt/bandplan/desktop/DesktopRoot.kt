@@ -66,6 +66,7 @@ import io.github.fabiannxt.bandplan.ui.ProfileScreen
 import io.github.fabiannxt.bandplan.ui.SheetScreen
 import io.github.fabiannxt.bandplan.ui.Undo
 import io.github.fabiannxt.bandplan.ui.UndoHost
+import io.github.fabiannxt.bandplan.ui.responsiveWidth
 import io.github.fabiannxt.bandplan.ui.demoBadge
 import io.github.fabiannxt.bandplan.ui.newId
 import io.github.fabiannxt.bandplan.ui.submitOnEnter
@@ -243,13 +244,16 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).fileDrop { dropped = it },
             contentAlignment = Alignment.TopCenter,
         ) {
-            // Handy-Oberfläche: auf breiten Fenstern mittig und nicht zu breit
-            Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+            // Responsiv: Seiten füllen das Fenster, Inhalt mittig (Page/responsiveWidth);
+            // Leisten unten mittig und nicht zu breit
+            Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { body() }
                 }
-                UndoHost()
-                if (AudioHub.now != null) MiniPlayer(openPlaying)
+                Column(Modifier.responsiveWidth()) {
+                    UndoHost()
+                    if (AudioHub.now != null) MiniPlayer(openPlaying)
+                }
             }
         }
     }
