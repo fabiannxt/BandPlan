@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -327,6 +328,33 @@ fun KeyTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    if (!isTeDesign) {
+        // Klassisch: Karte, Symbol und Text mittig, normale Schrift
+        androidx.compose.material3.ElevatedCard(onClick = onClick, modifier = modifier.aspectRatio(0.95f)) {
+            Column(
+                Modifier.fillMaxSize().padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(26.dp))
+                }
+                if (value.isNotEmpty()) {
+                    Text("$value ${sentenceCase(unit)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+                }
+                Text(
+                    sentenceCase(label),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         color = color,

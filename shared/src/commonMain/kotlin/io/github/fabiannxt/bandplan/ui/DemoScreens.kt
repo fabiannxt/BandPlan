@@ -480,7 +480,25 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                     )
                                 }
                             } else {
-                                Icon(Instruments.of(t.icon), contentDescription = null, Modifier.size(28.dp))
+                                // Klassisch: Symbol mittig in einem runden Feld (feste Größe, nichts verrutscht)
+                                Box(
+                                    Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (cur != null) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Instruments.of(t.icon),
+                                        contentDescription = null,
+                                        tint = if (cur != null) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
                             }
                         },
                         overlineContent = if (te) {
