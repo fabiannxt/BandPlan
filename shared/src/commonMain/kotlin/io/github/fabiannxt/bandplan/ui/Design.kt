@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
@@ -431,7 +432,7 @@ fun BottomNav(tabs: List<NavTab>, selected: Int, modifier: Modifier = Modifier, 
         // Klassisch: Material-Navigationsleiste mit Beschriftung unter jedem Symbol
         androidx.compose.material3.NavigationBar(modifier, windowInsets = androidx.compose.foundation.layout.WindowInsets(0)) {
             tabs.forEachIndexed { i, tab ->
-                androidx.compose.material3.NavigationBarItem(
+                NavigationBarItem(
                     selected = i == selected,
                     onClick = { onSelect(i) },
                     icon = {
