@@ -134,6 +134,43 @@ fun NewsScreen(
             }
         }
 
+        // Kalenderdatei veraltet: Probe hat sich geändert oder wurde abgesagt (gewünscht 21.12.2026)
+        val staleIcs = data.bands.flatMap { b ->
+            io.github.fabiannxt.bandplan.data.IcsExport.stale(b, me, data.icsExported).map { b to it }
+        }
+        staleIcs.forEach { (band, pair) ->
+            val (p, gone) = pair
+            androidx.compose.runtime.key(p.id) {
+            val saveNew = rememberCreateFile("text/calendar") { file ->
+                if (file != null && app.writeTextFile(file, io.github.fabiannxt.bandplan.data.IcsExport.proposal(p, nowMs(), cancelled = gone))) {
+                    app.markIcsExported(p.id, io.github.fabiannxt.bandplan.data.IcsExport.signature(p, gone))
+                }
+            }
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Kalender nicht mehr aktuell" + if (data.bands.size > 1) " · ${band.title}" else "",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                    Text(
+                        if (gone) "„${p.title}“ wurde abgesagt – in deinem Kalender steht sie noch."
+                        else "„${p.title}“ hat sich geändert – dein Kalender zeigt noch den alten Stand.",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        "Neue Kalenderdatei speichern und per Doppelklick öffnen – Outlook " +
+                            (if (gone) "entfernt die Termine." else "ersetzt die alten Termine."),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    androidx.compose.material3.Button(onClick = {
+                        saveNew("Probe ${p.title}.ics".replace(Regex("[^A-Za-z0-9ÄÖÜäöüß ._-]"), ""))
+                    }) { Text(if (gone) "Absage-Datei speichern" else "Neue Kalenderdatei speichern") }
+                }
+            }
+            }
+        }
+
         // Konto-Verknüpfung bestätigen (gewünscht 21.12.2026)
         val linkAsks = data.bands.flatMap { b -> io.github.fabiannxt.bandplan.data.Persons.linkRequests(b, me).map { b to it } }
         linkAsks.forEach { (band, m) ->
@@ -199,7 +236,7 @@ fun NewsScreen(
             }
         }
 
-        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty()) {
+        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty() && staleIcs.isEmpty()) {
             Text(
                 "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
                 textAlign = TextAlign.Center,
@@ -245,7 +282,9 @@ private fun ProposalCard(
     val shown = next ?: Proposals.occurrence(p, 0)
     // Am PC: Probe als Kalenderdatei speichern (Doppelklick öffnet sie in Outlook)
     val saveIcs = rememberCreateFile("text/calendar") { file ->
-        if (file != null) app.writeTextFile(file, io.github.fabiannxt.bandplan.data.IcsExport.proposal(p, nowMs()))
+        if (file != null && app.writeTextFile(file, io.github.fabiannxt.bandplan.data.IcsExport.proposal(p, nowMs()))) {
+            app.markIcsExported(p.id, io.github.fabiannxt.bandplan.data.IcsExport.signature(p, false))
+        }
     }
     val needsMe = Proposals.needsMyAnswer(v, now)
     val container = when {

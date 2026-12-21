@@ -91,3 +91,23 @@ class BlendFileTest {
         Blends.cache.value = emptyMap()
     }
 }
+
+/** Kalenderdatei: Hinweis, wenn sich die Probe nach dem Speichern ändert oder abgesagt wird. */
+class IcsExportTest {
+    @Test
+    fun veraltetNachAenderung() {
+        val me = io.github.fabiannxt.bandplan.data.Profile("a", "A")
+        val ics = io.github.fabiannxt.bandplan.data.IcsExport
+        val p = io.github.fabiannxt.bandplan.data.Proposal(id = "p1", title = "Probe", s = 1_000_000, e = 2_000_000, created = 1)
+        val saved = mapOf("p1" to ics.signature(p, false))
+        fun band(prop: io.github.fabiannxt.bandplan.data.Proposal, cancelled: List<String> = emptyList()) = Band(
+            id = "r", name = "B", key = "k", myProposals = listOf(prop),
+            info = io.github.fabiannxt.bandplan.data.BandInfo(name = "B", cancelled = cancelled),
+        )
+        assertEquals(0, ics.stale(band(p), me, saved).size)
+        assertEquals(1, ics.stale(band(p.copy(place = "Keller")), me, saved).size)
+        assertEquals(true, ics.stale(band(p, listOf("p1")), me, saved).single().second)
+        val text = ics.proposal(p, 0)
+        kotlin.test.assertTrue("DTSTART:19700101T001640Z" in text)
+    }
+}

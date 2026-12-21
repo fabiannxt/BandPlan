@@ -1,8 +1,7 @@
 # Änderungen
 
-## Noch nicht veröffentlicht
+## 0.17.0 – 21.12.2026 (Android und Windows)
 
-### 18.–21.12.2026
 - **Demo-Kacheln** zeigen, wie viel in einem Song neu ist („● 3 NEU“), auf jeder Kachelfarbe gut sichtbar.
 - **iPhone eingestellt:** keine iPhone-App, -Prüfung und -Releases mehr.
 - **Audio-Notizen:** auf der Notizen-Seite eines Songs aufnehmen, mit Text versehen, abhaken.
@@ -27,6 +26,8 @@
 - **PC: „Als Kalenderdatei“** bei festen Proben – speichert eine .ics-Datei, die sich per
   Doppelklick in Outlook öffnet.
 - **Passive Mitglieder** werden bei der Schnittmenge nicht gefragt (dürfen freiwillig).
+- **PC: Hinweis „Kalender nicht mehr aktuell“** in den Neuigkeiten, wenn sich eine als
+  Kalenderdatei gespeicherte Probe ändert oder abgesagt wird – mit Knopf für die neue Datei.
 - **Responsiv:** Auf Tablets und großen PC-Fenstern steht der Inhalt mittig; das PC-Fenster lässt
   sich frei vergrößern und verkleinern (Demo- und ganze Version).
 

@@ -153,6 +153,9 @@ interface UiActions {
     /** Meine Playlists (Dienst → Playlist-ID, Name) einlesen und beitragen. Fehlertext oder null. */
     fun contributeBlend(band: Band, blendId: String, picks: List<Triple<String, String, String>>, done: (String?) -> Unit) = done(null)
     fun deleteBlend(band: Band, blendId: String) {}
+    /** Kalenderdatei einer Probe gespeichert: Stand merken (für den Hinweis „nicht mehr aktuell“). */
+    fun markIcsExported(proposalId: String, signature: String) =
+        store.update { it.copy(icsExported = it.icsExported + (proposalId to signature)) }
     /** Songlisten der Schnittmengen laden und Ergebnis-Setlists pflegen. */
     fun refreshBlends() {}
     /** Ergebnisliste als Setlist übernehmen (dann wie jede Setlist zu Spotify/TIDAL). */

@@ -7,10 +7,10 @@ Stand: 18.12.2026
 
 ## Offen
 
-### Stand 21.12.2026 – auf `main`, noch kein Release
+### Stand 21.12.2026 – veröffentlicht als 0.17.0 (Android + Windows)
 
-Fertig programmiert, CI grün, **noch nicht am Gerät getestet** (die Besitzerin testet über Android
-Studio auf `main`). Release Android + Windows nur auf ihr Wort. Immer auf `main` arbeiten.
+Release 0.17.0 Android + Windows am 21.12. auf Wunsch gestartet. Am Gerät noch kaum getestet.
+- 21.12.: PC-Hinweis „Kalender nicht mehr aktuell“ (`AppData.icsExported`, `IcsExport.stale`).
 - Neuigkeiten an Demo-Kacheln (`demoBadge` mit Zahl, Tag in Kachel-Textfarbe).
 - iPhone komplett entfernt (iosApp, iosMain, Workflows, SideStore; Regeln angepasst).
   UEBERGABE/ARCHITEKTUR/PRINZIPIEN erwähnen das iPhone noch – beim Release aufräumen.

@@ -292,6 +292,8 @@ data class AppData(
     val notifyAsked: Boolean = false,
     /** Schon bekannte Neuigkeiten je Band (Schlüssel, siehe Notifier) – nie zweimal melden. */
     val notifySeen: Map<String, Set<String>> = emptyMap(),
+    /** Als Kalenderdatei gespeicherte Proben: Vorschlags-ID → Stand beim Speichern ([IcsExport.signature]) */
+    val icsExported: Map<String, String> = emptyMap(),
 )
 
 /**

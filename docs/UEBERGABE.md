@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.16.7** (18.12.2026; Windows 0.16.7, iPhone 0.16.5 – iPhone wird eingestellt)
+Aktuelle Version: **0.17.0** (21.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -40,17 +40,11 @@ eine neue Version gibt, und installiert sie auf Wunsch. Sonst: neue MSI herunter
 
 **Benachrichtigungen (ab 0.15.0):** Einstellungen → Benachrichtigungen. Android fragt einmal nach
 der Erlaubnis. Manche Samsung-/Xiaomi-Handys bremsen Apps im Hintergrund: dann in den
-Android-Einstellungen bei BandPlan Akku → „Nicht eingeschränkt“ wählen. iPhone: Mitteilungen
-erlauben und „Hintergrundaktualisierung“ für BandPlan anlassen; iOS bestimmt, wie oft.
+Android-Einstellungen bei BandPlan Akku → „Nicht eingeschränkt“ wählen.
+Am PC gibt es keine Benachrichtigungen (abgesprochen) – Neues steht in den Neuigkeiten.
 
-**iPhone:** über SideStore (kostenlos, mit normaler Apple-ID). Ausführliche
-Schritt-für-Schritt-Anleitung mit Pflege und Hilfe bei Problemen:
-[`docs/IPHONE.md`](IPHONE.md). Kurzfassung: einmalig am Computer mit *iloader*
-SideStore installieren, auf dem iPhone LocalDevVPN verbinden, in SideStore die Quelle
-`https://raw.githubusercontent.com/fabiannxt/BandPlan/main/sidestore/source.json`
-hinzufügen und BandPlan laden. Updates: SideStore → Meine Apps → Aktualisieren.
-Apps mit kostenloser Apple-ID gelten 7 Tage; SideStore verlängert automatisch,
-solange LocalDevVPN verbunden ist.
+**iPhone:** eingestellt (21.12.2026). Wer bisher das iPhone nutzte, nimmt die Windows-App
+(vollwertig) und kann sie mit „Das bin auch ich“ mit einem anderen Konto verknüpfen.
 
 ## Für die Besitzerin: einmalige Einrichtung
 
@@ -124,16 +118,12 @@ nötig.
 ## Ein neues Release
 
 „jetzt neues release“ an Claude schreiben. Claude erhöht die Versionsnummer,
-pflegt CHANGELOG und diese Datei und startet **Actions → Release**. GitHub baut,
-testet (Unit-Tests, Android-Emulator, iPhone-Simulator), unterschreibt und
-veröffentlicht die APK und die iPhone-Datei (IPA). Obtainium (Android) und SideStore
-(iPhone) melden die neue Version dann bei allen. Android und iPhone werden **getrennt**
-veröffentlicht: **Release Android** (APK, etwa 10 Minuten) und, wann immer du willst,
-**Release iPhone**. Das iPhone-Release baut immer den Stand des neuesten
-Android-Releases – das iPhone bekommt damit alle Funktionen, egal wie viele
-Android-Releases dazwischen lagen. Es dauert wegen des Macs von GitHub 30–90 Minuten.
-Genauso gibt es **Release Windows** (MSI für den PC, etwa 10–15 Minuten): baut ebenfalls
-den Stand des neuesten Android-Releases und hängt die MSI daran.
+pflegt CHANGELOG und diese Datei und startet **Release Android**: GitHub baut, testet
+(Unit-Tests, Android-Emulator), unterschreibt und veröffentlicht die APK (etwa 10 Minuten).
+Obtainium meldet die neue Version dann bei allen. **Release Windows** (MSI für den PC, etwa
+10–15 Minuten) nur auf Wunsch („beide“, „Windows-Release“): baut den Stand des neuesten
+Android-Releases und hängt die MSI daran. Am PC meldet die App das Update selbst
+(„Jetzt aktualisieren“).
 
 ## Betrieb
 
