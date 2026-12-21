@@ -1,5 +1,13 @@
 # Änderungen
 
+## Noch nicht veröffentlicht
+
+### 21.12.2026
+- **Großer Bildschirm (PC, Tablet quer):** Das Menü steht fest links statt fast den ganzen
+  Bildschirm zu überdecken; ausgeklappt ist es höchstens 360 dp breit. Untere Leisten stehen
+  mittig, der Bandkalender nutzt mehr Breite.
+- **Schnittmenge:** „Meine Auswahl ändern“ hakt die bisher gewählten Playlists vorab an.
+
 ## 0.17.0 – 21.12.2026 (Android und Windows)
 
 - **Demo-Kacheln** zeigen, wie viel in einem Song neu ist („● 3 NEU“), auf jeder Kachelfarbe gut sichtbar.
