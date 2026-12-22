@@ -48,8 +48,10 @@ Stand: 22.12.2026 (0.17.6)
 - **Loop aufs Raster setzen:** Ist ein Tempo (BPM) eingetragen, kann man Start und Ende des Loops
   einrasten lassen. Abschaltbar, denn es soll nur passieren, wenn die Person das will; ohne BPM alles
   wie bisher. Heute gibt es nur feste Längen (1/2/4/8 Takte ab dem Start), der Start selbst ist frei.
-  Zu klären: Raster auf Takte oder Schläge? Und wo liegt die erste „Eins“? BPM allein sagt das nicht
-  (Aufnahmen beginnen oft mit Stille) – Vorschlag: „Eins hier“ einmal je Aufnahme setzen.
+  Entschieden (22.12.2026): Raster wählbar, ganze Takte oder einzelne Schläge. Wo die erste „Eins“
+  liegt, setzt man einmal je Aufnahme mit „Eins hier“ (BPM allein sagt das nicht, viele Aufnahmen
+  beginnen mit Stille). Die gesetzte Eins wird mit der Band abgeglichen und gilt für alle Mitglieder;
+  neueste Angabe gewinnt (wie `DemoPart.offsets`), geht bei Idee → Demo mit.
   Stellen: `ui/Loop.kt` (Mischpult und Einzelaufnahme).
 - **Auf Kommentare antworten:** Bei Kommentaren jeder Art (an Aufnahmen in Demos und Songideen, auch
   Notizen und Audio-Notizen) antworten können; die Antworten stehen als Unterhaltung im Kommentar.
@@ -58,17 +60,15 @@ Stand: 22.12.2026 (0.17.6)
   Stellen: `TrackComment`/`DemoNote` in `data/Demos.kt`, `TrackComments` in `ui/DemoScreens.kt`.
 - **Zeitstempel in Kommentaren antippen:** springt direkt an die gemeinte Songstelle, in der
   richtigen Spur. Heute spielt schon das Antippen eines Kommentars unter der Aufnahme ab seiner
-  Stelle. Neu wären Zeiten im Text („bei 1:23“), auch in Antworten und Notizen. Zu klären: welche Spur
-  bei Notizen gilt, denn sie gehören zum Song und nicht zu einer Aufnahme.
+  Stelle. Neu wären Zeiten im Text („bei 1:23“), auch in Antworten und Notizen.
+  Entschieden (22.12.2026): Notizen gehören zum Song und nicht zu einer Aufnahme, dort gilt deshalb
+  die Spur „Gesamt“, wenn es sie gibt.
 
 ### Vorschläge – die Besitzerin entscheidet
 
 - Songidee direkt an eine bestehende Demo als neue Spur anhängen.
 - „Fertig“ auch beim Hinzufügen eigener Songs zu einer Setlist anzeigen.
 - Aufnehmen zu laufenden Spuren auch in Demos (heute nur bei Songideen).
-- Web-App fürs iPhone (Safari, „Zum Home-Bildschirm“), in Stufen; zuerst nur ein kleiner Test, ob die
-  Oberfläche dort flüssig läuft. Bräuchte eine neue Ausnahme (Hosting, z. B. GitHub Pages) und iOS 18.2+.
-  Ihre Antwort steht aus.
 
 ### Nur die Besitzerin kann es
 
@@ -99,7 +99,7 @@ löschen (Branches → Mülleimer). Es schadet aber nicht, wenn sie bleiben.
 - Vordergrunddienst (Dauer-Symbol) für den Abgleich im Hintergrund.
   (Benachrichtigungen selbst sind seit 17.12.2026 gewünscht.)
 - Microsoft Graph für Outlook (21.12.2026: keine Azure-Registrierung mit Kreditkarte).
-- iPhone-App (seit 21.12.2026 eingestellt, alles entfernt).
+- iPhone-App (seit 21.12.2026 eingestellt, alles entfernt). Auch keine Web-App fürs iPhone (22.12.2026).
 
 ## Hinweise für die Arbeit
 
