@@ -23,6 +23,15 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.17.7", 3, "Auf Kommentare antworten",
+            "Unter jedem Kommentar und jeder Notiz: „Antworten“. So entsteht eine Unterhaltung, und die Person bekommt Bescheid.",
+            GuideTarget.DEMOS),
+        Entry("0.17.7", 3, "Zeiten antippen",
+            "Schreib „1:23“ in einen Kommentar, eine Antwort oder Notiz: Antippen spielt die passende Spur ab dieser Stelle.",
+            GuideTarget.DEMOS),
+        Entry("0.17.7", 3, "Loop im Takt",
+            "Tempo angegeben? Dann im Loop bei „Einrasten“ „Takte“ oder „Schläge“ wählen und einmal „Eins hier“ tippen.",
+            GuideTarget.DEMOS),
         Entry("0.17.6", 3, "Metronom beim Aufnehmen",
             "Beim Aufnehmen „Metronom“ wählen: nur vorzählen oder durchgehend klicken, im Tempo des Songs.", GuideTarget.DEMOS),
         Entry("0.17.6", 3, "Genauer Loop, auch für einzelne Aufnahmen",

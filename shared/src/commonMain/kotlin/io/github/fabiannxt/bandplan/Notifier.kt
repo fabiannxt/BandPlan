@@ -19,7 +19,7 @@ import io.github.fabiannxt.bandplan.ui.shortDateTimeText
  * noch nicht bekannt ist. Eigene Änderungen zählen nie. Alles wird nur auf dem Gerät berechnet.
  */
 object Notifier {
-    enum class Kind { REHEARSAL, SONG, STATUS, IDEA, UPLOAD, COMMENT, NOTE, MENTION, SETLIST, MEMBER }
+    enum class Kind { REHEARSAL, SONG, STATUS, IDEA, UPLOAD, COMMENT, NOTE, MENTION, REPLY, SETLIST, MEMBER }
 
     data class Item(val key: String, val kind: Kind, val text: String, val demoId: String? = null)
 
@@ -43,6 +43,20 @@ object Notifier {
                 } else {
                     add(Item("n:${n.id}", Kind.NOTE, "${nameOf(n.by)}: ${if (n.audio != null) "Audio-Notiz" else "Notiz"} in ${d.title}: ${n.text}", d.id))
                 }
+            }
+        }
+
+        val mine = setOfNotNull(me.id, io.github.fabiannxt.bandplan.data.Persons.partner(band, me, me.id))
+        /** Antworten anderer: Erwähnung vor „an mich“ vor allen übrigen */
+        fun answers(d: DemoView) = d.replies.filter { it.by != me.id }.forEach { r ->
+            val who = nameOf(r.by)
+            when {
+                io.github.fabiannxt.bandplan.data.Persons.mentionsMe(band, me, r.text) ->
+                    add(Item("mr:${r.id}", Kind.MENTION, "$who erwähnt dich in ${d.title}: ${r.text}", d.id))
+                d.answersMe(r) { it in mine } -> add(Item("ra:${r.id}", Kind.REPLY, "$who antwortet dir in ${d.title}: ${r.text}", d.id))
+                else -> add(
+                    Item("r:${r.id}", if (d.notes.any { it.id == r.parentId }) Kind.NOTE else Kind.COMMENT, "$who antwortet in ${d.title}: ${r.text}", d.id),
+                )
             }
         }
 
@@ -86,6 +100,7 @@ object Notifier {
                 add(Item("df:${d.id}:${d.finishedAt}", Kind.STATUS, "${nameOf(d.finishedBy)} hat „${d.title}“ als fertig markiert", d.id))
             }
             talk(d)
+            answers(d)
         }
 
         // Songideen: neue Ideen und Spuren anderer, dazu Kommentare und Notizen wie bei Demos
@@ -98,6 +113,7 @@ object Notifier {
                 add(Item("u:${u.id}", Kind.IDEA, "${nameOf(u.by)} hat eine Spur zu $whose „${d.title}“ hinzugefügt", d.id))
             }
             talk(d)
+            answers(d)
         }
 
         // Konto-Verknüpfung bestätigt (beide Seiten haben gewählt)
@@ -143,7 +159,7 @@ object Notifier {
         Kind.UPLOAD -> s.uploads
         Kind.COMMENT -> s.comments
         Kind.NOTE -> s.notes
-        Kind.MENTION -> s.mentions
+        Kind.MENTION, Kind.REPLY -> s.mentions
         Kind.SETLIST -> s.setlists
         Kind.MEMBER -> s.members
     }
@@ -169,12 +185,14 @@ object Notifier {
     fun summary(items: List<Item>): String {
         if (items.size == 1) return items.single().text
         val counts = items.groupingBy { it.kind }.eachCount()
-        // Erwähnungen zuerst (am wichtigsten), dann wie in den Einstellungen
-        val order = listOf(Kind.MENTION) + Kind.entries.filter { it != Kind.MENTION }
+        // Erwähnungen und Antworten zuerst (am wichtigsten), dann wie in den Einstellungen
+        val personal = listOf(Kind.MENTION, Kind.REPLY)
+        val order = personal + Kind.entries.filter { it !in personal }
         return order.mapNotNull { k ->
             val n = counts[k] ?: return@mapNotNull null
             when (k) {
                 Kind.MENTION -> if (n == 1) "@Dich erwähnt" else "$n× @Dich erwähnt"
+                Kind.REPLY -> if (n == 1) "1 Antwort an dich" else "$n Antworten an dich"
                 Kind.REHEARSAL -> if (n == 1) "1 Neuigkeit zu Proben" else "$n Neuigkeiten zu Proben"
                 Kind.SONG -> if (n == 1) "1 neuer Song" else "$n neue Songs"
                 Kind.STATUS -> if (n == 1) "1 Song fertig" else "$n Songs fertig"

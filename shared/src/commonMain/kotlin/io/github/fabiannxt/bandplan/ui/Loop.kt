@@ -14,6 +14,7 @@ import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.fabiannxt.bandplan.data.LoopRaster
 
 /** Loop für Mischpult und einzelne Aufnahmen: Stelle merken, genau setzen, an den Abspieler geben. */
 internal abstract class LoopPlayer {
@@ -32,6 +34,16 @@ internal abstract class LoopPlayer {
         private set
     var loopEnd by mutableStateOf(0L)
         private set
+
+    /** Rasten Start und Ende im Takt ein? null = frei */
+    private var raster: LoopRaster? = null
+
+    /** Raster ein-/ausschalten oder verschieben; ein laufender Loop rastet gleich mit ein. */
+    fun useRaster(r: LoopRaster?) {
+        if (r == raster) return
+        raster = r
+        if (r != null && loop) setLoop(loopStart, loopEnd)
+    }
 
     protected abstract val total: Long
     /** Was genau jetzt zu hören ist – nicht die angezeigte Stelle, die nur ein paarmal pro Sekunde nachkommt */
@@ -49,13 +61,33 @@ internal abstract class LoopPlayer {
             applyLoop(-1, -1)
         } else {
             val chosen = loopEnd > loopStart
-            setLoop(if (chosen) loopStart else 0, if (chosen) loopEnd else total)
+            if (chosen) setLoop(loopStart, loopEnd) else loopAll()
         }
+    }
+
+    /** Alles wiederholen, auch bei eingeschaltetem Raster bis ganz zum Schluss */
+    fun loopAll() {
+        if (!canLoop) return
+        loopStart = 0
+        loopEnd = total
+        loop = true
+        applyLoop(loopStart, loopEnd)
+    }
+
+    /** An eine Stelle springen (z. B. Zeit in einem Kommentar); liegt sie außerhalb des Loops, geht er aus. */
+    fun jumpTo(ms: Long) {
+        if (loop && ms !in loopStart until loopEnd) toggleLoop()
+        seek(ms)
     }
 
     /** Nur anzeigen (während man am Regler zieht); [setLoop] übernimmt. */
     fun showLoop(start: Long, end: Long) {
         if (!canLoop) return
+        raster?.snap(start, end, total, MIN_LOOP_MS)?.let { (s, e) ->
+            loopStart = s
+            loopEnd = e
+            return
+        }
         loopStart = start.coerceIn(0, total - MIN_LOOP_MS) / 10 * 10
         loopEnd = end.coerceIn(loopStart + MIN_LOOP_MS, total)
     }
@@ -80,8 +112,13 @@ internal abstract class LoopPlayer {
         setLoop(if (at >= loopStart + MIN_LOOP_MS) loopStart else 0, at, restart = true)
     }
 
-    fun nudgeStart(ms: Long) = setLoop(minOf(loopStart + ms, loopEnd - MIN_LOOP_MS), loopEnd, restart = true)
-    fun nudgeEnd(ms: Long) = setLoop(loopStart, loopEnd + ms, restart = true)
+    /** Ein Schritt früher (−1) oder später (+1): [STEP_MS], mit Raster ein Takt bzw. Schlag */
+    fun nudgeStart(dir: Int) {
+        val gap = maxOf(MIN_LOOP_MS, raster?.stepMs?.toLong() ?: 0)
+        setLoop(minOf(loopStart + dir * step, loopEnd - gap), loopEnd, restart = true)
+    }
+    fun nudgeEnd(dir: Int) = setLoop(loopStart, loopEnd + dir * step, restart = true)
+    private val step: Long get() = raster?.stepMs?.toLong() ?: STEP_MS
 
     protected fun resetLoop() {
         loop = false
@@ -101,11 +138,15 @@ private fun exact(ms: Long) = duration(ms) + "," + pad2((ms % 1000 / 10).toInt()
 
 /**
  * Loop-Leiste und Tasten; gehört direkt unter die Abspielleiste. Eigene Farbe, damit man beide
- * Leisten unterscheidet. [bpm]: zusätzlich ganze Takte als Länge.
+ * Leisten unterscheidet. [bpm]: zusätzlich ganze Takte als Länge und ein Raster (Takte/Schläge).
+ * [downbeat]: Stelle der ersten „Eins“ (null = noch nicht gesetzt), [onDownbeat] setzt sie für alle.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LoopControls(p: LoopPlayer, bpm: Int) {
+internal fun LoopControls(p: LoopPlayer, bpm: Int, downbeat: Long? = null, onDownbeat: ((Long) -> Unit)? = null) {
+    val folds = LocalFolds.current
+    val beats = if (bpm > 0) LoopGrid.beats(folds) else 0
+    SideEffect { p.useRaster(if (beats > 0) LoopRaster(bpm, beats, downbeat ?: 0) else null) }
     if (!p.canLoop) return
     val c = MaterialTheme.colorScheme
     val len = p.loopTotal.coerceAtLeast(1).toFloat()
@@ -137,14 +178,66 @@ internal fun LoopControls(p: LoopPlayer, bpm: Int) {
                     }
                 }
                 if (p.loopStart > 0 || p.loopEnd < p.loopTotal) {
-                    AssistChip(onClick = { p.setLoop(0, p.loopTotal) }, label = { Text("Alles") })
+                    AssistChip(onClick = { p.loopAll() }, label = { Text("Alles") })
                 }
             }
         }
         if (p.loop) {
-            LoopEdge("Start", p.loopStart, { p.nudgeStart(-LoopPlayer.STEP_MS) }, { p.nudgeStart(LoopPlayer.STEP_MS) }) { p.startHere() }
-            LoopEdge("Ende", p.loopEnd, { p.nudgeEnd(-LoopPlayer.STEP_MS) }, { p.nudgeEnd(LoopPlayer.STEP_MS) }) { p.endHere() }
+            LoopEdge("Start", p.loopStart, { p.nudgeStart(-1) }, { p.nudgeStart(1) }) { p.startHere() }
+            LoopEdge("Ende", p.loopEnd, { p.nudgeEnd(-1) }, { p.nudgeEnd(1) }) { p.endHere() }
+            // Einrasten nur, wenn man es will (gewünscht 22.12.2026) – noch mal antippen = aus
+            if (bpm > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Einrasten:", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                    listOf(LoopRaster.BAR to "Takte", LoopRaster.BEAT to "Schläge").forEach { (n, label) ->
+                        FilterChip(
+                            selected = beats == n,
+                            onClick = { LoopGrid.set(folds, if (beats == n) 0 else n) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+            if (beats > 0 && onDownbeat != null) {
+                val one = downbeat ?: 0
+                LoopEdge("Eins", shownOne(one, bpm), { onDownbeat(one - ONE_STEP_MS) }, { onDownbeat(one + ONE_STEP_MS) }) {
+                    onDownbeat(p.livePosition())
+                }
+                if (downbeat == null) {
+                    Text(
+                        "Tipp beim Hören auf „Eins hier“, wenn ein Takt beginnt. Das gilt dann für die ganze Band.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = c.onSurfaceVariant,
+                    )
+                }
+            }
         }
+    }
+}
+
+/** Kleiner Schritt, um die „Eins“ nachzustellen */
+private const val ONE_STEP_MS = 10L
+
+/** Liegt die „Eins“ vor dem Anfang (Spur mit Versatz), die erste danach anzeigen */
+private fun shownOne(ms: Long, bpm: Int): Long {
+    val bar = LoopRaster(bpm, LoopRaster.BAR).stepMs
+    return if (ms >= 0) ms else (ms + kotlin.math.ceil(-ms / bar) * bar).toLong()
+}
+
+/** Gewähltes Raster: 0 = aus, sonst Schläge je Schritt. Gilt für jeden Loop und bleibt gemerkt. */
+private object LoopGrid {
+    private var chosen by mutableStateOf<Int?>(null)
+
+    fun beats(folds: Folds): Int = chosen ?: when {
+        folds.get("loop.raster.takte") == true -> LoopRaster.BAR
+        folds.get("loop.raster.schlaege") == true -> LoopRaster.BEAT
+        else -> 0
+    }
+
+    fun set(folds: Folds, beats: Int) {
+        chosen = beats
+        folds.set("loop.raster.takte", beats == LoopRaster.BAR)
+        folds.set("loop.raster.schlaege", beats == LoopRaster.BEAT)
     }
 }
 

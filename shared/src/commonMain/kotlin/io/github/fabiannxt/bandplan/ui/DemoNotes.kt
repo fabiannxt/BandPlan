@@ -63,6 +63,7 @@ import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.DemoNote
 import io.github.fabiannxt.bandplan.data.DemoView
 import io.github.fabiannxt.bandplan.data.TrackComment
+import io.github.fabiannxt.bandplan.data.TrackUpload
 import io.github.fabiannxt.bandplan.data.Profile
 import io.github.fabiannxt.bandplan.data.nowMs
 
@@ -80,6 +81,8 @@ fun NotesPanel(
     open: Boolean,
     /** Was danach von anderen kam, ist „NEU“ */
     newSince: Long = Long.MAX_VALUE,
+    /** Zeit angetippt: diese Aufnahme ab dieser Stelle spielen */
+    onJump: (TrackUpload, Long) -> Unit = { _, _ -> },
     onClose: () -> Unit,
 ) {
     BackHandler(enabled = open) { onClose() }
@@ -114,14 +117,17 @@ fun NotesPanel(
                         ) { _, amount -> drag += amount }
                     },
             ) {
-                NotesContent(app, band, me, demo, newSince, onClose)
+                NotesContent(app, band, me, demo, newSince, onJump, onClose)
             }
         }
     }
 }
 
 @Composable
-private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView, newSince: Long, onClose: () -> Unit) {
+private fun NotesContent(
+    app: UiActions, band: Band, me: Profile, demo: DemoView, newSince: Long,
+    onJump: (TrackUpload, Long) -> Unit, onClose: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
     val notes = demo.notes.filter { it.id !in Undo.hidden }
     val comments = demo.comments.filter { it.id !in Undo.hidden }
@@ -142,6 +148,15 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
     /** Ein Eintrag der Liste: Notiz oder Kommentar, nach Anlegezeit sortiert */
     fun entries(notes: List<DemoNote>, comments: List<TrackComment>): List<Pair<Long, Any>> =
         (notes.map { it.created to (it as Any) } + comments.map { it.created to (it as Any) }).sortedBy { it.first }
+    /** Zur Stelle springen; die Notizen gehen zu, damit man die laufende Spur sieht */
+    fun jump(u: TrackUpload, ms: Long) {
+        onJump(u, ms.coerceAtLeast(1))
+        onClose()
+    }
+    fun answered(id: String) = demo.repliesTo(id).any { it.by != me.id && it.created > newSince }
+    @Composable
+    fun Thread(id: String, text: String, u: TrackUpload?) =
+        ReplyThread(app, band, me, demo, id, text, newSince, u?.file?.durationMs ?: 0, u?.let { up -> { ms: Long -> jump(up, ms) } })
     @Composable
     fun Entry(e: Any) {
         when (e) {
@@ -152,6 +167,10 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                 names = names, isNew = e.by != me.id && e.created > newSince,
                 leading = e.audio?.let { audio -> { AudioNoteButton(app, band, demo, e, audio) } },
                 onToggle = { app.saveNote(band, demo.id, e.copy(done = !e.done)) },
+                // Notizen gehören zum ganzen Song: Zeiten meinen die Spur „Gesamt“
+                maxMs = demo.songUpload?.file?.durationMs ?: 0,
+                onTime = demo.songUpload?.let { u -> { ms: Long -> jump(u, ms) } },
+                thread = { Thread(e.id, e.text, demo.songUpload) },
             ) { editing = e }
             is TrackComment -> {
                 val u = demo.upload(e.uploadId)
@@ -163,6 +182,10 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                     names = names,
                     isNew = e.by != me.id && e.created > newSince,
                     onToggle = { app.saveComment(band, demo.id, e.copy(done = !e.done)) },
+                    onMarker = u?.let { up -> { jump(up, e.posMs) } },
+                    maxMs = u?.file?.durationMs ?: 0,
+                    onTime = u?.let { up -> { ms: Long -> jump(up, ms) } },
+                    thread = { Thread(e.id, e.text, u) },
                 ) { editingComment = e }
             }
         }
@@ -279,7 +302,8 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                 Text(
                     "Noch keine Notizen. Schreib Ideen zum Song auf – z. B. „Bridge halbes Tempo?“ " +
                         "oder „Bass im Refrain höher“. Kommentare an Aufnahmen erscheinen hier auch. " +
-                        "Alle in der Band sehen sie und können sie abhaken.",
+                        "Alle in der Band sehen sie, können antworten und sie abhaken. " +
+                        "Zeiten wie 1:23 kann man antippen.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp, end = 8.dp),
@@ -296,7 +320,8 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "ERLEDIGT · $doneCount",
+                        "ERLEDIGT · $doneCount" +
+                            if ((doneNotes.map { it.id } + doneComments.map { it.id }).any { answered(it) }) " · NEU" else "",
                         style = MaterialTheme.typography.labelMedium,
                         color = c.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
@@ -325,7 +350,9 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
             names = others,
             onSave = { t -> app.saveComment(band, demo.id, cm.copy(text = t)) },
             onDelete = {
-                noteConfirm.delete("Kommentar löschen?", undoText = "Kommentar gelöscht", ids = setOf(cm.id)) {
+                noteConfirm.delete(
+                    "Kommentar löschen?", repliesGoneToo(demo, cm.id), undoText = "Kommentar gelöscht", ids = setOf(cm.id),
+                ) {
                     app.saveComment(band, demo.id, cm.copy(text = "", deleted = true))
                 }
             },
@@ -360,7 +387,9 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                 Row {
                     TextButton(onClick = {
                         // Gelöscht: Text leeren, damit nichts übrig bleibt
-                        noteConfirm.delete("Notiz löschen?", undoText = "Notiz gelöscht", ids = setOf(n.id)) {
+                        noteConfirm.delete(
+                            "Notiz löschen?", repliesGoneToo(demo, n.id), undoText = "Notiz gelöscht", ids = setOf(n.id),
+                        ) {
                             app.saveNote(band, demo.id, n.copy(text = "", deleted = true))
                         }
                         editing = null
@@ -384,6 +413,13 @@ internal fun NoteRow(
     /** Z. B. Abspielknopf einer Audio-Notiz */
     leading: (@Composable () -> Unit)? = null,
     onToggle: () -> Unit,
+    /** Zeitmarke antippen: an die Stelle springen */
+    onMarker: (() -> Unit)? = null,
+    maxMs: Long = 0,
+    /** Zeit im Text antippen */
+    onTime: ((Long) -> Unit)? = null,
+    /** Unterhaltung darunter */
+    thread: @Composable () -> Unit = {},
     onEdit: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
@@ -403,11 +439,14 @@ internal fun NoteRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (marker != null) {
                     // Kommentar an einer Aufnahme: Zeitmarke wie ein Etikett
-                    TeTag(marker, c.tertiary)
+                    Box(
+                        if (onMarker == null) Modifier
+                        else Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "An dieser Stelle abspielen", onClick = onMarker),
+                    ) { TeTag(if (onMarker != null) "▶ $marker" else marker, c.tertiary) }
                     Text(" ", style = MaterialTheme.typography.bodyMedium)
                 }
                 Text(
-                    mentionText(text, names, c.primary),
+                    mentionText(text, names, c.primary, maxMs, onTime),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (done) c.onSurfaceVariant else c.onSurface,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
@@ -420,6 +459,7 @@ internal fun NoteRow(
                 fontWeight = FontWeight.Normal,
                 modifier = Modifier.padding(top = 2.dp),
             )
+            thread()
         }
     }
 }

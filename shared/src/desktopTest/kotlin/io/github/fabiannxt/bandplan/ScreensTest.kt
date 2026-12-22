@@ -7,6 +7,7 @@ import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.BlendPart
 import io.github.fabiannxt.bandplan.data.Blends
 import io.github.fabiannxt.bandplan.data.CoreConfig
+import io.github.fabiannxt.bandplan.data.CommentReply
 import io.github.fabiannxt.bandplan.data.DemoFile
 import io.github.fabiannxt.bandplan.data.DemoNote
 import io.github.fabiannxt.bandplan.data.Demos
@@ -24,6 +25,7 @@ import io.github.fabiannxt.bandplan.ui.DemoScreen
 import io.github.fabiannxt.bandplan.ui.DemosScreen
 import io.github.fabiannxt.bandplan.ui.IdeaScreen
 import io.github.fabiannxt.bandplan.ui.IdeasScreen
+import io.github.fabiannxt.bandplan.ui.NotesPanel
 import io.github.fabiannxt.bandplan.ui.SetlistScreen
 import io.github.fabiannxt.bandplan.ui.SetlistsScreen
 import org.jetbrains.skia.EncodedImageFormat
@@ -48,7 +50,9 @@ class ScreensTest {
             listOf(DemoNote("n1", "Langsam gedacht, vielleicht als Strophe", by = "a", created = now, at = now)),
         )
         ideas = Demos.setOffset(ideas, "idea-1", "u2", -120, now)
-        ideas = Demos.saveComment(ideas, "idea-1", TrackComment("c1", "u1", 4_000, "Hier noch mal wiederholen", "b", now, now))
+        ideas = Demos.saveComment(ideas, "idea-1", TrackComment("c1", "u1", 4_000, "Hier noch mal wiederholen, wie bei 0:12", "b", now, now))
+        ideas = Demos.saveReply(ideas, "idea-1", CommentReply("r1", "c1", "Gern, ab 0:08?", "a", now + 1, now + 1))
+        ideas = Demos.saveReply(ideas, "idea-1", CommentReply("r2", "n1", "Oder als Bridge", "a", now + 2, now + 2))
         val theirs = Demos.addUpload(Demos.setTrack(emptyList(), "idea-1", TrackDef("t2", "Basslinie", "bass", now / 1000.0 + 1, now)), "idea-1", up("u2", "t2", "b"))
         var demos = Demos.create(emptyList(), "d1", "Fertiger Song", now)
         demos = Demos.addUpload(Demos.setFinished(demos, "d1", true, now), "d1", up("u3", Demos.MIX, "a"))
@@ -111,6 +115,7 @@ class ScreensTest {
             }
             draw("ideen-$design", dark, design, 420) { IdeasScreen(app, band, me, ideas, { true }, {}, badge = { "● 1 NEU" }) {} }
             draw("idee-$design", dark, design, 1000) { IdeaScreen(app, band, me, ideas.single(), true, {}) }
+            draw("notizen-$design", dark, design, 900) { NotesPanel(app, band, me, ideas.single(), open = true) {} }
             draw("song-$design", dark, design, 700) { DemoScreen(app, band, me, demos.first { it.id == "d1" }, {}) {} }
             draw("setlist-$design", dark, design, 700) {
                 SetlistScreen(app, band, Setlists.merge(band, me).single(), emptyMap(), {}, {}, demos) {}

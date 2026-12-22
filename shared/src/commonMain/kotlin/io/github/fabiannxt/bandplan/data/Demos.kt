@@ -167,6 +167,23 @@ data class DemoPart(
     /** Nur Songideen: zusammengelegt mit dieser Idee bzw. „demo:<id>“ = in Demo umgewandelt ([Ideas]) */
     val movedTo: String = "",
     val movedAt: Long = 0,
+    /** Antworten auf Kommentare und Notizen (eigene Fassungen; neueste je ID gewinnt) */
+    val replies: List<CommentReply> = emptyList(),
+    /** Wo in einer Aufnahme die erste „Eins“ liegt (Upload-ID → ms), fürs Loop-Raster; neueste gewinnt */
+    val downbeats: Map<String, OffsetMark> = emptyMap(),
+)
+
+/** Antwort auf einen Kommentar oder eine Notiz; zusammen ergeben sie eine Unterhaltung. */
+@Serializable
+data class CommentReply(
+    val id: String,
+    /** Kommentar oder Notiz, zu der die Antwort gehört */
+    val parentId: String,
+    val text: String,
+    val by: String = "",
+    val created: Long = 0,
+    val at: Long = 0,
+    val deleted: Boolean = false,
 )
 
 /** Versatz einer Aufnahme: positiv = später, negativ = früher. */
@@ -239,7 +256,39 @@ data class DemoView(
     val finishedBy: String? = null,
     /** Versatz je Aufnahme in ms (nur gesetzte) */
     val offsets: Map<String, Long> = emptyMap(),
+    /** Antworten auf Kommentare und Notizen, älteste zuerst */
+    val replies: List<CommentReply> = emptyList(),
+    /** Erste „Eins“ je Aufnahme (nur gesetzte) */
+    val downbeats: Map<String, OffsetMark> = emptyMap(),
 ) {
+    /** Unterhaltung zu einem Kommentar oder einer Notiz */
+    fun repliesTo(parentId: String) = replies.filter { it.parentId == parentId }
+
+    /** Geht [r] an mich? Der Kommentar ist von mir oder ich habe vorher schon mitgeredet. */
+    fun answersMe(r: CommentReply, mine: (String) -> Boolean): Boolean {
+        val author = comments.firstOrNull { it.id == r.parentId }?.by ?: notes.firstOrNull { it.id == r.parentId }?.by
+        return !mine(r.by) && (author != null && mine(author) ||
+            replies.any { it.parentId == r.parentId && it.created < r.created && mine(it.by) })
+    }
+
+    /**
+     * Welche Aufnahme eine Zeit in einer Notiz meint: Notizen gehören zum ganzen Song, also
+     * „Gesamt“, sonst die erste Spur mit Aufnahme.
+     */
+    val songUpload: TrackUpload? get() = current[Demos.MIX] ?: tracks.firstNotNullOfOrNull { current[it.id] }
+
+    /**
+     * Die „Eins“ im Mischpult: Alle Spuren laufen gemeinsam, deshalb zählt die zuletzt gesetzte
+     * Angabe einer der [trackIds], verschoben um den Versatz dieser Spur.
+     */
+    fun mixDownbeat(trackIds: List<String>): Long? = trackIds.mapNotNull { current[it] }
+        .filter { it.id in downbeats }.maxByOrNull { downbeats.getValue(it.id).at }
+        ?.let { downbeats.getValue(it.id).ms + (offsets[it.id] ?: 0) }
+
+    /** Umgekehrt: Stelle [ms] im Mischpult als „Eins“ für jede der [trackIds] (Upload-ID → ms) */
+    fun mixDownbeatMarks(trackIds: List<String>, ms: Long): Map<String, Long> =
+        trackIds.mapNotNull { current[it] }.associate { it.id to ms - (offsets[it.id] ?: 0) }
+
     /** Versatz der aktuellen Aufnahme einer Spur in ms */
     fun offsetOf(trackId: String): Long = current[trackId]?.let { offsets[it.id] } ?: 0
 
@@ -251,6 +300,7 @@ data class DemoView(
         uploads.filter { others(it.by) }.maxOfOrNull { it.at },
         comments.filter { others(it.by) }.maxOfOrNull { it.created },
         notes.filter { others(it.by) }.maxOfOrNull { it.created },
+        replies.filter { others(it.by) }.maxOfOrNull { it.created },
         sheetEdits.filter { others(it.first) }.maxOfOrNull { it.second.at },
     ).maxOrNull() ?: 0
 
@@ -259,6 +309,7 @@ data class DemoView(
         uploads.count { others(it.by) && it.at > since } +
             comments.count { others(it.by) && it.created > since } +
             notes.count { others(it.by) && it.created > since } +
+            replies.count { others(it.by) && it.created > since } +
             sheetEdits.count { others(it.first) && it.second.at > since }
 
     fun commentsOf(uploadId: String) = comments.filter { it.uploadId == uploadId }
@@ -322,6 +373,14 @@ object Demos {
             }.toSet()
             val promoted = ps.flatMap { it.promoted.entries }.groupBy { it.key }
                 .mapValues { (_, l) -> l.maxOf { it.value } }
+            val notes = ps.flatMap { it.notes }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
+                .filter { !it.deleted }
+                .sortedWith(compareBy({ it.done }, { it.created }))
+            val comments = ps.flatMap { it.comments }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
+                .filter { !it.deleted && it.uploadId !in goneUploads }
+                .sortedWith(compareBy({ it.posMs }, { it.created }))
+            // Antworten verschwinden mit ihrem Kommentar bzw. ihrer Notiz
+            val parents = (notes.map { it.id } + comments.map { it.id }).toSet()
             val status = all.filter { it.third.finishedAt > 0 }.maxByOrNull { it.third.finishedAt }
             DemoView(
                 id = id,
@@ -353,12 +412,13 @@ object Demos {
                 }.distinct().sortedByDescending { it.second.at },
                 songKey = ps.filter { it.songKeyAt > 0 }.maxByOrNull { it.songKeyAt }?.songKey ?: "",
                 bpm = ps.filter { it.bpmAt > 0 }.maxByOrNull { it.bpmAt }?.bpm ?: 0,
-                notes = ps.flatMap { it.notes }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
-                    .filter { !it.deleted }
-                    .sortedWith(compareBy({ it.done }, { it.created })),
-                comments = ps.flatMap { it.comments }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
-                    .filter { !it.deleted && it.uploadId !in goneUploads }
-                    .sortedWith(compareBy({ it.posMs }, { it.created })),
+                notes = notes,
+                comments = comments,
+                replies = ps.flatMap { it.replies }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
+                    .filter { !it.deleted && it.parentId in parents }
+                    .sortedBy { it.created },
+                downbeats = ps.flatMap { it.downbeats.entries }.groupBy { it.key }
+                    .mapValues { (_, l) -> l.maxBy { it.value.at }.value },
                 // Selbst einsortiert: fester Platz; sonst neueste zuerst (vor allen einsortierten)
                 sortKey = ps.filter { it.positionAt > 0 }.maxByOrNull { it.positionAt }?.position
                     ?: -((creator?.third?.created ?: 0) / 1000.0),
@@ -449,6 +509,10 @@ object Demos {
             bpmAt = maxOf(a.bpmAt, b.bpmAt),
             notes = newest(a.notes, b.notes, { it.id }, { it.at }),
             comments = newest(a.comments, b.comments, { it.id }, { it.at }),
+            replies = newest(a.replies, b.replies, { it.id }, { it.at }),
+            downbeats = (a.downbeats.keys + b.downbeats.keys).associateWith { k ->
+                listOfNotNull(a.downbeats[k], b.downbeats[k]).maxBy { it.at }
+            },
             removedUploads = b.removedUploads + a.removedUploads,
             promoted = (a.promoted.keys + b.promoted.keys).associateWith { maxOf(a.promoted[it] ?: 0, b.promoted[it] ?: 0) },
             finished = if (b.finishedAt > a.finishedAt) b.finished else a.finished,
@@ -473,6 +537,27 @@ object Demos {
     }
 
     const val MAX_OFFSET_MS = 500L
+
+    /** Erste „Eins“ für eine oder mehrere Aufnahmen setzen ([marks]: Upload-ID → ms) */
+    fun setDownbeats(mine: List<DemoPart>, id: String, marks: Map<String, Long>, now: Long) = upsert(mine, id) {
+        it.copy(downbeats = it.downbeats + marks.mapValues { (_, ms) -> OffsetMark(ms, now) })
+    }
+
+    /** Antwort anlegen, ändern oder löschen (deleted = true) */
+    fun saveReply(mine: List<DemoPart>, id: String, reply: CommentReply) =
+        upsert(mine, id) { p -> p.copy(replies = p.replies.filter { it.id != reply.id } + reply) }
+
+    private val timeMark = Regex("(?<![\\d:.,])(\\d{1,3}):([0-5]\\d)(?![\\d:])")
+
+    /**
+     * Zeiten wie „1:23“ in einem Text → Stelle in ms, zum Antippen. Uhrzeiten („19:30 Uhr“) und
+     * alles hinter dem Ende der Aufnahme ([maxMs], 0 = unbekannt) zählen nicht.
+     */
+    fun timeMarks(text: String, maxMs: Long = 0): List<Pair<IntRange, Long>> = timeMark.findAll(text).mapNotNull { m ->
+        val ms = (m.groupValues[1].toLong() * 60 + m.groupValues[2].toLong()) * 1000
+        val clock = text.substring(m.range.last + 1).trimStart().startsWith("Uhr", ignoreCase = true)
+        if (clock || (maxMs > 0 && ms >= maxMs)) null else m.range to ms
+    }.toList()
 
     /**
      * Gefilterte Liste umsortiert: neue Gesamt-Reihenfolge. Die sichtbaren Songs ([moved], neue

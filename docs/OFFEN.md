@@ -3,7 +3,7 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 22.12.2026 (0.17.6)
+Stand: 22.12.2026 (0.17.7)
 
 ## Zuletzt umgesetzt (0.17.4)
 
@@ -29,6 +29,16 @@ Stand: 22.12.2026 (0.17.6)
 - `ui/Loop.kt` (`LoopPlayer` für Mischpult und Einzelaufnahme), `ClickSource` (Metronom als Spur),
   Schnittmenge: `Blends.ownersOf`, Kachel und Filter einklappbar, Griff links.
 
+## Zuletzt umgesetzt (0.17.7)
+
+- **Antworten** (`CommentReply` in `DemoPart.replies`, `ui/Replies.kt`): eigene Liste je Mitglied, damit
+  gleichzeitige Antworten sich nie überschreiben; `parentId` = Kommentar oder Notiz. Benachrichtigung
+  `Notifier.Kind.REPLY` hängt am Schalter „Erwähnungen und Antworten“. Ändern/löschen nur eigene.
+- **Zeiten im Text** (`Demos.timeMarks`, `mentionText(… onTime)`): bei Notizen `DemoView.songUpload`
+  („Gesamt“, sonst erste Spur mit Aufnahme).
+- **Loop-Raster** (`data/LoopRaster.kt`, `LoopPlayer.useRaster`), „Eins“ je Aufnahme in
+  `DemoPart.downbeats`; im Mischpult für alle Spuren zugleich (`mixDownbeat`, mit Versatz verrechnet).
+
 ## Offen
 
 - **Pauls Kalender** (Pixel 10, Android 17, 0 Kalender trotz Erlaubnis): Paul soll in 0.17.4 die
@@ -37,32 +47,11 @@ Stand: 22.12.2026 (0.17.6)
 - **Windows „Name der Spur bearbeiten geht nicht“:** Ursache nicht bestätigt. Seit 0.17.4 gewinnt eine
   Änderung auch dann, wenn die Uhr des PCs nachgeht (mögliche Ursache). Besitzerin fragen, ob es klappt.
 - **Am echten Gerät noch nicht ausprobiert:** Songideen, besonders Aufnehmen zu laufenden Spuren und
-  Versatz (Testschritte 179–189); Windows-App (143–152, 165, 167); Benachrichtigungen (153–158);
+  Versatz (Testschritte 179–189); Antworten, Zeiten und Loop-Raster (198–200); Windows-App (143–152, 165, 167); Benachrichtigungen (153–158);
   Wiedergabe bei geschlossener App (159–164); Mischpult mit Ableton-Spuren (166).
 - Falls im Mischpult ein fester kleiner Versatz bleibt: Am Handy umgewandelte Spuren könnten am Anfang
   ~25–50 ms Stille haben (AAC) – dann bei der Umwandlung ausgleichen.
 - Optional später: schnellere Benachrichtigungen (UnifiedPush) – bräuchte eine neue Ausnahme.
-
-### Gewünschte Ideen (gesammelt 22.12.2026) – noch nicht umsetzen, erst auf ihr Startsignal
-
-- **Loop aufs Raster setzen:** Ist ein Tempo (BPM) eingetragen, kann man Start und Ende des Loops
-  einrasten lassen. Abschaltbar, denn es soll nur passieren, wenn die Person das will; ohne BPM alles
-  wie bisher. Heute gibt es nur feste Längen (1/2/4/8 Takte ab dem Start), der Start selbst ist frei.
-  Entschieden (22.12.2026): Raster wählbar, ganze Takte oder einzelne Schläge. Wo die erste „Eins“
-  liegt, setzt man einmal je Aufnahme mit „Eins hier“ (BPM allein sagt das nicht, viele Aufnahmen
-  beginnen mit Stille). Die gesetzte Eins wird mit der Band abgeglichen und gilt für alle Mitglieder;
-  neueste Angabe gewinnt (wie `DemoPart.offsets`), geht bei Idee → Demo mit.
-  Stellen: `ui/Loop.kt` (Mischpult und Einzelaufnahme).
-- **Auf Kommentare antworten:** Bei Kommentaren jeder Art (an Aufnahmen in Demos und Songideen, auch
-  Notizen und Audio-Notizen) antworten können; die Antworten stehen als Unterhaltung im Kommentar.
-  Mitdenken: Benachrichtigung bei Antworten, Neuigkeiten, `@Name`, „NEU“, Löschen eines Kommentars mit
-  Antworten, Abhaken gilt für die ganze Unterhaltung, Umwandeln Idee → Demo nimmt Antworten mit.
-  Stellen: `TrackComment`/`DemoNote` in `data/Demos.kt`, `TrackComments` in `ui/DemoScreens.kt`.
-- **Zeitstempel in Kommentaren antippen:** springt direkt an die gemeinte Songstelle, in der
-  richtigen Spur. Heute spielt schon das Antippen eines Kommentars unter der Aufnahme ab seiner
-  Stelle. Neu wären Zeiten im Text („bei 1:23“), auch in Antworten und Notizen.
-  Entschieden (22.12.2026): Notizen gehören zum Song und nicht zu einer Aufnahme, dort gilt deshalb
-  die Spur „Gesamt“, wenn es sie gibt.
 
 ### Vorschläge – die Besitzerin entscheidet
 

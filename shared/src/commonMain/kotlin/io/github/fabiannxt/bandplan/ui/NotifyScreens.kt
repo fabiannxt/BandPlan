@@ -92,9 +92,9 @@ internal fun NotifySection(app: UiActions, data: AppData) {
         Card(colors = CardDefaults.cardColors(cardColor), modifier = Modifier.fillMaxWidth()) {
             NotifyToggle("Neue Songs", s.songs, "Auch wenn ein Song als fertig markiert wird") { v -> set { it.copy(songs = v) } }
             NotifyToggle("Songideen", s.ideas, "Neue Ideen und neue Spuren daran") { v -> set { it.copy(ideas = v) } }
-            NotifyToggle("Erwähnungen (@Name)", s.mentions) { v -> set { it.copy(mentions = v) } }
+            NotifyToggle("Erwähnungen und Antworten", s.mentions, "Jemand nennt dich mit @Name oder antwortet dir") { v -> set { it.copy(mentions = v) } }
             NotifyToggle("Neue Aufnahmen", s.uploads) { v -> set { it.copy(uploads = v) } }
-            NotifyToggle("Kommentare", s.comments) { v -> set { it.copy(comments = v) } }
+            NotifyToggle("Kommentare", s.comments, "Auch Antworten zwischen anderen") { v -> set { it.copy(comments = v) } }
             NotifyToggle("Notizen", s.notes) { v -> set { it.copy(notes = v) } }
             NotifyToggle("Proben", s.rehearsals, "Vorschläge, feste Proben, Absagen, Änderungen") { v ->
                 set { it.copy(rehearsals = v) }
@@ -218,7 +218,7 @@ internal fun NotifyQuestion(app: UiActions, data: AppData) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "BandPlan kann dir Bescheid geben, wenn es in deiner Band etwas Neues gibt – " +
-                        "anfangs nur bei neuen Songs und Songideen und wenn dich jemand mit @Name erwähnt.",
+                        "anfangs nur bei neuen Songs und Songideen und wenn dich jemand mit @Name erwähnt oder dir antwortet.",
                 )
                 Text(
                     "Weitere Arten (Aufnahmen, Proben, Setlists …) und Ruhezeiten stellst du in den " +

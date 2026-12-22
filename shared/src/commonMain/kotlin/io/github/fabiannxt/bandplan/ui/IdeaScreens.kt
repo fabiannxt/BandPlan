@@ -496,7 +496,10 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
 
     fun playOrPause(t: TrackDef, u: TrackUpload, startMs: Long = 0) {
         if (player.playing == u.id) {
-            if (startMs > 0) player.seek(startMs) else player.toggle()
+            if (startMs > 0) {
+                player.jumpTo(startMs)
+                if (player.paused) player.toggle()
+            } else player.toggle()
             return
         }
         loading = u.id
@@ -528,8 +531,8 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
                 "Eine Songidee",
                 "„Spur dazu“: Spiel etwas zu dem, was schon da ist – die vorhandenen Spuren laufen beim Aufnehmen " +
                     "mit. Klingt die neue Spur verzögert (bei Bluetooth oft), schieb den „Versatz“ nach links, bis es passt. " +
-                    "Das Mischpult spielt alle Spuren zusammen; mit „Loop“ wiederholst du alles oder eine Stelle. Beim Abspielen einer Spur kannst du an der " +
-                    "aktuellen Stelle kommentieren; der Notizblock (oder nach links wischen) öffnet die Notizen. " +
+                    "Das Mischpult spielt alle Spuren zusammen; mit „Loop“ wiederholst du alles oder eine Stelle, auf Wunsch im Takt. Beim Abspielen einer Spur kannst du an der " +
+                    "aktuellen Stelle kommentieren und auf Kommentare antworten; Zeiten wie 1:23 kann man antippen. Der Notizblock (oder nach links wischen) öffnet die Notizen. " +
                     "Wird mehr daraus: „In Demo umwandeln“ – Aufnahmen, Notizen und Kommentare kommen mit.",
             )
         },
@@ -581,10 +584,17 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
                             )
                         }
                         if (player.playing == u.id) {
-                            PlayerBar(player, comments = idea.commentsOf(u.id), bpm = idea.bpm, onAdd = { pos ->
-                                if (!player.paused) player.toggle()
-                                commenting = Triple(u, pos, null)
-                            })
+                            PlayerBar(
+                                player,
+                                comments = idea.commentsOf(u.id),
+                                bpm = idea.bpm,
+                                downbeat = idea.downbeats[u.id]?.ms,
+                                onDownbeat = { app.setDownbeats(band, idea.id, mapOf(u.id to it)) },
+                                onAdd = { pos ->
+                                    if (!player.paused) player.toggle()
+                                    commenting = Triple(u, pos, null)
+                                },
+                            )
                         }
                         // Versatz ergibt nur Sinn, wenn es etwas gibt, zu dem die Spur passen soll
                         if (tracks.size >= 2) OffsetRow(app, band, idea, u)
@@ -598,7 +608,14 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
                             onOpen = { cm -> playOrPause(t, u, cm.posMs.coerceAtLeast(1)) },
                             onToggle = { cm -> app.saveComment(band, idea.id, cm.copy(done = !cm.done)) },
                             onEdit = { cm -> commenting = Triple(u, cm.posMs, cm) },
-                        )
+                            maxMs = u.file.durationMs,
+                            onTime = { ms -> playOrPause(t, u, ms.coerceAtLeast(1)) },
+                            hasNews = { cm -> idea.repliesTo(cm.id).any { it.by != me.id && it.created > seenBefore } },
+                        ) { cm ->
+                            ReplyThread(app, band, me, idea, cm.id, cm.text, seenBefore, u.file.durationMs) { ms ->
+                                playOrPause(t, u, ms.coerceAtLeast(1))
+                            }
+                        }
                     }
                 }
             }
@@ -713,14 +730,18 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
             },
             onDelete = existing?.let { cm ->
                 {
-                    confirm.delete("Kommentar löschen?", undoText = "Kommentar gelöscht", ids = setOf(cm.id)) {
+                    confirm.delete(
+                        "Kommentar löschen?", repliesGoneToo(idea, cm.id), undoText = "Kommentar gelöscht", ids = setOf(cm.id),
+                    ) {
                         app.saveComment(band, idea.id, cm.copy(text = "", deleted = true))
                     }
                 }
             },
         ) { commenting = null }
     }
-    NotesPanel(app, band, me, idea, notesOpen, newSince = seenBefore) { notesOpen = false }
+    NotesPanel(app, band, me, idea, notesOpen, newSince = seenBefore, onJump = { u, ms ->
+        idea.tracks.firstOrNull { it.id == u.trackId }?.let { t -> playOrPause(t, u, ms) }
+    }) { notesOpen = false }
 }
 
 @Composable

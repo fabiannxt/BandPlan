@@ -754,6 +754,12 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment) =
         updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.saveComment(it, demoId, comment.copy(at = nowMs())) }
 
+    override fun saveReply(band: Band, demoId: String, reply: io.github.fabiannxt.bandplan.data.CommentReply) =
+        updateDemos(band, demoId) { Demos.saveReply(it, demoId, reply.copy(at = nowMs())) }
+
+    override fun setDownbeats(band: Band, demoId: String, marks: Map<String, Long>) =
+        updateDemos(band, demoId) { Demos.setDownbeats(it, demoId, marks, nowMs()) }
+
     override fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote) =
         updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.saveNote(it, demoId, note.copy(at = nowMs())) }
 

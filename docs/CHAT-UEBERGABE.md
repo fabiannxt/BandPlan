@@ -1,4 +1,4 @@
-# Übergabe für einen neuen Chat (Stand 21.12.2026)
+# Übergabe für einen neuen Chat (Stand 22.12.2026)
 
 Zum Start eines neuen Chats einfügen:
 
@@ -7,18 +7,18 @@ Zum Start eines neuen Chats einfügen:
 
 ## Stand
 
-- **0.17.6** ist für Android und Windows veröffentlicht.
+- **0.17.7** ist für Android und Windows angestoßen (22.12.2026).
 - Das iPhone ist eingestellt. Es gibt nur noch Android und Windows, beide immer mit denselben
   Funktionen; was beide gemeinsam haben, liegt in `shared/`.
-- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.7** gesetzt werden
-  (versionCode 34). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
+- Nächste Version: `versionName` muss vor der ersten neuen Funktion auf **0.17.8** gesetzt werden
+  (versionCode 35). Danach stehen die neuen Einträge in `AppNews.kt` auf dieser Version.
 
 ## Wichtige Dateien
 
 - Regeln: `CLAUDE.md`; ausführlich in `docs/PRINZIPIEN.md`.
 - Offene Punkte und verworfene Ideen: `docs/OFFEN.md`.
 - Release-Anleitung: `docs/UEBERGABE.md`. Testschritte: `docs/TESTSCHRITTE.md`
-  (zuletzt Nr. 197).
+  (zuletzt Nr. 200).
 - „Neu in BandPlan“: `shared/.../data/AppNews.kt`. Angezeigt wird nur Wichtigkeit 3,
   höchstens 4 Einträge.
 - „Funktionen kennenlernen“ (der ⓘ-Knopf): `shared/.../ui/Guides.kt`. Jede neue Funktion
@@ -31,6 +31,7 @@ Zum Start eines neuen Chats einfügen:
 - Kernlogik: `AppCore.kt`.
 - Datenmodell: `data/Model.kt`.
 - Songideen: `data/Ideas.kt` mit `ui/IdeaScreens.kt`.
+- Antworten auf Kommentare: `ui/Replies.kt`. Loop-Raster: `data/LoopRaster.kt` mit `ui/Loop.kt`.
 - Hinweise und Vorstellung nach Updates: `ui/Hints.kt`.
 - Musik-Schnittmenge: `data/Blends.kt` mit `ui/BlendScreens.kt`.
 - Verknüpfte Konten und passive Mitglieder: `data/Persons.kt`.

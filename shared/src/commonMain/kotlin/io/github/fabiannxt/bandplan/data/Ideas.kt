@@ -83,7 +83,8 @@ object Ideas {
 
     /**
      * Demo aus einer Idee: eine Spur wird die Gesamtspur, mehrere werden je eine eigene Spur.
-     * Aufnahmen (dieselben Dateien), Kommentare, Notizen und Versatz gehen mit; „von …“ bleibt.
+     * Aufnahmen (dieselben Dateien), Kommentare, Notizen, Antworten, Versatz und „Eins“ gehen mit;
+     * „von …“ bleibt.
      */
     fun toDemo(idea: DemoView, demoId: String, now: Long): DemoPart {
         val used = idea.tracks.filter { idea.current[it.id] != null }
@@ -105,6 +106,9 @@ object Ideas {
             bpm = idea.bpm, bpmAt = if (idea.bpm == 0) 0 else now,
             promoted = idea.promoted.filterKeys { it in uploadIds },
             offsets = idea.offsets.filter { it.key in uploadIds && it.value != 0L }.mapValues { OffsetMark(it.value, now) },
+            // Antworten auf weggefallene Kommentare blendet Demos.merge aus
+            replies = idea.replies,
+            downbeats = idea.downbeats.filterKeys { it in uploadIds },
         )
     }
 

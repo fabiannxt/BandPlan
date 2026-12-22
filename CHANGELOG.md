@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.17.7 – 22.12.2026 (Android und Windows)
+
+### 22.12.2026
+- **Auf Kommentare antworten:** Unter jedem Kommentar und jeder Notiz (auch Audio-Notizen) steht
+  „Antworten“. So entsteht eine Unterhaltung, in Demos und Songideen. Antwortet dir jemand, steht es
+  in den Neuigkeiten; am Handy kommt auch eine Benachrichtigung, wenn „Erwähnungen und Antworten“ an ist.
+- **Zeiten antippen:** Zeiten wie „1:23“ in Kommentaren, Antworten und Notizen spielen beim Antippen
+  die passende Spur ab dieser Stelle, bei Notizen die Spur „Gesamt“. In den Notizen springt auch die
+  Zeitmarke ▶ eines Kommentars.
+- **Loop im Takt:** Ist das Tempo angegeben, rasten Start und Ende auf Wunsch auf ganze Takte oder
+  einzelne Schläge ein. Mit „Eins hier“ legst du fest, wo ein Takt beginnt – das gilt für die ganze Band.
+- Tippst du bei pausierter Aufnahme auf einen Kommentar, spielt sie jetzt gleich ab der Stelle.
+
 ## 0.17.6 – 22.12.2026 (Android und Windows)
 
 ### 22.12.2026

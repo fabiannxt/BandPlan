@@ -435,7 +435,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
 
     fun playOrPause(u: TrackUpload, startMs: Long = 0) {
         if (player.playing == u.id) {
-            if (startMs > 0) player.seek(startMs) else player.toggle()
+            if (startMs > 0) {
+                player.jumpTo(startMs)
+                if (player.paused) player.toggle()
+            } else player.toggle()
             return
         }
         loading = u.id
@@ -506,9 +509,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                 "Spuren und Versionen",
                 "Oben markierst du den Song als fertig (noch mal antippen: wieder in Arbeit) und gibst Tonart und " +
                     "Tempo an – das sehen alle in der Demo-Liste. Im Mischpult wiederholt „Loop“ den ganzen Song " +
-                    "oder eine Stelle. Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
+                    "oder eine Stelle; ist das Tempo angegeben, rastet er auf Wunsch auf Takte oder Schläge ein. Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
                     "Verlauf zu sehen. Die vorige Aufnahme bleibt im Verlauf. Kommentare an Aufnahmen " +
-                    "stehen unter der Spur und bei den Notizen. Im „+“-Menü findest du außerdem " +
+                    "stehen unter der Spur und bei den Notizen; „Antworten“ macht daraus eine Unterhaltung, und Zeiten " +
+                    "wie 1:23 springen beim Antippen an die Stelle. Im „+“-Menü findest du außerdem " +
                     "Herunterladen, Name und Symbol ändern und Löschen. Mit dem Lesezeichen oben speicherst du den aktuellen Stand " +
                     "aller Spuren unter einem Namen, z. B. „Probe 12.12.“. WAV- und FLAC-Dateien und " +
                     "Dateien über 20 MB werden automatisch in M4A umgewandelt. Mit dem Notizblock oben (oder " +
@@ -720,6 +724,8 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             player,
                             comments = demo.commentsOf(cur.id),
                             bpm = demo.bpm,
+                            downbeat = demo.downbeats[cur.id]?.ms,
+                            onDownbeat = { app.setDownbeats(band, demo.id, mapOf(cur.id to it)) },
                             onAdd = { pos ->
                                 if (!player.paused) player.toggle()
                                 commenting = Triple(cur, pos, null)
@@ -740,7 +746,14 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                             onOpen = { cm -> playOrPause(cur, cm.posMs.coerceAtLeast(1)) },
                             onToggle = { cm -> app.saveComment(band, demo.id, cm.copy(done = !cm.done)) },
                             onEdit = { cm -> commenting = Triple(cur, cm.posMs, cm) },
-                        )
+                            maxMs = cur.file.durationMs,
+                            onTime = { ms -> playOrPause(cur, ms.coerceAtLeast(1)) },
+                            hasNews = { cm -> demo.repliesTo(cm.id).any { it.by != me.id && it.created > seenBefore } },
+                        ) { cm ->
+                            ReplyThread(app, band, me, demo, cm.id, cm.text, seenBefore, cur.file.durationMs) { ms ->
+                                playOrPause(cur, ms.coerceAtLeast(1))
+                            }
+                        }
                     }
                 }
         }
@@ -783,6 +796,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                     val track = demo.tracks.firstOrNull { it.id == u?.trackId }?.name ?: "einer Spur"
                     val v = u?.let { " v${versionOf(demo, it)}" } ?: ""
                     Triple(cm.created, "${nameOf(band, me, cm.by)} hat $track$v bei ${duration(cm.posMs)} kommentiert", cm.text)
+                } + demo.replies.map { r ->
+                    val what = if (demo.notes.any { it.id == r.parentId }) "eine Notiz" else "einen Kommentar"
+                    Triple(r.created, "${nameOf(band, me, r.by)} hat auf $what geantwortet", r.text)
                 } + demo.sheetEdits.map { (who, e) ->
                     val what = when (e.sheet) {
                         "lyrics" -> "den Songtext"
@@ -950,7 +966,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                 modifier = Modifier.align(Alignment.End),
                             ) { Text("Diese Version wieder verwenden") }
                         }
-                        if (player.playing == u.id) PlayerBar(player)
+                        if (player.playing == u.id) PlayerBar(
+                                player, bpm = demo.bpm, downbeat = demo.downbeats[u.id]?.ms,
+                                onDownbeat = { app.setDownbeats(band, demo.id, mapOf(u.id to it)) },
+                            )
                     }
                 }
             },
@@ -1008,7 +1027,10 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                                     modifier = Modifier.weight(1f),
                                 )
                             }
-                            if (player.playing == u.id) PlayerBar(player)
+                            if (player.playing == u.id) PlayerBar(
+                                player, bpm = demo.bpm, downbeat = demo.downbeats[u.id]?.ms,
+                                onDownbeat = { app.setDownbeats(band, demo.id, mapOf(u.id to it)) },
+                            )
                         }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = {
@@ -1052,7 +1074,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             },
             onDelete = existing?.let { cm ->
                 {
-                    confirmSnap.delete("Kommentar löschen?", undoText = "Kommentar gelöscht", ids = setOf(cm.id)) {
+                    confirmSnap.delete(
+                        "Kommentar löschen?", repliesGoneToo(demo, cm.id), undoText = "Kommentar gelöscht", ids = setOf(cm.id),
+                    ) {
                         app.saveComment(band, demo.id, cm.copy(text = "", deleted = true))
                     }
                 }
@@ -1060,7 +1084,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         ) { commenting = null }
     }
     // Vom rechten Rand nach links wischen öffnet die Notizen
-    NotesPanel(app, band, me, demo, notesOpen, newSince = seenBefore) { notesOpen = false }
+    NotesPanel(app, band, me, demo, notesOpen, newSince = seenBefore, onJump = { u, ms -> playOrPause(u, ms) }) { notesOpen = false }
 }
 
 @Composable
@@ -1097,6 +1121,9 @@ internal fun PlayerBar(
     player: DemoPlayer,
     comments: List<TrackComment> = emptyList(),
     bpm: Int = 0,
+    /** Erste „Eins“ dieser Aufnahme fürs Loop-Raster */
+    downbeat: Long? = null,
+    onDownbeat: ((Long) -> Unit)? = null,
     onAdd: ((Long) -> Unit)? = null,
 ) {
     val len = player.length.coerceAtLeast(1)
@@ -1131,7 +1158,7 @@ internal fun PlayerBar(
             }
             Text(duration(player.length), style = MaterialTheme.typography.labelSmall)
         }
-        LoopControls(player, bpm)
+        LoopControls(player, bpm, downbeat, onDownbeat)
         if (onAdd != null) {
             TextButton(onClick = { onAdd(player.position) }, contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Icon(Instruments.Comment, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1157,6 +1184,14 @@ internal fun TrackComments(
     onOpen: (TrackComment) -> Unit,
     onToggle: (TrackComment) -> Unit,
     onEdit: (TrackComment) -> Unit,
+    /** Länge der Aufnahme: spätere Zeiten im Text sind keine Stellen */
+    maxMs: Long = 0,
+    /** Zeit im Text angetippt („bei 1:23“) */
+    onTime: ((Long) -> Unit)? = null,
+    /** Neue Antworten in der Unterhaltung? */
+    hasNews: (TrackComment) -> Boolean = { false },
+    /** Unterhaltung unter dem Kommentar */
+    thread: @Composable (TrackComment) -> Unit = {},
 ) {
     if (comments.isEmpty()) return
     val c = MaterialTheme.colorScheme
@@ -1185,7 +1220,7 @@ internal fun TrackComments(
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    mentionText(cm.text, names, c.primary),
+                    mentionText(cm.text, names, c.primary, maxMs, onTime),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (cm.done) c.onSurfaceVariant else c.onSurface,
                     textDecoration = if (cm.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
@@ -1197,6 +1232,7 @@ internal fun TrackComments(
                     }
                     Text(nameOf(cm.by).uppercase(), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                 }
+                thread(cm)
             }
         }
     }
@@ -1213,7 +1249,7 @@ internal fun TrackComments(
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 Text(
-                    "  ${done.size} erledigt",
+                    "  ${done.size} erledigt" + if (done.any { isNew(it) || hasNews(it) }) " · NEU" else "",
                     style = MaterialTheme.typography.labelMedium,
                     color = c.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -1392,7 +1428,8 @@ internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List
                     onValueChange = { mixer.seek((it * len).toLong()) },
                     modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
                 )
-                LoopControls(mixer, demo.bpm)
+                val ids = tracks.map { it.id }
+                LoopControls(mixer, demo.bpm, demo.mixDownbeat(ids)) { app.setDownbeats(band, demo.id, demo.mixDownbeatMarks(ids, it)) }
                 val anySolo = mixer.channels.any { it.solo }
                 mixer.channels.forEach { ch ->
                     // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –

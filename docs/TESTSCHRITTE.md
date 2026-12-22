@@ -531,3 +531,17 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      bleibt nach Neustart so; schmal und breit ansehen.
 197. **Schnittmenge:** zuklappen; Stift → Playlists/Name/Genauigkeit ändern, auch wenn alle gewählt haben;
      in der Setlist „… · genau n“ steht „Bei: …“ mit den richtigen Namen.
+
+## Antworten, Zeiten antippen, Loop im Takt (0.17.7)
+
+198. **Antworten:** Kommentar an einer Aufnahme → „Antworten“ → beim anderen Gerät steht die Antwort
+     darunter, mit „NEU“ und in den Neuigkeiten („ANTWORT · …“). Beide antworten gleichzeitig → beide
+     Antworten bleiben. Auch bei Notiz und Audio-Notiz und in einer Songidee; Idee umwandeln → alles da.
+     Eigene Antwort ändern/löschen; Kommentar löschen → Hinweis auf die Antworten. Mehr als 4 Antworten →
+     ältere aufklappbar. Beide Designs, hell und dunkel.
+199. **Zeiten antippen:** „bei 0:10 zu laut“ als Kommentar, Antwort und Notiz → Tipp auf 0:10 spielt die
+     richtige Spur ab dort (Notiz: „Gesamt“), auch wenn sie pausiert ist. In den Notizen „▶ 0:10“ antippen.
+     „19:30 Uhr“ bleibt normaler Text.
+200. **Loop im Takt:** Song mit BPM → „Loop“ → „Takte“ → Regler ziehen rastet ein; „Eins hier“ beim ersten
+     Schlag → Loop sitzt im Takt; −/+ bei Start/Ende springt taktweise. „Schläge“, dann noch mal antippen =
+     aus. Beim anderen Gerät gilt dieselbe Eins, auch im Mischpult. Ohne BPM: alles wie bisher.

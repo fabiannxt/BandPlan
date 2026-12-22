@@ -120,6 +120,10 @@ interface UiActions {
     fun removeUpload(band: Band, demoId: String, upload: io.github.fabiannxt.bandplan.data.TrackUpload)
     /** Kommentar an einer Stelle einer Aufnahme anlegen, ändern oder löschen */
     fun saveComment(band: Band, demoId: String, comment: io.github.fabiannxt.bandplan.data.TrackComment)
+    /** Antwort auf einen Kommentar oder eine Notiz anlegen, ändern oder löschen */
+    fun saveReply(band: Band, demoId: String, reply: io.github.fabiannxt.bandplan.data.CommentReply) {}
+    /** Erste „Eins“ fürs Loop-Raster setzen (Upload-ID → ms), für die ganze Band */
+    fun setDownbeats(band: Band, demoId: String, marks: Map<String, Long>) {}
     fun restoreSnapshot(band: Band, demoId: String, snapshotId: String)
     /** Datei zum Abspielen holen (lädt sie beim ersten Mal herunter). null = Fehler. */
     fun demoAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, done: (path: String?) -> Unit)

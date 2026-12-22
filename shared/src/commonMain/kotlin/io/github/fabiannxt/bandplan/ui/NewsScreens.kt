@@ -97,7 +97,7 @@ fun NewsScreen(
                 "Jedes Mitglied kann im gemeinsamen Kalender eine Probe vorschlagen, auch " +
                     "regelmäßig wiederkehrend. Erst wenn alle zugestimmt haben, steht sie fest " +
                     "und erscheint im Bandkalender. Lehnt jemand ab, ist der Vorschlag vom Tisch.\n\n" +
-                    "Hier stehen außerdem Erwähnungen, neue Songideen, neue Setlists und Hinweise, " +
+                    "Hier stehen außerdem Erwähnungen, Antworten an dich, neue Songideen, neue Setlists und Hinweise, " +
                     "wenn du etwas tun musst.",
             )
         },
@@ -109,7 +109,7 @@ fun NewsScreen(
         MusicExpiredCards(app, data)
         val newLists = data.bands.flatMap { b -> newSetlists(b, me).map { b to it } }
 
-        // Erwähnungen (@Name) in Kommentaren und Notizen, bis ich den Song öffne
+        // Erwähnungen (@Name) und Antworten an mich in Kommentaren und Notizen, bis ich den Song öffne
         val mentions = data.bands.flatMap { b -> 
             newMentions(
                 data, b, me,
@@ -125,7 +125,7 @@ fun NewsScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val who = m.band.members[m.by]?.name ?: "Jemand"
                     Text(
-                        "@DICH · $who in „${m.demo.title}“" + if (data.bands.size > 1) " · ${m.band.title}" else "",
+                        (if (m.answer) "ANTWORT · " else "@DICH · ") + "$who in „${m.demo.title}“" + if (data.bands.size > 1) " · ${m.band.title}" else "",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
