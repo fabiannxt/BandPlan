@@ -43,11 +43,32 @@ Stand: 22.12.2026 (0.17.6)
   ~25–50 ms Stille haben (AAC) – dann bei der Umwandlung ausgleichen.
 - Optional später: schnellere Benachrichtigungen (UnifiedPush) – bräuchte eine neue Ausnahme.
 
+### Gewünschte Ideen (gesammelt 22.12.2026) – noch nicht umsetzen, erst auf ihr Startsignal
+
+- **Loop aufs Raster setzen:** Ist ein Tempo (BPM) eingetragen, kann man Start und Ende des Loops
+  einrasten lassen. Abschaltbar, denn es soll nur passieren, wenn die Person das will; ohne BPM alles
+  wie bisher. Heute gibt es nur feste Längen (1/2/4/8 Takte ab dem Start), der Start selbst ist frei.
+  Zu klären: Raster auf Takte oder Schläge? Und wo liegt die erste „Eins“? BPM allein sagt das nicht
+  (Aufnahmen beginnen oft mit Stille) – Vorschlag: „Eins hier“ einmal je Aufnahme setzen.
+  Stellen: `ui/Loop.kt` (Mischpult und Einzelaufnahme).
+- **Auf Kommentare antworten:** Bei Kommentaren jeder Art (an Aufnahmen in Demos und Songideen, auch
+  Notizen und Audio-Notizen) antworten können; die Antworten stehen als Unterhaltung im Kommentar.
+  Mitdenken: Benachrichtigung bei Antworten, Neuigkeiten, `@Name`, „NEU“, Löschen eines Kommentars mit
+  Antworten, Abhaken gilt für die ganze Unterhaltung, Umwandeln Idee → Demo nimmt Antworten mit.
+  Stellen: `TrackComment`/`DemoNote` in `data/Demos.kt`, `TrackComments` in `ui/DemoScreens.kt`.
+- **Zeitstempel in Kommentaren antippen:** springt direkt an die gemeinte Songstelle, in der
+  richtigen Spur. Heute spielt schon das Antippen eines Kommentars unter der Aufnahme ab seiner
+  Stelle. Neu wären Zeiten im Text („bei 1:23“), auch in Antworten und Notizen. Zu klären: welche Spur
+  bei Notizen gilt, denn sie gehören zum Song und nicht zu einer Aufnahme.
+
 ### Vorschläge – die Besitzerin entscheidet
 
 - Songidee direkt an eine bestehende Demo als neue Spur anhängen.
 - „Fertig“ auch beim Hinzufügen eigener Songs zu einer Setlist anzeigen.
 - Aufnehmen zu laufenden Spuren auch in Demos (heute nur bei Songideen).
+- Web-App fürs iPhone (Safari, „Zum Home-Bildschirm“), in Stufen; zuerst nur ein kleiner Test, ob die
+  Oberfläche dort flüssig läuft. Bräuchte eine neue Ausnahme (Hosting, z. B. GitHub Pages) und iOS 18.2+.
+  Ihre Antwort steht aus.
 
 ### Nur die Besitzerin kann es
 
