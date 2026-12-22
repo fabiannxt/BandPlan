@@ -3,7 +3,7 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 22.12.2026 (0.17.7)
+Stand: 23.12.2026 (0.17.8)
 
 ## Zuletzt umgesetzt (0.17.4)
 
@@ -38,6 +38,12 @@ Stand: 22.12.2026 (0.17.7)
   („Gesamt“, sonst erste Spur mit Aufnahme).
 - **Loop-Raster** (`data/LoopRaster.kt`, `LoopPlayer.useRaster`), „Eins“ je Aufnahme in
   `DemoPart.downbeats`; im Mischpult für alle Spuren zugleich (`mixDownbeat`, mit Versatz verrechnet).
+
+## Zuletzt umgesetzt (0.17.8)
+
+- Update-Prüfung beim Öffnen: Android `AppCore.checkUpdateOnOpen` (aus `MainActivity`), gemerkt in
+  `AppData.updateCheckedAt/updateVersion`; Windows `DesktopUpdater.watch`. Test-App prüft nie von selbst.
+  Bis einschließlich 0.17.7 wurde die Prüfung am Handy beim Öffnen nie aufgerufen.
 
 ## Offen
 

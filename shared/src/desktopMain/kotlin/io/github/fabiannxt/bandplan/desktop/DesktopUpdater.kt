@@ -1,5 +1,7 @@
 package io.github.fabiannxt.bandplan.desktop
 
+import io.github.fabiannxt.bandplan.data.AppUpdate
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,7 +15,7 @@ import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * Updates der Windows-App (abgesprochen 17.12.2026): höchstens einmal am Tag beim Start fragt
+ * Updates der Windows-App (abgesprochen 17.12.2026): beim Start und stündlich fragt
  * die App bei GitHub nach dem neuesten Release. Gibt es eine neuere MSI, fragt sie dich; erst
  * nach „Jetzt aktualisieren“ wird die MSI von GitHub geladen und installiert (Daten bleiben).
  * GitHub sieht dabei nur die Anfrage nach der neuesten Version, keine Band-Daten.
@@ -23,7 +25,6 @@ object DesktopUpdater {
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
     /** Nur Dateien aus den eigenen Releases werden geladen */
     private const val DOWNLOADS = "https://github.com/$REPO/releases/download/"
-    private const val DAY = 24L * 60 * 60 * 1000
 
     data class Update(val version: String, val url: String, val sizeMb: Long)
 
@@ -36,23 +37,49 @@ object DesktopUpdater {
 
     private val stamp get() = File(DesktopPaths.data, "update-geprueft.txt")
 
-    /** Beim Start: nachschauen, höchstens einmal pro Stunde (gewünscht 21.12.2026: bei jedem Öffnen). */
-    fun checkDaily() {
-        val last = runCatching { stamp.readText().trim().toLong() }.getOrDefault(0L)
-        if (System.currentTimeMillis() - last < DAY / 24) return
-        check(manual = false)
+    /** „Später“ gewählt: diese Version erst beim nächsten Start wieder zeigen */
+    private var postponed: String? = null
+
+    fun later() {
+        postponed = available?.version
+        available = null
+    }
+
+    /** Gemerkt: Zeitpunkt der letzten erfolgreichen Prüfung, darunter ggf. die gefundene Version */
+    private fun remember(u: Update?) = runCatching {
+        stamp.writeText(listOfNotNull(System.currentTimeMillis(), u?.version, u?.url, u?.sizeMb).joinToString("\n"))
+    }
+
+    private fun remembered(): Pair<Long, Update?> {
+        val l = runCatching { stamp.readLines() }.getOrDefault(emptyList())
+        val u = if (l.size < 4) null else Update(l[1], l[2], l[3].toLongOrNull() ?: 0)
+            .takeIf { newer(it.version, DesktopConfig.VERSION) && it.url.startsWith(DOWNLOADS) }
+        return (l.firstOrNull()?.trim()?.toLongOrNull() ?: 0L) to u
+    }
+
+    /**
+     * Beim Start und solange die App offen ist (gewünscht 23.12.2026): höchstens eine erfolgreiche
+     * Prüfung pro Stunde. Eine schon gefundene Version steht beim nächsten Start gleich wieder da.
+     */
+    suspend fun watch() {
+        remembered().second?.let { available = it }
+        while (true) {
+            if (AppUpdate.due(remembered().first, System.currentTimeMillis())) check(manual = false)
+            delay(10 * 60_000L)
+        }
     }
 
     /** Nachschauen; [manual] = Knopf „Nach Updates suchen“ (meldet auch „alles aktuell“). */
     fun check(manual: Boolean) {
         Thread {
             val found = runCatching { latest() }
-            runCatching { stamp.writeText(System.currentTimeMillis().toString()) }
+            // Ohne Verbindung nichts merken, dann klappt es beim nächsten Mal
+            if (found.isSuccess) remember(found.getOrNull())
             runOnMain {
                 val u = found.getOrNull()
                 when {
                     found.isFailure -> if (manual) message = "Nachschauen hat nicht geklappt (keine Verbindung zu GitHub?)."
-                    u != null -> available = u
+                    u != null -> if (manual || u.version != postponed) available = u
                     manual -> message = "Du hast die neueste Version (${DesktopConfig.VERSION})."
                 }
             }

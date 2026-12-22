@@ -59,6 +59,11 @@ class MainActivity : ComponentActivity() {
                         app.syncMusicNow()
                     }
                 }
+                // Neue Version? Erst nach dem Abgleich, der ist wichtiger
+                launch {
+                    delay(2_000)
+                    app.checkUpdateOnOpen()
+                }
                 try {
                     // Beim Öffnen: alles aktualisieren. Danach alle 30 s (nur solange die App offen ist;
                     // bei geschlossener App passiert nichts).

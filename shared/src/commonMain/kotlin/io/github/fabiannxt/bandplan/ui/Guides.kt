@@ -201,7 +201,7 @@ val Guides = listOf(
     ),
     Guide(
         "Updates", Icons2.Palette,
-        "BandPlan schaut beim Öffnen selbst nach neuen Versionen – oder sofort auf Knopfdruck.",
+        "BandPlan schaut beim Öffnen (am PC auch stündlich) selbst nach neuen Versionen – oder sofort auf Knopfdruck.",
         listOf(
             "Gibt es eine neue Version, erscheint ein Hinweis (Handy: oben auf der Startseite, PC: Fenster).",
             "Sofort nachschauen: Einstellungen → Über BandPlan → „Nach Updates suchen“.",

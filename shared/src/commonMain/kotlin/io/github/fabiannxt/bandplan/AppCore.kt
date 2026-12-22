@@ -210,14 +210,22 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         store.update { d -> d.copy(bands = d.bands.filterNot { it.id == band.id }, currentBand = null) }
     }
 
-    /** Beim Öffnen der App: Stand der anderen holen. Liest NICHT den Kalender. */
+    /**
+     * Beim Öffnen und Zurückkehren (Android): neue App-Version? Der PC hat seinen eigenen Updater; die
+     * Test-App aus Android Studio fragt nie von selbst.
+     */
+    fun checkUpdateOnOpen() {
+        if (config.isComputer || config.isTestApp) return
+        worker.execute { io.github.fabiannxt.bandplan.data.AppUpdate.checkOnOpen(store, io.github.fabiannxt.bandplan.data.AppConfig.version) }
+    }
+
+    /** „Nach Updates suchen“ (Einstellungen) */
     override fun checkUpdate() = worker.execute {
         io.github.fabiannxt.bandplan.data.AppUpdate.checkNow(io.github.fabiannxt.bandplan.data.AppConfig.version)
     }
 
+    /** Stand der anderen holen (nach dem Einspielen einer Sicherung). Liest NICHT den Kalender. */
     fun refreshAll() = worker.execute {
-        // Neue App-Version? (Android; der PC hat seinen eigenen Updater)
-        if (!config.isComputer && !config.isTestApp) io.github.fabiannxt.bandplan.data.AppUpdate.check(io.github.fabiannxt.bandplan.data.AppConfig.version)
         sync.refreshAll()
         syncRehearsals()
         loadBlendFiles()

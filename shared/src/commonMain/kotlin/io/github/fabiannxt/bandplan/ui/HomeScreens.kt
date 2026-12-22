@@ -392,6 +392,8 @@ private fun BandContent(
     go: (Screen) -> Unit,
     onInvite: (Band) -> Unit,
 ) {
+    // Ganz oben, damit man es nicht übersieht (gewünscht 23.12.2026)
+    UpdateBanner()
     if (!reachable) {
         Surface(
             color = MaterialTheme.colorScheme.errorContainer,
@@ -461,7 +463,6 @@ private fun BandContent(
         DemoCard(demoCount) { go(Screen.Demos(band.id)) }
     }
 
-    UpdateBanner()
     AppNewsSection(app)
 
     val admins = band.admins

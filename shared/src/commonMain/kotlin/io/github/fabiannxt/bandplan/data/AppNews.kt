@@ -23,6 +23,8 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.17.8", 2, "Update-Hinweis beim Öffnen",
+            "BandPlan schaut jetzt wirklich bei jedem Öffnen nach neuen Versionen und zeigt sie ganz oben auf der Startseite."),
         Entry("0.17.7", 3, "Auf Kommentare antworten",
             "Unter jedem Kommentar und jeder Notiz: „Antworten“. So entsteht eine Unterhaltung, und die Person bekommt Bescheid.",
             GuideTarget.DEMOS),

@@ -100,10 +100,10 @@ fun runDesktopApp(args: Array<String>) {
             androidx.compose.runtime.LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(360, 480) }
             val data by core.store.data.collectAsState()
             // Solange das Fenster offen ist: Sofort-Signale empfangen und regelmäßig abgleichen
-            // Neue Version? (höchstens einmal am Tag, nicht im Fenstertest)
+            // Neue Version? (beim Start und stündlich, nicht im Fenstertest)
             LaunchedEffect(Unit) {
                 io.github.fabiannxt.bandplan.data.AppUpdate.computerCheck = { DesktopUpdater.check(manual = true) }
-                if (!windowTest) DesktopUpdater.checkDaily()
+                if (!windowTest) DesktopUpdater.watch()
             }
             LaunchedEffect(Unit) {
                 core.liveStart()

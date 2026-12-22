@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.17.8 – 23.12.2026 (Android und Windows)
+
+### 23.12.2026
+- **Update-Hinweis am Handy repariert:** BandPlan schaut jetzt wirklich bei jedem Öffnen und Zurückkehren
+  nach einer neuen Version (höchstens einmal pro Stunde). Bisher klappte das nur über „Nach Updates suchen“.
+- Der Hinweis steht ganz oben auf der Startseite und bleibt, bis du aktualisiert hast.
+- **Windows:** schaut auch nach, solange das Programm offen ist. Nach „Später“ fragt es beim nächsten
+  Start wieder. Ohne Internet versucht es BandPlan bald noch einmal.
+
 ## 0.17.7 – 22.12.2026 (Android und Windows)
 
 ### 22.12.2026

@@ -208,7 +208,7 @@ nutzen (`DesktopRoot`: hören, hochladen, aufnehmen, Songideen, Notizen/Kommenta
 
 ## Windows-Updates und Wiedergabe im Hintergrund (17.12.2026)
 
-- `desktop/DesktopUpdater.kt`: `checkDaily()` beim Start (Zeitstempel in
+- `desktop/DesktopUpdater.kt`: `watch()` beim Start und stündlich (Zeitstempel und Fund in
   `update-geprueft.txt`), fragt `api.github.com/repos/…/releases/latest`, vergleicht mit
   `DesktopConfig.VERSION`; MSI nur von `github.com/fabiannxt/BandPlan/releases/download/…`,
   Installation über `msiexec /i` nach Bestätigung, dann beendet sich die App.

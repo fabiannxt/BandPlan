@@ -539,10 +539,10 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 /** Hinweis auf eine neue Windows-Version (Demos- und Voll-Ansicht). */
 @Composable
 internal fun DesktopUpdateDialogs() {
-    // Neue Version der Windows-App (höchstens einmal am Tag nachgeschaut)
+    // Neue Version der Windows-App (beim Start und stündlich nachgeschaut)
     DesktopUpdater.available?.let { u ->
         AlertDialog(
-            onDismissRequest = { if (!DesktopUpdater.busy) DesktopUpdater.available = null },
+            onDismissRequest = { if (!DesktopUpdater.busy) DesktopUpdater.later() },
             title = { Text("Version ${u.version} ist da") },
             text = {
                 Text(
@@ -558,7 +558,7 @@ internal fun DesktopUpdateDialogs() {
                 }
             },
             dismissButton = {
-                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.available = null }) {
+                TextButton(enabled = !DesktopUpdater.busy, onClick = { DesktopUpdater.later() }) {
                     Text("Später")
                 }
             },

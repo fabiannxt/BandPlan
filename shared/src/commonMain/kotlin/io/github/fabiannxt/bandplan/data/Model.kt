@@ -313,6 +313,10 @@ data class AppData(
     val appNewsSeen: String = "",
     /** Als Kalenderdatei gespeicherte Proben: Vorschlags-ID → Stand beim Speichern ([IcsExport.signature]) */
     val icsExported: Map<String, String> = emptyMap(),
+    /** Letzte erfolgreiche Suche nach einer neuen App-Version und was sie fand ([AppUpdate]) */
+    val updateCheckedAt: Long = 0,
+    val updateVersion: String = "",
+    val updateUrl: String = "",
 )
 
 /**

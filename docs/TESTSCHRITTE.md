@@ -545,3 +545,10 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 200. **Loop im Takt:** Song mit BPM → „Loop“ → „Takte“ → Regler ziehen rastet ein; „Eins hier“ beim ersten
      Schlag → Loop sitzt im Takt; −/+ bei Start/Ende springt taktweise. „Schläge“, dann noch mal antippen =
      aus. Beim anderen Gerät gilt dieselbe Eins, auch im Mischpult. Ohne BPM: alles wie bisher.
+
+## Update-Hinweis (0.17.8)
+
+201. **Update-Hinweis:** Gibt es eine neuere Version, steht nach dem Öffnen (Release-App, ein paar Sekunden)
+     ganz oben „Update verfügbar“, auch nach Neustart. Ohne Internet öffnen, dann mit → Hinweis kommt.
+     PC: „Später“ → erst beim nächsten Start wieder; bleibt BandPlan offen, kommt der Hinweis nach
+     spätestens gut einer Stunde.
