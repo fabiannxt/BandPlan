@@ -1,5 +1,6 @@
 package io.github.fabiannxt.bandplan
 
+import io.github.fabiannxt.bandplan.ui.ClickSource
 import io.github.fabiannxt.bandplan.ui.MIX_RATE
 import io.github.fabiannxt.bandplan.ui.OffsetSource
 import io.github.fabiannxt.bandplan.ui.PcmMixLoop
@@ -174,6 +175,21 @@ class MixEngineTest {
         // Angezeigte Stelle liegt im Loop
         val want = 2_000 + ((left.size - lead) % len) * 1000L / MIX_RATE
         assertTrue(kotlin.math.abs(loop.position() - want) <= 1, "${loop.position()} statt $want")
+    }
+
+    @Test
+    fun metronomKlicktImTempo() {
+        val s = ClickSource.of(ClickSource.path(120, 4))!!
+        assertEquals(2_000L, s.lengthMs)
+        val buf = ShortArray(MIX_RATE * 4)
+        assertEquals(MIX_RATE * 2, s.read(buf, MIX_RATE * 3))
+        // Vier Klicks im Abstand von 0,5 s, dazwischen Stille
+        for (beat in 0 until 4) {
+            val at = beat * MIX_RATE / 2
+            assertTrue((at until at + 200).any { kotlin.math.abs(buf[it * 2].toInt()) > 5_000 }, "Schlag $beat")
+            assertTrue((at + 1_500 until at + MIX_RATE / 2 - 10).all { buf[it * 2].toInt() == 0 }, "Pause $beat")
+        }
+        assertEquals(null, ClickSource.of("/ordner/datei.m4a"))
     }
 
     @Test

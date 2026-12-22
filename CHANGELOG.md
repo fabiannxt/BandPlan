@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.17.6 – 22.12.2026 (Android und Windows)
+
+### 22.12.2026
+- **Loop genauer:** „Start hier“ und „Ende hier“ nehmen jetzt genau die Stelle, die du gerade hörst.
+  Mit „−“ und „+“ stellst du in kleinen Schritten nach; ist das Tempo bekannt, gehen auch 1, 2, 4 oder
+  8 ganze Takte. Nach jeder Änderung springt der Ton an den Loop-Anfang, damit du sie gleich hörst.
+- **Loop-Leiste** direkt unter der Abspielleiste und in eigener Farbe.
+- **Loop auch für einzelne Aufnahmen,** nicht nur im Mischpult.
+- **Metronom beim Aufnehmen:** nur vorzählen oder durchgehend, im Tempo des Songs.
+- **Demo-Liste:** Griff zum Verschieben links statt rechts; Songideen-Kachel und Filter einklappbar,
+  Filter als gleich breite Kacheln.
+- **Musik-Schnittmenge:** einklappbar, jederzeit mit dem Stift zu bearbeiten. In den Listen steht bei
+  jedem Song, wer ihn in seinen Playlists hat.
+
 ## 0.17.5 – 22.12.2026 (Android und Windows)
 
 ### 22.12.2026

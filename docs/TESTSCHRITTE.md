@@ -517,3 +517,17 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 192. **Ziehen am PC:** WAV auf eine Spur → Notiz-Dialog dieser Spur; daneben → Auswahl mit diesem Song;
      zwei Dateien auf die Songideen → nacheinander Namen; in eine Idee → neue Spur; Bild auf Profil-
      und Bandbild; Sicherung auf „Sicherung“. Der Rand leuchtet beim Darüberziehen.
+
+## Genauer Loop, Metronom, Einklappen (0.17.6)
+
+193. **Loop genau:** „Start hier“/„Ende hier“ im Takt tippen → sitzt; −/+ ändert um 0,05 s und springt an
+     den Anfang; mit BPM „2 Takte“ → genau zwei Takte. Blaue Leiste direkt unter der Abspielleiste.
+194. **Loop bei einer Aufnahme:** Spur ▶ → „Loop“ → läuft an derselben Stelle weiter, ohne Lücke;
+     Pause, Springen, „Loop“ aus → Ende stoppt wie gewohnt.
+195. **Metronom:** Aufnehmen → „Nur vorzählen“ → 4 Klicks, dann Aufnahme; „Durchgehend“ mit Kopfhörern.
+     In einer Songidee mit vorhandener Spur: beide liegen im Mischpult übereinander. Dialog während des
+     Vorzählens schließen → Stille.
+196. **Demo-Liste:** Griff links, Scrollen rechts verschiebt nichts; Songideen und Filter zuklappen →
+     bleibt nach Neustart so; schmal und breit ansehen.
+197. **Schnittmenge:** zuklappen; Stift → Playlists/Name/Genauigkeit ändern, auch wenn alle gewählt haben;
+     in der Setlist „… · genau n“ steht „Bei: …“ mit den richtigen Namen.

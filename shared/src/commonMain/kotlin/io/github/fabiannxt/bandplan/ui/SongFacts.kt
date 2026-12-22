@@ -74,7 +74,7 @@ internal fun SongFacts(app: UiActions, band: Band, demo: DemoView, withStatus: B
 
 /** Tempo eingeben oder im Takt antippen; [onDone]: 0 = entfernen, null = abgebrochen. */
 @Composable
-private fun BpmDialog(current: Int, onDone: (Int?) -> Unit) {
+internal fun BpmDialog(current: Int, onDone: (Int?) -> Unit) {
     var text by remember { mutableStateOf(if (current > 0) "$current" else "") }
     var taps by remember { mutableStateOf(listOf<Long>()) }
     val value = text.toIntOrNull()?.takeIf { it in Demos.MIN_BPM..Demos.MAX_BPM }

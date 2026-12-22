@@ -64,16 +64,6 @@ object AudioHub {
         mixer.load(demoId, tracks)
     }
 
-    /**
-     * Mischpult laden, aber noch nicht starten – zum Aufnehmen, während die vorhandenen Spuren
-     * laufen. [onReady]: true = bereit ([toggle] startet), false = ließ sich nicht öffnen.
-     */
-    internal fun prepareMix(info: NowPlaying, demoId: String, tracks: List<MixPlayer.Source>, onReady: (Boolean) -> Unit) {
-        player.stop()
-        now = info
-        mixer.load(demoId, tracks, autoPlay = false, onReady = onReady)
-    }
-
     /** Läuft gerade das Mischpult (statt einer einzelnen Aufnahme)? */
     internal val mixing: Boolean get() = mixer.active
 
@@ -148,7 +138,7 @@ internal fun AudioHubTicker() {
  * Stumm (M) und Solo (S). Alle Spuren laufen in EINEM Tonstrom ([MixEngine]) und bleiben
  * dadurch genau deckungsgleich (vorher: ein Abspieler je Spur, leicht versetzt).
  */
-internal class MixPlayer {
+internal class MixPlayer : LoopPlayer() {
     /** Eine Spur fürs Mischpult: Kennung, Name, Datei */
     data class Source(val trackId: String, val name: String, val path: String, val offsetMs: Long = 0)
 
@@ -186,33 +176,9 @@ internal class MixPlayer {
     var demoId: String? = null
         private set
 
-    /** Loop an? Dann läuft [loopStart]–[loopEnd] (ms) ohne Pause im Kreis. */
-    var loop by mutableStateOf(false)
-        private set
-    var loopStart by mutableStateOf(0L)
-        private set
-    var loopEnd by mutableStateOf(0L)
-        private set
-
-    /** Beim Einschalten erst einmal der ganze Song; eine schon gewählte Stelle bleibt. */
-    fun toggleLoop() {
-        if (loop) {
-            loop = false
-            engine?.setLoop(-1, -1)
-        } else {
-            val chosen = loopEnd > loopStart
-            setLoop(if (chosen) loopStart else 0, if (chosen) loopEnd else length)
-        }
-    }
-
-    /** Stelle setzen (mindestens [MIN_LOOP_MS] lang, auf 10 ms gerundet). */
-    fun setLoop(start: Long, end: Long) {
-        if (length < MIN_LOOP_MS) return
-        loopStart = start.coerceIn(0, length - MIN_LOOP_MS) / 10 * 10
-        loopEnd = end.coerceIn(loopStart + MIN_LOOP_MS, length)
-        loop = true
-        engine?.setLoop(loopStart, loopEnd)
-    }
+    override val total: Long get() = length
+    override fun livePosition(): Long = engine?.position() ?: position
+    override fun applyLoop(startMs: Long, endMs: Long) { engine?.setLoop(startMs, endMs) }
 
     fun load(demoId: String, sources: List<Source>, autoPlay: Boolean = true, onReady: ((Boolean) -> Unit)? = null) {
         stop()
@@ -223,7 +189,7 @@ internal class MixPlayer {
         sources.forEachIndexed { i, src ->
             val ch = chans[i]
             loudnessWorker.execute {
-                val env = Loudness.envelope(src.path)
+                val env = if (ClickSource.isClick(src.path)) null else Loudness.envelope(src.path)
                 runOnMain { ch.envelope = env }
             }
         }
@@ -279,7 +245,7 @@ internal class MixPlayer {
         }
     }
 
-    fun seek(ms: Long) {
+    override fun seek(ms: Long) {
         position = ms.coerceIn(0, maxOf(0, length))
         engine?.seekTo(position)
     }
@@ -319,13 +285,7 @@ internal class MixPlayer {
         position = 0
         length = 0
         demoId = null
-        loop = false
-        loopStart = 0
-        loopEnd = 0
-    }
-
-    companion object {
-        const val MIN_LOOP_MS = PcmMixLoop.MIN_LOOP_MS
+        resetLoop()
     }
 }
 

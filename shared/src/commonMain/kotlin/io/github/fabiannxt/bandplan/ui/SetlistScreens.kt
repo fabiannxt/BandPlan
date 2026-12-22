@@ -555,6 +555,11 @@ fun SetlistScreen(
         }
     }
     val playSong = rememberSongPlayer(app, band)
+    // Liste einer Schnittmenge: wer hat welchen Song in seinen Playlists?
+    val blendFiles by io.github.fabiannxt.bandplan.data.Blends.cache.collectAsState()
+    val owners = remember(band, list.id, blendFiles) {
+        app.store.data.value.profile?.let { io.github.fabiannxt.bandplan.data.Blends.ownersOf(band, it, list.id) }
+    }
     var checking by remember { mutableStateOf(false) }
     var checkResult by remember { mutableStateOf<String?>(null) }
     // Solange diese Liste offen ist, wird sie öfter abgeglichen
@@ -742,6 +747,13 @@ fun SetlistScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            owners?.get(io.github.fabiannxt.bandplan.data.Blends.matchKey(song.title, song.artist))?.let { who ->
+                                Text(
+                                    "Bei: " + who.joinToString(", "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                )
+                            }
                         }
                     }
                 }

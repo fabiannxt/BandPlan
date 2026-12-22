@@ -181,6 +181,7 @@ private fun NotesContent(app: UiActions, band: Band, me: Profile, demo: DemoView
                 app.addAudioNote(band, demo.id, file, t) { runOnMain { audioBusy = false } }
                 if (note.isBlank()) text = ""
             },
+            bpm = demo.bpm,
             onClose = { recording = false },
         )
     }

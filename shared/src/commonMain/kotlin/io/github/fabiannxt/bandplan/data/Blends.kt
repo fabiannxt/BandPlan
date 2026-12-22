@@ -50,6 +50,8 @@ data class BlendSong(
     val coverUrl: String? = null,
     val durationMs: Long = 0,
     val isrc: String? = null,
+    /** Wer den Song in seinen Playlists hat (Personen-IDs) */
+    val who: List<String> = emptyList(),
 )
 
 /** Zusammengesetzte Ansicht einer Schnittmenge. */
@@ -168,6 +170,14 @@ object Blends {
         return if (existing == null) mine + part else mine.map { if (it.id == id) part else it }
     }
 
+    /**
+     * Automatische Setlist einer Schnittmenge: Song ([matchKey]) → wer ihn in seinen Playlists hat.
+     * null = normale Setlist.
+     */
+    fun ownersOf(band: Band, me: Profile, listId: String): Map<String, List<String>>? =
+        merge(band, me).firstOrNull { listId in it.lists.values }
+            ?.songs?.associate { s -> matchKey(s.title, s.artist) to s.who.map { Persons.name(band, me, it) } }
+
     /** Schnittmengen, für die ich (bzw. meine Person) noch keine Playlists gewählt habe. */
     fun waitingForMe(band: Band, me: Profile): List<BlendView> {
         val mine = Persons.canonical(band, me)[me.id] ?: me.id
@@ -204,6 +214,7 @@ object Blends {
                     spotifyId = hits.map { it.second[2] }.firstOrNull { it.isNotBlank() },
                     tidalId = hits.map { it.second[3] }.firstOrNull { it.isNotBlank() },
                     count = hits.map { it.first }.distinct().size,
+                    who = hits.map { it.first }.distinct(),
                     coverUrl = hits.map { it.second[4] }.firstOrNull { it.isNotBlank() },
                     durationMs = hits.firstNotNullOfOrNull { it.second[5].toLongOrNull() } ?: 0,
                     isrc = hits.map { it.second[6] }.firstOrNull { it.isNotBlank() },

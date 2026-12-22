@@ -19,6 +19,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -89,37 +91,52 @@ fun ideasBadge(data: AppData, me: Profile, ideas: List<DemoView>, band: Band): S
 
 // ───────── Kachel im Demo-Tab ─────────
 
+/** Antippen öffnet die Ideen; der Pfeil rechts klappt die Kachel auf eine schmale Zeile zusammen. */
 @Composable
 internal fun IdeasTile(ideas: List<DemoView>, badge: String?, onOpen: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val te = isTeDesign
+    var open by rememberFold("demos.ideas", true)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(c.primaryContainer)
             .clickable(onClick = onOpen)
-            .padding(10.dp),
+            .padding(start = 10.dp, top = if (open) 10.dp else 0.dp, bottom = if (open) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val size = if (!open) 28.dp else if (te) 56.dp else 48.dp
         Box(
-            Modifier.size(if (te) 56.dp else 48.dp).clip(if (te) RoundedCornerShape(8.dp) else CircleShape).background(c.primary),
+            Modifier.size(size).clip(if (te) RoundedCornerShape(8.dp) else CircleShape).background(c.primary),
             contentAlignment = Alignment.Center,
-        ) { Icon(Instruments.Note, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(28.dp)) }
-        Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ) { Icon(Instruments.Note, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(size / 2)) }
+        FlowRow(
+            Modifier.weight(1f).padding(start = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(
                 (if (te) "SONGIDEEN" else "Songideen") + " · ${ideas.size}",
-                style = MaterialTheme.typography.titleMedium,
-                color = c.onPrimaryContainer,
-            )
-            Text(
-                "Riffs, Melodien und Schnipsel für neue Songs",
-                style = MaterialTheme.typography.bodySmall,
+                style = if (open) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
                 color = c.onPrimaryContainer,
             )
             if (badge != null) TeTag(badge, c.primary, filled = true, onFill = c.onPrimary)
+            if (open) {
+                Text(
+                    "Riffs, Melodien und Schnipsel für neue Songs",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.onPrimaryContainer,
+                )
+            }
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen", tint = c.onPrimaryContainer)
+        IconButton(onClick = { open = !open }) {
+            Icon(
+                if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = if (open) "Kachel zuklappen" else "Kachel aufklappen",
+                tint = c.onPrimaryContainer,
+            )
+        }
     }
 }
 
@@ -208,6 +225,8 @@ fun IdeasScreen(
     var fresh by remember { mutableStateOf<List<PickedFile>>(emptyList()) }
     /** Vorschlag aus dem Dateinamen; bei Aufnahmen (sprechen nicht) „Idee n“ */
     var fromFile by remember { mutableStateOf(false) }
+    /** Tempo, das beim Aufnehmen fürs Metronom gewählt wurde */
+    var recordedBpm by remember { mutableStateOf(0) }
     fun take(files: List<PickedFile>) { fromFile = true; fresh = fresh + files }
     val picker = rememberOpenFile(listOf("audio/*")) { file -> if (file != null) take(listOf(file)) }
 
@@ -340,12 +359,14 @@ fun IdeasScreen(
     }
 
     if (recording) {
-        RecordDialog("Songidee", onUpload = { file, _ -> fromFile = false; fresh = fresh + file }, confirm = "Weiter", withNote = false) { recording = false }
+        RecordDialog("Songidee", onUpload = { file, _ -> fromFile = false; fresh = fresh + file }, confirm = "Weiter", withNote = false, onBpm = { recordedBpm = it }) {
+            recording = false
+        }
     }
     fresh.firstOrNull()?.let { file ->
         androidx.compose.runtime.key(fresh.size, file.uri) {
             val name = if (fromFile) fileTitle(file) else null
-            NewIdeaDialog(suggestion = name ?: "Idee ${ideas.size + 1}") { title, note, key, bpm ->
+            NewIdeaDialog(suggestion = name ?: "Idee ${ideas.size + 1}", tempo = if (fromFile) 0 else recordedBpm) { title, note, key, bpm ->
                 fresh = fresh.drop(1)
                 if (title != null) app.addIdea(band, title, file, note, key, bpm) { }
             }
@@ -383,11 +404,11 @@ private fun SourceMenu(open: Boolean, onClose: () -> Unit, onRecord: () -> Unit,
 
 /** Name und Notiz einer neuen Idee; null = verworfen. */
 @Composable
-private fun NewIdeaDialog(suggestion: String, onDone: (title: String?, note: String, key: String, bpm: Int) -> Unit) {
+private fun NewIdeaDialog(suggestion: String, tempo: Int, onDone: (title: String?, note: String, key: String, bpm: Int) -> Unit) {
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
-    var bpm by remember { mutableStateOf(0) }
+    var bpm by remember { mutableStateOf(tempo) }
     fun save() = onDone(title.trim().ifEmpty { suggestion }, note.trim(), key, bpm)
     AlertDialog(
         onDismissRequest = {},
@@ -446,10 +467,13 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
     var recording by remember { mutableStateOf(false) }
     /** Hereingezogene Dateien, die noch Name und Symbol brauchen */
     var dropped by remember { mutableStateOf<List<PickedFile>>(emptyList()) }
+    /** Vorlauf der letzten Aufnahme mit Metronom, wird als Versatz ausgeglichen */
+    var lead by remember { mutableStateOf(0L) }
     fun addTrack(file: PickedFile, note: String) {
         val (name, icon) = newTrack ?: return
         newTrack = null
-        app.addIdeaTrack(band, idea.id, name, icon, file, note) { }
+        app.addIdeaTrack(band, idea.id, name, icon, file, note, offsetMs = -lead) { }
+        lead = 0
     }
     val picker = rememberOpenFile(listOf("audio/*")) { file -> if (file != null) addTrack(file, "") else newTrack = null }
     val tracks = playable(idea)
@@ -557,7 +581,7 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
                             )
                         }
                         if (player.playing == u.id) {
-                            PlayerBar(player, comments = idea.commentsOf(u.id), onAdd = { pos ->
+                            PlayerBar(player, comments = idea.commentsOf(u.id), bpm = idea.bpm, onAdd = { pos ->
                                 if (!player.paused) player.toggle()
                                 commenting = Triple(u, pos, null)
                             })
@@ -665,22 +689,15 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
         }
     }
     if (recording) {
-        val backing = remember(idea.id) {
-            RecordBacking(
-                prepare = { ready ->
-                    loadMix(app, band, idea, tracks) { sources ->
-                        if (sources == null) ready(false)
-                        else AudioHub.prepareMix(NowPlaying(band.id, idea.id, idea.title, "Begleitung"), idea.id, sources, ready)
-                    }
-                },
-                start = { AudioHub.toggle() },
-                stop = { stopIf(idea.id) },
-            )
-        }
+        val backing = remember(idea.id) { RecordBacking { done -> loadMix(app, band, idea, tracks, done) } }
         RecordDialog(
             newTrack?.first ?: "Spur",
             onUpload = { file, note -> addTrack(file, note) },
             backing = backing.takeIf { tracks.isNotEmpty() },
+            bpm = idea.bpm,
+            // Tempo im Dialog gewählt und an der Idee noch keins angegeben: gleich merken
+            onBpm = { if (idea.bpm <= 0 && it > 0) app.setDemoBpm(band, idea.id, it) },
+            onLead = { lead = it },
         ) { recording = false }
     }
     commenting?.let { (upload, pos, existing) ->

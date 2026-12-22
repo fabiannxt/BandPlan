@@ -39,6 +39,12 @@ class BlendsTest {
         val song1 = v.songs.first { it.count == 3 }
         assertEquals("s1", song1.spotifyId)
         assertEquals("t1", song1.tidalId)
+        assertEquals(listOf("a", "b", "c"), song1.who)
+        // Automatische Setlist: Namen je Song, auch bei anderer Schreibweise des Titels
+        val linked = band.copy(myBlends = band.myBlends.map { it.copy(lists = mapOf(2 to "l2")) })
+        val owners = Blends.ownersOf(linked, me, "l2")!!
+        assertEquals(listOf("A", "B"), owners[Blends.matchKey("Song 2", "Y")])
+        assertEquals(null, Blends.ownersOf(linked, me, "andere"))
     }
 }
 

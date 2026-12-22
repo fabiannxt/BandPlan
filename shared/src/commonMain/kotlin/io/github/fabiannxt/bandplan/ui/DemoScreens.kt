@@ -92,8 +92,8 @@ internal fun nameOf(band: Band, me: Profile, id: String) =
 private fun versionOf(demo: DemoView, u: TrackUpload) =
     demo.historyOf(u.trackId).sortedBy { it.at }.indexOfFirst { it.id == u.id } + 1
 
-/** Ein gemeinsamer Abspieler für die ganze Seite: es läuft immer nur eine Spur. */
-internal class DemoPlayer {
+/** Ein gemeinsamer Abspieler für die ganze App: es läuft immer nur eine Spur. */
+internal class DemoPlayer : LoopPlayer() {
     var playing by mutableStateOf<String?>(null)
         private set
     var paused by mutableStateOf(false)
@@ -102,11 +102,49 @@ internal class DemoPlayer {
     var length by mutableLongStateOf(0L)
         private set
     private var native: NativePlayer? = null
+    private var path: String? = null
+    /** Für den Loop übernimmt der Mischpult-Abspieler – nur er springt ohne Lücke zurück. */
+    private var engine: MixEngine? = null
+    private var loadingEngine: MixEngine? = null
+
+    override val total: Long get() = length
+    override fun livePosition(): Long = engine?.position() ?: native?.position() ?: position
+
+    override fun applyLoop(startMs: Long, endMs: Long) {
+        engine?.let { return it.setLoop(startMs, endMs) }
+        // Schon am Laden: beim Umschalten gilt der dann aktuelle Loop
+        if (startMs < 0 || loadingEngine != null) return
+        val file = path ?: return
+        val e = MixEngine()
+        loadingEngine = e
+        e.load(listOf(file), emptyList()) { lengths ->
+            if (loadingEngine !== e) return@load
+            loadingEngine = null
+            if ((lengths.firstOrNull() ?: 0) <= 0) {
+                e.release()
+                resetLoop()
+                return@load
+            }
+            val at = pendingSeek ?: native?.position() ?: position
+            pendingSeek = null
+            native?.release()
+            native = null
+            engine = e
+            length = lengths.first()
+            if (loop) e.setLoop(loopStart, minOf(loopEnd, length))
+            e.seekTo(at)
+            if (!paused) e.play()
+        }
+    }
+
+    /** Sprung, der während des Umschaltens kam */
+    private var pendingSeek: Long? = null
 
     /** Spur [id] aus der Datei [path] abspielen. */
     fun play(id: String, path: String, startMs: Long = 0) {
         stop()
         playing = id
+        this.path = path
         paused = false
         position = startMs
         val p = NativePlayer()
@@ -119,30 +157,48 @@ internal class DemoPlayer {
     }
 
     fun toggle() {
+        engine?.let { e ->
+            if (paused) e.play() else e.pause()
+            paused = !paused
+            return
+        }
         val p = native ?: return
         if (p.isPlaying()) { p.pause(); paused = true } else { p.resume(); paused = false }
     }
 
-    fun seek(ms: Long) {
-        native?.seekTo(ms)
+    override fun seek(ms: Long) {
+        if (loadingEngine != null) pendingSeek = ms
+        engine?.seekTo(ms) ?: native?.seekTo(ms)
         position = ms
     }
 
     fun tick() {
-        native?.let { if (it.isPlaying()) position = it.position() }
+        val e = engine
+        if (e != null) {
+            if (paused) return
+            position = e.position()
+            if (!loop && length > 0 && position >= length - 20) stop()
+        } else {
+            native?.let { if (it.isPlaying()) position = it.position() }
+        }
     }
 
     fun stop() {
+        loadingEngine?.release()
+        loadingEngine = null
+        engine?.release()
+        engine = null
         native?.release()
         native = null
+        pendingSeek = null
+        path = null
         playing = null
         paused = false
         position = 0
         length = 0
+        resetLoop()
     }
 }
-
-
 
 // ───────── Übersicht ─────────
 
@@ -218,7 +274,7 @@ fun DemosScreen(
                     "Lange auf einen Song drücken zum Umbenennen, Löschen oder als „Fertig“ markieren (mehrere möglich). " +
                     "Fertige Songs haben eine gefüllte Taste mit Haken, Songs in Arbeit nur einen Rahmen; oben " +
                     "filterst du die Liste danach. Unter „Songideen“ ganz oben sammelt ihr kurze Schnipsel für neue Songs. " +
-                    "Am Griff (≡) ziehst du einen Song an eine andere Stelle – die Reihenfolge gilt für alle.",
+                    "Am Griff (≡) links ziehst du einen Song an eine andere Stelle – die Reihenfolge gilt für alle.",
             )
         },
     ) {
@@ -244,17 +300,16 @@ fun DemosScreen(
         } else {
             // Beide Designs: dieselben Kacheln (Funktionen gleich: Neuigkeiten, Verschieben)
             val keys = teKeyColors()
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val done = demos.count { it.finished }
-                fun show(open: Boolean, finished: Boolean) {
-                    hideOpen = !open
-                    hideDone = !finished
-                    selectedIds = emptySet()
-                }
-                FilterChip(!hideOpen && !hideDone, { show(true, true) }, { Text("Alle ${demos.size}") })
-                FilterChip(!hideOpen && hideDone, { show(true, false) }, { Text("In Arbeit ${demos.size - done}") })
-                FilterChip(hideOpen && !hideDone, { show(false, true) }, { Text("Fertig $done") })
+            val done = demos.count { it.finished }
+            fun show(open: Boolean, finished: Boolean) {
+                hideOpen = !open
+                hideDone = !finished
+                selectedIds = emptySet()
             }
+            FilterTiles(
+                options = listOf("Alle" to demos.size, "In Arbeit" to demos.size - done, "Fertig" to done),
+                selected = if (hideOpen) 2 else if (hideDone) 1 else 0,
+            ) { show(open = it != 2, finished = it != 1) }
             if (shown.isEmpty()) {
                 Text(
                     if (hideOpen) "Noch kein Song ist fertig. Öffne einen Song und tippe oben auf „Als fertig markieren“ – " +
@@ -664,6 +719,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
                         PlayerBar(
                             player,
                             comments = demo.commentsOf(cur.id),
+                            bpm = demo.bpm,
                             onAdd = { pos ->
                                 if (!player.paused) player.toggle()
                                 commenting = Triple(cur, pos, null)
@@ -979,7 +1035,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         RecordDialog(t.name, onUpload = { file, note ->
             error = null
             app.uploadTrack(band, demo.id, t.id, file, note) { }
-        }) { recordFor = null }
+        }, bpm = demo.bpm) { recordFor = null }
     }
     commenting?.let { (upload, pos, existing) ->
         CommentDialog(
@@ -1040,6 +1096,7 @@ internal fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, on
 internal fun PlayerBar(
     player: DemoPlayer,
     comments: List<TrackComment> = emptyList(),
+    bpm: Int = 0,
     onAdd: ((Long) -> Unit)? = null,
 ) {
     val len = player.length.coerceAtLeast(1)
@@ -1074,6 +1131,7 @@ internal fun PlayerBar(
             }
             Text(duration(player.length), style = MaterialTheme.typography.labelSmall)
         }
+        LoopControls(player, bpm)
         if (onAdd != null) {
             TextButton(onClick = { onAdd(player.position) }, contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Icon(Instruments.Comment, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1334,7 +1392,7 @@ internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List
                     onValueChange = { mixer.seek((it * len).toLong()) },
                     modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
                 )
-                LoopControls(mixer)
+                LoopControls(mixer, demo.bpm)
                 val anySolo = mixer.channels.any { it.solo }
                 mixer.channels.forEach { ch ->
                     // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –
@@ -1391,46 +1449,6 @@ internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List
     }
 }
 
-/** Loop (gewünscht 22.12.2026): den ganzen Song oder eine Stelle (Start/Ende) ohne Pause wiederholen. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun LoopControls(mixer: MixPlayer) {
-    val c = MaterialTheme.colorScheme
-    // Zu kurz, um etwas zu wiederholen
-    if (mixer.length < MixPlayer.MIN_LOOP_MS) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(selected = mixer.loop, onClick = { mixer.toggleLoop() }, label = { Text("Loop") })
-        if (mixer.loop) {
-            androidx.compose.material3.AssistChip(
-                onClick = { mixer.setLoop(mixer.position, maxOf(mixer.loopEnd, mixer.position + MixPlayer.MIN_LOOP_MS)) },
-                label = { Text("Start hier") },
-            )
-            androidx.compose.material3.AssistChip(
-                onClick = { mixer.setLoop(minOf(mixer.loopStart, mixer.position - MixPlayer.MIN_LOOP_MS), mixer.position) },
-                label = { Text("Ende hier") },
-            )
-            if (mixer.loopStart > 0 || mixer.loopEnd < mixer.length) {
-                androidx.compose.material3.AssistChip(
-                    onClick = { mixer.setLoop(0, mixer.length) },
-                    label = { Text("Ganzer Song") },
-                )
-            }
-        }
-    }
-    if (!mixer.loop) return
-    val len = mixer.length.coerceAtLeast(1).toFloat()
-    androidx.compose.material3.RangeSlider(
-        value = (mixer.loopStart / len).coerceIn(0f, 1f)..(mixer.loopEnd / len).coerceIn(0f, 1f),
-        onValueChange = { r -> mixer.setLoop((r.start * len).toLong(), (r.endInclusive * len).toLong()) },
-        modifier = with(SwipeGuard) { Modifier.fillMaxWidth().blocksPageSwipe() },
-    )
-    Text(
-        "Wiederholt ${duration(mixer.loopStart)} – ${duration(mixer.loopEnd)}",
-        style = MaterialTheme.typography.labelMedium,
-        color = c.onSurfaceVariant,
-    )
-}
-
 /** Kleine Taste fürs Mischpult (M/S), leuchtet wenn an. */
 @Composable
 private fun MixToggle(label: String, on: Boolean, color: Color, onClick: () -> Unit) {
@@ -1450,6 +1468,54 @@ private fun MixToggle(label: String, on: Boolean, color: Color, onClick: () -> U
             fontWeight = FontWeight.Bold,
             color = if (on) MaterialTheme.colorScheme.surface else color,
         )
+    }
+}
+
+/** Filter als drei gleich breite Kacheln; zugeklappt nur eine Zeile mit der aktuellen Auswahl. */
+@Composable
+private fun FilterTiles(options: List<Pair<String, Int>>, selected: Int, onSelect: (Int) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    var open by rememberFold("demos.filter", true)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = !open }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (open) "Anzeigen" else "Anzeigen: ${options[selected].first} (${options[selected].second})",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (!open && selected != 0) c.primary else c.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = if (open) "Filter zuklappen" else "Filter aufklappen",
+                tint = c.onSurfaceVariant,
+            )
+        }
+        if (open) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { i, (label, count) ->
+                val on = i == selected
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(if (on) c.primary else c.surfaceContainerLow)
+                        .clickable { onSelect(i) }
+                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("$count", style = MaterialTheme.typography.titleLarge, color = if (on) c.onPrimary else c.onSurface)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (on) c.onPrimary else c.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1480,9 +1546,11 @@ private fun DemoTile(
             .clip(MaterialTheme.shapes.medium)
             .background(if (selected) c.secondaryContainer else c.surfaceContainerLow)
             .then(modifier)
-            .padding(10.dp),
+            .padding(start = if (handle != null) 2.dp else 10.dp, top = 10.dp, end = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Griff links: rechts kam man beim Scrollen ständig aus Versehen daran (22.12.2026)
+        if (handle != null) DragGrip(handle)
         Box(
             // Fertig = gefüllte Taste mit Haken, in Arbeit = nur der Rahmen
             Modifier.size(76.dp).clip(RoundedCornerShape(8.dp))
@@ -1534,9 +1602,7 @@ private fun DemoTile(
                 if (demo.snapshots.isNotEmpty()) TeTag("${demo.snapshots.size} STÄNDE", fgText)
             }
         }
-        if (handle != null) {
-            DragGrip(handle)
-        } else {
+        if (handle == null) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "Öffnen",
@@ -1566,9 +1632,14 @@ private fun ClassicDemoTile(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            Modifier.fillMaxWidth().then(modifier).padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().then(modifier)
+                .padding(start = if (handle != null) 4.dp else 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (handle != null) {
+                DragGrip(handle)
+                Box(Modifier.width(4.dp))
+            }
             Box(
                 // Fertig = gefüllter Kreis, in Arbeit = nur der Rahmen
                 Modifier.size(48.dp).clip(CircleShape)
@@ -1614,9 +1685,7 @@ private fun ClassicDemoTile(
                     color = c.onSurfaceVariant,
                 )
             }
-            if (handle != null) {
-                DragGrip(handle)
-            } else {
+            if (handle == null) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen", tint = c.onSurfaceVariant)
             }
         }

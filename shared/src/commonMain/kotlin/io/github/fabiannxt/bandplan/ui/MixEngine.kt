@@ -74,6 +74,53 @@ class OffsetSource(private val inner: PcmSource, offset: Long = 0) : PcmSource {
 }
 
 /**
+ * Metronom als Spur (gewünscht 22.12.2026): kurzer Klick je Schlag, der erste im 4/4-Takt höher.
+ * Statt einer Datei bekommt das Mischpult die Adresse [path].
+ */
+class ClickSource(private val bpm: Int, private val beats: Int) : PcmSource {
+    private val beatFrames = 60.0 * MIX_RATE / bpm
+    private val total = (beats * beatFrames).toLong()
+    private var pos = 0L
+
+    override val lengthMs: Long get() = total * 1000 / MIX_RATE
+
+    override fun read(buf: ShortArray, frames: Int): Int {
+        val n = minOf(frames.toLong(), total - pos).toInt()
+        if (n <= 0) return 0
+        for (i in 0 until n) {
+            val f = pos + i
+            val beat = (f / beatFrames).toLong()
+            val t = f - beat * beatFrames
+            val v = if (t >= CLICK) 0 else {
+                val hz = if (beat % 4 == 0L) 1_600.0 else 1_000.0
+                (kotlin.math.sin(2 * kotlin.math.PI * hz * t / MIX_RATE) * (1 - t / CLICK) * 14_000).toInt()
+            }
+            buf[i * 2] = v.toShort()
+            buf[i * 2 + 1] = v.toShort()
+        }
+        pos += n
+        return n
+    }
+
+    override fun seek(ms: Long) { pos = ms * MIX_RATE / 1000 }
+    override fun close() = Unit
+
+    companion object {
+        private const val PREFIX = "klick:"
+        /** 30 ms */
+        private const val CLICK = MIX_RATE * 3 / 100
+
+        fun path(bpm: Int, beats: Int) = "$PREFIX$bpm:$beats"
+        fun isClick(path: String) = path.startsWith(PREFIX)
+        fun of(path: String): ClickSource? {
+            if (!isClick(path)) return null
+            val (bpm, beats) = path.removePrefix(PREFIX).split(':').map { it.toInt() }
+            return ClickSource(bpm, beats)
+        }
+    }
+}
+
+/**
  * Merkt sich die erste Sekunde ab dem Loop-Start. Beim Zurückspringen kommt der Ton sofort von hier,
  * während die Datei im Hintergrund an die richtige Stelle springt – so entsteht keine Lücke.
  */
@@ -517,7 +564,7 @@ class PcmMixEngineCore(
     /** Im Hintergrund: Spuren und Ausgabe öffnen, Mischfaden starten. */
     private fun open(gen: Int, paths: List<String>, offsets: List<Long>, onReady: (List<Long>) -> Unit) {
         val sources = paths.mapIndexed { i, p ->
-            runCatching { openSource(p) }.getOrNull()?.let { OffsetSource(it, offsets.getOrElse(i) { 0L }) }
+            runCatching { ClickSource.of(p) ?: openSource(p) }.getOrNull()?.let { OffsetSource(it, offsets.getOrElse(i) { 0L }) }
         }
         val sink = runCatching { openSink() }.getOrNull()
         val l = if (sink == null) null else PcmMixLoop(sources, sink, sleep)

@@ -96,10 +96,9 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   - GitHub-Minuten: Änderungen sammeln und mit **einem** Push nach `main` bringen; Logik vorher lokal
     prüfen (siehe `docs/OFFEN.md`, Hinweise). Keine zusätzlichen CI-Läufe auf Nebenzweigen, außer bei
     großen, riskanten Umbauten. Reine Doku-Änderungen lösen keine CI aus.
-  - **Nicht warten, nicht nachschauen (22.12.2026):** Nach einem Push oder angestoßenen Release ist
-    Schluss, keine geplanten Nachschauen. Die Besitzerin meldet sich, wenn etwas fehlschlägt.
-    Einzige Ausnahme: „programmieren und dann releasen“ → die CI auf `main` abwarten (ein einziger
-    wartender Befehl), dann Release anstoßen und fertig.
+  - **Tests ja, Release nein (geklärt 22.12.2026):** Nach dem Programmieren die Testläufe (CI auf `main`)
+    abwarten – ein einziger wartender Befehl – und Fehler beheben. Releases nur anstoßen: nie warten,
+    nie nachschauen, keine geplanten Nachschauen. Die Besitzerin meldet sich, wenn etwas fehlschlägt.
 - **Ziehen und Ablegen am PC (22.12.2026):** Alles, was man am PC hochladen oder als Datei wählen kann,
   muss auch per Drag-and-drop gehen (`Modifier.dropFiles`) – bei jeder neuen Upload-Stelle mitbauen.
 - Auf sinnvolle und schöne Zeilenumbrüche achten.
@@ -143,7 +142,7 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   - **Release Windows** (`release-windows.yml`): baut die Windows-App auf dem Stand des neuesten
     Android-Releases, prüft sie auf dem Windows-Rechner von GitHub (Selbsttest, Fenstertest) und
     hängt die MSI an dieses Release. **Nur auf ausdrücklichen Wunsch** („Windows-Release“,
-    „beide“) oder wenn der Release-Auftrag selbst Windows-Funktionen enthält.
+    „beide“).
 - Wenn die Besitzerin „jetzt neues release“ schreibt:
   Versionsnummer erhöhen, `CHANGELOG.md` und `docs/UEBERGABE.md` pflegen,
   **Release Android** starten. **Release Windows** nur, wenn sie es ausdrücklich sagt.
@@ -156,7 +155,7 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
 - **Testbarer Stand immer auf `main` (abgesprochen 21.12.2026):** Nebenzweige sind erlaubt, wenn
   sinnvoll – aber alles Fertige kommt sofort nach `main`; die Besitzerin testet in Android Studio
   immer `main`. CI (Android + Windows-Tests) läuft bei jedem Push auf `main`. Release nur, wenn sie
-  es sagt.
+  es sagt – und nur für die Systeme, die sie nennt.
 - **CI-Stand von der Besitzerin:** Schickt sie einen Screenshot/Text vom Actions-Stand, darauf
   reagieren (Fehler beheben) und die geplanten Nachschauen prüfen: überholte löschen,
   nötige anpassen oder neu anlegen.

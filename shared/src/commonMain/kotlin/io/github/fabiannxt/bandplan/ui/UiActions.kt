@@ -131,7 +131,8 @@ interface UiActions {
     ) = done(null)
     /** Weitere Spur zu einer Idee (jedes Mitglied darf). */
     fun addIdeaTrack(
-        band: Band, ideaId: String, name: String, icon: String, file: PickedFile, note: String, done: (String?) -> Unit,
+        band: Band, ideaId: String, name: String, icon: String, file: PickedFile, note: String,
+        offsetMs: Long = 0, done: (String?) -> Unit,
     ) = done(null)
     /** Ideen [sourceIds] mit [targetId] zusammenlegen. */
     fun mergeIdeas(band: Band, targetId: String, sourceIds: List<String>) {}

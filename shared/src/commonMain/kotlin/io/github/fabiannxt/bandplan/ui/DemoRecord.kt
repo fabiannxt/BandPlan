@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.launch
 import io.github.fabiannxt.bandplan.data.TrackComment
 import io.github.fabiannxt.bandplan.data.nowMs
 
@@ -42,15 +45,24 @@ import io.github.fabiannxt.bandplan.data.nowMs
  * Direkt in der App aufnehmen (Demo-Spuren) und Kommentare mit Zeitmarke an Aufnahmen.
  */
 
-/** Begleitung beim Aufnehmen: vorhandene Spuren laden, mit der Aufnahme starten, wieder stoppen. */
-class RecordBacking(val prepare: ((Boolean) -> Unit) -> Unit, val start: () -> Unit, val stop: () -> Unit)
+/** Begleitung beim Aufnehmen: lädt die vorhandenen Spuren (null = ging nicht). */
+internal class RecordBacking(val load: ((List<MixPlayer.Source>?) -> Unit) -> Unit)
+
+/** Metronom beim Aufnehmen */
+private enum class Click(val label: String) { OFF("Aus"), COUNT_IN("Nur vorzählen"), ALWAYS("Durchgehend") }
+
+/** So viele Schläge wird vorgezählt */
+private const val COUNT_IN = 4
+
+/** So lange vor dem ersten Schlag geht das Mikrofon an (Handys brauchen einen Moment) */
+private const val EARLY_MS = 250L
 
 /**
  * Aufnahme-Dialog: großer Knopf zum Starten/Stoppen, Zeit, Pegel. Danach anhören,
  * Notiz eintragen und hochladen – oder verwerfen. [onUpload] bekommt Datei und Notiz.
  */
 @Composable
-fun RecordDialog(
+internal fun RecordDialog(
     trackName: String,
     onUpload: (PickedFile, String) -> Unit,
     /** Vorhandene Spuren, zu denen man spielen kann (abschaltbar) */
@@ -58,10 +70,15 @@ fun RecordDialog(
     /** Text des letzten Knopfs und ob hier schon eine Notiz abgefragt wird */
     confirm: String = "Hochladen",
     withNote: Boolean = true,
+    /** Tempo des Songs fürs Metronom (0 = im Dialog wählen); [onBpm] meldet eine Wahl im Dialog */
+    bpm: Int = 0,
+    onBpm: (Int) -> Unit = {},
+    /** Wie viele ms die Aufnahme vor dem ersten Schlag beginnt (zum Ausgleichen mit dem Versatz) */
+    onLead: (Long) -> Unit = {},
     onClose: () -> Unit,
 ) {
     val recorder = rememberRecorder()
-    /** 0 = bereit, 1 = nimmt auf, 2 = fertig */
+    /** 0 = bereit, 1 = nimmt auf, 2 = fertig, 3 = zählt vor */
     var phase by remember { mutableStateOf(0) }
     var startedAt by remember { mutableLongStateOf(0L) }
     var elapsed by remember { mutableLongStateOf(0L) }
@@ -72,13 +89,20 @@ fun RecordDialog(
     val preview = remember { DemoPlayer() }
     var playAlong by remember { mutableStateOf(backing != null) }
     var preparing by remember { mutableStateOf(false) }
+    var click by remember { mutableStateOf(Click.OFF) }
+    var tempo by remember { mutableStateOf(bpm) }
+    var choosingTempo by remember { mutableStateOf(false) }
+    /** Begleitung und Metronom in einem Tonstrom, nur für diesen Dialog */
+    val along = remember { MixPlayer() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var countdown by remember { mutableStateOf(COUNT_IN) }
     /** Dialog schon zu? Dann darf eine spät geladene Begleitung nichts mehr starten. */
     val closed = remember { booleanArrayOf(false) }
     DisposableEffect(Unit) {
         onDispose {
             closed[0] = true
             preview.stop()
-            if (preparing || phase == 1) backing?.stop?.invoke()
+            along.stop()
         }
     }
     if (phase == 1) KeepScreenOn()
@@ -87,6 +111,7 @@ fun RecordDialog(
         while (phase == 1) {
             elapsed = nowMs() - startedAt
             level = recorder.level()
+            along.tick()
             kotlinx.coroutines.delay(80)
         }
     }
@@ -97,41 +122,90 @@ fun RecordDialog(
         }
     }
 
-    fun begin() {
+    /** Mikrofon an. [countInMs] > 0: Das Vorzählen läuft schon. */
+    fun begin(countInMs: Long) {
         recorder.start { ok ->
-            if (ok) {
+            if (closed[0]) {
+                recorder.cancel()
+                return@start
+            }
+            val lead = if (countInMs > 0) countInMs - along.livePosition() else 0
+            if (ok && lead > -200) {
                 startedAt = nowMs()
                 elapsed = 0
                 phase = 1
-                if (playAlong) backing?.start?.invoke()
+                onLead(maxOf(0, lead))
+                // Ohne Vorzählen startet die Begleitung mit der Aufnahme
+                if (countInMs == 0L && along.ready) along.toggle()
             } else {
-                if (playAlong) backing?.stop?.invoke()
-                problem = "Aufnahme nicht möglich. Hast du das Mikrofon erlaubt? " +
+                along.stop()
+                recorder.cancel()
+                phase = 0
+                problem = if (ok) "Das Mikrofon war noch nicht bereit. Tippe einfach noch einmal."
+                else "Aufnahme nicht möglich. Hast du das Mikrofon erlaubt? " +
                     "(Einstellungen → Apps → BandPlan → Berechtigungen)"
+            }
+        }
+    }
+    /** Alles geladen: vorzählen, kurz vor dem ersten Schlag aufnehmen */
+    fun countIn(countInMs: Long) {
+        phase = 3
+        countdown = COUNT_IN
+        along.toggle()
+        scope.launch {
+            while (phase == 3) {
+                val at = along.livePosition()
+                countdown = (COUNT_IN - (at * COUNT_IN / countInMs).toInt()).coerceIn(1, COUNT_IN)
+                if (at >= countInMs - EARLY_MS) break
+                kotlinx.coroutines.delay(10)
+            }
+            if (phase == 3 && !closed[0]) begin(countInMs)
+        }
+    }
+    fun load(tracks: List<MixPlayer.Source>) {
+        val on = click != Click.OFF && tempo > 0
+        val countInMs = if (on) COUNT_IN * 60_000L / tempo else 0
+        // Eine Stunde Metronom reicht für jede Aufnahme
+        val beats = if (click == Click.ALWAYS) tempo * 60 else COUNT_IN
+        val sources = tracks.map { it.copy(offsetMs = it.offsetMs + countInMs) } +
+            if (on) listOf(MixPlayer.Source("klick", "Metronom", ClickSource.path(tempo, beats))) else emptyList()
+        AudioHub.stop()
+        along.load("aufnahme", sources, autoPlay = false) { ready ->
+            if (!closed[0] && preparing) {
+                preparing = false
+                when {
+                    !ready -> problem = "Die Begleitung konnte nicht geladen werden."
+                    on -> countIn(countInMs)
+                    else -> begin(0)
+                }
             }
         }
     }
     fun start() {
         if (preparing) return
         problem = null
-        if (backing == null || !playAlong) return begin()
+        val withTracks = backing != null && playAlong
+        if (!withTracks && (click == Click.OFF || tempo <= 0)) return begin(0)
         preparing = true
-        backing.prepare { ready ->
-            if (!closed[0]) {
-                preparing = false
-                if (ready) begin() else problem = "Die vorhandenen Spuren konnten nicht geladen werden."
+        if (!withTracks) return load(emptyList())
+        backing?.load?.invoke { tracks ->
+            if (!closed[0] && preparing) {
+                if (tracks != null) load(tracks) else {
+                    preparing = false
+                    problem = "Die vorhandenen Spuren konnten nicht geladen werden."
+                }
             }
         }
     }
     fun stop() {
         val f = recorder.stop()
-        if (playAlong) backing?.stop?.invoke()
+        along.stop()
         phase = if (f != null) 2 else 0
         file = f
         if (f == null) problem = "Die Aufnahme konnte nicht gespeichert werden."
     }
     fun discard() {
-        if (phase == 1 && playAlong) backing?.stop?.invoke()
+        along.stop()
         preview.stop()
         recorder.cancel()
         file = null
@@ -139,20 +213,29 @@ fun RecordDialog(
         elapsed = 0
     }
 
+    if (choosingTempo) BpmDialog(tempo) { picked ->
+        choosingTempo = false
+        if (picked != null) {
+            tempo = picked
+            onBpm(picked)
+        }
+        if (tempo <= 0) click = Click.OFF
+    }
+
     val c = MaterialTheme.colorScheme
     AlertDialog(
-        onDismissRequest = { if (phase != 1) onClose() },
+        onDismissRequest = { if (phase != 1 && phase != 3) onClose() },
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text("Aufnehmen · $trackName") },
         text = {
             Column(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 // Zeit wie auf einem Gerät
                 Text(
-                    duration(elapsed),
+                    if (phase == 3) "$countdown" else duration(elapsed),
                     style = MaterialTheme.typography.displaySmall.copy(fontFamily = DotFont),
                     color = if (phase == 1) c.error else c.onSurface,
                 )
@@ -164,14 +247,14 @@ fun RecordDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 when (phase) {
-                    0, 1 -> {
+                    0, 1, 3 -> {
                         // Großer runder Knopf: rot = aufnehmen, Quadrat = stoppen
                         Box(
                             Modifier
                                 .size(76.dp)
                                 .clip(CircleShape)
                                 .border(3.dp, c.outline, CircleShape)
-                                .clickable { if (phase == 0) start() else stop() }
+                                .clickable { if (phase == 0) start() else if (phase == 1) stop() }
                                 .padding(10.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -183,10 +266,40 @@ fun RecordDialog(
                             )
                         }
                         Text(
-                            if (preparing) "Spuren werden geladen …" else if (phase == 0) "Tippen zum Aufnehmen" else "Nimmt auf … tippen zum Stoppen",
+                            if (preparing) "Wird geladen …" else if (phase == 3) "Gleich geht es los …" else if (phase == 0) "Tippen zum Aufnehmen" else "Nimmt auf … tippen zum Stoppen",
                             style = MaterialTheme.typography.labelMedium,
                             color = c.onSurfaceVariant,
                         )
+                        if (phase == 0) {
+                            Text("Metronom", style = MaterialTheme.typography.labelLarge)
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Click.entries.forEach { mode ->
+                                    androidx.compose.material3.FilterChip(
+                                        selected = click == mode,
+                                        enabled = !preparing,
+                                        onClick = {
+                                            click = mode
+                                            if (mode != Click.OFF && tempo <= 0) choosingTempo = true
+                                        },
+                                        label = { Text(mode.label) },
+                                    )
+                                }
+                                if (click != Click.OFF) {
+                                    androidx.compose.material3.AssistChip(
+                                        onClick = { choosingTempo = true },
+                                        label = { Text(if (tempo > 0) "$tempo BPM" else "BPM?") },
+                                    )
+                                }
+                            }
+                            if (click == Click.ALWAYS) {
+                                Text(
+                                    "Mit Kopfhörern, sonst ist der Klick mit auf der Aufnahme.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
                         if (backing != null && phase == 0) {
                             Row(
                                 Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !preparing) { playAlong = !playAlong },

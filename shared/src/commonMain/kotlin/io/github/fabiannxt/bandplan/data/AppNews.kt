@@ -23,6 +23,13 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.17.6", 3, "Metronom beim Aufnehmen",
+            "Beim Aufnehmen „Metronom“ wählen: nur vorzählen oder durchgehend klicken, im Tempo des Songs.", GuideTarget.DEMOS),
+        Entry("0.17.6", 3, "Genauer Loop, auch für einzelne Aufnahmen",
+            "Aufnahme oder Mischpult abspielen → „Loop“. Start und Ende mit − und + fein einstellen oder ganze Takte wählen.",
+            GuideTarget.DEMOS),
+        Entry("0.17.6", 2, "Wer hat den Song?",
+            "In den Setlists einer Musik-Schnittmenge steht unter jedem Song, wer ihn in seinen Playlists hat.", GuideTarget.SETLISTS),
         Entry("0.17.5", 3, "Loop im Mischpult",
             "Song oder Songidee mit mehreren Spuren → Mischpult ▶ → „Loop“: wiederholt alles oder die Stelle zwischen Start und Ende.",
             GuideTarget.DEMOS),
@@ -53,7 +60,7 @@ object AppNews {
         Entry("0.17.1", 1, "Konten verknüpfen klappt rund",
             "Verknüpfte Konten (Handy + PC) teilen Kalender-Status, Playlists und @Erwähnungen – nichts doppelt."),
         Entry("0.17.1", 2, "Schnittmenge bearbeiten",
-            "Auf der Karte der Schnittmenge: „Name / Genauigkeit ändern“; die Setlists passen sich an."),
+            "Stift auf der Karte der Schnittmenge: „Name / Genauigkeit ändern“; die Setlists passen sich an."),
         Entry("0.17.1", 1, "Großer Bildschirm",
             "Am PC steht das Menü fest links, Leisten unten bleiben mittig, der Kalender wird breiter."),
         Entry("0.17.1", 1, "Speicher-Aufteilung",

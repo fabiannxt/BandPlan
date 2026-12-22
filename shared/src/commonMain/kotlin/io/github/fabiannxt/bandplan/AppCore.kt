@@ -639,7 +639,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         }
 
     override fun addIdeaTrack(
-        band: Band, ideaId: String, name: String, icon: String, file: PickedFile, note: String, done: (String?) -> Unit,
+        band: Band, ideaId: String, name: String, icon: String, file: PickedFile, note: String,
+        offsetMs: Long, done: (String?) -> Unit,
     ) = uploadAudio(band, "$ideaId/${UiActions.NEW_TRACK}", file) { uploaded, problem ->
         if (uploaded != null) {
             val now = nowMs()
@@ -647,7 +648,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             val order = (demoView(band, ideaId)?.tracks?.maxOfOrNull { it.order } ?: 0.0) + 1
             val track = io.github.fabiannxt.bandplan.data.TrackDef(trackId, name.trim().take(40), icon, order, now)
             val upload = io.github.fabiannxt.bandplan.data.TrackUpload(newId(), trackId, uploaded, now, myId(), note.trim().take(200))
-            updateDemos(band, ideaId) { Demos.addUpload(Demos.setTrack(it, ideaId, track), ideaId, upload) }
+            updateDemos(band, ideaId) { mine ->
+                val next = Demos.addUpload(Demos.setTrack(mine, ideaId, track), ideaId, upload)
+                if (offsetMs == 0L) next else Demos.setOffset(next, ideaId, upload.id, offsetMs, now)
+            }
         }
         done(problem)
     }

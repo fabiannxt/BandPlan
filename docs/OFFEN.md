@@ -3,7 +3,7 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 22.12.2026 (0.17.5)
+Stand: 22.12.2026 (0.17.6)
 
 ## Zuletzt umgesetzt (0.17.4)
 
@@ -24,6 +24,11 @@ Stand: 22.12.2026 (0.17.5)
 - Loop im Mischpult (`PcmMixLoop.setLoop`, `LoopHead` überbrückt das Zurückspringen), Tonart/BPM
   (`ui/SongFacts.kt`, `DemoPart.bpm`), Drag-and-drop am PC (`Modifier.dropFiles`, `DropHost`).
 
+## Zuletzt umgesetzt (0.17.6)
+
+- `ui/Loop.kt` (`LoopPlayer` für Mischpult und Einzelaufnahme), `ClickSource` (Metronom als Spur),
+  Schnittmenge: `Blends.ownersOf`, Kachel und Filter einklappbar, Griff links.
+
 ## Offen
 
 - **Pauls Kalender** (Pixel 10, Android 17, 0 Kalender trotz Erlaubnis): Paul soll in 0.17.4 die
@@ -40,8 +45,6 @@ Stand: 22.12.2026 (0.17.5)
 
 ### Vorschläge – die Besitzerin entscheidet
 
-- Loop auch für einzelne Aufnahmen (heute nur im Mischpult, also ab zwei Spuren).
-- Metronom/Vorzähler im angegebenen Tempo beim Aufnehmen.
 - Songidee direkt an eine bestehende Demo als neue Spur anhängen.
 - „Fertig“ auch beim Hinzufügen eigener Songs zu einer Setlist anzeigen.
 - Aufnehmen zu laufenden Spuren auch in Demos (heute nur bei Songideen).

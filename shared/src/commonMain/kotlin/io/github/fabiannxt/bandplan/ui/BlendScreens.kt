@@ -11,11 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -74,15 +82,29 @@ fun BlendSection(
     else io.github.fabiannxt.bandplan.data.Persons.name(band, me, id)
 
     // Karte mit dem Stand – nur, wenn es eine Schnittmenge gibt
+    val everyone = persons(band, me)
+    // Einklappbar; sind alle durch, von Anfang an zugeklappt
+    var open by rememberFold("setlists.blends", blends.any { b -> everyone.any { it !in b.joined } })
+    val waitsForMe = remember(band) { Blends.waitingForMe(band, me).isNotEmpty() }
     if (blends.isNotEmpty()) Card(colors = CardDefaults.cardColors(c.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Musik-Schnittmenge", style = MaterialTheme.typography.titleMedium)
-            Text(
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = !open },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Musik-Schnittmenge · ${blends.size}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (waitsForMe && !open) TeTag("WARTET AUF DICH", c.primary, filled = true, onFill = c.onPrimary)
+                Icon(
+                    if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (open) "Zuklappen" else "Aufklappen",
+                )
+            }
+            if (open) Text(
                 "Songs, die mehrere von euch in ihren Playlists haben (Spotify und TIDAL).",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.onSurfaceVariant,
             )
-            blends.forEach { b -> BlendCard(app, band, me, b, ::who) { picking = b } }
+            if (open) blends.forEach { b -> BlendCard(app, band, me, b, ::who) { picking = b } }
         }
     }
 
@@ -90,6 +112,7 @@ fun BlendSection(
         onStarted()
         if (title != null) {
             val id = app.startBlend(band, title, k)
+            open = true
             // Wer startet, wählt gleich seine Playlists
             picking = BlendView(id, title, k, me.id, 0, emptyList(), emptyList())
         }
@@ -114,6 +137,19 @@ private fun BlendCard(
     var editing by remember { mutableStateOf(false) }
     // Bearbeiten darf, wer gestartet hat (auf dem Gerät, auf dem gestartet wurde)
     val canEdit = band.myBlends.any { it.id == b.id && it.k > 0 }
+    val canDelete = b.starterId == (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) || me.pub in band.admins
+    var deleting by remember { mutableStateOf(false) }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text("„${b.title}“ löschen?") },
+            text = { Text("Die Schnittmenge verschwindet für alle. Die Setlists, die daraus entstanden sind, bleiben.") },
+            confirmButton = {
+                TextButton(onClick = { deleting = false; app.deleteBlend(band, b.id) }) { Text("Löschen", color = c.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text("Abbrechen") } },
+        )
+    }
     Card(colors = CardDefaults.cardColors(c.surfaceContainerHigh), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -125,7 +161,35 @@ private fun BlendCard(
                         color = c.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { open = !open }) { Text(if (open) "Zu" else "Auf") }
+                // Bearbeiten geht immer, auch wenn schon alle gewählt haben
+                Box {
+                    var menu by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.Edit, contentDescription = "Schnittmenge bearbeiten") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (iJoined) "Meine Playlists ändern" else "Playlists wählen") },
+                            onClick = { menu = false; onPick() },
+                        )
+                        if (canEdit) {
+                            DropdownMenuItem(
+                                text = { Text("Name / Genauigkeit ändern") },
+                                onClick = { menu = false; editing = true },
+                            )
+                        }
+                        if (canDelete) {
+                            DropdownMenuItem(
+                                text = { Text("Schnittmenge löschen", color = c.error) },
+                                onClick = { menu = false; deleting = true },
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = { open = !open }) {
+                    Icon(
+                        if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = if (open) "Ergebnis zuklappen" else "Ergebnis aufklappen",
+                    )
+                }
             }
             if (editing) {
                 StartBlendDialog(total, initialTitle = b.title, initialK = b.k) { t, k ->
@@ -135,7 +199,9 @@ private fun BlendCard(
             }
             // Wer hat zugesagt, wer fehlt noch? Immer sichtbar (auch zugeklappt)
             val waiting = persons(band, me).filter { it !in b.joined }
-            if (b.joined.isNotEmpty()) {
+            if (waiting.isEmpty()) {
+                Text("✓ Alle dabei", style = MaterialTheme.typography.bodySmall, color = c.primary)
+            } else if (b.joined.isNotEmpty()) {
                 Text("✓ Dabei: " + b.joined.joinToString(", ") { who(it) }, style = MaterialTheme.typography.bodySmall)
             }
             if (waiting.isNotEmpty()) {
@@ -193,23 +259,14 @@ private fun BlendCard(
                                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                         Text(s.title, style = MaterialTheme.typography.bodyMedium)
                                         Text(s.artist, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                                        Text(
+                                            "Bei: " + s.who.joinToString(", ") { who(it) },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = c.tertiary,
+                                        )
                                     }
                                 }
                             }
-                        }
-                    }
-                }
-                // Knöpfe untereinander: nichts wird gequetscht (vorher brach „Löschen“ Buchstabe für Buchstabe um)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (iJoined) OutlinedButton(onClick = onPick, modifier = Modifier.fillMaxWidth()) { Text("Meine Auswahl ändern") }
-                    if (canEdit) {
-                        OutlinedButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Name / Genauigkeit ändern")
-                        }
-                    }
-                    if (b.starterId == (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) || me.pub in band.admins) {
-                        TextButton(onClick = { app.deleteBlend(band, b.id) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Schnittmenge löschen", color = c.error, maxLines = 1)
                         }
                     }
                 }
@@ -242,8 +299,8 @@ private fun StartBlendDialog(
                     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
                         Text(
                             "Es gibt schon: " + existing.joinToString(", ") { "„$it“" } + ". Eine bestehende " +
-                                "Schnittmenge kannst du auf ihrer Karte (Auf) bearbeiten: „Name / Genauigkeit ändern“ " +
-                                "und „Meine Auswahl ändern“ für deine Playlists. Eine neue brauchst du nur für ein " +
+                                "Schnittmenge bearbeitest du mit dem Stift auf ihrer Karte: „Name / Genauigkeit ändern“ " +
+                                "und „Meine Playlists ändern“. Eine neue brauchst du nur für ein " +
                                 "anderes Thema.",
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(12.dp),
