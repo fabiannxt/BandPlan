@@ -230,6 +230,8 @@ data class Band(
     /** Nur für mich: Farbe der Proben dieser Band im eigenen Kalender (wird nie geteilt). */
     val myColorKey: String? = null,
     val myColor: Int? = null,
+    /** Eigene Datenbank dieser Band (seit 0.18.0). null = BandPlan-Datenbank. */
+    val server: DbServer? = null,
 ) {
     val dayStart get() = info?.dayStart ?: 8
     val dayEnd get() = info?.dayEnd ?: 24
@@ -259,6 +261,8 @@ data class AppData(
     val chordVariants: Map<String, Int> = emptyMap(),
     /** Dateien, die noch vom Server gelöscht werden müssen: „Raum/Datei-ID“ → Fehlversuche */
     val pendingFileRemovals: Map<String, Int> = emptyMap(),
+    /** Raum → eigene Datenbank; bleibt nach dem Verlassen, damit das Aufräumen dort ankommt. */
+    val roomServers: Map<String, DbServer> = emptyMap(),
     /** Wann ich einen Song zuletzt geöffnet habe (für „NEU“). Nur auf diesem Handy. */
     val seenDemos: Map<String, Long> = emptyMap(),
     /** Ab wann „NEU“ zählt, für Songs, die ich noch nie geöffnet habe (beim ersten Start gesetzt). */

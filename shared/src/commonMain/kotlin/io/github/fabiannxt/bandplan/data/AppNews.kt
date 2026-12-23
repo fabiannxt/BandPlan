@@ -23,6 +23,11 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.18.0", 3, "Wer mit wem? Statistik zur Schnittmenge",
+            "Setlists → Musik-Schnittmenge aufklappen → „Statistik“: für jedes Paar die gemeinsamen Songs und Prozente.",
+            GuideTarget.SETLISTS),
+        Entry("0.18.0", 3, "Band mit eigener Datenbank",
+            "Beim Gründen „Eigene Datenbank“ wählen: Die Daten der Band liegen dann in deinem eigenen kostenlosen Supabase-Projekt."),
         Entry("0.17.8", 2, "Update-Hinweis beim Öffnen",
             "BandPlan schaut jetzt wirklich bei jedem Öffnen nach neuen Versionen und zeigt sie ganz oben auf der Startseite."),
         Entry("0.17.7", 3, "Auf Kommentare antworten",

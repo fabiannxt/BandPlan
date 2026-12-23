@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -19,15 +21,18 @@ import kotlin.concurrent.Volatile
  */
 class Sync(
     private val store: Store,
-    private val url: String,
-    private val key: String,
+    url: String,
+    key: String,
 ) {
+    /** BandPlan-Datenbank; Bands mit eigener Datenbank nutzen [Band.server]. */
+    private val main = DbServer(url, key)
+
     @Serializable
     private data class Row(val member: String, val data: String)
 
     private val json = Json { ignoreUnknownKeys = true }
     /** Wird nach jedem erfolgreichen Schreiben aufgerufen (für das Sofort-Signal). */
-    var onWritten: (bandId: String) -> Unit = {}
+    var onWritten: (band: Band) -> Unit = {}
 
 
     companion object {
@@ -41,7 +46,7 @@ class Sync(
     /** Bands, bei denen der letzte Abgleich geklappt hat. */
     val reachable: StateFlow<Set<String>> = reachableState
 
-    val configured get() = url.isNotBlank() && key.isNotBlank()
+    val configured get() = main.url.isNotBlank() && main.key.isNotBlank()
 
     /** Letzter bekannter Änderungsstempel pro Band. */
     private val stamps = HashMap<String, String>()
@@ -55,8 +60,8 @@ class Sync(
      * Schaut kurz nach, ob sich in einer Band etwas geändert hat (sehr kleine Anfrage),
      * und holt nur dann alles neu. Wird alle paar Sekunden aufgerufen, solange die App offen ist.
      */
-    fun poll() = store.data.value.bands.forEach { band ->
-        val stamp = call("bp_stamp", buildJsonObject { put("p_room", band.id) }.toString())
+    fun poll() = ordered().forEach { band ->
+        val stamp = call(band, "bp_stamp", buildJsonObject { put("p_room", band.id) }.toString())
         if (stamp == null) {
             reachableState.update { it - band.id }
         } else if (synchronized(stampLock) { stamps[band.id] } != stamp) {
@@ -65,15 +70,18 @@ class Sync(
         }
     }
 
+    /** Zuerst die BandPlan-Datenbank: Eine langsame oder pausierte eigene hält sonst alle auf. */
+    private fun ordered() = store.data.value.bands.sortedBy { it.server != null }
+
     /** Stände aller anderen holen. */
-    fun refreshAll() = store.data.value.bands.forEach(::refresh)
+    fun refreshAll() = ordered().forEach(::refresh)
 
     /** Eigenen Stand an alle Bands schicken. */
-    fun publishAll() = store.data.value.bands.forEach(::publish)
+    fun publishAll() = ordered().forEach(::publish)
 
     fun refresh(band: Band) {
         val body = buildJsonObject { put("p_room", band.id) }.toString()
-        val text = call("bp_get", body)
+        val text = call(band, "bp_get", body)
         if (text == null) {
             reachableState.update { it - band.id }
             return
@@ -151,7 +159,7 @@ class Sync(
             put("p_member", INFO_SLOT)
             put("p_data", secret)
         }.toString()
-        return (call("bp_put", body) != null).also { if (it) onWritten(band.id) }
+        return (call(band, "bp_put", body) != null).also { if (it) onWritten(band) }
     }
 
     fun publish(stale: Band) {
@@ -193,10 +201,10 @@ class Sync(
             put("p_member", me.id)
             put("p_data", secret)
         }.toString()
-        val ok = call("bp_put", body) != null
+        val ok = call(band, "bp_put", body) != null
         if (ok) synchronized(stampLock) { sent[band.id] = state.updated }
         reachableState.update { if (ok) it + band.id else it - band.id }
-        if (ok) onWritten(band.id)
+        if (ok) onWritten(band)
         lastPublishOk = ok
     }
 
@@ -211,7 +219,7 @@ class Sync(
             put("p_room", band.id)
             put("p_member", me.id)
         }.toString()
-        if (call("bp_leave", body) != null) onWritten(band.id)
+        if (call(band, "bp_leave", body) != null) onWritten(band)
         reachableState.update { it - band.id }
     }
 
@@ -220,14 +228,93 @@ class Sync(
         private set
 
     /** Antworttext oder null bei Fehler. */
-    private fun call(function: String, body: String): String? {
-        if (!configured) {
+    private fun call(band: Band, function: String, body: String): String? {
+        val text = call(band.server ?: main, function, body)
+        if (text == null && band.server != null) {
+            lastProblem = "Eigene Datenbank von „${band.title}“: ${lastProblem.orEmpty()} Kostenlose Supabase-" +
+                "Projekte pausieren nach einer Woche ohne Nutzung – dann muss sie jemand im Supabase-Dashboard wieder starten."
+        }
+        return text
+    }
+
+    /** HTTP-Code (0 = keine Antwort) und Text. */
+    private class Answer(val code: Int, val text: String)
+
+    /** Anfrage ohne Band, für Freischaltung und Verbindungstest. Fehler bei der Verbindung → code 0. */
+    private fun ask(server: DbServer, function: String, body: String = "{}"): Answer = try {
+        val r = Net.request(
+            "POST", "${server.url}/rest/v1/rpc/$function", supabaseHeaders(server.key),
+            body.encodeToByteArray(), "application/json",
+        )
+        Answer(r.code, r.text())
+    } catch (e: NetException) {
+        Answer(0, "")
+    }
+
+    /**
+     * Gründungscode über eine bestehende Band holen (abgesprochen 23.12.2026).
+     * null = diese Band darf keine Codes erstellen oder keine Verbindung.
+     */
+    fun foundingCode(band: Band): String? {
+        if (band.server != null) return null
+        val a = ask(main, "bp_code", buildJsonObject { put("p_room", band.id) }.toString())
+        if (a.code !in 200..299) return null
+        return runCatching { json.decodeFromString(String.serializer().nullable, a.text) }.getOrNull()
+    }
+
+    /**
+     * Neue Band auf der BandPlan-Datenbank freischalten. Ohne [code] holt die App ihn selbst über
+     * eine eigene bestehende Band (nur, wer dort Gründer ist).
+     */
+    fun openRoom(roomId: String, code: String?): OpenResult {
+        if (!configured) return OpenResult.OK
+        val myPub = store.data.value.profile?.pub
+        val use = code?.takeIf { it.isNotBlank() }
+            ?: store.data.value.bands.filter { it.server == null && it.founderKey == myPub }.firstNotNullOfOrNull(::foundingCode)
+        val a = ask(main, "bp_open", buildJsonObject { put("p_room", roomId); put("p_code", use.orEmpty()) }.toString())
+        return when {
+            a.code !in 200..299 -> OpenResult.FAILED
+            a.text.trim() == "true" -> OpenResult.OK
+            code.isNullOrBlank() -> OpenResult.NEEDS_CODE
+            else -> OpenResult.WRONG_CODE
+        }
+    }
+
+    /** Eigene Datenbank prüfen: null = alles in Ordnung, sonst was zu tun ist. */
+    fun checkServer(server: DbServer): String? {
+        if (server.url == main.url) return "Das ist die BandPlan-Datenbank, keine eigene."
+        val v = ask(server, "bp_version")
+        when {
+            v.code == 0 -> return "Keine Verbindung. Stimmt die Adresse, und ist das Projekt gestartet?"
+            v.code == 401 || v.code == 403 -> return "Der Schlüssel passt nicht zu diesem Projekt."
+            v.code == 404 -> return "Die Datenbank ist noch nicht eingerichtet. Bitte Schritt 2 ausführen und kurz warten."
+            v.code !in 200..299 -> return "Die Datenbank antwortet mit Fehler ${v.code}. Läuft das Projekt?"
+            (v.text.trim().toIntOrNull() ?: 0) < OwnServer.VERSION ->
+                return "Die Einrichtung ist veraltet. Bitte das Skript aus Schritt 2 noch einmal ausführen."
+        }
+        // Einmal speichern und wieder löschen, mit zufälliger Kennung und ohne echte Daten
+        val room = Crypto.roomId(Crypto.newKey())
+        fun body(data: Boolean) = buildJsonObject {
+            put("p_room", room)
+            put("p_member", "test")
+            if (data) put("p_data", "x")
+        }.toString()
+        if (ask(server, "bp_put", body(true)).code !in 200..299) return "Speichern klappt nicht. Bitte das Skript aus Schritt 2 noch einmal ausführen."
+        ask(server, "bp_leave", body(false))
+        val files = FileStore(server.url, server.key, "")
+        val file = files.probe(room) ?: return "Dateien lassen sich nicht speichern. Bitte das Skript aus Schritt 2 noch einmal ausführen."
+        if (!files.remove(room, file)) return "Dateien lassen sich nicht löschen. Bitte das Skript aus Schritt 2 noch einmal ausführen."
+        return null
+    }
+
+    private fun call(server: DbServer, function: String, body: String): String? {
+        if (server.url.isBlank() || server.key.isBlank()) {
             lastProblem = "In dieser Version ist kein Server eingerichtet."
             return null
         }
         val r = try {
             Net.request(
-                "POST", "$url/rest/v1/rpc/$function", supabaseHeaders(key),
+                "POST", "${server.url}/rest/v1/rpc/$function", supabaseHeaders(server.key),
                 body.encodeToByteArray(), "application/json",
             )
         } catch (e: NetException) {

@@ -270,8 +270,65 @@ private fun BlendCard(
                         }
                     }
                 }
+                if (b.joined.size > 1) BlendStats(b, who = who)
             }
         }
+    }
+}
+
+/** Wer stimmt mit wem wie stark überein? Alle Paare, die ihre Playlists gewählt haben. */
+@Composable
+internal fun BlendStats(b: BlendView, startOpen: Boolean = false, who: (String) -> String) {
+    val c = MaterialTheme.colorScheme
+    var open by rememberFold("blend.stats.${b.id}", startOpen)
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = !open }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Statistik: Wer mit wem?", fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Icon(
+            if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+            contentDescription = if (open) "Statistik zuklappen" else "Statistik aufklappen",
+        )
+    }
+    if (!open) return
+    if (b.loading.isNotEmpty()) {
+        Text(
+            "Songlisten werden noch geladen: " + b.loading.joinToString(", ") { who(it) },
+            style = MaterialTheme.typography.bodySmall,
+            color = c.onSurfaceVariant,
+        )
+        return
+    }
+    val pairs = remember(b) { Blends.pairs(b) }
+    pairs.forEach { p ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${who(p.a)} + ${who(p.b)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    if (p.shared == 1) "1 Song" else "${p.shared} Songs",
+                    fontWeight = FontWeight.Bold,
+                    color = if (p.shared > 0) c.primary else c.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            if (p.shared > 0) {
+                Text(
+                    "${p.percentA} der Songs von ${who(p.a)} · ${p.percentB} der Songs von ${who(p.b)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    val (unique, count) = remember(b) { Blends.mostUnique(b) }
+    if (unique.isNotEmpty()) {
+        Text(
+            "Eigenster Geschmack: ${unique.joinToString(", ") { who(it) }} " +
+                "($count ${if (count == 1) "Song" else "Songs"}, die sonst niemand hat)",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.tertiary,
+        )
     }
 }
 

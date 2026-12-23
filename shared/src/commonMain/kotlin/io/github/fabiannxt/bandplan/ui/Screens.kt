@@ -141,25 +141,6 @@ fun ProfileScreen(initial: Profile?, onBack: (() -> Unit)?, onSave: (Profile) ->
 // ───────────────────────── Band gründen / beitreten ─────────────────────────
 
 @Composable
-fun CreateBandScreen(onBack: () -> Unit, onCreate: (name: String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    Page("Neue Band", onBack) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(40) },
-            label = { Text("Name der Band") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().submitOnEnter(name.isNotBlank()) { onCreate(name.trim()) },
-        )
-        Button(
-            onClick = { onCreate(name.trim()) },
-            enabled = name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Gründen") }
-    }
-}
-
-@Composable
 fun JoinScreen(initial: String, bands: List<Band>, onBack: () -> Unit, onJoin: (Invite) -> Unit) {
     val clipboard = LocalClipboardManager.current
     var text by rememberSaveable { mutableStateOf(initial) }

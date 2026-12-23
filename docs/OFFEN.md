@@ -3,7 +3,14 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 23.12.2026 (0.17.8)
+Stand: 23.12.2026 (0.18.0)
+
+## Zuletzt umgesetzt (0.18.0)
+
+- Eigene Datenbank je Band und Gründungscode (Einzelheiten: `docs/ARCHITEKTUR.md`), `ui/CreateBandScreen.kt`.
+- Statistik der Schnittmenge: `Blends.pairs`, `Blends.mostUnique`, `BlendStats`.
+- Noch nicht mit einem echten fremden Supabase-Projekt ausprobiert (Testschritte 202–205).
+- Mögliche Erweiterung: bestehende Band auf eine andere Datenbank umziehen.
 
 ## Zuletzt umgesetzt (0.17.4)
 

@@ -15,7 +15,7 @@
          Aufnahme-Ansicht offen ist; Android fragt beim ersten Mal nach. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Für die bandeigene Supabase-Datenbank (Ende-zu-Ende-verschlüsselt), Spotify/TIDAL nach
+    <!-- Für die Supabase-Datenbank der Band (Ende-zu-Ende-verschlüsselt), Spotify/TIDAL nach
          Anmeldung und die Update-Prüfung bei api.github.com (alles mit der Besitzerin abgesprochen). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -66,6 +66,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${scheme}" android:host="beitreten" />
+                <!-- Einladung einer Band mit eigener Datenbank -->
+                <data android:scheme="${scheme}" android:host="eigene-db" />
             </intent-filter>
             <!-- Rücksprung nach der Anmeldung bei Spotify/Tidal: bandplan://auth/… -->
             <intent-filter>

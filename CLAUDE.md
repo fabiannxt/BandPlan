@@ -36,6 +36,13 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   **Geändert (16.12.2026):** Löschen ist erlaubt, damit gelöschte Aufnahmen/Songs ihren
   Platz freigeben (Regeln SELECT+DELETE nur für Pfade Raum/Datei-ID; Risiko besprochen:
   (Ex-)Mitglieder mit Bandschlüssel könnten Dateien ihres Raums löschen, nie lesen).
+  **Eigene Datenbank je Band (abgesprochen 23.12.2026):** Eine Band kann ein anderes Supabase-Projekt
+  nutzen (`Band.server`, beim Gründen gewählt, steckt in der Einladung). Erlaubt nur
+  `https://<Projekt>.supabase.co` und nur öffentliche Schlüssel (`OwnServer.of`), dieselben Funktionen und
+  dieselbe Verschlüsselung. Neue Bands auf der BandPlan-Datenbank nur mit Gründungscode
+  (`bp_rooms`, `bp_code`, `bp_open`); bestehende Bands sind dauerhaft freigeschaltet und dürfen von
+  Datenbank-Änderungen nie etwas merken. Ändert sich die Datenbank: Migration **und**
+  `supabase/eigene-datenbank/einrichten.sql` + `OwnServer.SETUP_SQL` anpassen, Fassung (`bp_version`) erhöhen.
   **Zusätzlich abgesprochen (14.12.2026):** Spotify Web API und TIDAL API
   (nur nach Anmeldung des Mitglieds, OAuth mit PKCE ohne Secret, ohne SDK)
   für Setlists ↔ Playlists. Zugangsdaten bleiben nur auf dem Handy und kommen

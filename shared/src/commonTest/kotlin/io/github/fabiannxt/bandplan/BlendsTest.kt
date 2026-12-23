@@ -40,6 +40,13 @@ class BlendsTest {
         assertEquals("s1", song1.spotifyId)
         assertEquals("t1", song1.tidalId)
         assertEquals(listOf("a", "b", "c"), song1.who)
+        // Statistik: alle Paare, die meisten gemeinsamen Songs zuerst
+        val pairs = Blends.pairs(v)
+        assertEquals(listOf("ab" to 2, "ac" to 1, "bc" to 1), pairs.map { (it.a + it.b) to it.shared })
+        assertEquals("67 %" to "100 %", pairs[0].percentA to pairs[0].percentB)
+        assertEquals(listOf("a") to 1, Blends.mostUnique(v))
+        assertEquals("unter 1 %", Blends.percent(1, 500))
+        assertEquals("0 %", Blends.percent(0, 0))
         // Automatische Setlist: Namen je Song, auch bei anderer Schreibweise des Titels
         val linked = band.copy(myBlends = band.myBlends.map { it.copy(lists = mapOf(2 to "l2")) })
         val owners = Blends.ownersOf(linked, me, "l2")!!

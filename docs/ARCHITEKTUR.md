@@ -112,6 +112,20 @@ keine reinen Java-/Android-Funktionen landen.
 - Kostenlose Projekte pausieren nach einer Woche ohne Nutzung.
   Supabase warnt vorher per E-Mail; dann im Dashboard wieder starten.
 
+## Eigene Datenbank je Band und Gründungscode (seit 0.18.0)
+
+- `Band.server` (`DbServer`: Adresse, öffentlicher Schlüssel); `null` = BandPlan-Datenbank. `Sync`, `FileStore`
+  und `RealtimeHub` wählen je Band die richtige. Bands auf der BandPlan-Datenbank werden zuerst abgeglichen.
+  `AppData.roomServers` merkt die Datenbank auch nach dem Verlassen (ausstehende Datei-Löschungen).
+- Einladung dafür: `bandplan://eigene-db?…&s=Projekt&a=Schlüssel`. Ältere Versionen erkennen sie absichtlich nicht.
+- Einrichtung: `supabase/eigene-datenbank/einrichten.sql`, in der App als `OwnServer.SETUP_SQL` (ein Test
+  vergleicht beide). `Sync.checkServer` prüft Fassung, Speichern, Hochladen und Löschen mit Zufallsdaten.
+- BandPlan-Datenbank: `bp_rooms` = freigeschaltete Räume. Bei der Umstellung kamen alle vorhandenen hinein
+  (`can_invite`). `bp_code` erstellt über so einen Raum einen Einmal-Code (nur als SHA-256 gespeichert, 7 Tage),
+  `bp_open` löst ihn ein. `bp_put` und das Hochladen verlangen einen freigeschalteten Raum.
+- Grenze: Der Server kennt keine Rollen. Den Knopf sieht nur der Gründer, technisch könnte jedes Mitglied einer
+  Band von damals einen Code holen.
+
 ## Proben
 
 - Vorschläge liegen im Stand des Vorschlagenden (`MemberState.proposals`),

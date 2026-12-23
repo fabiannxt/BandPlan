@@ -21,7 +21,11 @@ import io.github.fabiannxt.bandplan.data.TrackDef
 import io.github.fabiannxt.bandplan.data.TrackUpload
 import io.github.fabiannxt.bandplan.desktop.DesktopPlatform
 import io.github.fabiannxt.bandplan.ui.BandPlanTheme
+import io.github.fabiannxt.bandplan.ui.BlendStats
+import io.github.fabiannxt.bandplan.ui.CreateBandScreen
 import io.github.fabiannxt.bandplan.ui.DemoScreen
+import io.github.fabiannxt.bandplan.ui.Page
+import io.github.fabiannxt.bandplan.ui.BandSettingsScreen
 import io.github.fabiannxt.bandplan.ui.DemosScreen
 import io.github.fabiannxt.bandplan.ui.IdeaScreen
 import io.github.fabiannxt.bandplan.ui.IdeasScreen
@@ -122,6 +126,13 @@ class ScreensTest {
             }
             draw("setlists-$design", dark, design, 700) {
                 SetlistsScreen(app, band, Setlists.merge(band, me), { true }, {}, me) {}
+            }
+            draw("gruenden-$design", dark, design, 700) { CreateBandScreen(app, {}) { _, _, _ -> } }
+            draw("statistik-$design", dark, design, 400) {
+                Page("Statistik", {}) { BlendStats(Blends.merge(band, me).single(), startOpen = true) { it } }
+            }
+            draw("bandeinstellungen-$design", dark, design, 1400) {
+                BandSettingsScreen(app, band.copy(founderKey = "test"), "test", false, {}, { _, _, _, _, _ -> }, {})
             }
         }
     }

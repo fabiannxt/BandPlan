@@ -16,6 +16,13 @@ import kotlin.test.assertTrue
 class DesktopTest {
     private val dir = Files.createTempDirectory("bandplan-test").toFile()
 
+    /** Das Skript in der App und die geprüfte Datei im Repository müssen gleich sein. */
+    @Test
+    fun einrichtungsSkriptIstAktuell() {
+        val file = File("../supabase/eigene-datenbank/einrichten.sql").readText().replace("\r\n", "\n")
+        assertEquals(file, io.github.fabiannxt.bandplan.data.OwnServer.SETUP_SQL)
+    }
+
     @Test
     fun wavBecomesM4a() {
         val wav = File(dir, "test.wav")

@@ -67,6 +67,8 @@ data class BlendView(
     val songs: List<BlendSong>,
     /** Genauigkeit → automatisch gepflegte Setlist */
     val lists: Map<Int, String> = emptyMap(),
+    /** Personen, deren Songliste noch nicht geladen ist (Zahlen noch unvollständig) */
+    val loading: Set<String> = emptySet(),
 ) {
     /** Listen „genau c Leute“ für c = k … Anzahl Teilnehmende (nur nicht leere) */
     val levels: List<Pair<Int, List<BlendSong>>>
@@ -75,7 +77,41 @@ data class BlendView(
             .filter { it.second.isNotEmpty() }
 }
 
+/** Übereinstimmung zweier Personen: gemeinsame Songs und wie viele jede insgesamt hat. */
+data class BlendPair(val a: String, val b: String, val shared: Int, val totalA: Int, val totalB: Int) {
+    val percentA get() = Blends.percent(shared, totalA)
+    val percentB get() = Blends.percent(shared, totalB)
+}
+
 object Blends {
+    /** Alle Paare aller, die ihre Playlists gewählt haben; die meisten gemeinsamen Songs zuerst (gewünscht 23.12.2026). */
+    fun pairs(v: BlendView): List<BlendPair> {
+        val index = v.joined.withIndex().associate { (i, id) -> id to i }
+        val n = v.joined.size
+        val shared = Array(n) { IntArray(n) }
+        v.songs.forEach { s ->
+            val who = s.who.mapNotNull { index[it] }
+            who.forEach { a -> who.forEach { b -> shared[a][b]++ } }
+        }
+        return (0 until n).flatMap { a ->
+            (a + 1 until n).map { b -> BlendPair(v.joined[a], v.joined[b], shared[a][b], shared[a][a], shared[b][b]) }
+        }.sortedByDescending { it.shared }
+    }
+
+    /** Wer hat die meisten Songs, die sonst niemand hat? Bei Gleichstand mehrere; leer = keine. */
+    fun mostUnique(v: BlendView): Pair<List<String>, Int> {
+        val counts = v.songs.filter { it.count == 1 }.groupingBy { it.who.first() }.eachCount()
+        val max = counts.values.maxOrNull() ?: 0
+        return v.joined.filter { max > 0 && counts[it] == max } to max
+    }
+
+    /** „24 %“, „unter 1 %“ statt „0 %“, wenn es doch welche gibt. */
+    fun percent(part: Int, total: Int): String = when {
+        part <= 0 || total <= 0 -> "0 %"
+        part * 100L < total -> "unter 1 %"
+        else -> "${minOf(100L, (part * 200L + total) / (2L * total))} %"
+    }
+
     /** Höchstens so viele Songs je automatischer Setlist (die liegt im Bandstand der startenden Person) */
     const val AUTO_LIST_MAX = 150
 
@@ -229,6 +265,8 @@ object Blends {
                 joined = joined.map { it.first }.distinct(),
                 songs = songs,
                 lists = start.second.lists,
+                loading = joined.filter { (_, p) -> p.songs.isEmpty() && p.file != null && p.file.id !in cache.value }
+                    .map { it.first }.toSet(),
             )
         }.sortedByDescending { it.created }
     }

@@ -12,12 +12,14 @@ import kotlin.concurrent.Volatile
  *   (nur einmal laden, spart Datenvolumen).
  */
 class FileStore(
-    private val url: String,
-    private val key: String,
+    url: String,
+    key: String,
     /** App-Ordner; heruntergeladene Dateien liegen in „demos“ darunter. */
     private val cacheDir: String,
 ) {
     private val bucket = "bp-files"
+    /** BandPlan-Datenbank; Bands mit eigener Datenbank nutzen [Band.server]. */
+    private val main = DbServer(url, key)
 
     /** Grund des letzten Fehlers beim Hoch-/Herunterladen (verständlich). */
     @Volatile var lastProblem: String? = null
@@ -45,9 +47,10 @@ class FileStore(
             lastProblem = "Die Datei ist größer als 50 MB."
             return null
         }
+        val s = band.server ?: main
         val ok = try {
             val r = Net.request(
-                "POST", "$url/storage/v1/object/$bucket/${band.id}/$id", supabaseHeaders(key),
+                "POST", "${s.url}/storage/v1/object/$bucket/${band.id}/$id", supabaseHeaders(s.key),
                 secret, "application/octet-stream", long = true,
             )
             lastProblem = if (r.ok) null else problem(r.code)
@@ -66,10 +69,11 @@ class FileStore(
     fun get(band: Band, file: DemoFile): String? {
         val target = local(file.id, file.ext)
         if (LocalFiles.exists(target) && LocalFiles.length(target) > 0) return target
+        val s = band.server ?: main
         val secret = try {
             val r = Net.request(
-                "GET", "$url/storage/v1/object/public/$bucket/${band.id}/${file.id}",
-                mapOf("apikey" to key), long = true,
+                "GET", "${s.url}/storage/v1/object/public/$bucket/${band.id}/${file.id}",
+                mapOf("apikey" to s.key), long = true,
             )
             lastProblem = if (r.ok) null else problem(r.code)
             if (r.ok) r.body else null
@@ -89,16 +93,30 @@ class FileStore(
      * Datei vom Server löschen (abgesprochen am 16.12.2026: gelöschte Aufnahmen geben ihren
      * Platz frei). true = gelöscht, false = (noch) nicht – später nochmal versuchen.
      */
-    fun remove(roomId: String, fileId: String): Boolean = try {
+    fun remove(roomId: String, fileId: String, server: DbServer? = null): Boolean = try {
+        val s = server ?: main
         // „remove“-Schnittstelle (Vorgang object.delete_many – nur dafür gibt es eine Regel)
         val r = Net.request(
-            "DELETE", "$url/storage/v1/object/$bucket", supabaseHeaders(key),
+            "DELETE", "${s.url}/storage/v1/object/$bucket", supabaseHeaders(s.key),
             """{"prefixes":["$roomId/$fileId"]}""".encodeToByteArray(), "application/json",
         )
         // Antwort: Liste der gelöschten Dateien; leer = nichts gelöscht
         r.ok && r.text().contains(fileId)
     } catch (e: NetException) {
         false
+    }
+
+    /** Verbindungstest: winzige Testdatei hochladen. Gibt ihre ID zurück oder null. */
+    fun probe(roomId: String): String? {
+        val id = Crypto.randomHex()
+        return try {
+            Net.request(
+                "POST", "${main.url}/storage/v1/object/$bucket/$roomId/$id", supabaseHeaders(main.key),
+                "test".encodeToByteArray(), "application/octet-stream",
+            ).ok.let { if (it) id else null }
+        } catch (e: NetException) {
+            null
+        }
     }
 
     fun isLocal(file: DemoFile) = LocalFiles.exists(local(file.id, file.ext))

@@ -25,6 +25,9 @@ private object FakeActions : UiActions {
     override val store = io.github.fabiannxt.bandplan.data.Store("vorschau-gibt-es-nicht.json")
     override val sync = io.github.fabiannxt.bandplan.data.Sync(store, "", "")
     override fun joined(band: Band) = Unit
+    override fun openRoom(roomId: String, code: String?, done: (io.github.fabiannxt.bandplan.data.OpenResult) -> Unit) = Unit
+    override fun checkServer(server: io.github.fabiannxt.bandplan.data.DbServer, done: (String?) -> Unit) = Unit
+    override fun foundingCode(band: Band, done: (String?) -> Unit) = Unit
     override fun leave(band: Band) = Unit
     override fun publish() = Unit
     override val configured = true
@@ -286,7 +289,7 @@ private fun FirstStartPreview() = Frame { ProfileScreen(null, null) {} }
 
 @Preview(name = "9 Band gründen", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
-private fun CreatePreview() = Frame { CreateBandScreen({}) {} }
+private fun CreatePreview() = Frame { CreateBandScreen(FakeActions, {}) { _, _, _ -> } }
 
 @Preview(name = "10 Band beitreten", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable

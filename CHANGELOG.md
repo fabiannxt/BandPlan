@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.18.0 – 23.12.2026 (Android)
+
+### 23.12.2026
+- **Statistik zur Musik-Schnittmenge:** „Statistik: Wer mit wem?“ zeigt für jedes Paar, wie viele Songs beide
+  gemeinsam haben und wie viel Prozent das jeweils sind. Dabei sind alle, die ihre Playlists gewählt haben.
+  Darunter steht, wer die meisten Songs hat, die sonst niemand hat.
+- **Band mit eigener Datenbank:** Beim Gründen kannst du ein eigenes kostenloses Supabase-Projekt angeben. Die App
+  führt Schritt für Schritt durch und testet die Verbindung. Alle Daten dieser Band liegen dann dort,
+  verschlüsselt wie immer. Wer eingeladen wird, muss nichts einrichten, braucht aber mindestens diese Version.
+- **Gründungscode:** Neue Bands auf der BandPlan-Datenbank brauchen einen Code. Gründer einer bestehenden Band
+  erstellen ihn unter Einstellungen → Band → „Datenbank“. Er gilt für eine Band und 7 Tage. Wer selbst schon
+  Gründer ist, bekommt ihn automatisch.
+- **Bestehende Bands** bleiben, wie und wo sie sind. Niemand muss etwas tun.
+
 ## 0.17.8 – 23.12.2026 (Android und Windows)
 
 ### 23.12.2026

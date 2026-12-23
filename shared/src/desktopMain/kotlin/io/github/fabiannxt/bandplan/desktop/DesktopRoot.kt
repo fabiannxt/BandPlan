@@ -173,7 +173,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
             }
 
             is DPage.Join -> JoinScreen(page.text, data.bands, ::back) { inv ->
-                val band = Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, founderKey = inv.founderKey)
+                val band = Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, founderKey = inv.founderKey, server = inv.server)
                 app.store.update { it.copy(bands = it.bands + band, currentBand = band.id) }
                 app.joined(band)
                 app.liveStart()

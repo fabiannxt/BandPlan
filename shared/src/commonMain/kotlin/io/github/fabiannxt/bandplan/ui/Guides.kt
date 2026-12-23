@@ -101,8 +101,21 @@ val Guides = listOf(
             "Die anderen bekommen eine Nachricht. Die Karte oben zeigt, wer schon gewählt hat; je Genauigkeit entsteht automatisch eine Setlist.",
             "Der Stift auf der Karte ändert jederzeit deine Playlists, Name und Genauigkeit; die Listen passen sich an.",
             "In jeder Liste steht bei den Songs, wer sie hat. Tipp auf ein Cover öffnet den Song in Spotify bzw. TIDAL.",
+            "„Statistik: Wer mit wem?“ zeigt für jedes Paar, wie viele Songs ihr gemeinsam habt.",
         ),
         GuideTarget.SETLISTS,
+    ),
+    Guide(
+        "Neue Band und Datenbank", Icons2.People,
+        "Eine neue Band liegt auf der BandPlan-Datenbank (mit Gründungscode) oder auf deiner eigenen.",
+        listOf(
+            "Bands verwalten → „Gründen“ → Namen eingeben.",
+            "„BandPlan-Datenbank“: den Gründungscode eingeben, den du bekommen hast. Er gilt für eine Band und 7 Tage.",
+            "„Eigene Datenbank“: Den drei Schritten folgen (kostenloses Projekt bei Supabase), dann „Verbindung testen und gründen“.",
+            "Einladen wie immer: Die Datenbank steckt im Link, die anderen müssen nichts einrichten.",
+            "Code für jemand anderen: als Gründer Einstellungen → Band → „Datenbank“ → „Gründungscode erstellen“.",
+        ),
+        GuideTarget.SETTINGS,
     ),
     Guide(
         "Proben finden und vorschlagen", Icons2.Calendar,

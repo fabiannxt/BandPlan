@@ -271,7 +271,8 @@ fun SetlistsScreen(
                     "werden in beide Richtungen abgeglichen, solange BandPlan offen ist.\n\n" +
                     "„+“ → „Neue Musik-Schnittmenge“: Alle wählen Playlists aus Spotify oder Tidal, und BandPlan " +
                     "findet die Songs, die mehrere von euch haben. Die Karte oben zeigt, wer schon gewählt hat. " +
-                    "Ein Tipp auf ein Cover öffnet den Song in Spotify bzw. Tidal.",
+                    "Ein Tipp auf ein Cover öffnet den Song in Spotify bzw. Tidal. „Statistik“ in der Karte zeigt, wer mit " +
+                    "wem wie viele Songs gemeinsam hat.",
             )
         },
     ) {

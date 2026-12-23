@@ -1288,6 +1288,8 @@ fun BandSettingsScreen(
             }
         }
 
+        DatabaseSection(app, band, myPub)
+
         if (band.roleOf(myPub) == Role.FOUNDER) {
             SectionTitle("Gefahrenzone")
             OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {

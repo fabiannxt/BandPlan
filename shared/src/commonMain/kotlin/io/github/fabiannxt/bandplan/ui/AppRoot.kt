@@ -272,7 +272,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 },
                 openSettings = ::openSettings,
             onInvite = { band ->
-                    val link = InviteLink.create(Invite(band.title, band.key, band.founderKey))
+                    val link = InviteLink.create(Invite(band.title, band.key, band.founderKey, band.server))
                     val text = "Komm in meine Band „${band.title}“ bei BandPlan!\n\n" +
                         "Öffne BandPlan, tippe auf „Band beitreten“ " +
                         "und füge diese ganze Nachricht ein:\n\n$link"
@@ -302,14 +302,13 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 },
             )
 
-            Screen.CreateBand -> CreateBandScreen(::back) { name ->
-                val key = Crypto.newKey()
-                addBand(Band(id = Crypto.roomId(key), name = name, key = key, founderKey = me.pub))
+            Screen.CreateBand -> CreateBandScreen(app, ::back) { name, key, server ->
+                addBand(Band(id = Crypto.roomId(key), name = name, key = key, founderKey = me.pub, server = server))
             }
 
             is Screen.Join -> JoinScreen(screen.text, data.bands, ::back) { inv ->
                 addBand(
-                    Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, founderKey = inv.founderKey),
+                    Band(id = Crypto.roomId(inv.key), name = inv.name, key = inv.key, founderKey = inv.founderKey, server = inv.server),
                 )
             }
 

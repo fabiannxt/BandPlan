@@ -48,7 +48,6 @@ import io.github.fabiannxt.bandplan.data.Scope
 import io.github.fabiannxt.bandplan.data.ProposalStatus
 import io.github.fabiannxt.bandplan.data.Proposals
 import io.github.fabiannxt.bandplan.data.WrittenEvent
-import io.github.fabiannxt.bandplan.data.Realtime
 import io.github.fabiannxt.bandplan.data.Roles
 import io.github.fabiannxt.bandplan.data.Sign
 import io.github.fabiannxt.bandplan.data.Store
@@ -66,7 +65,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     private val fileWorker = Worker(2)
     private val calendar: CalendarAccess = platform.calendar
     override val isComputer: Boolean get() = config.isComputer
-    private lateinit var realtime: Realtime
+    private lateinit var realtime: io.github.fabiannxt.bandplan.data.RealtimeHub
 
     /** Hintergrund-Arbeit nacheinander (Kalender lesen, Abgleich). */
     private val worker = Worker(1)
@@ -95,11 +94,13 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                 LocalFiles.writeText(limits, io.github.fabiannxt.bandplan.data.MusicLimits.snapshot().entries.joinToString("\n") { "${it.key}=${it.value}" })
             }
         }
-        realtime = Realtime(config.supabaseUrl, config.supabaseKey) { id ->
+        realtime = io.github.fabiannxt.bandplan.data.RealtimeHub(
+            io.github.fabiannxt.bandplan.data.DbServer(config.supabaseUrl, config.supabaseKey),
+        ) { id ->
             store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
         }
-        sync.onWritten = { id ->
-            realtime.notifyChanged(id)
+        sync.onWritten = { band ->
+            realtime.notifyChanged(band)
             // Was ich selbst gerade ausgelöst habe (z. B. meine Zusage macht die Probe fest),
             // gleich als bekannt merken – gemeldet wird es nur den anderen
             worker.execute { checkNews(notify = false) }
@@ -328,7 +329,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         visible = true
         // Beim Öffnen der App: alle Playlists einmal abgleichen (der erste Durchlauf von poll())
         lastFullMusic = 0
-        realtime.start(store.data.value.bands.map { it.id })
+        realtime.start(store.data.value.bands)
     }
 
     /** App nicht mehr sichtbar: Verbindung schließen. */
@@ -750,7 +751,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     private fun removePendingFiles() {
         store.data.value.pendingFileRemovals.forEach { (entry, tries) ->
             val (room, id) = entry.split('/').takeIf { it.size == 2 } ?: return@forEach
-            val done = files.remove(room, id)
+            val done = files.remove(room, id, store.data.value.roomServers[room])
             store.update {
                 // Nach vielen Versuchen aufgeben (Datei schon weg oder Löschen nicht freigeschaltet)
                 if (done || tries >= 20) it.copy(pendingFileRemovals = it.pendingFileRemovals - entry)
@@ -1761,14 +1762,24 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     /** Nach Gründen/Beitreten: eigenen Stand schicken, Stand der anderen holen. */
     override fun joined(band: Band) = worker.execute {
+        band.server?.let { s -> store.update { it.copy(roomServers = it.roomServers + (band.id to s)) } }
         // Als Gründer gleich die gemeinsamen Einstellungen anlegen
         if (band.founderKey == store.data.value.profile?.pub) {
             sync.publishInfo(band, BandInfo(v = nowMs(), name = band.name))
         }
         sync.publish(band)
         sync.refresh(band)
-        realtime.start(store.data.value.bands.map { it.id })
+        realtime.start(store.data.value.bands)
     }
+
+    override fun openRoom(roomId: String, code: String?, done: (io.github.fabiannxt.bandplan.data.OpenResult) -> Unit) =
+        fileWorker.execute { done(sync.openRoom(roomId, code)) }
+
+    override fun checkServer(server: io.github.fabiannxt.bandplan.data.DbServer, done: (String?) -> Unit) =
+        fileWorker.execute { done(sync.checkServer(server)) }
+
+    override fun foundingCode(band: Band, done: (String?) -> Unit) =
+        fileWorker.execute { done(sync.foundingCode(band)) }
 
     override fun leave(band: Band) = worker.execute {
         sync.leave(band)

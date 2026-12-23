@@ -552,3 +552,16 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      ganz oben „Update verfügbar“, auch nach Neustart. Ohne Internet öffnen, dann mit → Hinweis kommt.
      PC: „Später“ → erst beim nächsten Start wieder; bleibt BandPlan offen, kommt der Hinweis nach
      spätestens gut einer Stunde.
+
+## Eigene Datenbank, Gründungscode, Statistik (0.18.0)
+
+202. **Bestehende Band:** nach dem Update ist alles da; Änderung auf Gerät A erscheint auf B, auch wenn B noch
+     0.17.8 hat. Aufnahme hochladen und anhören. Alter Einladungslink geht weiter.
+203. **Gründungscode:** als Gründer Einstellungen → Band → „Datenbank“ → Code erstellen, kopieren, teilen. Auf einem
+     Gerät ohne eigene Band gründen → Code wird verlangt; falscher Code → Meldung; richtiger → Band ist da; derselbe
+     Code ein zweites Mal → abgelehnt. Als Gründer selbst gründen → keine Frage nach dem Code.
+204. **Eigene Datenbank:** neues Supabase-Projekt, drei Schritte in der App. Ohne Skript → verständliche Meldung;
+     geheimer Schlüssel → abgelehnt. Gründen, zweites Gerät einladen (0.18.0): Kalender, Demo, Sofort-Abgleich gehen.
+     Gleichzeitig in der bisherigen Band sein → beide laufen. Version 0.17.8 nimmt den Link nicht an.
+205. **Statistik:** Schnittmenge aufklappen → „Statistik: Wer mit wem?“ → alle Paare derer, die gewählt haben, auch mit
+     0 Songs; verknüpfte Konten zählen als eine Person. Beide Designs, hell und dunkel.

@@ -25,6 +25,12 @@ interface UiActions {
     val sync: io.github.fabiannxt.bandplan.data.Sync
     /** Neue Band: Daten holen und eigenen Stand hochladen. */
     fun joined(band: Band)
+    /** Neue Band auf der BandPlan-Datenbank freischalten; ohne [code] holt ihn die App möglichst selbst. */
+    fun openRoom(roomId: String, code: String?, done: (io.github.fabiannxt.bandplan.data.OpenResult) -> Unit)
+    /** Eigene Datenbank prüfen: null = in Ordnung, sonst was zu tun ist. */
+    fun checkServer(server: io.github.fabiannxt.bandplan.data.DbServer, done: (String?) -> Unit)
+    /** Gründungscode für jemand anderen erstellen (null = geht mit dieser Band nicht). */
+    fun foundingCode(band: Band, done: (String?) -> Unit)
     /** Band verlassen (eigenen Stand vom Server löschen). */
     fun leave(band: Band)
     /** Eigenen Stand an alle Bands schicken. */

@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.17.8** (23.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
+Aktuelle Version: **0.18.0** (23.12.2026; Android. Windows: 0.17.8. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -135,6 +135,10 @@ Android-Releases und hängt die MSI daran. Am PC meldet die App das Update selbs
   Hinweis: GitHub schaltet geplante Abläufe ab, wenn 60 Tage lang nichts am
   Repository geändert wurde – dann unter Actions wieder einschalten.
   Grenzen: 500 MB Datenbank, 1 GB Dateien (Demos), 50 MB pro Datei.
+- **Neue Bands auf deiner Datenbank** gehen nur mit Gründungscode: Einstellungen → Band → „Datenbank“ →
+  „Gründungscode erstellen“ (eine Band, 7 Tage). Für deine eigenen neuen Bands holt ihn die App selbst.
+- **Bands mit eigener Datenbank:** Das Wachhalten gilt nur für deine Datenbank. Pausiert eine fremde, muss deren
+  Besitzer sie im Supabase-Dashboard wieder starten.
 - **Spotify (Development Mode, kostenlos):** Das Spotify-Konto der Besitzerin
   braucht Premium. Höchstens 5 Personen; jede, die Spotify verbinden will, im
   Spotify-Entwicklerbereich unter **User Management** mit Namen und
