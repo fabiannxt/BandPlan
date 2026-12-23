@@ -128,7 +128,7 @@ class ScreensTest {
                 SetlistsScreen(app, band, Setlists.merge(band, me), { true }, {}, me) {}
             }
             draw("gruenden-$design", dark, design, 700) { CreateBandScreen(app, {}) { _, _, _ -> } }
-            draw("statistik-$design", dark, design, 400) {
+            draw("statistik-$design", dark, design, 600) {
                 Page("Statistik", {}) { BlendStats(Blends.merge(band, me).single(), startOpen = true) { it } }
             }
             draw("bandeinstellungen-$design", dark, design, 1400) {

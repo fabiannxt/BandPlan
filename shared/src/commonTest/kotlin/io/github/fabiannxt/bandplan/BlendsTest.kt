@@ -45,6 +45,9 @@ class BlendsTest {
         assertEquals(listOf("ab" to 2, "ac" to 1, "bc" to 1), pairs.map { (it.a + it.b) to it.shared })
         assertEquals("67 %" to "100 %", pairs[0].percentA to pairs[0].percentB)
         assertEquals(listOf("a") to 1, Blends.mostUnique(v))
+        assertEquals(listOf(3 to 1, 2 to 1), Blends.perLevel(v))
+        // Niemand teilt etwas zu dritt: die Stufe steht trotzdem da, mit 0
+        assertEquals(listOf(3 to 0, 2 to 1), Blends.perLevel(v.copy(songs = v.songs.filter { it.count < 3 })))
         assertEquals("unter 1 %", Blends.percent(1, 500))
         assertEquals("0 %", Blends.percent(0, 0))
         // Automatische Setlist: Namen je Song, auch bei anderer Schreibweise des Titels

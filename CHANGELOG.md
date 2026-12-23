@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.18.2 – noch nicht veröffentlicht
+
+### 23.12.2026
+- **Loops beginnen sofort in voller Lautstärke:** Bisher waren bei M4A und MP3 die ersten Hundertstelsekunden
+  nach jedem Sprung zu leise oder stumm, und der Loop wiederholte genau das. Behoben am Handy und am PC.
+- **Statistik zur Schnittmenge erweitert:** Unter „Statistik“ steht jetzt auch, wie viele Songs genau 2, 3, 4 …
+  von euch haben, auch wenn es 0 sind. Gibt es zu einer Genauigkeit keine Setlist, steht der Grund dabei.
+- Die automatischen Setlists einer Schnittmenge ändern sich erst, wenn die Songlisten von allen geladen sind.
+
 ## 0.18.1 – 23.12.2026 (Android)
 
 ### 23.12.2026

@@ -98,6 +98,12 @@ object Blends {
         }.sortedByDescending { it.shared }
     }
 
+    /** Songs je Genauigkeit: „genau n Leute“ für alle Teilnehmenden bis 2, auch mit 0 Songs (gewünscht 23.12.2026). */
+    fun perLevel(v: BlendView): List<Pair<Int, Int>> {
+        val counts = v.songs.groupingBy { it.count }.eachCount()
+        return (v.joined.size downTo 2).map { it to (counts[it] ?: 0) }
+    }
+
     /** Wer hat die meisten Songs, die sonst niemand hat? Bei Gleichstand mehrere; leer = keine. */
     fun mostUnique(v: BlendView): Pair<List<String>, Int> {
         val counts = v.songs.filter { it.count == 1 }.groupingBy { it.who.first() }.eachCount()

@@ -23,6 +23,9 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.18.2", 2, "Songs je Genauigkeit",
+            "Setlists → Musik-Schnittmenge aufklappen → „Statistik“: zeigt, wie viele Songs genau 2, 3, 4 … von euch haben.",
+            GuideTarget.SETLISTS),
         Entry("0.18.0", 3, "Wer mit wem? Statistik zur Schnittmenge",
             "Setlists → Musik-Schnittmenge aufklappen → „Statistik“: für jedes Paar die gemeinsamen Songs und Prozente.",
             GuideTarget.SETLISTS),

@@ -21,6 +21,9 @@ object DesktopAudio {
     const val RATE = 44_100
     const val CHANNELS = 2
 
+    /** Vorlauf beim Springen, siehe [decoder] */
+    private const val PREROLL_MS = 200L
+
     /** Pfad zum Programm (beim ersten Mal von JavaCPP aus der App entpackt). */
     private val program: String? by lazy {
         runCatching { org.bytedeco.javacpp.Loader.load(org.bytedeco.ffmpeg.ffmpeg::class.java) }
@@ -76,13 +79,21 @@ object DesktopAudio {
         return code == 0 && File(output).length() > 0
     }
 
-    /** Läuft im Hintergrund: Rohdaten (16 Bit, Stereo, 44,1 kHz) ab Stelle [fromMs] auf stdout. */
+    /**
+     * Läuft im Hintergrund: Rohdaten (16 Bit, Stereo, 44,1 kHz) ab Stelle [fromMs] auf stdout.
+     * AAC und MP3 blenden nach einem Sprung kurz ein (das vorige Stück fehlt). Deshalb beginnt FFmpeg
+     * [PREROLL_MS] früher (erstes -ss) und verwirft den Vorlauf nach dem Entschlüsseln (zweites -ss).
+     */
     fun decoder(path: String, fromMs: Long): Process? {
         val exe = program ?: return null
         val args = buildList {
             addAll(listOf(exe, "-hide_banner", "-nostdin", "-loglevel", "error"))
-            if (fromMs > 0) addAll(listOf("-ss", "%.3f".format(java.util.Locale.ROOT, fromMs / 1000.0)))
-            addAll(listOf("-i", path, "-vn", "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "$CHANNELS", "-ar", "$RATE", "-"))
+            fun seconds(ms: Long) = "%.3f".format(java.util.Locale.ROOT, ms / 1000.0)
+            val preroll = fromMs.coerceIn(0, PREROLL_MS)
+            if (fromMs > preroll) addAll(listOf("-ss", seconds(fromMs - preroll)))
+            addAll(listOf("-i", path))
+            if (preroll > 0) addAll(listOf("-ss", seconds(preroll)))
+            addAll(listOf("-vn", "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "$CHANNELS", "-ar", "$RATE", "-"))
         }
         return runCatching {
             ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD).start()

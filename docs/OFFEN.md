@@ -3,7 +3,14 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 23.12.2026 (0.18.0)
+Stand: 23.12.2026 (0.18.2 in Arbeit)
+
+## Zuletzt umgesetzt (0.18.2, noch kein Release)
+
+- Leiser Loop-Anfang: AAC/MP3 brauchen nach einem Sprung Vorlauf (0,2 s, wird verworfen):
+  `DesktopAudio.decoder`, `AndroidPcmSource` (schneidet auch `encoder-delay`/`-padding` selbst weg).
+  Windows per Test geprüft, **am Handy noch von der Besitzerin zu prüfen** (Testschritt 206).
+- `Blends.perLevel` in der Statistik; `maintainBlends` wartet, bis alle Songlisten geladen sind.
 
 ## Zuletzt umgesetzt (0.18.0 / 0.18.1)
 

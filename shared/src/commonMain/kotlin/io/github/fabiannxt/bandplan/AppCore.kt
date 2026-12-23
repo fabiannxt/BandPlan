@@ -1237,6 +1237,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                         setl = Setlists.rename(setl, listId, wantTitle, now)
                         changed = true
                     }
+                    // Fehlt noch eine Songliste, wären die Zahlen falsch: Songs erst anfassen, wenn alle da sind
+                    if (v.loading.isNotEmpty()) continue
                     if (listId == null) {
                         if (songs.isEmpty()) continue
                         listId = newId()

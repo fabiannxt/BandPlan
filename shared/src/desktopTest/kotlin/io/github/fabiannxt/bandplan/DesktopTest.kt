@@ -58,6 +58,28 @@ class DesktopTest {
         assertTrue(bytes in 170_000..182_000, "$bytes Byte")
     }
 
+    /** Nach einem Sprung ist der Ton sofort voll da – sonst beginnt jeder Loop leise. */
+    @Test
+    fun jumpStartsAtFullLevel() {
+        val wav = File(dir, "sprung.wav")
+        writeSineWav(wav, seconds = 3)
+        val m4a = File(dir, "sprung.m4a")
+        assertTrue(DesktopAudio.toM4a(wav.path, m4a.path))
+        fun samples(fromMs: Long): List<Int> {
+            val p = DesktopAudio.decoder(m4a.path, fromMs)!!
+            val b = p.inputStream.readBytes()
+            p.waitFor()
+            return (0 until b.size / 4).map { ((b[it * 4 + 1].toInt() shl 8) or (b[it * 4].toInt() and 0xff)).toShort().toInt() }
+        }
+        val all = samples(0)
+        for (ms in listOf(100L, 1_000L, 1_370L)) {
+            val part = samples(ms)
+            val at = (ms * 441 / 10).toInt()
+            val diff = (0 until 3_000).maxOf { kotlin.math.abs(part[it] - all[at + it]) }
+            assertTrue(diff < 50, "Ab $ms ms weicht der Anfang um $diff ab")
+        }
+    }
+
     @Test
     fun notAudio() {
         val txt = File(dir, "kein-ton.wav").apply { writeText("Hallo") }

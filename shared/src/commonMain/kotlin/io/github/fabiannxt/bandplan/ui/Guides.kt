@@ -101,7 +101,7 @@ val Guides = listOf(
             "Die anderen bekommen eine Nachricht. Die Karte oben zeigt, wer schon gewählt hat; je Genauigkeit entsteht automatisch eine Setlist.",
             "Der Stift auf der Karte ändert jederzeit deine Playlists, Name und Genauigkeit; die Listen passen sich an.",
             "In jeder Liste steht bei den Songs, wer sie hat. Tipp auf ein Cover öffnet den Song in Spotify bzw. TIDAL.",
-            "„Statistik: Wer mit wem?“ zeigt für jedes Paar, wie viele Songs ihr gemeinsam habt.",
+            "„Statistik“ zeigt, wie viele Songs es bei welcher Genauigkeit gibt (auch 0), und für jedes Paar die gemeinsamen Songs.",
         ),
         GuideTarget.SETLISTS,
     ),

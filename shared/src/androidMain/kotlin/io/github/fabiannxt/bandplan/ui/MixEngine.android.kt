@@ -80,8 +80,10 @@ private class AndroidPcmSink : PcmSink {
 
 /**
  * Eine Spur: MediaExtractor + MediaCodec, nach Bedarf entschlüsselt (wenig Speicher).
- * Springen ist auf den Frame genau: alles vor der Zielstelle wird verworfen (nach Zeitstempel –
- * so fällt auch die Einschwing-Stille von AAC weg, wenn die Datei sie angibt).
+ * Springen ist auf den Frame genau: Gelesen wird ab [PREROLL_US] vor der Zielstelle, der Vorlauf
+ * wird verworfen – AAC und MP3 blenden nach einem Sprung sonst kurz ein (leiser Loop-Anfang).
+ * Die Einschwing-Stille am Anfang und Ende ([delay], [padding], wenn die Datei sie angibt) schneiden
+ * wir selbst weg: Android macht das nur beim Abspielen ab Anfang, nicht nach einem Sprung.
  */
 private class AndroidPcmSource private constructor(
     private val extractor: MediaExtractor,
@@ -89,6 +91,11 @@ private class AndroidPcmSource private constructor(
     override val lengthMs: Long,
     inRate: Int,
     inChannels: Int,
+    /** Frames Einschwing-Stille am Anfang bzw. Auffüllung am Ende */
+    private val delay: Int,
+    private val padding: Int,
+    /** Zeitstempel des ersten Stücks der Datei */
+    private val firstUs: Long,
 ) : PcmSource {
     private val info = MediaCodec.BufferInfo()
     private val queue = PcmQueue()
@@ -97,16 +104,20 @@ private class AndroidPcmSource private constructor(
     private var resampler = PcmResampler(rate, channels)
     private var inputDone = false
     private var outputDone = false
-    /** Ausgabe vor dieser Stelle (µs) wird verworfen */
-    private var skipUntilUs = 0L
+    /** Zielstelle des letzten Sprungs */
+    private var targetMs = 0L
+    /** So viele Frames noch verwerfen; −1 = steht erst beim ersten Stück nach dem Sprung fest */
+    private var skip = -1L
     private var shorts = ShortArray(0)
 
     override fun read(buf: ShortArray, frames: Int): Int {
         var idle = 0
-        while (queue.frames < frames && !outputDone && idle < 200) {
+        // Die Auffüllung am Ende bleibt immer in der Warteschlange und wird nie ausgegeben
+        val keep = (padding.toLong() * MIX_RATE / rate).toInt()
+        while (queue.frames < frames + keep && !outputDone && idle < 200) {
             if (pump()) idle = 0 else idle++
         }
-        return queue.take(buf, frames)
+        return queue.take(buf, minOf(frames, maxOf(0, queue.frames - keep)))
     }
 
     /** Einmal füttern und abholen. true = es ist etwas passiert. */
@@ -145,8 +156,14 @@ private class AndroidPcmSource private constructor(
         val ch = channels.coerceAtLeast(1)
         var frames = count / ch
         var from = 0
-        if (info.presentationTimeUs < skipUntilUs) {
-            from = ((skipUntilUs - info.presentationTimeUs) * rate / 1_000_000L).toInt().coerceAtMost(frames)
+        if (frames > 0) {
+            // Nur das erste Stück nach dem Sprung nach Zeitstempel einordnen, danach Frames zählen
+            if (skip < 0) {
+                val at = ((info.presentationTimeUs - firstUs) * rate + 500_000L) / 1_000_000L
+                skip = maxOf(0L, targetMs * rate / 1000 + delay - at)
+            }
+            from = minOf(skip, frames.toLong()).toInt()
+            skip -= from
         }
         if (from > 0) {
             shorts.copyInto(shorts, 0, from * ch, frames * ch)
@@ -159,14 +176,15 @@ private class AndroidPcmSource private constructor(
     }
 
     override fun seek(ms: Long) {
-        val us = ms * 1000
-        extractor.seekTo(us, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        val us = firstUs + ms * 1000 + delay * 1_000_000L / rate - PREROLL_US
+        extractor.seekTo(maxOf(0L, firstUs, us), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         codec.flush()
         queue.clear()
         resampler.reset()
         inputDone = false
         outputDone = false
-        skipUntilUs = us
+        targetMs = ms
+        skip = -1
     }
 
     override fun close() {
@@ -176,6 +194,11 @@ private class AndroidPcmSource private constructor(
     }
 
     companion object {
+        /** 0,2 s – reicht für AAC und MP3 */
+        private const val PREROLL_US = 200_000L
+        private const val DELAY = "encoder-delay"
+        private const val PADDING = "encoder-padding"
+
         fun open(path: String): AndroidPcmSource? {
             val ex = MediaExtractor()
             return try {
@@ -185,6 +208,13 @@ private class AndroidPcmSource private constructor(
                 }
                 ex.selectTrack(track)
                 val format = ex.getTrackFormat(track)
+                fun frames(key: String) = if (format.containsKey(key)) maxOf(0, format.getInteger(key)) else 0
+                val delay = frames(DELAY)
+                val padding = frames(PADDING)
+                // Android soll nichts abschneiden, das machen wir selbst
+                if (format.containsKey(DELAY)) format.setInteger(DELAY, 0)
+                if (format.containsKey(PADDING)) format.setInteger(PADDING, 0)
+                val firstUs = ex.sampleTime.let { if (it == -1L) 0L else it }
                 val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
                 codec.configure(format, null, null, 0)
                 codec.start()
@@ -193,6 +223,7 @@ private class AndroidPcmSource private constructor(
                     ex, codec, length,
                     format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
                     format.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
+                    delay, padding, firstUs,
                 )
             } catch (e: Exception) {
                 ex.release()

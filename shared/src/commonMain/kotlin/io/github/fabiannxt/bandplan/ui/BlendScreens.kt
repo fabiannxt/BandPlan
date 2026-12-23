@@ -276,7 +276,7 @@ private fun BlendCard(
     }
 }
 
-/** Wer stimmt mit wem wie stark überein? Alle Paare, die ihre Playlists gewählt haben. */
+/** Wie viele Songs je Genauigkeit, und wer stimmt mit wem wie stark überein? */
 @Composable
 internal fun BlendStats(b: BlendView, startOpen: Boolean = false, who: (String) -> String) {
     val c = MaterialTheme.colorScheme
@@ -285,7 +285,7 @@ internal fun BlendStats(b: BlendView, startOpen: Boolean = false, who: (String) 
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = !open }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Statistik: Wer mit wem?", fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Text("Statistik", fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         Icon(
             if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
             contentDescription = if (open) "Statistik zuklappen" else "Statistik aufklappen",
@@ -300,6 +300,36 @@ internal fun BlendStats(b: BlendView, startOpen: Boolean = false, who: (String) 
         )
         return
     }
+    Text("Songs je Genauigkeit", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
+    val perLevel = remember(b) { Blends.perLevel(b) }
+    perLevel.forEach { (level, songs) ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Genau $level Leute", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    if (songs == 1) "1 Song" else "$songs Songs",
+                    fontWeight = FontWeight.Bold,
+                    color = if (songs > 0) c.primary else c.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            // Warum gibt es (k)eine Setlist dazu?
+            val note = when {
+                level < b.k -> "Keine Setlist, weil „ab ${b.k} Leuten“ eingestellt ist"
+                songs == 0 -> "Keine gemeinsamen Songs, deshalb keine Songs für eine Setlist"
+                b.lists[level] == null -> "Setlist entsteht, sobald ${who(b.starterId)} BandPlan öffnet"
+                songs > Blends.AUTO_LIST_MAX -> "In der Setlist stehen die ersten ${Blends.AUTO_LIST_MAX}"
+                else -> null
+            }
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+        }
+    }
+    Text(
+        "Wer mit wem?",
+        style = MaterialTheme.typography.labelLarge,
+        color = c.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
     val pairs = remember(b) { Blends.pairs(b) }
     pairs.forEach { p ->
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {

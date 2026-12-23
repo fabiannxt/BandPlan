@@ -565,3 +565,11 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      Gleichzeitig in der bisherigen Band sein → beide laufen. Version 0.17.8 nimmt den Link nicht an.
 205. **Statistik:** Schnittmenge aufklappen → „Statistik: Wer mit wem?“ → alle Paare derer, die gewählt haben, auch mit
      0 Songs; verknüpfte Konten zählen als eine Person. Beide Designs, hell und dunkel.
+
+## Loop-Anfang, Songs je Genauigkeit (0.18.2)
+
+206. **Loop-Anfang:** M4A- und MP3-Aufnahme mit deutlichem Schlag → Loop genau auf den Schlag setzen → er ist bei jedem
+     Durchlauf gleich laut, auch gleich nach −/+; 1 s nach dem Anfang kein Aussetzer. Ebenso im Mischpult mit
+     mehreren Spuren und bei „Loop“ über den ganzen Song. Handy und PC.
+207. **Songs je Genauigkeit:** Schnittmenge → „Statistik“ → „Genau 4 Leute“ … „Genau 2 Leute“ mit Anzahl, auch 0; die
+     Zahlen passen zu den Listen darüber, bei fehlender Setlist steht der Grund. Beide Designs, hell und dunkel.
