@@ -5,12 +5,15 @@ Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
 Stand: 23.12.2026 (0.18.0)
 
-## Zuletzt umgesetzt (0.18.0)
+## Zuletzt umgesetzt (0.18.0 / 0.18.1)
 
-- Eigene Datenbank je Band und Gründungscode (Einzelheiten: `docs/ARCHITEKTUR.md`), `ui/CreateBandScreen.kt`.
+- Gründungscode für neue Bands auf der BandPlan-Datenbank (`bp_rooms`, `bp_code`, `bp_open`), bestehende Bands
+  dauerhaft freigeschaltet. Bleibt aktiv.
 - Statistik der Schnittmenge: `Blends.pairs`, `Blends.mostUnique`, `BlendStats`.
-- Noch nicht mit einem echten fremden Supabase-Projekt ausprobiert (Testschritte 202–205).
-- Mögliche Erweiterung: bestehende Band auf eine andere Datenbank umziehen.
+- Eigene Datenbank je Band: vollständig gebaut (`OwnServer`, `Band.server`, `RealtimeHub`, Einrichtungs-Skript),
+  **Auswahl in der Oberfläche aber seit 0.18.1 ausgeblendet** (`OWN_DB_UI = false` in `ui/CreateBandScreen.kt`).
+  Wiedereinschalten = Schalter umlegen. Vorher mit einem echten fremden Supabase-Projekt ausprobieren
+  (Testschritte 204). Mögliche Erweiterung: bestehende Band auf eine andere Datenbank umziehen.
 
 ## Zuletzt umgesetzt (0.17.4)
 

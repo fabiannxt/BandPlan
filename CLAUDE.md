@@ -39,7 +39,9 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   **Eigene Datenbank je Band (abgesprochen 23.12.2026):** Eine Band kann ein anderes Supabase-Projekt
   nutzen (`Band.server`, beim Gründen gewählt, steckt in der Einladung). Erlaubt nur
   `https://<Projekt>.supabase.co` und nur öffentliche Schlüssel (`OwnServer.of`), dieselben Funktionen und
-  dieselbe Verschlüsselung. Neue Bands auf der BandPlan-Datenbank nur mit Gründungscode
+  dieselbe Verschlüsselung. **Auswahl beim Gründen vorerst ausgeblendet (23.12.2026, gewünscht):**
+  `OWN_DB_UI = false` in `ui/CreateBandScreen.kt`; der Code bleibt vollständig, zum Wiedereinschalten nur den
+  Schalter umlegen. Neue Bands auf der BandPlan-Datenbank nur mit Gründungscode
   (`bp_rooms`, `bp_code`, `bp_open`); bestehende Bands sind dauerhaft freigeschaltet und dürfen von
   Datenbank-Änderungen nie etwas merken. Ändert sich die Datenbank: Migration **und**
   `supabase/eigene-datenbank/einrichten.sql` + `OwnServer.SETUP_SQL` anpassen, Fassung (`bp_version`) erhöhen.

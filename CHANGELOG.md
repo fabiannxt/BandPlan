@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.18.1 – 23.12.2026 (Android)
+
+### 23.12.2026
+- **Eigene Datenbank vorerst wieder ausgeblendet:** Beim Gründen gibt es vorläufig nur die BandPlan-Datenbank.
+  Die Auswahl „Eigene Datenbank“ kommt später wieder; an bestehenden Bands ändert sich nichts.
+
 ## 0.18.0 – 23.12.2026 (Android)
 
 ### 23.12.2026

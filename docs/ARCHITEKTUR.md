@@ -118,6 +118,8 @@ keine reinen Java-/Android-Funktionen landen.
   und `RealtimeHub` wählen je Band die richtige. Bands auf der BandPlan-Datenbank werden zuerst abgeglichen.
   `AppData.roomServers` merkt die Datenbank auch nach dem Verlassen (ausstehende Datei-Löschungen).
 - Einladung dafür: `bandplan://eigene-db?…&s=Projekt&a=Schlüssel`. Ältere Versionen erkennen sie absichtlich nicht.
+  **Auswahl beim Gründen ist seit 0.18.1 ausgeblendet** (`OWN_DB_UI = false`); der ganze Unterbau bleibt und wird
+  weiter getestet, nur der Weg, eine eigene Datenbank einzutragen, fehlt in der Oberfläche.
 - Einrichtung: `supabase/eigene-datenbank/einrichten.sql`, in der App als `OwnServer.SETUP_SQL` (ein Test
   vergleicht beide). `Sync.checkServer` prüft Fassung, Speichern, Hochladen und Löschen mit Zufallsdaten.
 - BandPlan-Datenbank: `bp_rooms` = freigeschaltete Räume. Bei der Umstellung kamen alle vorhandenen hinein

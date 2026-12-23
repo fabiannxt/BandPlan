@@ -35,7 +35,14 @@ import io.github.fabiannxt.bandplan.data.OpenResult
 import io.github.fabiannxt.bandplan.data.OwnServer
 import io.github.fabiannxt.bandplan.data.Role
 
-/** Band gründen: auf der BandPlan-Datenbank (mit Code) oder auf einer eigenen (seit 0.18.0). */
+/**
+ * Band gründen: auf der BandPlan-Datenbank (mit Code) oder auf einer eigenen (seit 0.18.0).
+ *
+ * Die Auswahl „Eigene Datenbank“ ist vorerst ausgeblendet ([OWN_DB_UI] = false, 23.12.2026,
+ * gewünscht). Der ganze Code dahinter bleibt stehen; zum Wiedereinschalten genügt der Schalter.
+ */
+private const val OWN_DB_UI = false
+
 @Composable
 fun CreateBandScreen(app: UiActions, onBack: () -> Unit, onCreate: (name: String, key: String, server: DbServer?) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -84,10 +91,11 @@ fun CreateBandScreen(app: UiActions, onBack: () -> Unit, onCreate: (name: String
         actions = {
             InfoButton(
                 "Wo liegen die Daten?",
-                "Jede Band braucht eine Datenbank für den Abgleich. Alles darin ist verschlüsselt, lesen kann es nur " +
-                    "deine Band.\n\nBandPlan-Datenbank: Der Platz ist begrenzt, deshalb brauchst du einen Gründungscode. " +
-                    "Er gilt für eine Band und 7 Tage.\n\nEigene Datenbank: ein kostenloses Projekt bei Supabase, nur für " +
-                    "deine Band. Die anderen merken davon nichts, die Angaben stecken in der Einladung.",
+                "Die Band wird über die BandPlan-Datenbank abgeglichen. Alles darin ist verschlüsselt, lesen kann es " +
+                    "nur deine Band.\n\nDamit der Platz reicht, brauchst du zum Gründen einen Gründungscode. Er gilt " +
+                    "für eine Band und 7 Tage." +
+                    if (OWN_DB_UI) "\n\nEigene Datenbank: ein kostenloses Projekt bei Supabase, nur für deine Band. " +
+                        "Die anderen merken davon nichts, die Angaben stecken in der Einladung." else "",
             )
         },
     ) {
@@ -99,14 +107,16 @@ fun CreateBandScreen(app: UiActions, onBack: () -> Unit, onCreate: (name: String
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().submitOnEnter(canCreate) { create() },
         )
-        Text("Wo sollen die Daten liegen?", style = MaterialTheme.typography.labelLarge)
-        Choice("BandPlan-Datenbank", "Nichts einzurichten, aber nur mit Gründungscode", !own, !busy) { own = false; problem = null }
-        Choice("Eigene Datenbank", "Kostenlos bei Supabase, einmal etwa 10 Minuten einrichten", own, !busy) { own = true; problem = null }
+        if (OWN_DB_UI) {
+            Text("Wo sollen die Daten liegen?", style = MaterialTheme.typography.labelLarge)
+            Choice("BandPlan-Datenbank", "Nichts einzurichten, aber nur mit Gründungscode", !own, !busy) { own = false; problem = null }
+            Choice("Eigene Datenbank", "Kostenlos bei Supabase, einmal etwa 10 Minuten einrichten", own, !busy) { own = true; problem = null }
+        }
 
         if (!own && askCode) {
             Text(
-                "Für diese Datenbank brauchst du einen Gründungscode. Frag die Person, von der du BandPlan hast. " +
-                    "Ohne Code geht es mit einer eigenen Datenbank.",
+                "Zum Gründen brauchst du einen Gründungscode. Frag die Person, von der du BandPlan hast – als " +
+                    "Gründer erstellt sie ihn unter Einstellungen → Band → „Datenbank“.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedTextField(

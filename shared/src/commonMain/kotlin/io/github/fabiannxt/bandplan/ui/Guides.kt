@@ -106,13 +106,12 @@ val Guides = listOf(
         GuideTarget.SETLISTS,
     ),
     Guide(
-        "Neue Band und Datenbank", Icons2.People,
-        "Eine neue Band liegt auf der BandPlan-Datenbank (mit Gründungscode) oder auf deiner eigenen.",
+        "Neue Band und Gründungscode", Icons2.People,
+        "Zum Gründen einer neuen Band brauchst du einen Gründungscode.",
         listOf(
             "Bands verwalten → „Gründen“ → Namen eingeben.",
-            "„BandPlan-Datenbank“: den Gründungscode eingeben, den du bekommen hast. Er gilt für eine Band und 7 Tage.",
-            "„Eigene Datenbank“: Den drei Schritten folgen (kostenloses Projekt bei Supabase), dann „Verbindung testen und gründen“.",
-            "Einladen wie immer: Die Datenbank steckt im Link, die anderen müssen nichts einrichten.",
+            "Den Gründungscode eingeben, den du bekommen hast. Er gilt für eine Band und 7 Tage.",
+            "Einladen wie immer: Die anderen tippen nur auf den Link.",
             "Code für jemand anderen: als Gründer Einstellungen → Band → „Datenbank“ → „Gründungscode erstellen“.",
         ),
         GuideTarget.SETTINGS,
