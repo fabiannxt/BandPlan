@@ -176,6 +176,15 @@ object Setlists {
             p.copy(songs = p.songs + (song.key to old.copy(removed = now)))
         }
 
+    /** Entfernte Songs (eigene Einträge): nur Schlüssel und Titel behalten, spart Platz im Bandstand. */
+    fun slimRemoved(mine: List<SetlistPart>, id: String, except: Set<String> = emptySet()): List<SetlistPart> = mine.map { p ->
+        if (p.id != id) p else p.copy(
+            songs = p.songs.mapValues { (_, m) ->
+                if (m.added > m.removed || m.song.key in except) m else m.copy(song = SongInfo(m.song.key, m.song.title))
+            },
+        )
+    }
+
     fun moveSong(mine: List<SetlistPart>, id: String, song: SongInfo, order: Double, now: Long) =
         upsert(mine, id) { p ->
             val old = p.songs[song.key] ?: SongMark(song)

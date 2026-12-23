@@ -4,6 +4,7 @@ import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Blends
 import io.github.fabiannxt.bandplan.data.MemberState
 import io.github.fabiannxt.bandplan.data.Profile
+import io.github.fabiannxt.bandplan.data.Setlists
 import io.github.fabiannxt.bandplan.data.SongInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +56,56 @@ class BlendsTest {
         val owners = Blends.ownersOf(linked, me, "l2")!!
         assertEquals(listOf("A", "B"), owners[Blends.matchKey("Song 2", "Y")])
         assertEquals(null, Blends.ownersOf(linked, me, "andere"))
+    }
+}
+
+class AutoListTest {
+    private val songs = (1..600).map {
+        SongInfo("spotify:$it", "Ein Songtitel $it", "Interpret", 200_000, "USRC1234", "$it", coverUrl = "https://i.scdn.co/image/" + "f".repeat(40))
+    }
+    private val cost = Blends.chars(songs.last())
+
+    @Test
+    fun soVieleWiePlatzIst() {
+        assertEquals(400, Blends.autoSongs(songs, emptySet(), 1_000_000, false).first.size)
+        // Kein Platz: die sicheren 150 gibt es trotzdem
+        assertEquals(150, Blends.autoSongs(songs, emptySet(), -5_000, false).first.size)
+        val (some, left) = Blends.autoSongs(songs, emptySet(), cost * 20, false)
+        assertEquals(true, some.size in 169..171)
+        assertEquals(true, left in 0 until cost)
+    }
+
+    @Test
+    fun vorhandeneBleiben() {
+        val have = songs.drop(100).take(300).map { it.key }.toSet()
+        // Kein freier Platz mehr: nichts dazu, nichts weg
+        assertEquals(have, Blends.autoSongs(songs, have, -1, false).first.map { it.key }.toSet())
+        // Bandstand fast voll: zurück auf 150, davon keiner neu
+        val less = Blends.autoSongs(songs, have, -1, true).first
+        assertEquals(150, less.size)
+        assertEquals(true, less.all { it.key in have })
+    }
+
+    @Test
+    fun platzbedarfNichtUnterschaetzt() {
+        val mark = kotlinx.serialization.json.Json.encodeToString(
+            io.github.fabiannxt.bandplan.data.SongMark.serializer(),
+            io.github.fabiannxt.bandplan.data.SongMark(songs.last(), 1_766_520_000_000, 0, 123.5, 1_766_520_000_000),
+        )
+        assertEquals(true, cost >= (mark.length + songs.last().key.length + 4) * 4 / 3)
+    }
+
+    @Test
+    fun entfernteBrauchenWenigPlatz() {
+        val me = Profile("a", "A")
+        var mine = Setlists.create(emptyList(), "l", "L", 1)
+        mine = Setlists.addSong(Setlists.addSong(mine, "l", songs[0], 1.0, 2), "l", songs[1], 2.0, 2)
+        mine = Setlists.slimRemoved(Setlists.removeSong(mine, "l", songs[0], 3), "l")
+        assertEquals(null, mine.single().songs[songs[0].key]!!.song.coverUrl)
+        fun shown(m: List<io.github.fabiannxt.bandplan.data.SetlistPart>) = Setlists.merge(Band(id = "r", name = "B", key = "k", mySetlists = m), me).single().songs
+        assertEquals(listOf(songs[1]), shown(mine))
+        // Wieder dabei: mit allen Angaben
+        assertEquals(setOf(songs[0], songs[1]), shown(Setlists.addSong(mine, "l", songs[0], 3.0, 4)).toSet())
     }
 }
 

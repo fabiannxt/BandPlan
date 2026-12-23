@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.18.3 – noch nicht veröffentlicht
+
+### 23.12.2026
+- **Längere Schnittmengen-Listen:** Die automatischen Setlists fassen jetzt bis zu 400 statt 150 Songs. 150 sind
+  immer möglich, mehr, solange in deinen Banddaten Platz ist. Die Listen wachsen von selbst, sobald die Person,
+  die die Schnittmenge gestartet hat, die neue Version öffnet.
+- Lange Setlists öffnen schneller, und entfernte Songs brauchen weniger Speicherplatz.
+
 ## 0.18.2 – 23.12.2026 (Android)
 
 ### 23.12.2026

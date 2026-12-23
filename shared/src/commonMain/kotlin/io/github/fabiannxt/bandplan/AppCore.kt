@@ -1214,6 +1214,24 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             var blends = band.myBlends
             var changed = false
             val now = nowMs()
+            // Freier Platz für Songs über die sicheren 150 je Liste hinaus (für alle Listen zusammen)
+            val blendsApi = io.github.fabiannxt.bandplan.data.Blends
+            var room = 0
+            var full = false
+            if (started.any { p -> views[p.id]?.levels.orEmpty().any { it.second.size > blendsApi.AUTO_LIST_SURE } }) {
+                val size = sync.stateChars(band, me)
+                full = size > blendsApi.STATE_FULL
+                // Was für die sicheren Songs noch fehlt, zuerst abziehen
+                val reserved = started.sumOf { p ->
+                    views[p.id]?.levels.orEmpty().sumOf { (count, songs) ->
+                        val have = p.lists[count]?.let { lists[it] }?.songs.orEmpty().map { it.key }.toSet()
+                        val infos = songs.map(blendsApi::songInfo)
+                        val missing = blendsApi.AUTO_LIST_SURE - infos.count { it.key in have }
+                        if (missing <= 0) 0 else infos.filter { it.key !in have }.take(missing).sumOf(blendsApi::chars)
+                    }
+                }
+                room = blendsApi.STATE_FILL - size - reserved
+            }
             for (part in started) {
                 val v = views[part.id] ?: continue
                 val levels = v.levels.toMap()
@@ -1228,8 +1246,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                         changed = true
                         continue
                     }
-                    // Höchstens AUTO_LIST_MAX Songs je Setlist (Platz im Bandstand)
-                    val songs = levels[count].orEmpty().take(io.github.fabiannxt.bandplan.data.Blends.AUTO_LIST_MAX)
+                    val songs = levels[count].orEmpty()
                     if (listId != null && listId in gone) continue
                     // Name geändert: Setlist umbenennen
                     val wantTitle = "$baseTitle · genau $count"
@@ -1249,7 +1266,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                     }
                     val current = lists[listId]
                     val have = current?.songs.orEmpty().map { it.key }.toSet()
-                    val wanted = songs.map(io.github.fabiannxt.bandplan.data.Blends::songInfo)
+                    val (wanted, left) = blendsApi.autoSongs(songs.map(blendsApi::songInfo), have, room, full)
+                    room = left
                     var order = (current?.orders?.maxOrNull() ?: 0.0) + 1
                     wanted.filter { it.key !in have }.forEach { info ->
                         setl = Setlists.addSong(setl, listId, info, order++, now)
@@ -1266,6 +1284,11 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                     val wantedKeys = wanted.map { it.key }.toSet()
                     current?.songs.orEmpty().filter { it.key !in wantedKeys }.forEach { old ->
                         setl = Setlists.removeSong(setl, listId, old, now)
+                        changed = true
+                    }
+                    val slim = Setlists.slimRemoved(setl, listId, except = wantedKeys)
+                    if (slim != setl) {
+                        setl = slim
                         changed = true
                     }
                 }

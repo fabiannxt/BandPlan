@@ -3,7 +3,12 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 23.12.2026 (0.18.2)
+Stand: 23.12.2026 (0.18.3 in Arbeit)
+
+## Zuletzt umgesetzt (0.18.3, noch kein Release)
+
+- Automatische Setlists bis 400 Songs (`Blends.autoSongs`): 150 sicher, darüber nach freiem Platz im Bandstand
+  (`Sync.stateChars`, Grenze 300 000 Zeichen, ~500 je Song). Noch mehr bräuchte eine höhere Grenze in der Datenbank.
 
 ## Zuletzt umgesetzt (0.18.2)
 

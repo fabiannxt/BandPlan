@@ -573,3 +573,9 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      mehreren Spuren und bei „Loop“ über den ganzen Song. Handy und PC.
 207. **Songs je Genauigkeit:** Schnittmenge → „Statistik“ → „Genau 4 Leute“ … „Genau 2 Leute“ mit Anzahl, auch 0; die
      Zahlen passen zu den Listen darüber, bei fehlender Setlist steht der Grund. Beide Designs, hell und dunkel.
+
+## Längere Schnittmengen-Listen (0.18.3)
+
+208. **Bis 400 Songs:** Schnittmenge mit mehr als 150 Treffern auf dem Gerät der startenden Person öffnen → Setlist wächst
+     (höchstens 400), vorhandene Songs bleiben; öffnet flüssig, Scrollen geht. Anderes Gerät sieht dieselbe Liste.
+     Mit Spotify/TIDAL verknüpft: neue Songs kommen in die Playlist, nichts verschwindet.

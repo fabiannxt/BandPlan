@@ -628,11 +628,19 @@ fun SetlistScreen(
         }
 
         if (list.songs.isNotEmpty()) {
+            // Lange Listen (bis 400 Songs) nach und nach zeichnen, damit die Seite sofort aufgeht
+            var drawn by remember(list.id) { mutableStateOf(40) }
+            LaunchedEffect(list.id, list.songs.size) {
+                while (drawn < list.songs.size) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    drawn += 10
+                }
+            }
             Card(
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                list.songs.forEachIndexed { i, song ->
+                list.songs.take(drawn).forEachIndexed { i, song ->
                     if (isTeDesign && i > 0) {
                         Box(
                             Modifier

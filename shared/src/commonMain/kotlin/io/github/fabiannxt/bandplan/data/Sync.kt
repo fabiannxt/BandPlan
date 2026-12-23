@@ -162,30 +162,39 @@ class Sync(
         return (call(band, "bp_put", body) != null).also { if (it) onWritten(band) }
     }
 
+    /** Wie viele Zeichen mein Stand dieser Band verschlüsselt braucht (höchstens [MAX_STATE] sind erlaubt). */
+    fun stateChars(band: Band, me: Profile): Int {
+        val bytes = json.encodeToString(MemberState.serializer(), stateOf(band, me)).encodeToByteArray().size
+        // Verschlüsselung (28 Byte) und Base64 (4 Zeichen je 3 Byte)
+        return (bytes + 28 + 2) / 3 * 4
+    }
+
+    private fun stateOf(band: Band, me: Profile) = MemberState(
+        id = me.id,
+        name = me.name,
+        photo = me.photo,
+        updated = nowMs(),
+        synced = band.mySynced,
+        busy = band.myBusy,
+        pub = me.pub,
+        proposals = band.myProposals,
+        answers = band.myAnswers,
+        setlists = band.mySetlists,
+        blends = band.myBlends,
+        linkedTo = band.myLinkedTo,
+        // Nur für das eigene andere Gerät nötig: ohne Verknüpfung nichts senden
+        playlists = if (band.myLinkedTo != null) band.myLinks.mapValues { it.value.playlistId } else emptyMap(),
+        demos = band.myDemos,
+        ideas = band.myIdeas,
+        rooms = band.myRooms,
+        demosOnly = me.demosOnly,
+    )
+
     fun publish(stale: Band) {
         val data = store.data.value
         val me = data.profile ?: return
         val band = data.bands.firstOrNull { it.id == stale.id } ?: return
-        val state = MemberState(
-            id = me.id,
-            name = me.name,
-            photo = me.photo,
-            updated = nowMs(),
-            synced = band.mySynced,
-            busy = band.myBusy,
-            pub = me.pub,
-            proposals = band.myProposals,
-            answers = band.myAnswers,
-            setlists = band.mySetlists,
-            blends = band.myBlends,
-            linkedTo = band.myLinkedTo,
-            // Nur für das eigene andere Gerät nötig: ohne Verknüpfung nichts senden
-            playlists = if (band.myLinkedTo != null) band.myLinks.mapValues { it.value.playlistId } else emptyMap(),
-            demos = band.myDemos,
-            ideas = band.myIdeas,
-            rooms = band.myRooms,
-            demosOnly = me.demosOnly,
-        )
+        val state = stateOf(band, me)
         val secret = Crypto.encrypt(band.key, json.encodeToString(MemberState.serializer(), state))
         if (secret.length > MAX_STATE) {
             // Server nimmt höchstens 300 000 Zeichen – lieber deutlich melden als still scheitern

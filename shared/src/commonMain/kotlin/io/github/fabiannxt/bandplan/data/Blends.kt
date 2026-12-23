@@ -118,8 +118,46 @@ object Blends {
         else -> "${minOf(100L, (part * 200L + total) / (2L * total))} %"
     }
 
-    /** Höchstens so viele Songs je automatischer Setlist (die liegt im Bandstand der startenden Person) */
-    const val AUTO_LIST_MAX = 150
+    /**
+     * Höchstens so viele Songs je automatischer Setlist (gewünscht 23.12.2026, vorher 150). Die Listen liegen
+     * im Bandstand der startenden Person, und der hat eine Grenze ([Sync.MAX_STATE]) – ein Song braucht
+     * rund 500 Zeichen. Deshalb sind nur [AUTO_LIST_SURE] sicher, mehr gibt es, solange Platz ist.
+     */
+    const val AUTO_LIST_MAX = 400
+    const val AUTO_LIST_SURE = 150
+
+    /** Bis zu dieser Größe des Bandstands (Zeichen) kommen Songs über [AUTO_LIST_SURE] dazu … */
+    const val STATE_FILL = 220_000
+    /** … und ab dieser fallen sie wieder weg (Abstand, damit die Listen nicht hin und her springen). */
+    const val STATE_FULL = 270_000
+
+    /** Ungefährer Platz eines Setlist-Eintrags im verschlüsselten Bandstand (Zeichen), eher zu viel. */
+    fun chars(s: SongInfo): Int {
+        val text = listOf(s.key, s.key, s.title, s.artist, s.isrc, s.spotifyId, s.tidalId, s.coverUrl)
+        return (text.sumOf { it?.encodeToByteArray()?.size ?: 0 } + 200) * 4 / 3
+    }
+
+    /**
+     * Songs für eine automatische Setlist. [have] = Schlüssel, die schon drinstehen: Die bleiben, damit
+     * verknüpfte Playlists ruhig bleiben. [room] = freie Zeichen für Songs über [AUTO_LIST_SURE];
+     * [full] = Bandstand fast voll. Ergebnis: Songs und was von [room] übrig ist.
+     */
+    fun autoSongs(songs: List<SongInfo>, have: Set<String>, room: Int, full: Boolean): Pair<List<SongInfo>, Int> {
+        val max = if (full) AUTO_LIST_SURE else AUTO_LIST_MAX
+        val out = songs.filter { it.key in have }.take(max).toMutableList()
+        var left = room
+        for (s in songs) {
+            if (out.size >= max) break
+            if (s.key in have) continue
+            if (out.size >= AUTO_LIST_SURE) {
+                val need = chars(s)
+                if (need > left) break
+                left -= need
+            }
+            out += s
+        }
+        return out to left
+    }
 
     /** Nur für Songs direkt im Bandstand (alte Stände/Tests); als Datei gibt es keine Grenze */
     const val MAX_SONGS = 1500

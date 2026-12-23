@@ -229,7 +229,7 @@ private fun BlendCard(
                 }
                 if (levels.isNotEmpty()) {
                     Text(
-                        "Jede Liste steht automatisch auch als Setlist „${b.title} · genau …“ unten (höchstens " +
+                        "Jede Liste steht automatisch auch als Setlist „${b.title} · genau …“ unten (bis zu " +
                             "${Blends.AUTO_LIST_MAX} Songs) – dort zu Spotify/TIDAL übertragen. Wählt noch jemand, " +
                             "werden sie aktualisiert.",
                         style = MaterialTheme.typography.bodySmall,
@@ -318,7 +318,7 @@ internal fun BlendStats(b: BlendView, startOpen: Boolean = false, who: (String) 
                 level < b.k -> "Keine Setlist, weil „ab ${b.k} Leuten“ eingestellt ist"
                 songs == 0 -> "Keine gemeinsamen Songs, deshalb keine Songs für eine Setlist"
                 b.lists[level] == null -> "Setlist entsteht, sobald ${who(b.starterId)} BandPlan öffnet"
-                songs > Blends.AUTO_LIST_MAX -> "In der Setlist stehen die ersten ${Blends.AUTO_LIST_MAX}"
+                songs > Blends.AUTO_LIST_SURE -> "In der Setlist stehen bis zu ${Blends.AUTO_LIST_MAX}, je nach freiem Platz"
                 else -> null
             }
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)

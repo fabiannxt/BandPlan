@@ -98,7 +98,7 @@ val Guides = listOf(
             "Setlists öffnen → „+“ → „Neue Musik-Schnittmenge“.",
             "Name und Genauigkeit wählen (ab wie vielen Leuten ein Song zählt) → „Starten“.",
             "Eigene Playlists oder „♥ Lieblingssongs“ anhaken → „Beitragen“.",
-            "Die anderen bekommen eine Nachricht. Die Karte oben zeigt, wer schon gewählt hat; je Genauigkeit entsteht automatisch eine Setlist.",
+            "Die anderen bekommen eine Nachricht. Die Karte oben zeigt, wer schon gewählt hat; je Genauigkeit entsteht automatisch eine Setlist (bis zu 400 Songs).",
             "Der Stift auf der Karte ändert jederzeit deine Playlists, Name und Genauigkeit; die Listen passen sich an.",
             "In jeder Liste steht bei den Songs, wer sie hat. Tipp auf ein Cover öffnet den Song in Spotify bzw. TIDAL.",
             "„Statistik“ zeigt, wie viele Songs es bei welcher Genauigkeit gibt (auch 0), und für jedes Paar die gemeinsamen Songs.",
