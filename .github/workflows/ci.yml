@@ -26,12 +26,33 @@ jobs:
         run: |
           URL=https://gyalqpcdlpnljnyfgyoq.supabase.co/rest/v1
           KEY=$(grep '^bandplan.supabaseKey=' gradle.properties | cut -d= -f2)
-          ROOM=$(head -c 32 /dev/urandom | sha256sum | cut -c1-64)
+          # Fester Platz nur für diese Prüfungen; neue Bands brauchen seit 0.18.0 einen Gründungscode
+          ROOM=$(printf '0%.0s' {1..64})
+          NEW=$(head -c 32 /dev/urandom | sha256sum | cut -c1-64)
           H=(-fsS -H "apikey: $KEY" -H "Content-Type: application/json")
+          # Supabase übernimmt Datenbank-Änderungen beim Push selbst – kurz darauf warten
+          for i in $(seq 1 30); do
+            V=$(curl "${H[@]}" -d '{}' $URL/rpc/bp_version 2>/dev/null || true)
+            if [ "$V" = 1 ]; then break; fi
+            sleep 10
+          done
+          if [ "$V" != 1 ]; then echo "FEHLER: Datenbank-Änderung noch nicht übernommen"; exit 1; fi
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\",\"p_member\":\"ci-test\",\"p_data\":\"x\"}" $URL/rpc/bp_put
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\"}" $URL/rpc/bp_get | grep -q ci-test
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\"}" $URL/rpc/bp_stamp | grep -q '#1'
           curl "${H[@]}" -d "{\"p_room\":\"$ROOM\",\"p_member\":\"ci-test\"}" $URL/rpc/bp_leave
+          # Ohne Gründungscode: keine neue Band, kein Code, keine Dateien
+          if curl "${H[@]}" -d "{\"p_room\":\"$NEW\",\"p_member\":\"ci-test\",\"p_data\":\"x\"}" $URL/rpc/bp_put 2>/dev/null; then
+            echo "FEHLER: neue Band ohne Code angenommen"; exit 1
+          fi
+          curl "${H[@]}" -d "{\"p_room\":\"$NEW\"}" $URL/rpc/bp_code | grep -qx null
+          curl "${H[@]}" -d "{\"p_room\":\"$NEW\",\"p_code\":\"AAAA-AAAA-AAAA\"}" $URL/rpc/bp_open | grep -qx false
+          C=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" -H "Content-Type: application/octet-stream" --data-binary x \
+            https://gyalqpcdlpnljnyfgyoq.supabase.co/storage/v1/object/bp-files/$NEW/$(printf '1%.0s' {1..32}))
+          if [ "$C" = 200 ]; then echo "FEHLER: Datei ohne freigeschaltete Band angenommen"; exit 1; fi
+          for T in bp_rooms bp_codes; do
+            if curl "${H[@]}" "$URL/$T?select=*" >/dev/null 2>&1; then echo "FEHLER: $T ist direkt lesbar"; exit 1; fi
+          done
           # Sofort-Signal (Realtime Broadcast) muss angenommen werden
           curl "${H[@]}" -d "{\"messages\":[{\"topic\":\"$ROOM\",\"event\":\"changed\",\"payload\":{}}]}" \
             https://gyalqpcdlpnljnyfgyoq.supabase.co/realtime/v1/api/broadcast
@@ -48,21 +69,19 @@ jobs:
           if [ "$C" != 200 ] && ! grep -qi 'exist\|duplicate' /tmp/up; then
             echo "FEHLER: Hochladen klappt nicht ($C)"; cat /tmp/up; exit 1
           fi
-          curl -fsS $S/object/public/bp-files/$P | grep -q ci-test
+          curl -fsS "$S/object/public/bp-files/$P?t=$RANDOM" | grep -q ci-test
           L=$(curl -s -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"prefix":""}' $S/object/list/bp-files)
           if echo "$L" | grep -q '"name"'; then echo "FEHLER: Dateien sind auflistbar"; exit 1; fi
           C=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" -H "Content-Type: application/octet-stream" \
             --data-binary x $S/object/bp-files/nicht-erlaubt.txt)
           if [ "$C" = 200 ]; then echo "FEHLER: falscher Dateiname angenommen"; exit 1; fi
-          # Löschen (abgesprochen 16.12.2026): neue Testdatei hochladen, löschen, muss weg sein
-          DID=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
-          DP=$ROOM/$DID
-          curl -fsS -o /dev/null -H "apikey: $KEY" -H "Content-Type: application/octet-stream" \
-            --data-binary 'ci-loeschen' $S/object/bp-files/$DP
+          # Löschen (abgesprochen 16.12.2026): die feste Testdatei löschen, muss weg sein
+          DID=$(printf '0%.0s' {1..32})
+          DP=$P
           R=$(curl -s -X DELETE -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
             -d "{\"prefixes\":[\"$DP\"]}" $S/object/bp-files)
           if ! echo "$R" | grep -q "$DID"; then echo "FEHLER: Löschen klappt nicht: $R"; exit 1; fi
-          C=$(curl -s -o /dev/null -w '%{http_code}' $S/object/public/bp-files/$DP)
+          C=$(curl -s -o /dev/null -w '%{http_code}' "$S/object/public/bp-files/$DP?t=$RANDOM")
           if [ "$C" = 200 ]; then echo "FEHLER: gelöschte Datei ist noch da"; exit 1; fi
           # Auflisten muss weiterhin leer bleiben – auch mit bekanntem Raum
           L=$(curl -s -H "apikey: $KEY" -H "Content-Type: application/json" -d "{\"prefix\":\"$ROOM\"}" $S/object/list/bp-files)
