@@ -89,11 +89,7 @@ jobs:
           echo "Datenbank in Ordnung"
       - name: Bibliothek für FFmpeg unter Linux (nur für die Tests der Windows-App)
         run: sudo apt-get install -y -qq libpulse0 >/dev/null
+      # Baut und testet alles (Android und Windows-Teil). Keine fertige APK mehr: Die signierte
+      # APK entsteht nur beim Release, zum Ausprobieren baut Android Studio lokal (spart Minuten).
       - name: Bauen und Unit-Tests (Android und Windows-Teil)
-        run: ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :shared:desktopTest :desktopApp:compileKotlinJvm :app:testDebugUnitTest :app:assembleDebug
-      - name: Test-App zum Ausprobieren
-        uses: actions/upload-artifact@v7
-        with:
-          name: bandplan-test-app
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 7
+        run: ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :shared:desktopTest :desktopApp:compileKotlinJvm :app:testDebugUnitTest
