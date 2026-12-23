@@ -3,9 +3,9 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 23.12.2026 (0.18.2 in Arbeit)
+Stand: 23.12.2026 (0.18.2)
 
-## Zuletzt umgesetzt (0.18.2, noch kein Release)
+## Zuletzt umgesetzt (0.18.2)
 
 - Leiser Loop-Anfang: AAC/MP3 brauchen nach einem Sprung Vorlauf (0,2 s, wird verworfen):
   `DesktopAudio.decoder`, `AndroidPcmSource` (schneidet auch `encoder-delay`/`-padding` selbst weg).

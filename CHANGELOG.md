@@ -1,6 +1,6 @@
 # Änderungen
 
-## 0.18.2 – noch nicht veröffentlicht
+## 0.18.2 – 23.12.2026 (Android)
 
 ### 23.12.2026
 - **Loops beginnen sofort in voller Lautstärke:** Bisher waren bei M4A und MP3 die ersten Hundertstelsekunden
