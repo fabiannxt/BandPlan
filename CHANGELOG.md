@@ -1,6 +1,17 @@
 # Änderungen
 
-## 0.18.3 – noch nicht veröffentlicht
+## 0.18.3 – 24.12.2026 (Android)
+
+### 24.12.2026
+- **Wellenform mit Taktgitter (Songideen):** Alle Spuren stehen untereinander auf einer Zeitachse, mit Takten aus
+  Tempo und „Eins hier“. Mit „Verschieben“ ziehst du eine Spur, auf Wunsch rastet der angefasste Schlag auf der
+  nächsten Linie ein. Das gilt für die ganze Band und lässt sich zurücksetzen; die Aufnahme bleibt unverändert.
+- **Kommentare im Mischpult:** Unter den Spuren stehen alle Kommentare der Spuren, nach Zeit sortiert und
+  einklappbar. Antippen springt zur Stelle, alle Spuren laufen weiter.
+- **Schnittmengen aktualisieren sich:** BandPlan liest deine gewählten Playlists höchstens einmal am Tag neu ein,
+  wenn du die Setlists öffnest. Sofort geht es mit dem Stift → „Jetzt aktualisieren“.
+- **Tempo mit Komma:** Auch Werte wie 92,5 BPM sind möglich.
+- Verschiebst du eine Spur, bleibt das Taktgitter jetzt stehen.
 
 ### 23.12.2026
 - **Längere Schnittmengen-Listen:** Die automatischen Setlists fassen jetzt bis zu 400 statt 150 Songs. 150 sind

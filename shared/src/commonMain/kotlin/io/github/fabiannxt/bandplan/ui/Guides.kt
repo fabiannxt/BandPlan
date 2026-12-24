@@ -80,6 +80,18 @@ val Guides = listOf(
         GuideTarget.IDEAS,
     ),
     Guide(
+        "Wellenform und Taktgitter", Instruments.Mix,
+        "Zeigt alle Spuren einer Songidee untereinander und hilft, sie genau auf den Takt zu legen.",
+        listOf(
+            "Songidee öffnen, oben bei „BPM?“ das Tempo angeben (auch 92,5) → „Wellenform“ aufklappen.",
+            "Abspielen und „Eins hier“ tippen, wenn ein Takt beginnt. Mit − und + genau einstellen.",
+            "„Größer“ und „Kleiner“ ändern den Ausschnitt, Ziehen verschiebt ihn, Antippen spielt ab der Stelle.",
+            "„Verschieben“ einschalten, eine Spur an einem lauten Schlag anfassen und ziehen. Mit „Einrasten“ springt der Schlag auf die nächste Linie.",
+            "Verschoben? „Rückgängig“ oder „Zurücksetzen“. Es gilt für die ganze Band, die Aufnahme selbst bleibt unverändert.",
+        ),
+        GuideTarget.IDEAS,
+    ),
+    Guide(
         "Songs: In Arbeit oder Fertig", Instruments.Mix,
         "Zeigt der ganzen Band, welche Songs fertig sind und an welchen ihr noch arbeitet.",
         listOf(
@@ -100,6 +112,7 @@ val Guides = listOf(
             "Eigene Playlists oder „♥ Lieblingssongs“ anhaken → „Beitragen“.",
             "Die anderen bekommen eine Nachricht. Die Karte oben zeigt, wer schon gewählt hat; je Genauigkeit entsteht automatisch eine Setlist (bis zu 400 Songs).",
             "Der Stift auf der Karte ändert jederzeit deine Playlists, Name und Genauigkeit; die Listen passen sich an.",
+            "Änderungen in deinen Playlists übernimmt BandPlan höchstens einmal am Tag, wenn du die Setlists öffnest. Sofort: Stift → „Jetzt aktualisieren“.",
             "In jeder Liste steht bei den Songs, wer sie hat. Tipp auf ein Cover öffnet den Song in Spotify bzw. TIDAL.",
             "„Statistik“ zeigt, wie viele Songs es bei welcher Genauigkeit gibt (auch 0), und für jedes Paar die gemeinsamen Songs.",
         ),
@@ -143,6 +156,7 @@ val Guides = listOf(
             "Demos öffnen → Song wählen oder neu anlegen.",
             "Bei einer Spur „+“ → aufnehmen oder Datei hochladen.",
             "„Mischpult“: alle Spuren gleichzeitig, mit Lautstärke, Stumm (M) und Solo (S).",
+            "Unten im Mischpult: Kommentare aller Spuren. Antippen springt zur Stelle, alle Spuren laufen weiter.",
             "„Loop“ (Aufnahme oder Mischpult): alles wiederholen oder beim Hören „Start hier“ und „Ende hier“ tippen, mit − und + genau einstellen. Mit BPM auch ganze Takte.",
             "Loop im Takt: Tempo angeben → im Loop bei „Einrasten“ „Takte“ oder „Schläge“ wählen, dann beim Hören einmal „Eins hier“ tippen, wenn ein Takt beginnt. Das gilt für die ganze Band.",
             "Beim Aufnehmen: „Metronom“ zählt vor oder klickt durchgehend im Tempo des Songs.",

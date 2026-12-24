@@ -625,7 +625,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     }
 
     override fun addIdea(
-        band: Band, title: String, file: PickedFile, note: String, key: String, bpm: Int, done: (String?) -> Unit,
+        band: Band, title: String, file: PickedFile, note: String, key: String, bpm: Double, done: (String?) -> Unit,
     ) =
         uploadAudio(band, UiActions.NEW_IDEA, file) { uploaded, problem ->
             if (uploaded != null) {
@@ -718,7 +718,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun setDemoKey(band: Band, demoId: String, key: String) =
         updateDemos(band, demoId) { io.github.fabiannxt.bandplan.data.Demos.setKey(it, demoId, key, nowMs()) }
 
-    override fun setDemoBpm(band: Band, demoId: String, bpm: Int) =
+    override fun setDemoBpm(band: Band, demoId: String, bpm: Double) =
         updateDemos(band, demoId) { Demos.setBpm(it, demoId, bpm, nowMs()) }
 
     override fun markDemoSeen(demoId: String): Long {
@@ -1115,18 +1115,89 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             val lines = io.github.fabiannxt.bandplan.data.Blends.packAll(songs)
             val file = files.upload(band, lines.joinToString("\n").encodeToByteArray(), "txt", 0)
                 ?: return@execute done("Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}")
-            io.github.fabiannxt.bandplan.data.Blends.cache.value = io.github.fabiannxt.bandplan.data.Blends.cache.value + (file.id to lines)
-            val old = store.data.value.bands.firstOrNull { it.id == band.id }?.myBlends?.firstOrNull { it.id == blendId }?.file
-            if (old != null) store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + ("${band.id}/${old.id}" to 0)) }
-            updateBlends(band) {
-                io.github.fabiannxt.bandplan.data.Blends.contributeFile(
-                    it, blendId, file, lines.size, picks.map { p -> p.third }, nowMs(),
-                    picks = picks.map { p -> "${p.first}|${p.second}" },
-                )
-            }
+            putBlendFile(band, blendId, file, lines, picks.map { p -> p.third }, picks.map { p -> "${p.first}|${p.second}" })
+            // Frisch eingelesen: erst morgen wieder prüfen
+            noteBlendCheck(blendId, nowMs(), "")
             maintainBlends()
             done(null)
         }
+
+    /** Neue Songliste eintragen; die alte Datei wird vom Server gelöscht. */
+    private fun putBlendFile(
+        band: Band, blendId: String, file: io.github.fabiannxt.bandplan.data.DemoFile, lines: List<String>,
+        sources: List<String>, picks: List<String>,
+    ) {
+        val blends = io.github.fabiannxt.bandplan.data.Blends
+        blends.cache.value = blends.cache.value + (file.id to lines)
+        val old = store.data.value.bands.firstOrNull { it.id == band.id }?.myBlends?.firstOrNull { it.id == blendId }?.file
+        if (old != null) store.update { it.copy(pendingFileRemovals = it.pendingFileRemovals + ("${band.id}/${old.id}" to 0)) }
+        updateBlends(band) { blends.contributeFile(it, blendId, file, lines.size, sources, nowMs(), picks = picks) }
+    }
+
+    private fun noteBlendCheck(blendId: String, at: Long, stamp: String) = store.update {
+        it.copy(blendChecks = it.blendChecks + (blendId to io.github.fabiannxt.bandplan.data.BlendCheck(at, stamp)))
+    }
+
+    /**
+     * Meine gewählten Playlists neu einlesen, falls sich dort etwas geändert hat (gewünscht 24.12.2026):
+     * höchstens einmal am Tag, beim Öffnen der Setlists. Erst die kleine Abfrage der Versionskennung,
+     * ganz gelesen wird nur bei Änderungen (Lieblingssongs haben keine Kennung). Klappt etwas nicht,
+     * bleibt die alte Songliste. [force] = Knopf „Jetzt aktualisieren“. Rückgabe: Meldung.
+     */
+    private fun updateMyBlendNow(band: Band, part: io.github.fabiannxt.bandplan.data.BlendPart, force: Boolean): String {
+        val blends = io.github.fabiannxt.bandplan.data.Blends
+        val last = store.data.value.blendChecks[part.id]
+        val now = nowMs()
+        val old = part.file
+        if (part.deleted || !part.joined || part.picks.isEmpty() || old == null) return "Wähl zuerst deine Playlists."
+        if (!force && !blends.checkDue(last, now)) return ""
+        fun later(text: String): String {
+            noteBlendCheck(part.id, now - blends.CHECK_MS + blends.RETRY_MS, last?.stamp.orEmpty())
+            return text
+        }
+        val before = blends.cache.value[old.id] ?: return later("Die bisherige Songliste ist noch nicht geladen. Versuch es gleich noch mal.")
+        val picks = part.picks.map { p ->
+            val id = p.substringBefore('|')
+            val svc = service(id) ?: return later("Nicht mit ${blendServiceName(id)} verbunden – bitte in den Einstellungen verbinden.")
+            svc to p.substringAfter('|')
+        }
+        val stamps = picks.map { (svc, id) -> if (id == "liked") null else svc.snapshot(id) }
+        val stamp = if (stamps.any { it == null }) "" else stamps.joinToString("|")
+        if (stamp.isNotEmpty() && stamp == last?.stamp) {
+            noteBlendCheck(part.id, now, stamp)
+            return "Alles aktuell."
+        }
+        val songs = picks.flatMap { (svc, id) ->
+            svc.items(id)?.map { it.song } ?: return later("Eine Playlist konnte nicht gelesen werden (Fehler ${svc.lastError}). Die bisherige Songliste bleibt.")
+        }
+        // Plötzlich gar nichts mehr: eher ein Fehler als Absicht
+        if (songs.isEmpty()) return later("In deinen Playlists wurden keine Songs gefunden. Die bisherige Songliste bleibt.")
+        val lines = blends.packAll(songs)
+        if (!blends.songsChanged(before, lines)) {
+            noteBlendCheck(part.id, now, stamp)
+            return "Alles aktuell."
+        }
+        val file = files.upload(band, lines.joinToString("\n").encodeToByteArray(), "txt", 0)
+            ?: return later("Hochladen hat nicht geklappt: ${files.lastProblem ?: "unbekannter Fehler"}")
+        putBlendFile(band, part.id, file, lines, part.sources, part.picks)
+        noteBlendCheck(part.id, now, stamp)
+        return "Aktualisiert: jetzt ${lines.size} Songs von dir."
+    }
+
+    private fun updateMyBlends() {
+        for (band in store.data.value.bands) {
+            val gone = (band.myBlends + band.members.values.flatMap { it.blends }).filter { it.deleted }.map { it.id }.toSet()
+            band.myBlends.filter { it.id !in gone }.forEach { updateMyBlendNow(band, it, force = false) }
+        }
+    }
+
+    override fun updateMyBlend(band: Band, blendId: String, done: (String) -> Unit) = worker.execute {
+        loadBlendFiles()
+        val part = store.data.value.bands.firstOrNull { it.id == band.id }?.myBlends?.firstOrNull { it.id == blendId }
+        val text = if (part == null) "Wähl zuerst deine Playlists." else updateMyBlendNow(band, part, force = true)
+        maintainBlends()
+        done(text)
+    }
 
     /** Songlisten-Dateien der Schnittmengen laden (einmal je Datei, danach aus dem Zwischenspeicher). */
     private fun loadBlendFiles() {
@@ -1172,6 +1243,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     override fun refreshBlends() = worker.execute {
         loadBlendFiles()
         addBlendCovers()
+        updateMyBlends()
         maintainBlends()
     }
 

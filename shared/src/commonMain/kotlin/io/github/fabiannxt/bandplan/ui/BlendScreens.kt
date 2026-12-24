@@ -139,6 +139,9 @@ private fun BlendCard(
     val canEdit = band.myBlends.any { it.id == b.id && it.k > 0 }
     val canDelete = b.starterId == (io.github.fabiannxt.bandplan.data.Persons.canonical(band, me)[me.id] ?: me.id) || me.pub in band.admins
     var deleting by remember { mutableStateOf(false) }
+    /** „Jetzt aktualisieren“: läuft gerade / Ergebnis */
+    var updating by remember { mutableStateOf(false) }
+    var updated by remember { mutableStateOf<String?>(null) }
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
@@ -170,6 +173,18 @@ private fun BlendCard(
                             text = { Text(if (iJoined) "Meine Playlists ändern" else "Playlists wählen") },
                             onClick = { menu = false; onPick() },
                         )
+                        if (band.myBlends.any { it.id == b.id && it.joined && it.picks.isNotEmpty() }) {
+                            DropdownMenuItem(
+                                text = { Text("Jetzt aktualisieren") },
+                                enabled = !updating,
+                                onClick = {
+                                    menu = false
+                                    updating = true
+                                    updated = null
+                                    app.updateMyBlend(band, b.id) { runOnMain { updating = false; updated = it } }
+                                },
+                            )
+                        }
                         if (canEdit) {
                             DropdownMenuItem(
                                 text = { Text("Name / Genauigkeit ändern") },
@@ -196,6 +211,9 @@ private fun BlendCard(
                     editing = false
                     if (t != null) app.editBlend(band, b.id, t, k)
                 }
+            }
+            (if (updating) "Deine Playlists werden eingelesen …" else updated)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = c.primary)
             }
             // Wer hat zugesagt, wer fehlt noch? Immer sichtbar (auch zugeklappt)
             val waiting = persons(band, me).filter { it !in b.joined }
@@ -491,7 +509,8 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
                     }
                 }
                 Text(
-                    "Songs, die in mehreren deiner Playlists stehen, zählen nur einmal.",
+                    "Songs, die in mehreren deiner Playlists stehen, zählen nur einmal. Änderungen in deinen Playlists " +
+                        "übernimmt BandPlan höchstens einmal am Tag, wenn du die Setlists öffnest.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),

@@ -23,6 +23,15 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.18.3", 3, "Wellenform mit Taktgitter",
+            "Songidee öffnen → „Wellenform“. Mit „Verschieben“ ziehst du eine Spur auf den Takt, auf Wunsch rastet sie ein.",
+            GuideTarget.IDEAS),
+        Entry("0.18.3", 3, "Kommentare im Mischpult",
+            "Unter den Spuren stehen jetzt alle Kommentare. Antippen spielt die Stelle mit allen Spuren zusammen.",
+            GuideTarget.DEMOS),
+        Entry("0.18.3", 2, "Schnittmengen bleiben aktuell",
+            "Änderungen in deinen Playlists übernimmt BandPlan einmal am Tag, wenn du die Setlists öffnest."),
+        Entry("0.18.3", 1, "Tempo mit Komma", "Beim Tempo gehen jetzt auch Werte wie 92,5 BPM."),
         Entry("0.18.3", 2, "Längere Schnittmengen-Listen",
             "Die automatischen Setlists einer Musik-Schnittmenge fassen jetzt bis zu 400 statt 150 Songs.",
             GuideTarget.SETLISTS),

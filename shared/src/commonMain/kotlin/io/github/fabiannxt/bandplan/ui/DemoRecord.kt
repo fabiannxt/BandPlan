@@ -71,8 +71,8 @@ internal fun RecordDialog(
     confirm: String = "Hochladen",
     withNote: Boolean = true,
     /** Tempo des Songs fürs Metronom (0 = im Dialog wählen); [onBpm] meldet eine Wahl im Dialog */
-    bpm: Int = 0,
-    onBpm: (Int) -> Unit = {},
+    bpm: Double = 0.0,
+    onBpm: (Double) -> Unit = {},
     /** Wie viele ms die Aufnahme vor dem ersten Schlag beginnt (zum Ausgleichen mit dem Versatz) */
     onLead: (Long) -> Unit = {},
     onClose: () -> Unit,
@@ -164,9 +164,9 @@ internal fun RecordDialog(
     }
     fun load(tracks: List<MixPlayer.Source>) {
         val on = click != Click.OFF && tempo > 0
-        val countInMs = if (on) COUNT_IN * 60_000L / tempo else 0
+        val countInMs = if (on) (COUNT_IN * 60_000 / tempo).toLong() else 0L
         // Eine Stunde Metronom reicht für jede Aufnahme
-        val beats = if (click == Click.ALWAYS) tempo * 60 else COUNT_IN
+        val beats = if (click == Click.ALWAYS) (tempo * 60).toInt() else COUNT_IN
         val sources = tracks.map { it.copy(offsetMs = it.offsetMs + countInMs) } +
             if (on) listOf(MixPlayer.Source("klick", "Metronom", ClickSource.path(tempo, beats))) else emptyList()
         AudioHub.stop()
@@ -287,7 +287,7 @@ internal fun RecordDialog(
                                 if (click != Click.OFF) {
                                     androidx.compose.material3.AssistChip(
                                         onClick = { choosingTempo = true },
-                                        label = { Text(if (tempo > 0) "$tempo BPM" else "BPM?") },
+                                        label = { Text(if (tempo > 0) "${bpmText(tempo)} BPM" else "BPM?") },
                                     )
                                 }
                             }

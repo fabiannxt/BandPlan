@@ -112,16 +112,16 @@ class RepliesAndRasterTest {
     @Test
     fun rasterRastetEin() {
         // 120 BPM: Takt 2 s, Schlag 0,5 s; Eins bei 0,3 s
-        val bars = LoopRaster(120, LoopRaster.BAR, 300)
+        val bars = LoopRaster(120.0, LoopRaster.BAR, 300)
         assertEquals(2_300L to 6_300L, bars.snap(2_000, 6_900, 60_000, 1_000))
         assertEquals(300L to 2_300L, bars.snap(0, 100, 60_000, 1_000), "mindestens ein Takt")
         assertEquals(2_300L to 8_300L, bars.snap(2_300, 9_000, 9_000, 1_000), "Ende bleibt in der Aufnahme")
         assertNull(bars.snap(0, 1_500, 1_500, 1_000), "Takt passt nicht hinein")
-        assertEquals(800L to 1_800L, LoopRaster(120, LoopRaster.BEAT, 300).snap(790, 900, 60_000, 1_000))
+        assertEquals(800L to 1_800L, LoopRaster(120.0, LoopRaster.BEAT, 300).snap(790, 900, 60_000, 1_000))
         // Eins vor dem Anfang (Versatz): erste Linie, die in der Aufnahme liegt
-        assertEquals(1_900L to 3_900L, LoopRaster(120, LoopRaster.BAR, -100).snap(0, 3_000, 60_000, 1_000))
+        assertEquals(1_900L to 3_900L, LoopRaster(120.0, LoopRaster.BAR, -100).snap(0, 3_000, 60_000, 1_000))
         // Krummes Tempo: Länge bleibt genau, erneutes Einrasten ändert nichts
-        val odd = LoopRaster(97, LoopRaster.BAR, 123)
+        val odd = LoopRaster(97.0, LoopRaster.BAR, 123)
         val (s, e) = odd.snap(10_000, 30_000, 200_000, 1_000)!!
         assertEquals(0, s % 10)
         assertEquals(kotlin.math.round((e - s) / odd.stepMs) * odd.stepMs, (e - s).toDouble(), 0.6)

@@ -508,7 +508,7 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
             InfoButton(
                 "Spuren und Versionen",
                 "Oben markierst du den Song als fertig (noch mal antippen: wieder in Arbeit) und gibst Tonart und " +
-                    "Tempo an – das sehen alle in der Demo-Liste. Im Mischpult wiederholt „Loop“ den ganzen Song " +
+                    "Tempo an – das sehen alle in der Demo-Liste. Im Mischpult stehen unten die Kommentare aller Spuren. „Loop“ wiederholt den ganzen Song " +
                     "oder eine Stelle; ist das Tempo angegeben, rastet er auf Wunsch auf Takte oder Schläge ein. Tipp auf „+“ an einer Spur, um direkt aufzunehmen, eine Datei hochzuladen oder den " +
                     "Verlauf zu sehen. Die vorige Aufnahme bleibt im Verlauf. Kommentare an Aufnahmen " +
                     "stehen unter der Spur und bei den Notizen; „Antworten“ macht daraus eine Unterhaltung, und Zeiten " +
@@ -552,7 +552,9 @@ fun DemoScreen(app: UiActions, band: Band, me: Profile, demo: DemoView, onBack: 
         }
         // Mischpult: alle Spuren zusammen (ohne „Gesamt“), mit Lautstärke, Stumm und Solo
         val mixable = demo.tracks.filter { it.id != Demos.MIX && it.id !in Undo.hidden && demo.current[it.id] != null }
-        if (tracksOpen && mixable.size >= 2) MixerPanel(app, band, demo, mixable) { error = it }
+        if (tracksOpen && mixable.size >= 2) MixerPanel(app, band, demo, mixable, { error = it }) {
+            MixComments(app, band, me, demo, mixable, names, seenBefore, { error = it }) { u, cm -> commenting = Triple(u, cm.posMs, cm) }
+        }
 
         // Spuren am Griff (≡) verschieben; „Gesamt“ bleibt oben
         if (tracksOpen) ReorderColumn(
@@ -1120,7 +1122,7 @@ internal fun PlayButton(player: DemoPlayer, loading: String?, u: TrackUpload, on
 internal fun PlayerBar(
     player: DemoPlayer,
     comments: List<TrackComment> = emptyList(),
-    bpm: Int = 0,
+    bpm: Double = 0.0,
     /** Erste „Eins“ dieser Aufnahme fürs Loop-Raster */
     downbeat: Long? = null,
     onDownbeat: ((Long) -> Unit)? = null,
@@ -1190,6 +1192,11 @@ internal fun TrackComments(
     onTime: ((Long) -> Unit)? = null,
     /** Neue Antworten in der Unterhaltung? */
     hasNews: (TrackComment) -> Boolean = { false },
+    /** Im Mischpult: Versatz der Spur, Name der Spur, Länge ihrer Aufnahme, Zeit im Text angetippt */
+    shiftMs: (TrackComment) -> Long = { 0 },
+    trackOf: (TrackComment) -> String? = { null },
+    lengthOf: (TrackComment) -> Long = { maxMs },
+    onTimeOf: ((TrackComment, Long) -> Unit)? = null,
     /** Unterhaltung unter dem Kommentar */
     thread: @Composable (TrackComment) -> Unit = {},
 ) {
@@ -1200,7 +1207,8 @@ internal fun TrackComments(
     var showDone by rememberFold(foldKey, false)
     @Composable
     fun Item(cm: TrackComment) {
-        val near = highlightMs != null && kotlin.math.abs(highlightMs - cm.posMs) < 2_000
+        val pos = maxOf(0, cm.posMs + shiftMs(cm))
+        val near = highlightMs != null && kotlin.math.abs(highlightMs - pos) < 2_000
         Row(
             Modifier
                 .fillMaxWidth()
@@ -1212,7 +1220,7 @@ internal fun TrackComments(
         ) {
             CheckSquare(cm.done) { onToggle(cm) }
             Text(
-                duration(cm.posMs),
+                duration(pos),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (cm.done) c.onSurfaceVariant else c.primary,
@@ -1220,7 +1228,7 @@ internal fun TrackComments(
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    mentionText(cm.text, names, c.primary, maxMs, onTime),
+                    mentionText(cm.text, names, c.primary, lengthOf(cm), onTimeOf?.let { f -> { ms: Long -> f(cm, ms) } } ?: onTime),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (cm.done) c.onSurfaceVariant else c.onSurface,
                     textDecoration = if (cm.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
@@ -1230,7 +1238,10 @@ internal fun TrackComments(
                         TeTag("NEU", c.primary, filled = true, onFill = c.onPrimary)
                         Text(" ", style = MaterialTheme.typography.labelSmall)
                     }
-                    Text(nameOf(cm.by).uppercase(), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                    Text(
+                        (trackOf(cm)?.let { "$it · " }.orEmpty() + nameOf(cm.by)).uppercase(),
+                        style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant,
+                    )
                 }
                 thread(cm)
             }
@@ -1338,11 +1349,11 @@ internal fun OffsetRow(app: UiActions, band: Band, demo: DemoView, upload: Track
     val saved = demo.offsets[upload.id] ?: 0
     var ms by remember(upload.id, saved) { mutableStateOf(saved) }
     fun save(v: Long) {
-        ms = v.coerceIn(-Demos.MAX_OFFSET_MS, Demos.MAX_OFFSET_MS)
-        if (AudioHub.mixer.demoId == demo.id) AudioHub.mixer.setOffset(upload.trackId, ms)
-        if (ms != saved) app.setTrackOffset(band, demo.id, upload.id, ms)
+        ms = v.coerceIn(-Demos.MAX_MOVE_MS, Demos.MAX_MOVE_MS)
+        if (ms != saved) moveTrack(app, band, demo, upload, ms)
     }
-    val max = Demos.MAX_OFFSET_MS.toFloat()
+    // In der Wellenform weiter verschoben: Regler reicht bis dorthin
+    val max = maxOf(Demos.MAX_OFFSET_MS, kotlin.math.abs(saved)).toFloat()
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp)) {
         Text(
             "Versatz: " + when {
@@ -1367,30 +1378,118 @@ internal fun OffsetRow(app: UiActions, band: Band, demo: DemoView, upload: Track
     }
 }
 
-/** Spuren: im TE-Design einzelne Kanäle untereinander, sonst eine gemeinsame Karte. */
+/** Alle [tracks] zusammen ab [ms] abspielen; läuft das Mischpult schon, nur dorthin springen. */
+internal fun playMixAt(
+    app: UiActions, band: Band, demo: DemoView, tracks: List<TrackDef>, ms: Long, onError: (String) -> Unit,
+    onLoaded: () -> Unit = {},
+) {
+    val mixer = AudioHub.mixer
+    if (mixer.active && mixer.demoId == demo.id) {
+        if (mixer.ready) {
+            mixer.jumpTo(ms.coerceIn(0, maxOf(0, mixer.length)))
+            if (mixer.paused) mixer.toggle()
+        }
+        return onLoaded()
+    }
+    loadMix(app, band, demo, tracks) { sources ->
+        onLoaded()
+        if (sources == null) {
+            onError("Nicht alle Spuren konnten geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler"))
+        } else {
+            AudioHub.playMix(
+                NowPlaying(band.id, demo.id, demo.title, "Mischpult · " + if (tracks.size == 1) "1 Spur" else "${tracks.size} Spuren"),
+                demo.id, sources, ms,
+            )
+        }
+    }
+}
+
+/**
+ * Versatz einer Aufnahme setzen (gilt für alle, sofort zu hören). Das Taktgitter bleibt dabei stehen:
+ * Die „Eins“ hängt an den Aufnahmen und würde sonst mitwandern.
+ */
+internal fun moveTrack(app: UiActions, band: Band, demo: DemoView, upload: TrackUpload, ms: Long) {
+    val ids = demo.tracks.filter { it.id != Demos.MIX && demo.current[it.id] != null }.map { it.id }
+    val one = demo.mixDownbeat(ids)
+    if (AudioHub.mixer.demoId == demo.id) AudioHub.mixer.setOffset(upload.trackId, ms)
+    app.setTrackOffset(band, demo.id, upload.id, ms)
+    if (one != null && upload.trackId in ids) app.setDownbeats(band, demo.id, mapOf(upload.id to one - ms))
+}
+
+/**
+ * Kommentare aller Spuren im Mischpult (gewünscht 24.12.2026), nach Zeit sortiert und einklappbar. Der
+ * Versatz ist eingerechnet; antippen springt im Mischpult an die Stelle, alle Spuren laufen weiter.
+ */
+@Composable
+internal fun MixComments(
+    app: UiActions, band: Band, me: Profile, demo: DemoView, tracks: List<TrackDef>, names: List<String>,
+    seenBefore: Long, onError: (String) -> Unit, onEdit: (TrackUpload, TrackComment) -> Unit,
+) {
+    val owner = tracks.mapNotNull { t -> demo.current[t.id]?.let { u -> u.id to (t to u) } }.toMap()
+    fun offset(cm: TrackComment) = demo.offsets[cm.uploadId] ?: 0
+    val all = demo.comments.filter { it.uploadId in owner && it.id !in Undo.hidden }.sortedBy { it.posMs + offset(it) }
+    if (all.isEmpty()) return
+    val c = MaterialTheme.colorScheme
+    var open by rememberFold("mix.comments", true)
+    val mixer = AudioHub.mixer
+    val mine = mixer.active && mixer.demoId == demo.id && mixer.ready
+    fun seek(ms: Long) = playMixAt(app, band, demo, tracks, maxOf(0, ms), onError)
+    fun fresh(cm: TrackComment) = cm.created > seenBefore && cm.by != me.id
+    fun news(cm: TrackComment) = demo.repliesTo(cm.id).any { it.by != me.id && it.created > seenBefore }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = !open }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Instruments.Comment, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp))
+        Text(
+            "  Kommentare · ${all.count { !it.done }}" + if (!open && all.any { fresh(it) || news(it) }) " · NEU" else "",
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+            contentDescription = if (open) "Kommentare zuklappen" else "Kommentare aufklappen",
+        )
+    }
+    if (open) TrackComments(
+        comments = all,
+        foldKey = "mix.comments.done",
+        nameOf = { nameOf(band, me, it) },
+        names = names,
+        isNew = ::fresh,
+        highlightMs = if (mine) mixer.position else null,
+        onOpen = { cm -> seek(cm.posMs + offset(cm)) },
+        onToggle = { cm -> app.saveComment(band, demo.id, cm.copy(done = !cm.done)) },
+        onEdit = { cm -> owner[cm.uploadId]?.let { onEdit(it.second, cm) } },
+        hasNews = ::news,
+        shiftMs = ::offset,
+        trackOf = { cm -> owner[cm.uploadId]?.first?.name },
+        lengthOf = { cm -> owner[cm.uploadId]?.second?.file?.durationMs ?: 0 },
+        onTimeOf = { cm, ms -> seek(ms + offset(cm)) },
+    ) { cm ->
+        ReplyThread(app, band, me, demo, cm.id, cm.text, seenBefore, owner[cm.uploadId]?.second?.file?.durationMs ?: 0) { ms ->
+            seek(ms + offset(cm))
+        }
+    }
+}
+
 /**
  * Mischpult: spielt alle Spuren gleichzeitig. Je Spur ein Lautstärke-Regler, M (stumm)
  * und S (solo – nur Solo-Spuren sind zu hören). Läuft wie Einzel-Aufnahmen in der App weiter.
  */
 @Composable
-internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List<TrackDef>, onError: (String) -> Unit) {
+internal fun MixerPanel(
+    app: UiActions, band: Band, demo: DemoView, tracks: List<TrackDef>, onError: (String) -> Unit,
+    /** Kommentare der Spuren, unten im Mischpult */
+    comments: @Composable () -> Unit = {},
+) {
     val mixer = AudioHub.mixer
     val mine = mixer.active && mixer.demoId == demo.id
     var loading by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     fun start() {
         loading = true
-        loadMix(app, band, demo, tracks) { sources ->
-            loading = false
-            if (sources == null) {
-                onError("Nicht alle Spuren konnten geladen werden: " + (app.demoProblem() ?: "unbekannter Fehler"))
-            } else {
-                AudioHub.playMix(
-                    NowPlaying(band.id, demo.id, demo.title, "Mischpult · ${tracks.size} Spuren"),
-                    demo.id, sources,
-                )
-            }
-        }
+        playMixAt(app, band, demo, tracks, 0, onError) { loading = false }
     }
     Surface(color = c.surfaceContainerLow, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1482,6 +1581,7 @@ internal fun MixerPanel(app: UiActions, band: Band, demo: DemoView, tracks: List
                     color = c.onSurfaceVariant,
                 )
             }
+            comments()
         }
     }
 }

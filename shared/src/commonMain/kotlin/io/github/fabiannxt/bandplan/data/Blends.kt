@@ -165,6 +165,19 @@ object Blends {
     /** Geladene Songlisten-Dateien (Datei-ID → Zeilen); lädt AppCore im Hintergrund. */
     val cache = kotlinx.coroutines.flow.MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
+    /** Meine Playlists für eine Schnittmenge höchstens einmal am Tag prüfen (gewünscht 24.12.2026) */
+    const val CHECK_MS = 24 * 3_600_000L
+    /** Nach einem Fehler schon früher wieder */
+    const val RETRY_MS = 3_600_000L
+
+    fun checkDue(last: BlendCheck?, now: Long) = last == null || now - last.at !in 0 until CHECK_MS
+
+    /** Stehen in [new] andere Songs als in [old]? (Reihenfolge, Cover und Fassung zählen nicht) */
+    fun songsChanged(old: List<String>, new: List<String>): Boolean {
+        fun keys(lines: List<String>) = lines.map { l -> unpack(l).let { matchKey(it[0], it[1]) } }.toSet()
+        return keys(old) != keys(new)
+    }
+
     /** Alle Songs als Zeilen (doppelte nach Titel/Künstler entfernt), ohne Grenze. */
     fun packAll(songs: List<SongInfo>): List<String> = songs.distinctBy { matchKey(it.title, it.artist) }.map(::pack)
 

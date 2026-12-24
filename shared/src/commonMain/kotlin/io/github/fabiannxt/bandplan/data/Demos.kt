@@ -147,6 +147,8 @@ data class DemoPart(
     val songKeyAt: Long = 0,
     /** Tempo in Schlägen pro Minute, 0 = nicht angegeben; neueste Angabe gewinnt */
     val bpm: Int = 0,
+    /** Genaues Tempo in Hundertsteln (92,5 → 9250), 0 = nur [bpm]; ältere Versionen lesen nur ganze Zahlen */
+    val bpmFine: Int = 0,
     val bpmAt: Long = 0,
     /** Notizen und Ideen zum Song (eigene Fassungen; neueste je ID gewinnt) */
     val notes: List<DemoNote> = emptyList(),
@@ -240,8 +242,8 @@ data class DemoView(
     val sheetEdits: List<Pair<String, SheetEdit>> = emptyList(),
     /** Tonart ("G", "Em" …), "" = keine */
     val songKey: String = "",
-    /** Tempo, 0 = keins */
-    val bpm: Int = 0,
+    /** Tempo, 0 = keins (auch 92,5) */
+    val bpm: Double = 0.0,
     /** Notizen, offene zuerst (älteste oben), dann erledigte */
     val notes: List<DemoNote> = emptyList(),
     /** Kommentare an Aufnahmen, nach Stelle sortiert */
@@ -411,7 +413,7 @@ object Demos {
                     log.map { who to it }
                 }.distinct().sortedByDescending { it.second.at },
                 songKey = ps.filter { it.songKeyAt > 0 }.maxByOrNull { it.songKeyAt }?.songKey ?: "",
-                bpm = ps.filter { it.bpmAt > 0 }.maxByOrNull { it.bpmAt }?.bpm ?: 0,
+                bpm = ps.filter { it.bpmAt > 0 }.maxByOrNull { it.bpmAt }?.let { if (it.bpmFine > 0) it.bpmFine / 100.0 else it.bpm.toDouble() } ?: 0.0,
                 notes = notes,
                 comments = comments,
                 replies = ps.flatMap { it.replies }.groupBy { it.id }.map { (_, l) -> l.maxBy { it.at } }
@@ -506,6 +508,7 @@ object Demos {
             songKey = if (b.songKeyAt > a.songKeyAt) b.songKey else a.songKey,
             songKeyAt = maxOf(a.songKeyAt, b.songKeyAt),
             bpm = if (b.bpmAt > a.bpmAt) b.bpm else a.bpm,
+            bpmFine = if (b.bpmAt > a.bpmAt) b.bpmFine else a.bpmFine,
             bpmAt = maxOf(a.bpmAt, b.bpmAt),
             notes = newest(a.notes, b.notes, { it.id }, { it.at }),
             comments = newest(a.comments, b.comments, { it.id }, { it.at }),
@@ -531,12 +534,15 @@ object Demos {
     fun setFinished(mine: List<DemoPart>, id: String, on: Boolean, now: Long) =
         upsert(mine, id) { it.copy(finished = on, finishedAt = now) }
 
-    /** Versatz einer Aufnahme setzen (begrenzt auf ±[MAX_OFFSET_MS]) */
+    /** Versatz einer Aufnahme setzen (begrenzt auf ±[MAX_MOVE_MS]) */
     fun setOffset(mine: List<DemoPart>, id: String, uploadId: String, ms: Long, now: Long) = upsert(mine, id) {
-        it.copy(offsets = it.offsets + (uploadId to OffsetMark(ms.coerceIn(-MAX_OFFSET_MS, MAX_OFFSET_MS), now)))
+        it.copy(offsets = it.offsets + (uploadId to OffsetMark(ms.coerceIn(-MAX_MOVE_MS, MAX_MOVE_MS), now)))
     }
 
+    /** So weit geht der Regler „Versatz“ (gleicht verzögerte Aufnahmen aus) … */
     const val MAX_OFFSET_MS = 500L
+    /** … und so weit lässt sich eine Spur in der Wellenform verschieben */
+    const val MAX_MOVE_MS = 30_000L
 
     /** Erste „Eins“ für eine oder mehrere Aufnahmen setzen ([marks]: Upload-ID → ms) */
     fun setDownbeats(mine: List<DemoPart>, id: String, marks: Map<String, Long>, now: Long) = upsert(mine, id) {
@@ -601,8 +607,14 @@ object Demos {
     fun setKey(mine: List<DemoPart>, id: String, key: String, now: Long) =
         upsert(mine, id) { it.copy(songKey = key, songKeyAt = now) }
 
-    fun setBpm(mine: List<DemoPart>, id: String, bpm: Int, now: Long) =
-        upsert(mine, id) { it.copy(bpm = if (bpm <= 0) 0 else bpm.coerceIn(MIN_BPM, MAX_BPM), bpmAt = now) }
+    fun setBpm(mine: List<DemoPart>, id: String, bpm: Double, now: Long): List<DemoPart> {
+        val fine = fineBpm(bpm)
+        return upsert(mine, id) { it.copy(bpm = (fine + 50) / 100, bpmFine = fine, bpmAt = now) }
+    }
+
+    /** Tempo in Hundertsteln, im erlaubten Bereich; 0 = keins */
+    fun fineBpm(bpm: Double): Int =
+        if (bpm <= 0) 0 else kotlin.math.round(bpm.coerceIn(MIN_BPM.toDouble(), MAX_BPM.toDouble()) * 100).toInt()
 
     const val MIN_BPM = 20
     const val MAX_BPM = 400

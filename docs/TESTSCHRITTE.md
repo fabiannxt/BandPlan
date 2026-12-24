@@ -579,3 +579,14 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 208. **Bis 400 Songs:** Schnittmenge mit mehr als 150 Treffern auf dem Gerät der startenden Person öffnen → Setlist wächst
      (höchstens 400), vorhandene Songs bleiben; öffnet flüssig, Scrollen geht. Anderes Gerät sieht dieselbe Liste.
      Mit Spotify/TIDAL verknüpft: neue Songs kommen in die Playlist, nichts verschwindet.
+
+## Wellenform, Kommentare im Mischpult, tägliche Schnittmenge (0.18.3)
+
+209. **Kommentare im Mischpult:** Kommentare an zwei Spuren → im Mischpult nach Zeit sortiert, mit Spurname. Antippen
+     spielt alle Spuren ab dort; bei Versatz stimmt die Stelle. Einklappen bleibt. Antworten, Abhaken, Ändern gehen.
+210. **Wellenform:** Songidee mit BPM → Linien passen nach „Eins hier“ zu den Schlägen; Größer/Kleiner, Ziehen, Antippen.
+     Scrollen der Seite geht weiter. Mit 92,5 BPM auch am Ende des Songs. Idee mit nur einer Spur. Beide Designs.
+211. **Verschieben:** Spur ziehen → sofort zu hören, Gitter bleibt stehen; „Einrasten“ trifft den angefassten Schlag;
+     −/+, Rückgängig, Zurücksetzen. Zweites Gerät hört dasselbe. Idee in Demo umwandeln → Versatz bleibt.
+212. **Schnittmenge aktualisieren:** Song in eigener Playlist ergänzen → Stift → „Jetzt aktualisieren“ → Zahl ändert
+     sich. Ohne Internet → Meldung, alte Songs bleiben. Am nächsten Tag Setlists öffnen → geht von selbst.

@@ -3,9 +3,15 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 23.12.2026 (0.18.3 in Arbeit)
+Stand: 24.12.2026 (0.18.3)
 
-## Zuletzt umgesetzt (0.18.3, noch kein Release)
+## Zuletzt umgesetzt (0.18.3)
+
+- **Wellenform** (`ui/Waveform.kt`, Rechnen in `data/WaveGrid.kt`, Daten `Loudness.wave`, 5 ms je Wert): gewünscht
+  vorerst **nur für Songideen**. Verschieben = Versatz bis ±30 s (`Demos.MAX_MOVE_MS`); `moveTrack` hält dabei die „Eins“ fest.
+- **Kommentare im Mischpult** (`MixComments`), in Demos und Songideen.
+- **Tempo mit Komma:** `DemoPart.bpmFine` (Hundertstel) neben `bpm`, weil ältere Versionen nur ganze Zahlen lesen.
+- **Schnittmenge täglich** (`AppCore.updateMyBlendNow`, `AppData.blendChecks`): nur beim Öffnen der Setlists.
 
 - Automatische Setlists bis 400 Songs (`Blends.autoSongs`): 150 sicher, darüber nach freiem Platz im Bandstand
   (`Sync.stateChars`, Grenze 300 000 Zeichen, ~500 je Song). Noch mehr bräuchte eine höhere Grenze in der Datenbank.
@@ -83,6 +89,7 @@ Stand: 23.12.2026 (0.18.3 in Arbeit)
 
 ### Vorschläge – die Besitzerin entscheidet
 
+- Wellenform auch für Demos (bisher nur Songideen, so gewünscht).
 - Songidee direkt an eine bestehende Demo als neue Spur anhängen.
 - „Fertig“ auch beim Hinzufügen eigener Songs zu einer Setlist anzeigen.
 - Aufnehmen zu laufenden Spuren auch in Demos (heute nur bei Songideen).

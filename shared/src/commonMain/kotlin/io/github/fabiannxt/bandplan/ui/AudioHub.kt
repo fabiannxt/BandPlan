@@ -58,10 +58,10 @@ object AudioHub {
         player.play(id, path, startMs)
     }
 
-    internal fun playMix(info: NowPlaying, demoId: String, tracks: List<MixPlayer.Source>) {
+    internal fun playMix(info: NowPlaying, demoId: String, tracks: List<MixPlayer.Source>, startMs: Long = 0) {
         player.stop()
         now = info
-        mixer.load(demoId, tracks)
+        mixer.load(demoId, tracks) { ready -> if (ready && startMs > 0) mixer.seek(startMs) }
     }
 
     /** Läuft gerade das Mischpult (statt einer einzelnen Aufnahme)? */
@@ -150,6 +150,8 @@ internal class MixPlayer : LoopPlayer() {
         var mute by mutableStateOf(false)
         var solo by mutableStateOf(false)
         internal var length = 0L
+        /** Länge der Aufnahme ohne Versatz */
+        internal var raw = 0L
         /** Lautstärkeverlauf (Wurzel-Skala je 100 ms), sobald berechnet; null = noch unbekannt */
         var envelope by mutableStateOf<FloatArray?>(null)
             internal set
@@ -201,7 +203,10 @@ internal class MixPlayer : LoopPlayer() {
                 onReady?.invoke(false)
                 return@load
             }
-            chans.forEachIndexed { i, ch -> ch.length = lengths.getOrElse(i) { 0L } }
+            chans.forEachIndexed { i, ch ->
+                ch.length = lengths.getOrElse(i) { 0L }
+                ch.raw = if (ch.length > 0) ch.length - ch.offset else 0
+            }
             begin(autoPlay)
             onReady?.invoke(ready)
         }
@@ -212,7 +217,7 @@ internal class MixPlayer : LoopPlayer() {
         val i = channels.indexOfFirst { it.trackId == trackId }
         val ch = channels.getOrNull(i) ?: return
         if (ch.offset == ms) return
-        if (ch.length > 0) ch.length = maxOf(0, ch.length - ch.offset + ms)
+        if (ch.raw > 0) ch.length = maxOf(0, ch.raw + ms)
         ch.offset = ms
         engine?.setOffset(i, ms)
         if (ready) length = channels.maxOfOrNull { it.length } ?: 0

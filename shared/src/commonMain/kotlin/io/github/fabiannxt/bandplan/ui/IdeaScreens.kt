@@ -226,7 +226,7 @@ fun IdeasScreen(
     /** Vorschlag aus dem Dateinamen; bei Aufnahmen (sprechen nicht) „Idee n“ */
     var fromFile by remember { mutableStateOf(false) }
     /** Tempo, das beim Aufnehmen fürs Metronom gewählt wurde */
-    var recordedBpm by remember { mutableStateOf(0) }
+    var recordedBpm by remember { mutableStateOf(0.0) }
     fun take(files: List<PickedFile>) { fromFile = true; fresh = fresh + files }
     val picker = rememberOpenFile(listOf("audio/*")) { file -> if (file != null) take(listOf(file)) }
 
@@ -366,7 +366,7 @@ fun IdeasScreen(
     fresh.firstOrNull()?.let { file ->
         androidx.compose.runtime.key(fresh.size, file.uri) {
             val name = if (fromFile) fileTitle(file) else null
-            NewIdeaDialog(suggestion = name ?: "Idee ${ideas.size + 1}", tempo = if (fromFile) 0 else recordedBpm) { title, note, key, bpm ->
+            NewIdeaDialog(suggestion = name ?: "Idee ${ideas.size + 1}", tempo = if (fromFile) 0.0 else recordedBpm) { title, note, key, bpm ->
                 fresh = fresh.drop(1)
                 if (title != null) app.addIdea(band, title, file, note, key, bpm) { }
             }
@@ -404,7 +404,7 @@ private fun SourceMenu(open: Boolean, onClose: () -> Unit, onRecord: () -> Unit,
 
 /** Name und Notiz einer neuen Idee; null = verworfen. */
 @Composable
-private fun NewIdeaDialog(suggestion: String, tempo: Int, onDone: (title: String?, note: String, key: String, bpm: Int) -> Unit) {
+private fun NewIdeaDialog(suggestion: String, tempo: Double, onDone: (title: String?, note: String, key: String, bpm: Double) -> Unit) {
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
@@ -531,7 +531,7 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
                 "Eine Songidee",
                 "„Spur dazu“: Spiel etwas zu dem, was schon da ist – die vorhandenen Spuren laufen beim Aufnehmen " +
                     "mit. Klingt die neue Spur verzögert (bei Bluetooth oft), schieb den „Versatz“ nach links, bis es passt. " +
-                    "Das Mischpult spielt alle Spuren zusammen; mit „Loop“ wiederholst du alles oder eine Stelle, auf Wunsch im Takt. Beim Abspielen einer Spur kannst du an der " +
+                    "Das Mischpult spielt alle Spuren zusammen; mit „Loop“ wiederholst du alles oder eine Stelle, auf Wunsch im Takt. Darunter stehen die Kommentare aller Spuren. „Wellenform“ zeigt alle Spuren mit Taktgitter; mit „Verschieben“ ziehst du eine Spur auf den Takt. Beim Abspielen einer Spur kannst du an der " +
                     "aktuellen Stelle kommentieren und auf Kommentare antworten; Zeiten wie 1:23 kann man antippen. Der Notizblock (oder nach links wischen) öffnet die Notizen. " +
                     "Wird mehr daraus: „In Demo umwandeln“ – Aufnahmen, Notizen und Kommentare kommen mit.",
             )
@@ -545,7 +545,10 @@ fun IdeaScreen(app: UiActions, band: Band, me: Profile, idea: DemoView, canDelet
             color = c.onSurfaceVariant,
         )
         SongFacts(app, band, idea)
-        if (tracks.size >= 2) MixerPanel(app, band, idea, tracks) { error = it }
+        if (tracks.size >= 2) MixerPanel(app, band, idea, tracks, { error = it }) {
+            MixComments(app, band, me, idea, tracks, names, seenBefore, { error = it }) { u, cm -> commenting = Triple(u, cm.posMs, cm) }
+        }
+        if (tracks.isNotEmpty()) WavePanel(app, band, idea, tracks) { error = it }
 
         SectionTitle("Spuren · ${tracks.size}")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

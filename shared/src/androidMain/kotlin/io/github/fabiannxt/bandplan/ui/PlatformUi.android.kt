@@ -105,7 +105,7 @@ actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
     runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
 
 /** Lautstärkeverlauf über Androids eigene Decoder (MediaExtractor/MediaCodec). */
-actual fun audioEnvelope(path: String): FloatArray? = runCatching {
+actual fun audioEnvelope(path: String, perSecond: Int): FloatArray? = runCatching {
     val ex = android.media.MediaExtractor()
     ex.setDataSource(path)
     val track = (0 until ex.trackCount).first {
@@ -116,10 +116,12 @@ actual fun audioEnvelope(path: String): FloatArray? = runCatching {
     val codec = android.media.MediaCodec.createDecoderByType(format.getString(android.media.MediaFormat.KEY_MIME)!!)
     codec.configure(format, null, null, 0)
     codec.start()
-    var window = format.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE) / 10 *
-        format.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
+    var rate = format.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE)
+    var channels = format.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
     val out = ArrayList<Float>()
-    var count = 0
+    // Grenzen aus der Gesamtzahl berechnen – sonst liefe die Wellenform bei krummen Teilungen langsam weg
+    var count = 0L
+    var end = rate.toLong() * channels / perSecond
     var peak = 0
     val info = android.media.MediaCodec.BufferInfo()
     var inputDone = false
@@ -141,8 +143,9 @@ actual fun audioEnvelope(path: String): FloatArray? = runCatching {
             val o = codec.dequeueOutputBuffer(info, 10_000)
             if (o == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 val f = codec.outputFormat
-                window = f.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE) / 10 *
-                    f.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
+                rate = f.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE)
+                channels = f.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
+                end = (out.size + 1L) * rate * channels / perSecond
             } else if (o >= 0) {
                 val buf = codec.getOutputBuffer(o)!!
                 buf.position(info.offset)
@@ -151,9 +154,9 @@ actual fun audioEnvelope(path: String): FloatArray? = runCatching {
                 while (shorts.hasRemaining()) {
                     val v = kotlin.math.abs(shorts.get().toInt())
                     if (v > peak) peak = v
-                    if (++count >= window) {
+                    if (++count >= end) {
                         out += peak / 32768f
-                        count = 0
+                        end = (out.size + 1L) * rate * channels / perSecond
                         peak = 0
                     }
                 }

@@ -50,10 +50,10 @@ expect fun rememberNotificationPermission(onResult: (Boolean) -> Unit): () -> Un
 expect fun decodeImage(bytes: ByteArray): ImageBitmap?
 
 /**
- * Lautstärkeverlauf einer Tondatei: Spitzenwert (0..1) je 100 ms, oder null bei Fehlern.
+ * Lautstärkeverlauf einer Tondatei: Spitzenwert (0..1), [perSecond] Werte je Sekunde, oder null bei Fehlern.
  * Dauert (Datei wird einmal ganz gelesen) – nur im Hintergrund aufrufen. Siehe [Loudness].
  */
-expect fun audioEnvelope(path: String): FloatArray?
+expect fun audioEnvelope(path: String, perSecond: Int = 10): FloatArray?
 
 /** Abspieler für eine Tonspur. Rückmeldungen kommen im Haupt-Thread. */
 expect class NativePlayer() {

@@ -179,7 +179,7 @@ class MixEngineTest {
 
     @Test
     fun metronomKlicktImTempo() {
-        val s = ClickSource.of(ClickSource.path(120, 4))!!
+        val s = ClickSource.of(ClickSource.path(120.0, 4))!!
         assertEquals(2_000L, s.lengthMs)
         val buf = ShortArray(MIX_RATE * 4)
         assertEquals(MIX_RATE * 2, s.read(buf, MIX_RATE * 3))

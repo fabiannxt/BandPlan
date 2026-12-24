@@ -77,7 +77,7 @@ class OffsetSource(private val inner: PcmSource, offset: Long = 0) : PcmSource {
  * Metronom als Spur (gewünscht 22.12.2026): kurzer Klick je Schlag, der erste im 4/4-Takt höher.
  * Statt einer Datei bekommt das Mischpult die Adresse [path].
  */
-class ClickSource(private val bpm: Int, private val beats: Int) : PcmSource {
+class ClickSource(private val bpm: Double, private val beats: Int) : PcmSource {
     private val beatFrames = 60.0 * MIX_RATE / bpm
     private val total = (beats * beatFrames).toLong()
     private var pos = 0L
@@ -110,12 +110,12 @@ class ClickSource(private val bpm: Int, private val beats: Int) : PcmSource {
         /** 30 ms */
         private const val CLICK = MIX_RATE * 3 / 100
 
-        fun path(bpm: Int, beats: Int) = "$PREFIX$bpm:$beats"
+        fun path(bpm: Double, beats: Int) = "$PREFIX$bpm:$beats"
         fun isClick(path: String) = path.startsWith(PREFIX)
         fun of(path: String): ClickSource? {
             if (!isClick(path)) return null
-            val (bpm, beats) = path.removePrefix(PREFIX).split(':').map { it.toInt() }
-            return ClickSource(bpm, beats)
+            val (bpm, beats) = path.removePrefix(PREFIX).split(':')
+            return ClickSource(bpm.toDouble(), beats.toInt())
         }
     }
 }

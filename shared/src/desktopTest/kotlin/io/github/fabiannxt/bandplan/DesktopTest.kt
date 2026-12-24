@@ -95,6 +95,9 @@ class DesktopTest {
         assertTrue(env.size in 19..21, "${env.size} Werte")
         assertTrue(env.all { !io.github.fabiannxt.bandplan.ui.Loudness.silent(it) })
         assertTrue(File(wav.path + ".pegel").exists())
+        // Feiner Verlauf für die Wellenform: 200 Werte je Sekunde
+        val fine = io.github.fabiannxt.bandplan.ui.Loudness.wave(wav.path) ?: error("keine Wellenform")
+        assertTrue(fine.size in 395..405, "${fine.size} Werte")
         assertTrue(io.github.fabiannxt.bandplan.ui.Loudness.silent(0.05f))
     }
 

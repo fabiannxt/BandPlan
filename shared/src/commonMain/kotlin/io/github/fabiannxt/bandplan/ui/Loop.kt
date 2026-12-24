@@ -143,7 +143,7 @@ private fun exact(ms: Long) = duration(ms) + "," + pad2((ms % 1000 / 10).toInt()
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LoopControls(p: LoopPlayer, bpm: Int, downbeat: Long? = null, onDownbeat: ((Long) -> Unit)? = null) {
+internal fun LoopControls(p: LoopPlayer, bpm: Double, downbeat: Long? = null, onDownbeat: ((Long) -> Unit)? = null) {
     val folds = LocalFolds.current
     val beats = if (bpm > 0) LoopGrid.beats(folds) else 0
     SideEffect { p.useRaster(if (beats > 0) LoopRaster(bpm, beats, downbeat ?: 0) else null) }
@@ -169,7 +169,7 @@ internal fun LoopControls(p: LoopPlayer, bpm: Int, downbeat: Long? = null, onDow
             if (p.loop) {
                 // Ganze Takte ab dem Start (4/4), wenn das Tempo bekannt ist
                 if (bpm > 0) listOf(1, 2, 4, 8).forEach { bars ->
-                    val ms = bars * 4 * 60_000L / bpm
+                    val ms = (bars * 4 * 60_000 / bpm).toLong()
                     if (ms >= LoopPlayer.MIN_LOOP_MS && p.loopStart + ms <= p.loopTotal) {
                         AssistChip(
                             onClick = { p.setLoop(p.loopStart, p.loopStart + ms, restart = true) },
@@ -216,10 +216,10 @@ internal fun LoopControls(p: LoopPlayer, bpm: Int, downbeat: Long? = null, onDow
 }
 
 /** Kleiner Schritt, um die „Eins“ nachzustellen */
-private const val ONE_STEP_MS = 10L
+internal const val ONE_STEP_MS = 10L
 
 /** Liegt die „Eins“ vor dem Anfang (Spur mit Versatz), die erste danach anzeigen */
-private fun shownOne(ms: Long, bpm: Int): Long {
+internal fun shownOne(ms: Long, bpm: Double): Long {
     val bar = LoopRaster(bpm, LoopRaster.BAR).stepMs
     return if (ms >= 0) ms else (ms + kotlin.math.ceil(-ms / bar) * bar).toLong()
 }
@@ -242,7 +242,7 @@ private object LoopGrid {
 }
 
 @Composable
-private fun LoopEdge(name: String, ms: Long, onLess: () -> Unit, onMore: () -> Unit, onHere: () -> Unit) {
+internal fun LoopEdge(name: String, ms: Long, onLess: () -> Unit, onMore: () -> Unit, onHere: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         AssistChip(onClick = onHere, label = { Text("$name hier") })

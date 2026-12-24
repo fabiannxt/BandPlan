@@ -321,7 +321,13 @@ data class AppData(
     val updateCheckedAt: Long = 0,
     val updateVersion: String = "",
     val updateUrl: String = "",
+    /** Schnittmengen: wann meine gewählten Playlists zuletzt geprüft wurden (Schnittmengen-ID → Stand) */
+    val blendChecks: Map<String, BlendCheck> = emptyMap(),
 )
+
+/** Letzte Prüfung meiner Playlists für eine Schnittmenge; [stamp] = ihre Versionskennungen, "" = unbekannt. */
+@Serializable
+data class BlendCheck(val at: Long = 0, val stamp: String = "")
 
 /**
  * Benachrichtigungen (abgesprochen 17.12.2026). Standard: aus; einmal eingeschaltet melden

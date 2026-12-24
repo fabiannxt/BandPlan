@@ -119,6 +119,16 @@ class ScreensTest {
             }
             draw("ideen-$design", dark, design, 420) { IdeasScreen(app, band, me, ideas, { true }, {}, badge = { "● 1 NEU" }) {} }
             draw("idee-$design", dark, design, 1000) { IdeaScreen(app, band, me, ideas.single(), true, {}) }
+            draw("wellenform-$design", dark, design, 500) {
+                Page("Wellenform", {}) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        io.github.fabiannxt.bandplan.ui.LocalFolds provides io.github.fabiannxt.bandplan.ui.Folds({ true }, { _, _ -> }),
+                    ) {
+                        val idea = ideas.single().copy(bpm = 92.5)
+                        io.github.fabiannxt.bandplan.ui.WavePanel(app, band, idea, idea.tracks.filter { idea.current[it.id] != null }) {}
+                    }
+                }
+            }
             draw("notizen-$design", dark, design, 900) { NotesPanel(app, band, me, ideas.single(), open = true) {} }
             draw("song-$design", dark, design, 700) { DemoScreen(app, band, me, demos.first { it.id == "d1" }, {}) {} }
             draw("setlist-$design", dark, design, 700) {

@@ -9,7 +9,7 @@ import kotlin.math.round
  * oder einzelne Schläge ([beats] = 1) ein. [downbeat] = Stelle der ersten „Eins“ in ms, denn viele
  * Aufnahmen beginnen mit Stille; darf auch negativ sein (Spur mit Versatz).
  */
-data class LoopRaster(val bpm: Int, val beats: Int, val downbeat: Long = 0) {
+data class LoopRaster(val bpm: Double, val beats: Int, val downbeat: Long = 0) {
     /** Abstand der Rasterlinien in ms */
     val stepMs: Double get() = beats * 60_000.0 / bpm
 
@@ -28,6 +28,9 @@ data class LoopRaster(val bpm: Int, val beats: Int, val downbeat: Long = 0) {
         val s = (round((downbeat + a * stepMs) / 10) * 10).toLong().coerceAtLeast(0)
         return s to minOf(s + round((b - a) * stepMs).toLong(), total)
     }
+
+    /** Nächste Rasterlinie zu [ms] */
+    fun nearest(ms: Long): Long = round(downbeat + line(ms) * stepMs).toLong()
 
     private fun line(ms: Long) = round((ms - downbeat) / stepMs).toLong()
 

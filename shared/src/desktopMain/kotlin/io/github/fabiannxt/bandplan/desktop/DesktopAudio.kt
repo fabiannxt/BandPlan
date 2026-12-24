@@ -100,8 +100,8 @@ object DesktopAudio {
         }.getOrNull()
     }
 
-    /** Spitzenwert (0..1) je 100 ms, für die Mischpult-Anzeige. */
-    fun envelope(path: String): FloatArray? {
+    /** Spitzenwert (0..1), [perSecond] Werte je Sekunde (Teiler von 8000), für Mischpult und Wellenform. */
+    fun envelope(path: String, perSecond: Int = 10): FloatArray? {
         val exe = program ?: return null
         return runCatching {
             val p = ProcessBuilder(
@@ -110,7 +110,7 @@ object DesktopAudio {
             ).redirectError(ProcessBuilder.Redirect.DISCARD).start()
             val bytes = p.inputStream.readBytes()
             p.waitFor()
-            val window = 800 * 2
+            val window = 8_000 / perSecond * 2
             FloatArray(bytes.size / window) { w ->
                 var peak = 0
                 var i = w * window

@@ -113,7 +113,7 @@ interface UiActions {
     /** Tonart des Songs ("G", "Em" …; "" = keine) */
     fun setDemoKey(band: Band, demoId: String, key: String)
     /** Tempo eines Songs oder einer Songidee (0 = keins) */
-    fun setDemoBpm(band: Band, demoId: String, bpm: Int) {}
+    fun setDemoBpm(band: Band, demoId: String, bpm: Double) {}
     /** Notiz zum Song anlegen, ändern, abhaken oder löschen (deleted = true) */
     fun saveNote(band: Band, demoId: String, note: io.github.fabiannxt.bandplan.data.DemoNote)
     /** Song geöffnet: ab jetzt ist nichts mehr „NEU“ (gibt den vorigen Zeitpunkt zurück) */
@@ -137,7 +137,7 @@ interface UiActions {
     // (Umbenennen, Löschen, Spuren, Kommentare, Notizen).
     /** Neue Idee aus einer Aufnahme oder Datei; [done] bekommt null bei Erfolg, sonst eine Meldung. */
     fun addIdea(
-        band: Band, title: String, file: PickedFile, note: String, key: String, bpm: Int, done: (String?) -> Unit,
+        band: Band, title: String, file: PickedFile, note: String, key: String, bpm: Double, done: (String?) -> Unit,
     ) = done(null)
     /** Weitere Spur zu einer Idee (jedes Mitglied darf). */
     fun addIdeaTrack(
@@ -195,6 +195,8 @@ interface UiActions {
     /** Kalenderdatei einer Probe gespeichert: Stand merken (für den Hinweis „nicht mehr aktuell“). */
     fun markIcsExported(proposalId: String, signature: String) =
         store.update { it.copy(icsExported = it.icsExported + (proposalId to signature)) }
+    /** Meine gewählten Playlists sofort neu einlesen; liefert eine Meldung. */
+    fun updateMyBlend(band: Band, blendId: String, done: (String) -> Unit) = done("")
     /** Songlisten der Schnittmengen laden und Ergebnis-Setlists pflegen. */
     fun refreshBlends() {}
     /** Ergebnisliste als Setlist übernehmen (dann wie jede Setlist zu Spotify/TIDAL). */

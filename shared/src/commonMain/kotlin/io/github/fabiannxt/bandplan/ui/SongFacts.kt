@@ -33,16 +33,23 @@ import io.github.fabiannxt.bandplan.data.nowMs
 /** „E-Dur · 120 BPM“ (nur, was angegeben ist), sonst null. */
 internal fun factsText(d: DemoView): String? = listOfNotNull(
     d.songKey.takeIf { it.isNotBlank() }?.let { keyText(it) },
-    d.bpm.takeIf { it > 0 }?.let { "$it BPM" },
+    d.bpm.takeIf { it > 0 }?.let { "${bpmText(it)} BPM" },
 ).joinToString(" · ").ifEmpty { null }
+
+/** „120“ oder „92,5“ (höchstens zwei Stellen) */
+internal fun bpmText(bpm: Double): String {
+    val fine = kotlin.math.round(bpm * 100).toInt()
+    val rest = (fine % 100).toString().padStart(2, '0').trimEnd('0')
+    return "${fine / 100}" + if (rest.isEmpty()) "" else ",$rest"
+}
 
 /** Knöpfe für Tonart und Tempo; antippen ändert sie. */
 @Composable
-internal fun KeyAndBpmChips(key: String, bpm: Int, onKey: (String) -> Unit, onBpm: (Int) -> Unit) {
+internal fun KeyAndBpmChips(key: String, bpm: Double, onKey: (String) -> Unit, onBpm: (Double) -> Unit) {
     var choosingKey by remember { mutableStateOf(false) }
     var choosingBpm by remember { mutableStateOf(false) }
     AssistChip(onClick = { choosingKey = true }, label = { Text(if (key.isBlank()) "Tonart?" else keyText(key)) })
-    AssistChip(onClick = { choosingBpm = true }, label = { Text(if (bpm <= 0) "BPM?" else "$bpm BPM") })
+    AssistChip(onClick = { choosingBpm = true }, label = { Text(if (bpm <= 0) "BPM?" else "${bpmText(bpm)} BPM") })
     if (choosingKey) KeyDialog(key) { choosingKey = false; if (it != null) onKey(it) }
     if (choosingBpm) BpmDialog(bpm) { choosingBpm = false; if (it != null) onBpm(it) }
 }
@@ -74,10 +81,10 @@ internal fun SongFacts(app: UiActions, band: Band, demo: DemoView, withStatus: B
 
 /** Tempo eingeben oder im Takt antippen; [onDone]: 0 = entfernen, null = abgebrochen. */
 @Composable
-internal fun BpmDialog(current: Int, onDone: (Int?) -> Unit) {
-    var text by remember { mutableStateOf(if (current > 0) "$current" else "") }
+internal fun BpmDialog(current: Double, onDone: (Double?) -> Unit) {
+    var text by remember { mutableStateOf(if (current > 0) bpmText(current) else "") }
     var taps by remember { mutableStateOf(listOf<Long>()) }
-    val value = text.toIntOrNull()?.takeIf { it in Demos.MIN_BPM..Demos.MAX_BPM }
+    val value = text.replace(',', '.').toDoubleOrNull()?.takeIf { it >= Demos.MIN_BPM && it <= Demos.MAX_BPM }
     AlertDialog(
         onDismissRequest = { onDone(null) },
         title = { Text("Tempo") },
@@ -85,10 +92,10 @@ internal fun BpmDialog(current: Int, onDone: (Int?) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { t -> text = t.filter { it.isDigit() }.take(3) },
-                    label = { Text("BPM (${Demos.MIN_BPM}–${Demos.MAX_BPM})") },
+                    onValueChange = { t -> text = t.filter { it.isDigit() || it == ',' || it == '.' }.take(6) },
+                    label = { Text("BPM (${Demos.MIN_BPM}–${Demos.MAX_BPM}, auch 92,5)") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().submitOnEnter(value != null) { onDone(value) },
                 )
                 OutlinedButton(
@@ -113,7 +120,7 @@ internal fun BpmDialog(current: Int, onDone: (Int?) -> Unit) {
         confirmButton = { TextButton(onClick = { onDone(value) }, enabled = value != null) { Text("Übernehmen") } },
         dismissButton = {
             Row {
-                if (current > 0) TextButton(onClick = { onDone(0) }) { Text("Entfernen", color = MaterialTheme.colorScheme.error) }
+                if (current > 0) TextButton(onClick = { onDone(0.0) }) { Text("Entfernen", color = MaterialTheme.colorScheme.error) }
                 TextButton(onClick = { onDone(null) }) { Text("Abbrechen") }
             }
         },
