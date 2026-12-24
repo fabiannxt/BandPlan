@@ -438,7 +438,7 @@ private fun NewIdeaDialog(suggestion: String, tempo: Double, onDone: (title: Str
             }
         },
         confirmButton = { TextButton(onClick = ::save) { Text("Hochladen") } },
-        dismissButton = { TextButton(onClick = { onDone(null, "", "", 0) }) { Text("Verwerfen", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { onDone(null, "", "", 0.0) }) { Text("Verwerfen", color = MaterialTheme.colorScheme.error) } },
     )
 }
 
