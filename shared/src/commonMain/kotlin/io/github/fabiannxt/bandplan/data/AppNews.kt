@@ -23,6 +23,9 @@ object AppNews {
     const val MAX_SHOWN = 4
 
     val entries = listOf(
+        Entry("0.18.4", 3, "Neuigkeiten mit Verlauf",
+            "Unter „Neues“ siehst du jetzt auch alles Vergangene. Die Zahl zeigt nur, was du noch nicht gesehen hast.",
+            GuideTarget.NEWS),
         Entry("0.18.3", 3, "Wellenform mit Taktgitter",
             "Songidee öffnen → „Wellenform“. Mit „Verschieben“ ziehst du eine Spur auf den Takt, auf Wunsch rastet sie ein.",
             GuideTarget.IDEAS),

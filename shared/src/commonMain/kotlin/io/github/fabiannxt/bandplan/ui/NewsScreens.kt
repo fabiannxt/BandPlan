@@ -50,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.fabiannxt.bandplan.News
+import io.github.fabiannxt.bandplan.Notifier
 import io.github.fabiannxt.bandplan.data.AppData
 import io.github.fabiannxt.bandplan.data.Band
 import io.github.fabiannxt.bandplan.data.Draft
@@ -83,10 +85,22 @@ fun NewsScreen(
     onSettings: () -> Unit = {},
     /** Song öffnen (z. B. nach einer Erwähnung) */
     onOpenDemo: (Band, String) -> Unit = { _, _ -> },
+    /** Setlists der Band öffnen (aus dem Verlauf) */
+    onOpenSetlists: (Band) -> Unit = {},
     onOpen: (Band, ProposalView, Int) -> Unit,
 ) {
     val me = data.profile ?: return
     val now = nowMs()
+
+    // Seite offen = gesehen: Zahl in der Leiste verschwindet, „NEU“ bleibt für dieses Mal stehen
+    val unseen = remember(data) { News.unseen(data) }
+    androidx.compose.runtime.LaunchedEffect(unseen) {
+        if (unseen.isNotEmpty()) {
+            lastNew = unseen
+            app.markNewsSeen()
+        }
+    }
+    val marked = lastNew + unseen
 
     Page(
         title = "Neuigkeiten",
@@ -98,7 +112,9 @@ fun NewsScreen(
                     "regelmäßig wiederkehrend. Erst wenn alle zugestimmt haben, steht sie fest " +
                     "und erscheint im Bandkalender. Lehnt jemand ab, ist der Vorschlag vom Tisch.\n\n" +
                     "Hier stehen außerdem Erwähnungen, Antworten an dich, neue Songideen, neue Setlists und Hinweise, " +
-                    "wenn du etwas tun musst.",
+                    "wenn du etwas tun musst.\n\n" +
+                    "Unter „Verlauf“ findest du alles Bisherige, das Neueste oben. Die Zahl in der Leiste zählt nur, " +
+                    "was du noch nicht gesehen hast; sobald du diese Seite öffnest, ist sie weg.",
             )
         },
     ) {
@@ -268,7 +284,17 @@ fun NewsScreen(
             }
         }
 
-        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && ideas.isEmpty() && data.musicExpired.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty() && staleIcs.isEmpty()) {
+        // Verlauf (gewünscht 26.12.2026): alles Bisherige; was oben schon als Karte steht, nicht doppelt
+        val history = remember(data) {
+            val cards = mentions.map { m -> m.demo.id to m.at }.toSet()
+            val openIdeas = ideas.associate { it.idea.id to seenSince(data, it.idea.id) }
+            News.history(data).filterNot { e ->
+                val id = e.item.demoId ?: return@filterNot false
+                (e.item.kind == Notifier.Kind.MENTION || e.item.kind == Notifier.Kind.REPLY) && (id to e.at) in cards ||
+                    e.item.kind == Notifier.Kind.IDEA && id in openIdeas && e.at > openIdeas.getValue(id)
+            }
+        }
+        if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && ideas.isEmpty() && data.musicExpired.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty() && staleIcs.isEmpty() && history.isEmpty()) {
             Text(
                 "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
                 textAlign = TextAlign.Center,
@@ -294,6 +320,65 @@ fun NewsScreen(
                 }
             }
         }
+
+        if (history.isNotEmpty()) {
+            SectionTitle("Verlauf")
+            var shown by rememberSaveable { mutableIntStateOf(HISTORY_STEP) }
+            Card(
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                history.take(shown).forEachIndexed { i, e ->
+                    if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HistoryRow(e, isNew = e.id in marked, showBand = data.bands.size > 1, me = me, open = when {
+                        e.item.demoId != null -> ({ onOpenDemo(e.band, e.item.demoId) })
+                        e.item.kind == Notifier.Kind.SETLIST -> ({ onOpenSetlists(e.band) })
+                        else -> null
+                    })
+                }
+            }
+            if (history.size > shown) {
+                TextButton(onClick = { shown += HISTORY_STEP }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Ältere anzeigen (${history.size - shown})")
+                }
+            }
+        }
+    }
+}
+
+/** So viele Einträge zeigt der Verlauf zuerst und je Tipp auf „Ältere anzeigen“ mehr. */
+private const val HISTORY_STEP = 30
+
+/** Was beim letzten Öffnen neu war: bleibt markiert, auch wenn man kurz einen Song öffnet. */
+private var lastNew by mutableStateOf(emptySet<String>())
+
+/** Eine Zeile im Verlauf der Neuigkeiten. */
+@Composable
+private fun HistoryRow(
+    e: News.Entry, isNew: Boolean, showBand: Boolean, me: io.github.fabiannxt.bandplan.data.Profile, open: (() -> Unit)?,
+) {
+    Column(
+        Modifier.fillMaxWidth().then(if (open != null) Modifier.clickable(onClick = open) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val info = listOfNotNull(
+            e.at.takeIf { it > 0 }?.let { shortDateTimeText(it) },
+            e.band.title.takeIf { showBand },
+        ).joinToString(" · ")
+        if (isNew || info.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isNew) TeTag("NEU", MaterialTheme.colorScheme.primary, filled = true, onFill = MaterialTheme.colorScheme.onPrimary)
+                Text(info, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(
+            mentionText(e.item.text, bandNames(e.band, me), MaterialTheme.colorScheme.primary),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isNew) FontWeight.SemiBold else null,
+            maxLines = 4,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 

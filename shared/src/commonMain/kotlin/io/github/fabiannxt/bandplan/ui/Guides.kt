@@ -2,6 +2,7 @@ package io.github.fabiannxt.bandplan.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -55,6 +56,18 @@ data class Guide(
 enum class GuideTarget { HOME, CALENDAR, SETLISTS, DEMOS, IDEAS, NEWS, SETTINGS }
 
 val Guides = listOf(
+    Guide(
+        "Neuigkeiten und Verlauf", Icons.Default.Notifications,
+        "Zeigt, was in deinen Bands passiert ist, auch das Vergangene.",
+        listOf(
+            "Unten „Neues“ oder oben die Glocke antippen.",
+            "Ganz oben steht, was du noch beantworten oder ansehen kannst, darunter die Proben.",
+            "Unter „Verlauf“ steht alles Bisherige, das Neueste zuerst. „Ältere anzeigen“ holt mehr.",
+            "Einträge zu Songs, Ideen und Setlists öffnest du durch Antippen.",
+            "Die Zahl zählt nur, was du noch nicht gesehen hast. Offene Proben bleiben oben stehen, bis du antwortest.",
+        ),
+        GuideTarget.NEWS,
+    ),
     Guide(
         "Dateien hineinziehen", Instruments.Upload,
         "Am PC lädst du alles auch per Ziehen aus dem Explorer hoch.",

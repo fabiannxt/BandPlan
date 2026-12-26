@@ -313,6 +313,13 @@ data class AppData(
     val notifyAsked: Boolean = false,
     /** Schon bekannte Neuigkeiten je Band (Schlüssel, siehe Notifier) – nie zweimal melden. */
     val notifySeen: Map<String, Set<String>> = emptyMap(),
+    /**
+     * Neuigkeiten, die ich gesehen habe (Neuigkeiten-Seite geöffnet), je Band; "" = Musikdienste.
+     * Fehlt eine Band, wurde sie noch nie geprüft (siehe [io.github.fabiannxt.bandplan.News]). Nur auf diesem Gerät.
+     */
+    val newsSeen: Map<String, Set<String>> = emptyMap(),
+    /** Wann Neuigkeiten ohne eigenen Zeitpunkt hier zuerst auftauchten, je Band (Schlüssel → Zeit). */
+    val newsAt: Map<String, Map<String, Long>> = emptyMap(),
     /** „Neu in BandPlan“: zuletzt gelesene App-Version (leer = noch nie) */
     val appNewsSeen: String = "",
     /** Als Kalenderdatei gespeicherte Proben: Vorschlags-ID → Stand beim Speichern ([IcsExport.signature]) */

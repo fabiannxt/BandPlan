@@ -230,18 +230,8 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         else -> -1
     }
     val showNav = current != null && tabIndex >= 0
-    val openCount = if (!showNav) 0 else {
-        val t = nowMs()
-        data.bands.sumOf { b ->
-            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, t) } + newSetlists(b, me).size +
-                newMentions(data, b, me, io.github.fabiannxt.bandplan.data.Demos.merge(b, me) +
-                    io.github.fabiannxt.bandplan.data.Ideas.merge(b, me)).size +
-                ideaNews(data, b, me).size +
-                io.github.fabiannxt.bandplan.data.Persons.linkRequests(b, me).size +
-                io.github.fabiannxt.bandplan.data.Blends.waitingForMe(b, me).size +
-                io.github.fabiannxt.bandplan.data.IcsExport.stale(b, me, data.icsExported).size
-        } + data.musicExpired.size
-    }
+    // Nur, was ich noch nicht gesehen habe (gewünscht 26.12.2026)
+    val openCount = if (!showNav) 0 else remember(data) { io.github.fabiannxt.bandplan.News.count(data) }
     // Demos-Reiter: wie viele Songs und Ideen etwas Neues haben
     val newDemos = if (!showNav) 0 else current?.let { b ->
         (io.github.fabiannxt.bandplan.data.Demos.merge(b, me) + io.github.fabiannxt.bandplan.data.Ideas.merge(b, me)).count { demoBadge(data, me, it, b) != null }
@@ -362,6 +352,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 app, data, ::back,
                 onSettings = { go(Screen.Settings) },
                 onOpenDemo = { band, demoId -> go(Screen.song(band.id, demoId)) },
+                onOpenSetlists = { band -> go(Screen.Setlists(band.id)) },
             ) { band, v, i ->
                 openProposal(band, v, i)
             }

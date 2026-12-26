@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.18.4 – 26.12.2026 (Android und Windows)
+
+### 26.12.2026
+- **Neuigkeiten mit Verlauf:** Unter „Neues“ steht jetzt immer alles, was in deinen Bands passiert ist, auch
+  Vergangenes, das Neueste zuerst. Einträge zu Songs, Songideen und Setlists lassen sich antippen.
+- **Zahl und Benachrichtigungen nur für Ungesehenes:** Die Zahl in der Leiste und an der Glocke zählt nur, was du
+  noch nicht gesehen hast, und verschwindet, sobald du die Neuigkeiten öffnest. Was du dort oder im Song schon
+  gesehen hast, löst auch keine Benachrichtigung mehr aus.
+
 ## 0.18.3 – 24.12.2026 (Android)
 
 ### 24.12.2026

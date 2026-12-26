@@ -192,6 +192,8 @@ interface UiActions {
     fun deleteBlend(band: Band, blendId: String) {}
     /** Name und Genauigkeit ändern (nur wer gestartet hat); Setlists passen sich an. */
     fun editBlend(band: Band, blendId: String, title: String, k: Int) {}
+    /** Neuigkeiten-Seite offen: alles, was dort steht, gilt ab jetzt als gesehen. */
+    fun markNewsSeen() = store.update { io.github.fabiannxt.bandplan.News.markSeen(it) }
     /** Kalenderdatei einer Probe gespeichert: Stand merken (für den Hinweis „nicht mehr aktuell“). */
     fun markIcsExported(proposalId: String, signature: String) =
         store.update { it.copy(icsExported = it.icsExported + (proposalId to signature)) }

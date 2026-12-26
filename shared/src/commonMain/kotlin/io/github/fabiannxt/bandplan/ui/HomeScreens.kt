@@ -302,13 +302,8 @@ fun HomeScreen(
                                 Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                             }
                         }
-                        val now = nowMs()
-                        val open = data.bands.sumOf { b ->
-                            Proposals.views(b, me).count { Proposals.needsMyAnswer(it, now) } +
-                                newSetlists(b, me).size +
-                                io.github.fabiannxt.bandplan.data.Persons.linkRequests(b, me).size +
-                                io.github.fabiannxt.bandplan.data.Blends.waitingForMe(b, me).size
-                        }
+                        // Nur, was ich noch nicht gesehen habe (gewünscht 26.12.2026)
+                        val open = remember(data) { io.github.fabiannxt.bandplan.News.count(data) }
                         if (!new || band == null) IconButton(onClick = { go(Screen.News) }) {
                             BadgedBox(badge = { if (open > 0) Badge { Text("$open") } }) {
                                 Icon(Icons.Default.Notifications, contentDescription = "Neuigkeiten")

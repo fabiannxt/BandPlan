@@ -590,3 +590,11 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      −/+, Rückgängig, Zurücksetzen. Zweites Gerät hört dasselbe. Idee in Demo umwandeln → Versatz bleibt.
 212. **Schnittmenge aktualisieren:** Song in eigener Playlist ergänzen → Stift → „Jetzt aktualisieren“ → Zahl ändert
      sich. Ohne Internet → Meldung, alte Songs bleiben. Am nächsten Tag Setlists öffnen → geht von selbst.
+
+## Verlauf in den Neuigkeiten (0.18.4)
+
+213. **Verlauf:** Neuigkeiten öffnen → unter „Verlauf“ steht Vergangenes, das Neueste oben; „Ältere anzeigen“ lädt mehr.
+     Song, Idee und Setlist antippen öffnet sie. Beide Designs, hell und dunkel, Handy und PC.
+214. **Nur Ungesehenes zählt:** Gerät B kommentiert → A: Zahl an „Neues“. Seite öffnen → Zahl weg, Eintrag mit „NEU“ im
+     Verlauf. App neu starten → Zahl bleibt weg. Nach dem Ansehen kommt dazu keine Benachrichtigung mehr.
+     Nach dem Update von 0.18.3 zählt Altes nicht als neu, eine unbeantwortete Probe schon.

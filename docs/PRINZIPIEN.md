@@ -225,6 +225,8 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
 - **Verlauf („Was ist passiert?“)** zeigt alle wichtigen Änderungen mit wem und wann.
 - **Sortierung von Neuigkeiten:** zuerst, was eine Antwort braucht; dann Anstehendes
   nach Datum; dann Vergangenes.
+- **Neuigkeiten verschwinden nicht (26.12.2026):** Der Verlauf zeigt immer alles. Zahl in der Leiste und
+  Benachrichtigungen gibt es nur für das, was man noch nicht gesehen hat.
 
 ### 7.3 Texte in der App
 - Deutsch, Du-Form, freundlich und knapp.

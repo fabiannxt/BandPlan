@@ -218,6 +218,8 @@ nutzen (`DesktopRoot`: hören, hochladen, aufnehmen, Songideen, Notizen/Kommenta
   `mc:<Kommentar>` für Erwähnungen, `p:<Vorschlag#Fassung>`). `AppData.notifySeen` merkt
   bekannte Schlüssel je Band; gemeldet wird nur Unbekanntes einer eingeschalteten Art.
   Beim Abgleich in der offenen App werden alle Schlüssel als bekannt gemerkt.
+- Seit 0.18.4: `News` baut aus denselben Einträgen den Verlauf der Neuigkeiten-Seite. `AppData.newsSeen` merkt, was
+  dort gesehen wurde; Zahl in der Leiste und Benachrichtigungen betreffen nur Ungesehenes.
 - Meldung über `AppPlatform.notify` (eine je Band, ersetzt die vorige), Antippen setzt
   `NotifyOpen.target` → `AppRoot` öffnet Song bzw. Neuigkeiten. Windows: keine.
 - Einstellungen `NotifySettings` (nur auf dem Gerät), Bildschirm `ui/NotifyScreens.kt`.

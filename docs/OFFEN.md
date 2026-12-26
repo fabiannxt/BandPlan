@@ -3,7 +3,14 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 24.12.2026 (0.18.3)
+Stand: 26.12.2026 (0.18.4)
+
+## Zuletzt umgesetzt (0.18.4)
+
+- **Verlauf in den Neuigkeiten** (`News.kt`, `NewsScreen`): entsteht aus `Notifier.items` (mit `at`), nichts wird
+  extra geteilt. Gelöschte Songs/Kommentare fallen auch aus dem Verlauf. `AppData.newsSeen` = auf der Seite gesehen,
+  `newsAt` = zuerst aufgetaucht (für Einträge ohne Zeitpunkt, z. B. Beitritte und Zusagen).
+- Zahl an „Neues“/Glocke = nur Ungesehenes (`News.count`), auch offene Proben zählen nach dem Ansehen nicht mehr.
 
 ## Zuletzt umgesetzt (0.18.3)
 

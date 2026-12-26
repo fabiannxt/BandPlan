@@ -272,7 +272,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             val seen = data.notifySeen[band.id]
             // Erstes Mal (neue Band oder gerade eingeschaltet): nur merken, nichts melden
             if (seen != null && notify && s.on && band.id !in s.mutedBands) {
-                val fresh = Notifier.fresh(items, seen, s)
+                // Nur melden, was ich noch nicht gesehen habe (weder in den Neuigkeiten noch im Song)
+                val known = seen + data.newsSeen[band.id].orEmpty() +
+                    items.filter { News.opened(data, it) }.map { it.key }
+                val fresh = Notifier.fresh(items, known, s)
                 if (fresh.isNotEmpty()) {
                     platform.notify(
                         key = band.id,
@@ -288,6 +291,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             seenNow[band.id] = items.map { it.key }.toSet()
         }
         if (seenNow != data.notifySeen) store.update { it.copy(notifySeen = seenNow) }
+        News.maintain(data, nowMs())?.let { change -> store.update(change) }
     }
 
     /** Signalfarbe der App (Einstellungen → Design) für die Benachrichtigung. */
