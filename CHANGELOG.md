@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.18.5 – noch nicht veröffentlicht
+
+### 27.12.2026
+- **Keine Meldungen mehr aus Schnittmengen:** Fügt jemand seiner Playlist einen Song hinzu, aktualisiert sich die
+  Setlist der Musik-Schnittmenge ab jetzt still: keine Benachrichtigung, kein Eintrag und keine Zahl bei „Neues“.
+  Änderungen an normalen Setlists werden weiter gemeldet.
+
 ## 0.18.4 – 26.12.2026 (Android und Windows)
 
 ### 26.12.2026

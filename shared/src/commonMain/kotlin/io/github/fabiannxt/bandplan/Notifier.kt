@@ -133,7 +133,9 @@ object Notifier {
         }
         // Musik-Schnittmenge: neue Ergebnisliste („genau c“) entstanden
         io.github.fabiannxt.bandplan.data.Blends.merge(band, me).forEach { b ->
-            b.levels.forEach { (count, _) ->
+            // Einmal entstandene Listen zählen weiter, auch wenn sie gerade leer oder noch nicht geladen sind –
+            // sonst käme die Meldung bei jedem Wiederauftauchen erneut
+            (b.levels.map { it.first } + b.lists.keys).distinct().forEach { count ->
                 add(Item("blv:${b.id}:$count", Kind.SETLIST, "Schnittmenge „${b.title}“: Liste „genau $count“ ist da", about = b.created))
             }
         }
@@ -151,8 +153,11 @@ object Notifier {
         lists.filter { it.creatorId != null && it.creatorId != me.id }.forEach { l ->
             add(Item("s:${l.id}", Kind.SETLIST, "Neue Setlist: ${l.title}", at = l.created))
         }
+        // Schnittmengen-Listen pflegt BandPlan selbst: Songs, die dort kommen und gehen, sind keine
+        // Neuigkeit (gewünscht 27.12.2026)
+        val auto = io.github.fabiannxt.bandplan.data.Blends.autoLists(band)
         band.members.values.forEach { m ->
-            m.setlists.forEach { part ->
+            m.setlists.filter { it.id !in auto }.forEach { part ->
                 val title = lists.firstOrNull { it.id == part.id }?.title ?: return@forEach
                 add(Item("sc:${part.id}:${m.id}:${part.hashCode()}", Kind.SETLIST, "${m.name} ändert die Setlist „$title“", at = lastChange(part)))
             }

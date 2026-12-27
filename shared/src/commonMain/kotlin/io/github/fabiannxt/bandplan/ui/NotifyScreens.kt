@@ -99,7 +99,7 @@ internal fun NotifySection(app: UiActions, data: AppData) {
             NotifyToggle("Proben", s.rehearsals, "Vorschläge, feste Proben, Absagen, Änderungen") { v ->
                 set { it.copy(rehearsals = v) }
             }
-            NotifyToggle("Setlists", s.setlists, "Neue Listen und Änderungen") { v -> set { it.copy(setlists = v) } }
+            NotifyToggle("Setlists", s.setlists, "Neue Listen und Änderungen, außer Songs in Schnittmengen") { v -> set { it.copy(setlists = v) } }
             NotifyToggle("Mitglieder", s.members, "Jemand tritt bei") { v -> set { it.copy(members = v) } }
         }
     }

@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.fabiannxt.bandplan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 40
-        versionName = "0.18.4"
+        versionCode = 41
+        versionName = "0.18.5"
 
         // Adresse und öffentlicher Schlüssel der bandeigenen Supabase-Datenbank.
         // Beides ist nicht geheim: Die Daten sind Ende-zu-Ende-verschlüsselt.

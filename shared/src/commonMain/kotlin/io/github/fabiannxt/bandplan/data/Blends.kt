@@ -271,6 +271,10 @@ object Blends {
         merge(band, me).firstOrNull { listId in it.lists.values }
             ?.songs?.associate { s -> matchKey(s.title, s.artist) to s.who.map { Persons.name(band, me, it) } }
 
+    /** Setlists, die BandPlan aus Schnittmengen selbst pflegt (auch von gelöschten Schnittmengen). */
+    fun autoLists(band: Band): Set<String> =
+        (band.myBlends + band.members.values.flatMap { it.blends }).flatMap { it.lists.values }.toSet()
+
     /** Schnittmengen, für die ich (bzw. meine Person) noch keine Playlists gewählt habe. */
     fun waitingForMe(band: Band, me: Profile): List<BlendView> {
         val mine = Persons.canonical(band, me)[me.id] ?: me.id

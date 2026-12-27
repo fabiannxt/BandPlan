@@ -598,3 +598,9 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 214. **Nur Ungesehenes zählt:** Gerät B kommentiert → A: Zahl an „Neues“. Seite öffnen → Zahl weg, Eintrag mit „NEU“ im
      Verlauf. App neu starten → Zahl bleibt weg. Nach dem Ansehen kommt dazu keine Benachrichtigung mehr.
      Nach dem Update von 0.18.3 zählt Altes nicht als neu, eine unbeantwortete Probe schon.
+
+## Schnittmenge ohne Meldungen (0.18.5)
+
+215. **Stille Schnittmenge:** Gerät B hat bei „Setlists“ die Benachrichtigung an. A fügt seiner gewählten Playlist einen
+     Song hinzu und öffnet die Setlists → die Schnittmengen-Liste ändert sich, bei B kommt nichts und „Neues“ zählt
+     nicht hoch. Ändert A eine normale Setlist → bei B kommt die Meldung.

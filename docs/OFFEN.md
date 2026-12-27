@@ -3,7 +3,12 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 26.12.2026 (0.18.4)
+Stand: 27.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
+
+## Zuletzt umgesetzt (0.18.5)
+
+- Automatische Setlists der Schnittmenge (`Blends.autoLists`) melden keine Änderungen mehr (`Notifier.items`).
+  „Liste ‚genau N‘ ist da“ kommt weiterhin, aber nur einmal je Liste.
 
 ## Zuletzt umgesetzt (0.18.4)
 

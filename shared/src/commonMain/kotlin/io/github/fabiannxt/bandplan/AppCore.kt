@@ -1272,7 +1272,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                         pendingFileRemovals = d.pendingFileRemovals + removals,
                         bands = d.bands.map { b ->
                             if (b.id != band.id) b else b.copy(myBlends = b.myBlends.map {
-                                if (it.id in goneIds) it.copy(deleted = true, songs = emptyList(), file = null, lists = emptyMap()) else it
+                                if (it.id in goneIds) it.copy(deleted = true, songs = emptyList(), file = null) else it
                             })
                         },
                     )

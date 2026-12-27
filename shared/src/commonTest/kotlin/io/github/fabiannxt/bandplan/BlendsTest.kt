@@ -15,6 +15,31 @@ class BlendsTest {
         SongInfo(key = "x:$t", title = t, artist = a, spotifyId = sp, tidalId = ti)
 
     @Test
+    fun automatischeListenMeldenKeineAenderungen() {
+        val me = Profile("a", "A")
+        fun band(songs: List<SongInfo>, deleted: Boolean = false): Band {
+            var blends = Blends.start(emptyList(), "b1", "Cover", 1, 1)
+            blends = Blends.contribute(blends, "b1", songs, listOf("P"), 2).map { it.copy(lists = mapOf(1 to "auto")) }
+            if (deleted) blends = Blends.delete(blends, "b1", 9)
+            var lists = Setlists.create(emptyList(), "auto", "Cover · genau 1", 1)
+            lists = Setlists.create(lists, "hand", "Konzert", 1)
+            songs.forEachIndexed { i, x ->
+                lists = Setlists.addSong(lists, "auto", x, i + 1.0, i + 2L)
+                lists = Setlists.addSong(lists, "hand", x, i + 1.0, i + 2L)
+            }
+            return Band(id = "r", name = "Band", key = "k", members = mapOf("b" to MemberState(id = "b", name = "B", blends = blends, setlists = lists)))
+        }
+        val before = Notifier.items(band(listOf(s("Eins", "X"))), me).map { it.key }.toSet()
+        fun news(b: Band) = Notifier.items(b, me).filter { it.key !in before }.map { it.text }
+        // Neuer Song: nur die von Hand gepflegte Liste meldet sich
+        assertEquals(listOf("B ändert die Setlist „Konzert“"), news(band(listOf(s("Eins", "X"), s("Zwei", "Y")))))
+        // Liste vorübergehend leer (oder Songs noch nicht geladen): Die Meldung „ist da“ kommt danach nicht noch mal
+        assertEquals(true, "blv:b1:1" in before && Notifier.items(band(emptyList()), me).any { it.key == "blv:b1:1" })
+        // Schnittmenge gelöscht: ihre Liste meldet sich auch dann nicht
+        assertEquals(emptyList(), news(band(listOf(s("Eins", "X")), deleted = true)))
+    }
+
+    @Test
     fun genauSoVieleLeute() {
         val me = Profile("a", "A")
         var mine = Blends.start(emptyList(), "b1", "Cover", 2, 1)
