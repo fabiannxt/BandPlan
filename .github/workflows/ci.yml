@@ -93,3 +93,10 @@ jobs:
       # APK entsteht nur beim Release, zum Ausprobieren baut Android Studio lokal (spart Minuten).
       - name: Bauen und Unit-Tests (Android und Windows-Teil)
         run: ./gradlew --no-daemon :shared:testDebugUnitTest :shared:compileCommonMainKotlinMetadata :shared:desktopTest :desktopApp:compileKotlinJvm :app:testDebugUnitTest
+      - name: Bilder ausgeben (nur Prüfzweig)
+        if: always()
+        run: |
+          cd shared/build/bilder
+          for f in klang-te klang-classic mischer-te mischer-classic papierkorb-te; do
+            echo "BILD $f"; base64 -w 4000 $f.jpg; echo "ENDE"
+          done

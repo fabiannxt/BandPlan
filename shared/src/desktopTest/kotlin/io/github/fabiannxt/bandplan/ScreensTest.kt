@@ -165,6 +165,24 @@ class ScreensTest {
                     io.github.fabiannxt.bandplan.ui.SoundPanel(io.github.fabiannxt.bandplan.ui.AudioHub.mixer, ch, startOpen = 1)
                 }
             }
+            draw("mischer-$design", dark, design, 700) {
+                Page("Mischpult", {}, scroll = false) {
+                    val m = androidx.compose.runtime.remember {
+                        io.github.fabiannxt.bandplan.ui.MixPlayer().also { m ->
+                            val env = FloatArray(300) { if (it % 30 < 20) 0.7f else 0.08f }
+                            val list = listOf("Schlagzeug (Anna)", "Gesang (Ben)", "Bass").map { n ->
+                                io.github.fabiannxt.bandplan.ui.MixPlayer.Channel(n, n).apply {
+                                    if (n != "Bass") fx = io.github.fabiannxt.bandplan.together.FxAdvice.forTrack(n, env)
+                                    javaClass.declaredMethods.first { it.name.startsWith("setEnvelope") }.apply { isAccessible = true }.invoke(this, env)
+                                }
+                            }
+                            m.javaClass.declaredMethods.first { it.name.startsWith("setChannels") }.apply { isAccessible = true }.invoke(m, list)
+                        }
+                    }
+                    io.github.fabiannxt.bandplan.ui.MixChannels(m)
+                    io.github.fabiannxt.bandplan.ui.MixTools(app, m, "x") { }
+                }
+            }
             draw("papierkorb-$design", dark, design, 400) {
                 Page("Papierkorb", {}, scroll = false) { io.github.fabiannxt.bandplan.ui.TrashList(store.load(), {}, {}) }
             }
