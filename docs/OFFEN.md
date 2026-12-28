@@ -10,7 +10,7 @@ Stand: 28.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
 - **Ausblenden:** `TOGETHER_UI = false` in `together/Together.kt`. Kachel, Leiste, Anleitung, Neuigkeiten und die neuen
   Mischpult-Werkzeuge verschwinden; behaltene Aufnahmen bleiben normale Songideen/Demos.
 - **Ganz entfernen:** Alles steckt in **einem** Commit (`babf3f4`): `git revert <Commit>`. Die spätere
-  Mischpult-Änderungen („Verstärkung je Spur“, „Mischpult merkt sich Einstellungen“) bauen darauf auf, deshalb deren
+  Mischpult-Änderungen („Verstärkung je Spur“, „Mischpult merkt sich Einstellungen“, „Klang je Spur“) bauen darauf auf, deshalb deren
   Commits zuerst zurücknehmen. Danach
   sind auch Dienst, Berechtigungen und Regeln weg. Gespeicherte Daten passen weiter (neue Felder werden übergangen).
 - Mischpult-Einstellungen: `data/Mixes.kt`, `AppData.mixes` (nur auf dem Gerät), geladen/gemerkt in `MixPlayer`.
@@ -20,8 +20,10 @@ Stand: 28.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
 - **Nur mit künstlichen Mikrofonen getestet** (Drift bis 70 ppm, Abweichung unter 8 ms). **Mit echten Handys noch nicht
   ausprobiert** (Testschritte 216–224, 228). Kritisch: Klangvergleich im echten Proberaum, gesperrter Bildschirm, Hotspot.
 - **28.12.2026, erster echter Test (eine Stimme, zwei Handys):** klang teils wie zwei Personen. Ursache: Einschwing-Zeit
-  der AAC-Umwandlung auf dem zweiten Handy; behoben mit `Probe` (Originalausschnitt reist mit). **Bitte neu testen.**
-- **Wartet auf ihr Ok:** Rausch-/Übersprech-Minderung je Spur (Gate) und weitere Ausbau-Ideen.
+  der AAC-Umwandlung auf dem zweiten Handy; behoben mit `Probe` (Originalausschnitt reist mit). Neuer Test mit 1 min war gut; mit der Band noch offen.
+- Klang je Spur: `data/TrackFx.kt` (Einstellungen), `together/Fx.kt` (Rechnen), `ui/SoundSheet.kt`. Läuft in `PcmMixLoop.mixChunk`,
+  deshalb klingt „Fertiger Mix“ gleich. Am Handy noch nicht auf Rechenlast geprüft (Testschritt 231).
+- **Wartet auf ihr Ok:** eigene Spur auf Mitspieler-Handys früher löschen (heute 7 Tage nach dem Übertragen).
 - Ab Android-Ziel 37 braucht die WLAN-Verbindung die Berechtigung `ACCESS_LOCAL_NETWORK` (heute Ziel 35: nicht nötig).
 - Ältere App-Versionen in der Band sehen behaltene Aufnahmen ganz normal, können aber nicht mit aufnehmen.
 

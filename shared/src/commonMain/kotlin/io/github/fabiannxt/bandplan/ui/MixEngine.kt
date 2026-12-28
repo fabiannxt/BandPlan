@@ -2,6 +2,9 @@ package io.github.fabiannxt.bandplan.ui
 
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import io.github.fabiannxt.bandplan.data.TrackFx
+import io.github.fabiannxt.bandplan.together.BleedCurve
+import io.github.fabiannxt.bandplan.together.FxChain
 
 /**
  * Mischpult-Abspieler: alle Spuren eines Songs in EINEM Tonstrom (gewünscht 17.12.2026).
@@ -26,6 +29,10 @@ expect class MixEngine() {
     fun setVolume(index: Int, volume: Float)
     /** Panning der Spur [index]: −1 = links, 0 = Mitte, 1 = rechts */
     fun setPan(index: Int, pan: Float)
+    /** Klang-Werkzeuge der Spur [index]; [bleed] = berechnetes Übersprechen (null = noch keins) */
+    fun setFx(index: Int, fx: TrackFx, bleed: BleedCurve?)
+    /** Lautester Wert der Spur gerade jetzt, 0..1: im Mix ([input] = vor „Hintergrund absenken“ und allem danach) */
+    fun level(index: Int, input: Boolean): Float
     fun play()
     fun pause()
     fun seekTo(ms: Long)
@@ -140,6 +147,7 @@ internal class LoopHead(private val inner: PcmSource, private val index: Int) : 
     private var seekAfterMs = -1L
 
     override val lengthMs: Long get() = inner.lengthMs
+    val offsetMs: Long get() = (inner as? OffsetSource)?.offsetMs ?: 0L
 
     fun arm(startFrame: Long) {
         if (start == startFrame) return
@@ -230,6 +238,15 @@ class PcmMixLoop(
     private val lock = SynchronizedObject()
     private val volumes = FloatArray(sources.size) { 1f }
     private val pans = FloatArray(sources.size)
+    private val fx = arrayOfNulls<Pair<TrackFx, BleedCurve?>>(sources.size)
+    private var fxChanged = false
+    private val chains = List(sources.size) { FxChain() }
+
+    /** Pegel der letzten Mischstücke: ab welchem ausgegebenen Frame, je Spur Eingang und Mix */
+    private val logFrom = LongArray(LOG) { -1 }
+    private val logLevel = FloatArray(LOG * sources.size * 2)
+    private var logAt = 0
+    private val logLock = SynchronizedObject()
     private var wantPlay = false
     private var pendingSeek: Long? = 0L
     private var released = false
@@ -275,6 +292,27 @@ class PcmMixLoop(
         synchronized(lock) { if (index in pans.indices) pans[index] = pan.coerceIn(-1f, 1f) }
     }
 
+    fun setFx(index: Int, next: TrackFx, bleed: BleedCurve?) {
+        synchronized(lock) {
+            if (index in fx.indices) {
+                fx[index] = next to bleed
+                fxChanged = true
+            }
+        }
+    }
+
+    /** Der Ton kommt mit etwas Verzögerung aus dem Lautsprecher: das Stück suchen, das gerade zu hören ist */
+    fun level(index: Int, input: Boolean): Float {
+        if (index !in sources.indices) return 0f
+        val played = sink.playedFrames()
+        val now = if (played >= baseFrames) played - baseFrames else played
+        return synchronized(logLock) {
+            var hit = -1
+            for (i in 0 until LOG) if (logFrom[i] in 0..now && (hit < 0 || logFrom[i] > logFrom[hit])) hit = i
+            if (hit < 0) 0f else logLevel[(hit * sources.size + index) * 2 + if (input) 0 else 1]
+        }
+    }
+
     fun play() { synchronized(lock) { wantPlay = true } }
     fun pause() { synchronized(lock) { wantPlay = false } }
 
@@ -308,6 +346,7 @@ class PcmMixLoop(
         val out = ShortArray(chunk * 2)
         val vols = FloatArray(n)
         val sides = FloatArray(n)
+        val meters = FloatArray(n * 2)
         var pendingOff = 0
         var pendingFrames = 0
         var sourcesDone = false
@@ -329,6 +368,10 @@ class PcmMixLoop(
                     play = wantPlay
                     volumes.copyInto(vols)
                     pans.copyInto(sides)
+                    if (fxChanged) {
+                        fx.forEachIndexed { i, f -> if (f != null) chains[i].set(f.first, f.second) }
+                        fxChanged = false
+                    }
                     loop = this.loop
                     forget = forgetHeads
                     forgetHeads = false
@@ -344,6 +387,8 @@ class PcmMixLoop(
                     sink.flush()
                     running = false
                     heads.forEach { it?.seek(seek) }
+                    chains.forEach { it.reset() }
+                    synchronized(logLock) { logFrom.fill(-1) }
                     mixPos = seek * MIX_RATE / 1000
                     mixed = 0
                     jumps = emptyList()
@@ -380,11 +425,16 @@ class PcmMixLoop(
                         if (mixPos >= to) back(loop.first)
                         limit = minOf(chunk.toLong(), to - mixPos).toInt()
                     }
-                    val got = mixChunk(heads, vols, tmp, acc, out, limit, sides)
+                    val got = mixChunk(heads, vols, tmp, acc, out, limit, sides, chains, mixPos, meters)
                     if (got == 0) {
                         // Alle Spuren zu Ende, bevor das Loop-Ende erreicht ist
                         if (loop != null && mixPos > from) back(loop.first) else sourcesDone = true
                         continue
+                    }
+                    synchronized(logLock) {
+                        logFrom[logAt] = mixed
+                        meters.copyInto(logLevel, logAt * n * 2)
+                        logAt = (logAt + 1) % LOG
                     }
                     mixPos += got
                     mixed += got
@@ -409,6 +459,9 @@ class PcmMixLoop(
         /** Frames je Mischschritt (~23 ms) */
         const val CHUNK = 1024
 
+        /** Gemerkte Pegel-Stücke (~1,5 s) */
+        private const val LOG = 64
+
         /**
          * Liest von jeder Spur gleich viele Frames und mischt sie mit ihrer Lautstärke nach [out].
          * Jede Spur wird gelesen (auch stumme), damit alle an derselben Stelle bleiben.
@@ -423,6 +476,11 @@ class PcmMixLoop(
             frames: Int,
             /** Panning je Spur (−1 links .. 1 rechts); null = alles in der Mitte */
             pans: FloatArray? = null,
+            /** Klang-Werkzeuge je Spur und die Stelle [at] (Frame auf der gemeinsamen Zeitachse) */
+            chains: List<FxChain>? = null,
+            at: Long = 0,
+            /** Bekommt je Spur den lautesten Wert vor den Werkzeugen und im Mix (0..1) */
+            meters: FloatArray? = null,
         ): Int {
             acc.fill(0f, 0, frames * 2)
             var most = 0
@@ -437,6 +495,30 @@ class PcmMixLoop(
                 if (got > most) most = got
                 val v = vols[i]
                 val pan = pans?.get(i) ?: 0f
+                val chain = chains?.get(i)?.takeIf { it.busy }
+                if (chain != null) {
+                    if (work.size < frames * 2) work = FloatArray(frames * 2)
+                    val w = work
+                    for (k in 0 until got * 2) w[k] = tmp[k] / 32_768f
+                    val offset = ((s as? LoopHead)?.offsetMs ?: (s as? OffsetSource)?.offsetMs) ?: 0L
+                    chain.process(w, got, at * 1000.0 / MIX_RATE - offset)
+                    val left = v * minOf(1f, 1 - pan) * 32_768f
+                    val right = v * minOf(1f, 1 + pan) * 32_768f
+                    var top = 0f
+                    for (k in 0 until got) {
+                        top = maxOf(top, kotlin.math.abs(w[k * 2]), kotlin.math.abs(w[k * 2 + 1]))
+                        acc[k * 2] += w[k * 2] * left
+                        acc[k * 2 + 1] += w[k * 2 + 1] * right
+                    }
+                    meters?.let { it[i * 2] = chain.input; it[i * 2 + 1] = top * v }
+                    return@forEachIndexed
+                }
+                if (meters != null) {
+                    var top = 0
+                    for (k in 0 until got * 2) top = maxOf(top, kotlin.math.abs(tmp[k].toInt()))
+                    meters[i * 2] = top / 32_768f
+                    meters[i * 2 + 1] = top / 32_768f * v
+                }
                 if (v > 0f && pan == 0f) for (k in 0 until got * 2) acc[k] += tmp[k] * v
                 else if (v > 0f) {
                     // Nur die andere Seite leiser machen: die Mitte bleibt genauso laut wie bisher
@@ -449,7 +531,7 @@ class PcmMixLoop(
                 }
             }
             // Verstärkte Spuren: Spitzen weich abrunden statt hart abschneiden. Ohne Verstärkung bleibt alles wie es ist.
-            if (vols.any { it > 1f }) for (k in 0 until most * 2) acc[k] = soften(acc[k])
+            if (vols.any { it > 1f } || chains?.any { it.busy } == true) for (k in 0 until most * 2) acc[k] = soften(acc[k])
             for (k in 0 until most * 2) {
                 out[k] = acc[k].toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
@@ -468,6 +550,7 @@ class PcmMixLoop(
         private const val KNEE = 26_000f
 
         private var scratch = ShortArray(0)
+        private var work = FloatArray(0)
 
         /** [PcmSource.read] schreibt ab Anfang – hier ab Frame [at] in [buf]. */
         private fun readInto(s: PcmSource, buf: ShortArray, at: Int, frames: Int): Int {
@@ -586,6 +669,7 @@ class PcmMixEngineCore(
     /** Wünsche, die kommen, bevor alles geladen ist */
     private val earlyVolumes = HashMap<Int, Float>()
     private val earlyPans = HashMap<Int, Float>()
+    private val earlyFx = HashMap<Int, Pair<TrackFx, BleedCurve?>>()
 
     /** Versatz, der sich ändert, bevor alles geladen ist */
     private val earlyOffsets = HashMap<Int, Long>()
@@ -612,6 +696,7 @@ class PcmMixEngineCore(
             } else {
                 earlyVolumes.forEach { (i, v) -> l.setVolume(i, v) }
                 earlyPans.forEach { (i, v) -> l.setPan(i, v) }
+                earlyFx.forEach { (i, f) -> l.setFx(i, f.first, f.second) }
                 earlyOffsets.forEach { (i, ms) -> l.setOffset(i, ms) }
                 earlyLoop?.let { l.setLoop(it.first, it.second) }
                 loop = l
@@ -643,6 +728,15 @@ class PcmMixEngineCore(
         }
     }
 
+    fun setFx(index: Int, fx: TrackFx, bleed: BleedCurve?) {
+        synchronized(lock) {
+            earlyFx[index] = fx to bleed
+            loop?.setFx(index, fx, bleed)
+        }
+    }
+
+    fun level(index: Int, input: Boolean): Float = synchronized(lock) { loop }?.level(index, input) ?: 0f
+
     fun setOffset(index: Int, ms: Long) {
         synchronized(lock) {
             earlyOffsets[index] = ms
@@ -669,6 +763,7 @@ class PcmMixEngineCore(
             loop = null
             earlyVolumes.clear()
             earlyPans.clear()
+            earlyFx.clear()
             earlyOffsets.clear()
             earlyLoop = null
         }

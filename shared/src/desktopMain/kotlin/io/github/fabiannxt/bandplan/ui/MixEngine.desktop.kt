@@ -25,6 +25,9 @@ actual class MixEngine actual constructor() {
     actual fun setLoop(startMs: Long, endMs: Long) = core.setLoop(startMs, endMs)
     actual fun setVolume(index: Int, volume: Float) = core.setVolume(index, volume)
     actual fun setPan(index: Int, pan: Float) = core.setPan(index, pan)
+    actual fun setFx(index: Int, fx: io.github.fabiannxt.bandplan.data.TrackFx, bleed: io.github.fabiannxt.bandplan.together.BleedCurve?) =
+        core.setFx(index, fx, bleed)
+    actual fun level(index: Int, input: Boolean): Float = core.level(index, input)
     actual fun play() = core.play()
     actual fun pause() = core.pause()
     actual fun seekTo(ms: Long) = core.seekTo(ms)

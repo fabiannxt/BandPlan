@@ -25,6 +25,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import io.github.fabiannxt.bandplan.together.FxAdvice
+import io.github.fabiannxt.bandplan.data.TrackFx
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -64,16 +67,17 @@ private const val METER_FLOOR = -48f
 private fun toDb(v: Float): Float = if (v <= 0f) -99f else 20 * kotlin.math.log10(v)
 
 /**
- * Pegel einer Spur, wie sie im Mix ankommt (mit Lautstärke und Verstärkung): Balken für den Moment [at] (null = still),
+ * Pegel einer Spur, wie sie im Mix ankommt (mit allen Reglern und Klang-Werkzeugen): Balken für den Moment [level],
  * daneben der Durchschnitt der lauten Stellen – gleiche Zahlen klingen ungefähr gleich laut.
  */
 @Composable
-private fun LevelRow(ch: MixPlayer.Channel, at: Long?) {
+private fun LevelRow(ch: MixPlayer.Channel, level: Float, onSound: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val average = remember(ch.envelope) { AutoMix.loudness(ch.envelope) }
-    val now = at?.let { Loudness.at(ch.envelope, it - ch.offset) }?.let { toDb(it * it * ch.loudness) } ?: -99f
-    val part = ((now - METER_FLOOR) / -METER_FLOOR).coerceIn(0f, 1f)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 92.dp, bottom = 4.dp)) {
+    val now = toDb(level)
+    val part = meterPart(now)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+        SoundPill(ch.fx.active, onSound)
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.outlineVariant)) {
             Box(
                 Modifier.fillMaxWidth(part).height(8.dp)
@@ -82,7 +86,7 @@ private fun LevelRow(ch: MixPlayer.Channel, at: Long?) {
             )
         }
         Text(
-            average?.let { "Ø ${minus(toDb(it * ch.loudness))} dB" } ?: if (ch.envelope == null) "…" else "still",
+            average?.let { (if (ch.fx.eq.on || ch.fx.comp.on) "Ø ≈" else "Ø ") + "${minus(toDb(it * ch.loudness))} dB" } ?: if (ch.envelope == null) "…" else "still",
             style = MaterialTheme.typography.labelMedium,
             color = c.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
@@ -91,7 +95,9 @@ private fun LevelRow(ch: MixPlayer.Channel, at: Long?) {
     }
 }
 
-private fun minus(db: Float): String {
+private fun meterPart(db: Float) = ((db - METER_FLOOR) / -METER_FLOOR).coerceIn(0f, 1f)
+
+internal fun minus(db: Float): String {
     val v = kotlin.math.round(db).toInt().coerceAtLeast(-99)
     return if (v < 0) "−${-v}" else "$v"
 }
@@ -102,14 +108,18 @@ internal fun MixChannels(mixer: MixPlayer) {
     val c = MaterialTheme.colorScheme
     val anySolo = mixer.channels.any { it.solo }
     // Eigener, schneller Takt für die Pegelanzeigen
-    var live by remember { mutableStateOf(0L) }
+    var live by remember { mutableStateOf(FloatArray(0)) }
+    /** Spur, deren Klang gerade eingestellt wird */
+    var sound by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(mixer.paused, mixer.ready) {
         while (mixer.ready && !mixer.paused) {
-            live = mixer.livePosition()
+            live = FloatArray(mixer.channels.size) { mixer.level(it) }
             kotlinx.coroutines.delay(60)
         }
+        live = FloatArray(0)
     }
-    mixer.channels.forEach { ch ->
+    mixer.channels.firstOrNull { it.trackId == sound }?.let { ch -> SoundSheet(mixer, ch) { sound = null } }
+    mixer.channels.forEachIndexed { index, ch ->
         // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –
         // und hat die Datei an dieser Stelle überhaupt Ton? Ableton-Spuren sind oft still)
         val level = Loudness.at(ch.envelope, mixer.position - ch.offset)
@@ -155,7 +165,7 @@ internal fun MixChannels(mixer: MixPlayer) {
                 mixer.applyVolumes()
             }
         }
-        LevelRow(ch, if (mixer.paused || ch.mute || (anySolo && !ch.solo)) null else live)
+        LevelRow(ch, live.getOrElse(index) { 0f }) { sound = ch.trackId }
         if (showGain) {
             // Lauteste Stelle der Aufnahme (Wurzel-Skala) mal Verstärkung: über 1 wird gestaucht
             val top = remember(ch.envelope) { ch.envelope?.maxOrNull()?.let { it * it } }
@@ -217,19 +227,17 @@ internal fun MixChannels(mixer: MixPlayer) {
             )
         }
     }
-    if (showGain) Text(
-        "Verstärkung macht leise Aufnahmen lauter und laute leiser (+6 dB = doppelter Pegel). Mehr hebt auch Rauschen an.",
-        style = MaterialTheme.typography.labelSmall,
-        color = c.onSurfaceVariant,
-    )
-    if (showGain || showPan) Text(
-        "Wert rechts antippen = nur diese Spur zurücksetzen",
-        style = MaterialTheme.typography.labelSmall,
-        color = c.onSurfaceVariant,
-    )
-    Text(
-        "Balken = Pegel im Moment · Ø = laute Stellen im Schnitt (gleiche Zahl = etwa gleich laut)\n● = gerade Ton auf der Spur · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
-        style = MaterialTheme.typography.labelSmall,
+    // Erklärung nur auf Wunsch, damit es nicht überladen wirkt
+    var legend by rememberFold("mix.legend", false)
+    TextButton(onClick = { legend = !legend }) { Text(if (legend) "Erklärung ausblenden" else "Was bedeutet was?") }
+    if (legend) Text(
+        "M = stumm · S = solo (nur Solo-Spuren sind zu hören)\n" +
+            "● = gerade Ton auf der Spur · Balken = Pegel im Moment\n" +
+            "Ø = laute Stellen im Schnitt; gleiche Zahl = etwa gleich laut\n" +
+            "Klang = Werkzeuge für diese Spur, die Zahl zeigt, wie viele an sind\n" +
+            "Verstärkung macht leise Aufnahmen lauter und laute leiser (+6 dB = doppelter Pegel); mehr hebt auch Rauschen an\n" +
+            "Wert bei Verstärkung oder Panning antippen = nur diese Spur zurücksetzen",
+        style = MaterialTheme.typography.bodySmall,
         color = c.onSurfaceVariant,
     )
 }
@@ -246,8 +254,12 @@ internal fun MixTools(app: UiActions, mixer: MixPlayer, title: String, onAlign: 
     fun save(folder: PickedFile?) {
         val anySolo = mixer.channels.any { it.solo }
         val voices = mixer.channels.filter { if (anySolo) it.solo else !it.mute }
-            .map { Render.Voice(it.path, it.offset, it.loudness, it.pan) }
+            .map { Render.Voice(it.path, it.offset, it.loudness, it.pan, it.hearing, it.bleed) }
         if (voices.isEmpty()) return
+        if (mixer.bleedBusy) {
+            info = "Das Übersprechen wird noch berechnet. Bitte gleich noch einmal."
+            return
+        }
         busy = "Mix wird erstellt …"
         info = null
         app.saveMix(voices, title, folder) { ok ->
@@ -255,7 +267,8 @@ internal fun MixTools(app: UiActions, mixer: MixPlayer, title: String, onAlign: 
             info = if (!ok) "Der Mix konnte nicht erstellt werden." else if (folder != null) "Mix gespeichert." else null
         }
     }
-    var resetting by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
     var copying by remember { mutableStateOf(false) }
     if (copying) CopyMixDialog(app, mixer) { text ->
         copying = false
@@ -270,24 +283,62 @@ internal fun MixTools(app: UiActions, mixer: MixPlayer, title: String, onAlign: 
                 onClick = {
                     AutoMix.of(mixer.channels.map { it.name }, mixer.channels.map { it.envelope }, MAX_DB)
                         .forEachIndexed { i, db -> mixer.channels[i].gainDb = db }
+                    // Grenze für den Hintergrund passend zur Aufnahme, wo es sinnvoll ist
+                    var gates = 0
+                    mixer.channels.forEach { ch ->
+                        val limit = FxAdvice.gateLimit(ch.envelope)
+                        ch.fx = ch.fx.copy(gate = if (limit == null) ch.fx.gate.copy(on = false) else ch.fx.gate.copy(on = true, limit = limit))
+                        if (limit != null) gates++
+                    }
                     showGain = true
                     mixer.applyVolumes()
+                    mixer.applyFx()
                     mixer.remember()
-                    info = "Die Verstärkung ist gesetzt. Dreh nach Geschmack weiter."
+                    info = "Die Verstärkung ist gesetzt." + when (gates) {
+                        0 -> ""
+                        1 -> " „Hintergrund absenken“ ist bei 1 Spur an."
+                        else -> " „Hintergrund absenken“ ist bei $gates Spuren an."
+                    } + if (gates > 0) " Unter „Klang“ kannst du es ändern oder ausschalten." else ""
                 },
                 enabled = mixer.channels.any { it.envelope != null },
                 label = { Text("Auto-Mix") },
             )
             Box {
-                AssistChip(onClick = { resetting = true }, label = { Text("Zurücksetzen") })
-                DropdownMenu(expanded = resetting, onDismissRequest = { resetting = false }) {
+                AssistChip(onClick = { exporting = true }, enabled = busy == null, label = { Text("Fertiger Mix") })
+                DropdownMenu(expanded = exporting, onDismissRequest = { exporting = false }) {
+                    DropdownMenuItem(text = { Text("Als Datei speichern") }, onClick = { exporting = false; picker() })
+                    if (!app.isComputer) DropdownMenuItem(text = { Text("Teilen") }, onClick = { exporting = false; save(null) })
+                }
+            }
+            Box {
+                AssistChip(onClick = { more = true }, enabled = busy == null, label = { Text("Mehr") })
+                DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                    DropdownMenuItem(text = { Text("Einstellungen übernehmen von …") }, onClick = { more = false; copying = true })
+                    if (onAlign != null) DropdownMenuItem(
+                        text = { Text("Spuren nach Klang ausrichten") },
+                        onClick = {
+                            more = false
+                            busy = "Spuren werden verglichen …"
+                            info = null
+                            onAlign { text ->
+                                busy = null
+                                info = text
+                            }
+                        },
+                    )
+                    HorizontalDivider()
+                    Text(
+                        "Zurücksetzen", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
                     @Composable
                     fun item(name: String, reset: (MixPlayer.Channel) -> Unit) = DropdownMenuItem(
                         text = { Text(name) },
                         onClick = {
-                            resetting = false
+                            more = false
                             mixer.channels.forEach(reset)
                             mixer.applyVolumes()
+                            mixer.applyFx()
                             mixer.remember()
                             info = "Zurückgesetzt: $name."
                         },
@@ -295,25 +346,11 @@ internal fun MixTools(app: UiActions, mixer: MixPlayer, title: String, onAlign: 
                     item("Lautstärke") { it.volume = 1f }
                     item("Verstärkung") { it.gainDb = 0f }
                     item("Panning") { it.pan = 0f }
+                    item("Klang") { it.fx = TrackFx() }
                     item("Stumm und Solo") { it.mute = false; it.solo = false }
-                    item("Alles") { it.volume = 1f; it.gainDb = 0f; it.pan = 0f; it.mute = false; it.solo = false }
+                    item("Alles") { it.volume = 1f; it.gainDb = 0f; it.pan = 0f; it.fx = TrackFx(); it.mute = false; it.solo = false }
                 }
             }
-            AssistChip(onClick = { copying = true }, label = { Text("Übernehmen von …") })
-            if (onAlign != null) AssistChip(
-                onClick = {
-                    busy = "Spuren werden verglichen …"
-                    info = null
-                    onAlign { text ->
-                        busy = null
-                        info = text
-                    }
-                },
-                enabled = busy == null,
-                label = { Text("Nach Klang ausrichten") },
-            )
-            AssistChip(onClick = picker, enabled = busy == null, label = { Text("Mix speichern") })
-            if (!app.isComputer) AssistChip(onClick = { save(null) }, enabled = busy == null, label = { Text("Mix teilen") })
         }
         busy?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -335,6 +372,7 @@ private fun CopyMixDialog(app: UiActions, mixer: MixPlayer, onDone: (String?) ->
     var volume by remember { mutableStateOf(true) }
     var gain by remember { mutableStateOf(true) }
     var pan by remember { mutableStateOf(true) }
+    var fx by remember { mutableStateOf(true) }
     val found = picked?.let { Mixes.match(mixer.channels.map { c -> c.trackId to c.name }, it.second) }.orEmpty()
     val c = MaterialTheme.colorScheme
     AlertDialog(
@@ -363,6 +401,7 @@ private fun CopyMixDialog(app: UiActions, mixer: MixPlayer, onDone: (String?) ->
                 option("Lautstärke", volume) { volume = it }
                 option("Verstärkung", gain) { gain = it }
                 option("Panning", pan) { pan = it }
+                option("Klang", fx) { fx = it }
                 Text(
                     if (found.isEmpty()) "Keine passende Spur mit eigenen Einstellungen gefunden (verglichen wird der Name, z. B. „Bass“)."
                     else "Passt zu: " + mixer.channels.filter { it.trackId in found }.joinToString { it.name },
@@ -374,15 +413,17 @@ private fun CopyMixDialog(app: UiActions, mixer: MixPlayer, onDone: (String?) ->
         },
         confirmButton = {
             if (choices.isNotEmpty()) TextButton(
-                enabled = found.isNotEmpty() && (volume || gain || pan),
+                enabled = found.isNotEmpty() && (volume || gain || pan || fx),
                 onClick = {
                     mixer.channels.forEach { ch ->
                         val s = found[ch.trackId] ?: return@forEach
                         if (volume) ch.volume = s.volume
                         if (gain) ch.gainDb = s.gain
                         if (pan) ch.pan = s.pan
+                        if (fx) ch.fx = s.fx
                     }
                     mixer.applyVolumes()
+                    mixer.applyFx()
                     mixer.remember()
                     onDone("Übernommen von „${picked?.second?.title}“.")
                 },

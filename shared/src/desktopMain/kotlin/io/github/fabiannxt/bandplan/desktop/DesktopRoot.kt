@@ -52,6 +52,7 @@ import io.github.fabiannxt.bandplan.ui.DemoScreen
 import io.github.fabiannxt.bandplan.ui.DemosScreen
 import io.github.fabiannxt.bandplan.ui.Folds
 import io.github.fabiannxt.bandplan.ui.JoinScreen
+import io.github.fabiannxt.bandplan.ui.KeepScroll
 import io.github.fabiannxt.bandplan.ui.LocalFolds
 import io.github.fabiannxt.bandplan.ui.MiniPlayer
 import io.github.fabiannxt.bandplan.ui.NowPlaying
@@ -165,7 +166,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
     val dropBand = data.bands.firstOrNull { it.id == bandOfPage } ?: data.bands.singleOrNull()
     val dropDemo = (stack.last() as? DPage.Demo)?.demoId ?: (stack.last() as? DPage.Sheet)?.demoId
 
-    val body: @Composable () -> Unit = body@{
+    val pageContent: @Composable () -> Unit = body@{
         when (val page = stack.last()) {
             DPage.Start -> StartPage(
                 app = app,
@@ -296,6 +297,10 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
         } else {
             DropDialog(app, band, me.id, dropped, preselected = dropDemo) { dropped = emptyList() }
         }
+    }
+
+    val body: @Composable () -> Unit = {
+        KeepScroll(stack, isForm = { it is DPage.Profile || it is DPage.Join }) { pageContent() }
     }
 
     CompositionLocalProvider(LocalFolds provides remember { Folds(app::fold, app::setFold) }) {

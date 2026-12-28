@@ -253,7 +253,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         }
     }
 
-    val body: @Composable () -> Unit = body@{
+    val page: @Composable () -> Unit = body@{
         when (val screen = stack.last()) {
             Screen.Home -> HomeScreen(
                 app = app,
@@ -556,6 +556,13 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 }
             }
         }
+    }
+
+    val body: @Composable () -> Unit = {
+        KeepScroll(stack, isForm = {
+            it is Screen.Profile || it is Screen.CreateBand || it is Screen.Join || it is Screen.Propose || it is Screen.EditProposal ||
+                it is Screen.SongSearch || it is Screen.BandSettings
+        }) { page() }
     }
 
     CompositionLocalProvider(LocalFolds provides remember { Folds(app::fold, app::setFold) }) {

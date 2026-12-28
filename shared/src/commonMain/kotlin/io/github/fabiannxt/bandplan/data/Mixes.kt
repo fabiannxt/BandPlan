@@ -17,8 +17,10 @@ data class MixSetting(
     /** −1 links .. 1 rechts */
     val pan: Float = 0f,
     val mute: Boolean = false,
+    /** Klang-Werkzeuge */
+    val fx: TrackFx = TrackFx(),
 ) {
-    val untouched: Boolean get() = volume == 1f && gain == 0f && pan == 0f && !mute
+    val untouched: Boolean get() = volume == 1f && gain == 0f && pan == 0f && !mute && fx == TrackFx()
 }
 
 /** Gemerkte Einstellungen eines Songs, einer Idee oder einer gemeinsamen Aufnahme (Spur-ID → Einstellung). */

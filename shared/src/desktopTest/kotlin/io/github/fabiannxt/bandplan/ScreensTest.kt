@@ -155,6 +155,16 @@ class ScreensTest {
             draw("zusammen-$design", dark, design, 1100) { io.github.fabiannxt.bandplan.ui.TogetherScreen(app, band, me, {}) {} }
             draw("aufnahme-$design", dark, design, 900) { io.github.fabiannxt.bandplan.ui.TakeScreen(app, band, me, "t1", {}) }
             draw("probe-$design", dark, design, 900) { io.github.fabiannxt.bandplan.ui.TakeScreen(app, band, me, "t2", {}) }
+            draw("klang-$design", dark, design, 800) {
+                Page("Klang", {}, scroll = false) {
+                    val ch = androidx.compose.runtime.remember {
+                        io.github.fabiannxt.bandplan.ui.MixPlayer.Channel("a", "Gesang (Ben)").apply {
+                            fx = io.github.fabiannxt.bandplan.together.FxAdvice.forTrack(name, FloatArray(300) { if (it % 30 < 20) 0.7f else 0.08f })
+                        }
+                    }
+                    io.github.fabiannxt.bandplan.ui.SoundPanel(io.github.fabiannxt.bandplan.ui.AudioHub.mixer, ch, startOpen = 1)
+                }
+            }
             draw("papierkorb-$design", dark, design, 400) {
                 Page("Papierkorb", {}, scroll = false) { io.github.fabiannxt.bandplan.ui.TrashList(store.load(), {}, {}) }
             }

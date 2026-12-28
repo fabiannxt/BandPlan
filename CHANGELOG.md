@@ -14,14 +14,17 @@
     Papierkorb (30 Tage).
 - **Verstärkung je Spur:** Im Mischpult lassen sich Spuren um bis zu 18 dB anheben oder absenken. Laute Stellen werden
   dabei weich begrenzt statt verzerrt; ist es zu viel, wird die Anzeige rot. Gilt auch für „Mix speichern/teilen“.
+- **Klang je Spur:** Im Mischpult „Klang“ antippen: Tiefen-Filter, Hintergrund absenken (Noise Gate), Übersprechen
+  mindern, Klangregler und Gleichmäßiger (Kompressor). Alles einzeln an- und ausschaltbar, mit „Vorschlag“ passend zum
+  Instrument und „Original hören“ zum Vergleichen. Auto-Mix stellt zusätzlich die Grenze für den Hintergrund ein.
+- **Seiten bleiben, wo du warst:** Beim Vor- und Zurückgehen beginnt keine Seite mehr ganz oben, in der ganzen App.
 - **Pegelanzeige im Mischpult:** Unter jeder Spur zeigen ein Balken und ein Durchschnittswert, wie laut sie im Mix ist.
 - **Genauer ausgerichtet:** Spuren anderer Handys konnten um einige Hundertstelsekunden versetzt sein (eine Stimme
   klang wie zwei). BandPlan misst die Verschiebung jetzt genau und macht an drei Stellen eine Gegenprobe.
 - **Aufnahmen aufräumen:** Lange drücken wählt mehrere aus, der Papierkorb lässt sich auf einmal leeren.
 - **Mischpult merkt sich alles:** Lautstärke, Verstärkung, Panning und Stumm bleiben je Aufnahme auf deinem Gerät
-  gespeichert. Mit „Übernehmen von …“ holst du sie aus einer anderen Aufnahme, „Zurücksetzen“ geht einzeln oder für
-  alles. Am Ende der Aufnahme bleibt das Mischpult offen.
-- **Mischpult:** „Panning“, „Auto-Mix“ sowie „Mix speichern“ und „Mix teilen“ (alle Spuren als eine Datei).
+  gespeichert. Unter „Mehr“ holst du sie aus einer anderen Aufnahme oder setzt sie zurück, einzeln oder alle. Am Ende der Aufnahme bleibt das Mischpult offen.
+- **Mischpult:** „Panning“, „Auto-Mix“ sowie „Fertiger Mix“ (alle Spuren als eine Datei, speichern oder teilen).
 - **Nach Klang ausrichten:** Im Mischpult von Songideen und Demos. Schiebt Spuren passend übereinander, die
   gleichzeitig im selben Raum entstanden sind, auch wenn jeder selbst auf Aufnahme gedrückt hat.
 

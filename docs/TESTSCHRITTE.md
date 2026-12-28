@@ -635,3 +635,9 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 229. **Pegelanzeige:** Balken folgen dem Ton, Stumm/Solo → Balken leer. Nach Auto-Mix liegen die Ø-Werte nah beieinander.
 230. **Mehrfachauswahl und Papierkorb leeren:** Mitspieler-Handy: lange drücken, „Alle auswählen“, löschen → Papierkorb leeren.
      Songideen und Demos aus diesen Aufnahmen spielen weiter.
+231. **Klang:** Bei jeder Spur „Klang“ → „Vorschlag“, „Original hören“; jedes Werkzeug einzeln an/aus (Werte bleiben), Wert antippen
+     setzt zurück. „Hintergrund absenken“: Strich im Pegel verschieben, Pausen werden leiser. „Übersprechen mindern“ mit
+     zwei Instrumenten in einem Raum. „Fertiger Mix“ klingt genauso. Läuft auf dem Handy ohne Aussetzer (5 Spuren, alles an).
+232. **Scrollposition:** Auf Start, Demos, Song, Idee, Setlist, Neues, Einstellungen nach unten scrollen, etwas öffnen, zurück →
+     gleiche Stelle; auch beim Reiterwechsel und erneuten Öffnen. „Probe vorschlagen“ und Profil: keine alten Eingaben.
+233. **Auswahl in der Kopfzeile:** Aufnahme lange drücken → oben Anzahl, „Alle“, ✕, Papierkorb. Zurück-Taste hebt die Auswahl auf.

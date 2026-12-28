@@ -31,6 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.fabiannxt.bandplan.data.MixSetting
+import io.github.fabiannxt.bandplan.data.TrackFx
+import io.github.fabiannxt.bandplan.together.Bleed
+import io.github.fabiannxt.bandplan.together.BleedCurve
 import kotlin.math.pow
 
 /** Was gerade läuft (für die kleine Abspiel-Leiste). */
@@ -157,7 +160,7 @@ internal class MixPlayer(
     private var info: NowPlaying? = null
     private var saved: Map<String, MixSetting> = emptyMap()
 
-    private fun settings() = channels.associate { it.trackId to MixSetting(it.name, it.volume, it.gainDb, it.pan, it.mute) }
+    private fun settings() = channels.associate { it.trackId to MixSetting(it.name, it.volume, it.gainDb, it.pan, it.mute, it.fx) }
 
     /** Einstellungen merken, falls sich etwas geändert hat (nach jedem Loslassen eines Reglers) */
     fun remember() {
@@ -183,6 +186,12 @@ internal class MixPlayer(
         val loudness: Float get() = volume * gainFactor(gainDb)
         /** Panning: −1 links, 0 Mitte, 1 rechts */
         var pan by mutableStateOf(0f)
+        /** Klang-Werkzeuge */
+        var fx by mutableStateOf(TrackFx())
+        /** Zum Vergleichen kurz ohne Werkzeuge hören */
+        var original by mutableStateOf(false)
+        internal var bleed: BleedCurve? = null
+        internal val hearing: TrackFx get() = if (original) TrackFx() else fx
         var mute by mutableStateOf(false)
         var solo by mutableStateOf(false)
         internal var length = 0L
@@ -232,6 +241,7 @@ internal class MixPlayer(
                 ch.gainDb = s.gain
                 ch.pan = s.pan
                 ch.mute = s.mute
+                ch.fx = s.fx
             }
         }
         saved = settings()
@@ -245,6 +255,7 @@ internal class MixPlayer(
         val e = MixEngine()
         engine = e
         applyVolumes()
+        applyFx()
         e.load(sources.map { it.path }, sources.map { it.offsetMs }) { lengths ->
             if (channels !== chans || engine !== e) {
                 onReady?.invoke(false)
@@ -259,6 +270,42 @@ internal class MixPlayer(
         }
     }
 
+    /** Übersprechen wird gerade berechnet */
+    var bleedBusy by mutableStateOf(false)
+        private set
+    /** Klappt nicht (z. B. eine Datei nicht lesbar) */
+    var bleedFailed by mutableStateOf(false)
+        private set
+
+    /** Braucht eine Spur „Übersprechen mindern“? Dann einmal alle Spuren vergleichen (dauert einige Sekunden). */
+    private fun prepareBleed() {
+        val chans = channels
+        if (bleedBusy || bleedFailed || chans.size < 2 || chans.none { it.fx.bleed.on } || chans.all { it.bleed != null }) return
+        bleedBusy = true
+        val offsets = chans.map { it.offset }
+        loudnessWorker.execute {
+            val curves = runCatching { Bleed.of(chans.map { it.path }, offsets) }.getOrNull()
+            runOnMain {
+                bleedBusy = false
+                if (channels !== chans) return@runOnMain
+                // Inzwischen verschoben: noch einmal
+                if (chans.map { it.offset } != offsets) return@runOnMain prepareBleed()
+                if (curves == null) bleedFailed = true
+                curves?.forEachIndexed { i, c -> chans[i].bleed = c }
+                applyFx()
+            }
+        }
+    }
+
+    /** Klang-Werkzeuge an die Tonausgabe geben */
+    fun applyFx() {
+        channels.forEachIndexed { i, ch -> engine?.setFx(i, ch.hearing, ch.bleed) }
+        prepareBleed()
+    }
+
+    /** Pegel der Spur [index] gerade jetzt, 0..1; [input] = vor „Hintergrund absenken“ */
+    fun level(index: Int, input: Boolean = false): Float = engine?.level(index, input) ?: 0f
+
     /** Versatz einer Spur ändern (sofort zu hören, falls das Mischpult gerade läuft). */
     fun setOffset(trackId: String, ms: Long) {
         val i = channels.indexOfFirst { it.trackId == trackId }
@@ -267,6 +314,8 @@ internal class MixPlayer(
         if (ch.raw > 0) ch.length = maxOf(0, ch.raw + ms)
         ch.offset = ms
         engine?.setOffset(i, ms)
+        channels.forEach { it.bleed = null }
+        prepareBleed()
         if (ready) length = channels.maxOfOrNull { it.length } ?: 0
         if (loop && loopEnd > length) setLoop(loopStart, length)
     }
@@ -345,6 +394,8 @@ internal class MixPlayer(
         position = 0
         length = 0
         demoId = null
+        bleedFailed = false
+        bleedBusy = false
         resetLoop()
     }
 }

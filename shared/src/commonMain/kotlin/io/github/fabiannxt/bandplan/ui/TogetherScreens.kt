@@ -19,12 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -167,10 +170,25 @@ fun TogetherScreen(app: UiActions, band: Band, me: Profile, onBack: () -> Unit, 
     val state by together.ui.collectAsState()
     val data by app.store.data.collectAsState()
     val session = state.session
+    /** Lang gedrückte Aufnahmen (Mehrfachauswahl, Kopfzeile wie bei den Demos) */
+    var marked by remember { mutableStateOf(setOf<String>()) }
+    val free = state.takes.filter { it.bandId == band.id && it.trashed == 0L && it.stopNs != 0L }.map { it.id }.toSet()
+    val selected = marked intersect free
+    BackHandler(enabled = selected.isNotEmpty()) { marked = emptySet() }
     Page(
-        title = "Zusammen aufnehmen",
-        onBack = onBack,
+        title = if (selected.isNotEmpty()) "${selected.size} ausgewählt" else "Zusammen aufnehmen",
+        onBack = if (selected.isNotEmpty()) null else onBack,
         actions = {
+            if (selected.isNotEmpty()) {
+                TextButton(onClick = { marked = free }, enabled = selected.size < free.size) { Text("Alle") }
+                IconButton(onClick = { marked = emptySet() }) { Icon(Icons.Default.Close, contentDescription = "Auswahl abbrechen") }
+                IconButton(onClick = {
+                    AudioHub.now?.let { n -> if (takeIdOf(n) in selected) AudioHub.stop() }
+                    together.trashAll(selected)
+                    marked = emptySet()
+                }) { Icon(Icons.Default.Delete, contentDescription = "In den Papierkorb", tint = MaterialTheme.colorScheme.error) }
+                return@Page
+            }
             InfoButton(
                 "Zusammen aufnehmen",
                 "Jedes Handy nimmt ein Instrument auf, alle starten gleichzeitig. Danach legt BandPlan die Spuren genau " +
@@ -190,7 +208,7 @@ fun TogetherScreen(app: UiActions, band: Band, me: Profile, onBack: () -> Unit, 
             session.bandId != band.id -> Text("Du bist gerade in einer Sitzung einer anderen Band. Verlass sie zuerst (Leiste unten).")
             else -> Room(together, session)
         }
-        Takes(app, together, band, state.takes.filter { it.bandId == band.id }, state.working, onOpenTake)
+        Takes(app, together, band, state.takes.filter { it.bandId == band.id }, state.working, selected, { id -> if (id in free) marked = if (id in selected) selected - id else selected + id }, onOpenTake)
     }
 }
 
@@ -523,33 +541,20 @@ private fun Connection(s: Session) {
 // ───────── Liste der Aufnahmen ─────────
 
 @Composable
-private fun Takes(app: UiActions, together: Together, band: Band, all: List<Take>, working: Map<String, Float>, onOpen: (String) -> Unit) {
+private fun Takes(
+    app: UiActions, together: Together, band: Band, all: List<Take>, working: Map<String, Float>,
+    selected: Set<String>, toggle: (String) -> Unit, onOpen: (String) -> Unit,
+) {
     val c = MaterialTheme.colorScheme
     val current = all.filter { it.trashed == 0L }.sortedWith(compareByDescending<Take> { it.star }.thenByDescending { it.created })
     val trash = all.filter { it.trashed > 0 }
-    /** Lang gedrückte Aufnahmen (Mehrfachauswahl) */
-    var marked by remember { mutableStateOf(setOf<String>()) }
-    val free = current.filter { it.stopNs != 0L }.map { it.id }.toSet()
-    val selected = marked intersect free
-    fun toggle(id: String) { if (id in free) marked = if (id in selected) selected - id else selected + id }
-    BackHandler(enabled = selected.isNotEmpty()) { marked = emptySet() }
     if (current.isNotEmpty()) SectionTitle("Aufnahmen auf diesem Gerät")
     if (selected.isNotEmpty()) {
-        Text("${selected.size} ausgewählt", style = MaterialTheme.typography.titleSmall)
         if (current.any { it.id in selected && !it.mine && it.delivered == 0L }) Text(
             "Achtung: Darunter ist eine Spur, die noch nicht übertragen wurde.",
             style = MaterialTheme.typography.bodySmall, color = c.error,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { marked = free }, enabled = selected.size < free.size) { Text("Alle auswählen") }
-            TextButton(onClick = { marked = emptySet() }) { Text("Abbrechen") }
-            TextButton(onClick = {
-                AudioHub.now?.let { n -> if (takeIdOf(n) in selected) AudioHub.stop() }
-                together.trashAll(selected)
-                marked = emptySet()
-            }) { Text("In den Papierkorb", color = c.error) }
-        }
-    } else if (free.size > 1) Text(
+    } else if (current.size > 1) Text(
         "Lange drücken, um mehrere auszuwählen und zu löschen.",
         style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
     )

@@ -313,7 +313,11 @@ class Render(private val dir: String) {
     }
 
     /** Eine Spur im Mix: Datei, Versatz, Lautstärke (über 1 = verstärkt), Panning −1 (links) .. 1 (rechts) */
-    class Voice(val path: String, val offsetMs: Long, val volume: Float, val pan: Float)
+    class Voice(
+        val path: String, val offsetMs: Long, val volume: Float, val pan: Float,
+        val fx: io.github.fabiannxt.bandplan.data.TrackFx = io.github.fabiannxt.bandplan.data.TrackFx(),
+        val bleed: BleedCurve? = null,
+    )
 
     /** Fertiger Mix als eine Datei. Zu laute Stellen werden vorher erkannt und der ganze Mix leiser gemacht. */
     fun mixdown(voices: List<Voice>, out: String): Boolean {
@@ -329,14 +333,17 @@ class Render(private val dir: String) {
         try {
             // Halb so laut rechnen: genug Luft nach oben, danach auf volle Lautstärke anheben
             // (bei verstärkten Spuren entsprechend weniger)
-            val boost = max(1f, voices.maxOf { it.volume })
+            val boost = max(1f, voices.maxOf { it.volume * FxChain.maxBoost(it.fx) })
+            val chains = voices.map { v -> FxChain().apply { set(v.fx, v.bleed) } }
             val vols = FloatArray(voices.size) { voices[it].volume * 0.5f / boost }
             val pans = FloatArray(voices.size) { voices[it].pan }
             sources.forEach { it?.seek(0) }
             var peak = 1
+            var pos = 0L
             while (true) {
-                val got = PcmMixLoop.mixChunk(sources, vols, buf, acc, mix, chunk, pans)
+                val got = PcmMixLoop.mixChunk(sources, vols, buf, acc, mix, chunk, pans, chains, pos)
                 if (got <= 0) break
+                pos += got
                 for (i in 0 until got * 2) peak = max(peak, abs(mix[i].toInt()))
                 dst.append(mix, got * 2)
             }
@@ -466,9 +473,9 @@ object AutoMix {
         }
     }
 
-    private enum class Kind(val weight: Float) { VOICE(1.25f), DRUMS(1.0f), BASS(1.0f), OTHER(0.8f) }
+    internal enum class Kind(val weight: Float) { VOICE(1.25f), DRUMS(1.0f), BASS(1.0f), OTHER(0.8f) }
 
-    private fun kind(name: String): Kind {
+    internal fun kind(name: String): Kind {
         val n = name.lowercase()
         return when {
             listOf("gesang", "voc", "stimme", "sing", "voice").any { it in n } -> Kind.VOICE
