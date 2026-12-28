@@ -27,22 +27,28 @@ import java.util.concurrent.TimeUnit
  */
 object AndroidNotify {
     private const val WORK = "neues-in-der-band"
+    private const val WORK_PAIRS = "paar-playlists"
     private const val CHANNEL = "neues"
     /** Was eine angetippte Benachrichtigung öffnen soll (siehe MainActivity). */
     const val EXTRA_OPEN = "bandplan.open"
 
     /** Ein = etwa alle [minutes] Minuten (mindestens 15, so will es Android), aus = gar nicht. */
-    fun schedule(context: Context, on: Boolean, minutes: Int) {
+    fun schedule(context: Context, on: Boolean, minutes: Int) = plan<NewsWorker>(context, WORK, on, minutes)
+
+    /** Playlists von Paaren abgleichen (abgesprochen 28.12.2026) – nur, wenn es ein Paar gibt. */
+    fun schedulePairs(context: Context, on: Boolean, minutes: Int) = plan<PairWorker>(context, WORK_PAIRS, on, minutes)
+
+    private inline fun <reified W : Worker> plan(context: Context, name: String, on: Boolean, minutes: Int) {
         val wm = WorkManager.getInstance(context)
         if (!on) {
-            wm.cancelUniqueWork(WORK)
+            wm.cancelUniqueWork(name)
             return
         }
-        val request = PeriodicWorkRequestBuilder<NewsWorker>(minutes.coerceAtLeast(15).toLong(), TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<W>(minutes.coerceAtLeast(15).toLong(), TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         // UPDATE: geänderter Abstand gilt sofort, ohne den Ablauf neu zu beginnen
-        wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        wm.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     fun show(
@@ -94,6 +100,14 @@ object AndroidNotify {
 class NewsWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         (applicationContext as BandPlanApp).core.backgroundCheck()
+        return Result.success()
+    }
+}
+
+/** Läuft im Hintergrund: gemeinsame Playlists von Paaren abgleichen. */
+class PairWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        (applicationContext as BandPlanApp).core.backgroundPairs()
         return Result.success()
     }
 }

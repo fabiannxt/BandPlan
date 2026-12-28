@@ -55,6 +55,11 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   (Standard 30 min, mindestens 15) dieselben verschlüsselten Stände; der Text entsteht auf dem
   Gerät. Sind Benachrichtigungen aus, wird im Hintergrund **gar nicht** nachgeschaut.
   Kein Vordergrunddienst, kein Google/FCM, kein UnifiedPush.
+  **Ausnahme Paare (abgesprochen 28.12.2026):** Gibt es ein Paar (`Band.pair`), gleicht Android dessen Playlists mit
+  Spotify/TIDAL auch im Hintergrund ab (WorkManager, `PairWorker`), unabhängig von den Benachrichtigungen: Standard
+  30 min, wählbar 15/30/60/aus. Erst die kleine Abfrage „geändert?“, Songs nur bei Änderungen. Bands bleiben, wie sie sind.
+  Zugänge beider Personen liegen nur auf diesem Gerät; der Partner (`MemberState.local`) steht nie auf dem Server
+  (nur seine Songlisten der Schnittmenge, verschlüsselt wie bei allen).
   **Ausnahme Wiedergabe (abgesprochen 17.12.2026):** Ein Wiedergabe-Dienst (Android
   `mediaPlayback`, AndroidX Media) zeigt die Abspiel-Benachrichtigung – nur solange eine
   eigene Aufnahme läuft oder pausiert ist. Wegwischen aus „Zuletzt verwendet“ = Stopp.

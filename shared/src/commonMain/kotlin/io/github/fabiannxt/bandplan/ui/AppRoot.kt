@@ -224,7 +224,10 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     }
 
     // Untere Leiste (nur im neuen Design): schnell zwischen den Hauptbereichen wechseln
-    val tabScreens = listOf("Start", "Kalender", "Setlists", "Demos", "Neues")
+    val pair = current?.pair == true
+    val tabScreens = listOf("Start", "Kalender", if (pair) "Playlists" else "Setlists", "Demos", "Neues")
+    // Paare: nur Start, Playlists und Neues
+    val tabIds = if (pair) listOf(0, 2, 4) else listOf(0, 1, 2, 3, 4)
     val top = stack.last()
     val tabIndex = when (top) {
         Screen.Home -> 0
@@ -297,7 +300,9 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 },
             )
 
-            Screen.CreateBand -> CreateBandScreen(app, ::back) { name, key, server ->
+            Screen.CreateBand -> CreateBandScreen(app, ::back, onCreatePair = { name, key, server, partner ->
+                addBand(io.github.fabiannxt.bandplan.data.Pairs.create(Crypto.roomId(key), name, key, me.pub, server, partner))
+            }) { name, key, server ->
                 addBand(Band(id = Crypto.roomId(key), name = name, key = key, founderKey = me.pub, server = server))
             }
 
@@ -347,7 +352,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     },
                     onSettings = { switchSettings(true, band.id) },
                     header = {
-                        ModeSwitch(listOf("Band", "App"), 0) { if (it == 1) switchSettings(true, band.id) }
+                        ModeSwitch(listOf(if (band.pair) "Paar" else "Band", "App"), 0) { if (it == 1) switchSettings(true, band.id) }
                     },
                 )
                 }
@@ -443,7 +448,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                 SetlistScreen(
                     app, band, list, band.linksFor(list.id),
                     onBack = ::back,
-                    onSettings = { go(Screen.Settings) },
+                    onSettings = { if (band.pair) home() else go(Screen.Settings) },
                     demos = io.github.fabiannxt.bandplan.data.Demos.merge(band, me),
                 ) { go(Screen.SongSearch(band.id, list.id)) }
                 }
@@ -551,7 +556,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             ) {
                 SettingsScreen(app, data, ::back) {
                     current?.let { band ->
-                        ModeSwitch(listOf("Band", "App"), 1) { if (it == 0) switchSettings(false, band.id) }
+                        ModeSwitch(listOf(if (band.pair) "Paar" else "Band", "App"), 1) { if (it == 0) switchSettings(false, band.id) }
                     }
                 }
             }
@@ -600,10 +605,10 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     NavTab(tabScreens[2], Icons.AutoMirrored.Filled.List),
                     NavTab(tabScreens[3], Instruments.Guitar, newDemos),
                     NavTab(tabScreens[4], Icons.Default.Notifications, openCount),
-                ),
-                selected = tabIndex,
+                ).filterIndexed { i, _ -> i in tabIds },
+                selected = tabIds.indexOf(tabIndex),
                 modifier = Modifier.navigationBarsPadding(),
-                onSelect = ::openTab,
+                onSelect = { openTab(tabIds[it]) },
             )
             }
         }

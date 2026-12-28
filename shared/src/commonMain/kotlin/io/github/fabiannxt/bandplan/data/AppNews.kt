@@ -39,6 +39,8 @@ object AppNews {
     )
 
     val entries = (if (io.github.fabiannxt.bandplan.together.TOGETHER_UI) together else emptyList()) + listOf(
+        Entry("0.19.0", 3, "BandPlan für Paare",
+            "Bands verwalten → „Gründen“ → „Paar“: gemeinsame Playlists und Musik-Schnittmenge zu zweit, beide Konten auf einem Gerät."),
         Entry("0.18.4", 3, "Neuigkeiten mit Verlauf",
             "Unter „Neues“ siehst du jetzt auch alles Vergangene. Die Zahl zeigt nur, was du noch nicht gesehen hast.",
             GuideTarget.NEWS),

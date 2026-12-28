@@ -160,6 +160,8 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   Zeitpunkt an.
 - **Rechte über Rollen** (Gründer, Co-Gründer, Mitglied) mit digitalen Unterschriften,
   die jedes Gerät selbst prüft.
+- **Ausnahme Paare (28.12.2026):** Playlists von Paaren gleicht Android auch im Hintergrund ab (abschaltbar,
+  siehe `CLAUDE.md`).
 - **Abgleich nur, solange die App offen ist** – keine Hintergrundarbeit, keine
   Dauerbenachrichtigung, kein Vordergrund-Dienst. Beim Öffnen wird sofort abgeglichen;
   Echtzeit-Signale sorgen für schnelle Aktualisierung, solange sie offen ist.

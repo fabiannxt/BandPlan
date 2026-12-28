@@ -181,6 +181,8 @@ fun HomeScreen(
     val me = data.profile ?: return
     var showGuides by remember { mutableStateOf(false) }
     fun openTarget(t: GuideTarget) {
+        // Paare haben weder Kalender noch Demos
+        if (band?.pair == true && t !in PAIR_TARGETS) return
         when (t) {
             GuideTarget.CALENDAR -> band?.let { go(Screen.Shared(it.id)) }
             GuideTarget.SETLISTS -> band?.let { go(Screen.Setlists(it.id)) }
@@ -192,7 +194,7 @@ fun HomeScreen(
             GuideTarget.HOME -> {}
         }
     }
-    if (showGuides) GuidesDialog(app.isComputer, onTry = ::openTarget) { showGuides = false }
+    if (showGuides) GuidesDialog(app.isComputer, pair = band?.pair == true, onTry = ::openTarget) { showGuides = false }
     // Nach einem Update einmal die wichtigsten Neuerungen vorstellen (nicht über anderen Fragen)
     else if (data.notice == null) WhatsNewDialog(app, data, ::openTarget)
     val drawer = rememberDrawerState(if (drawerOpen) DrawerValue.Open else DrawerValue.Closed)
@@ -346,6 +348,12 @@ fun HomeScreen(
     }
 }
 
+/** Diese Seiten gibt es auch für Paare */
+internal val PAIR_TARGETS = setOf(GuideTarget.HOME, GuideTarget.SETLISTS, GuideTarget.NEWS, GuideTarget.SETTINGS)
+
+private const val PAIR_DELETE = "Eure gemeinsamen Playlists und Schnittmengen verschwinden aus BandPlan. In Spotify und TIDAL " +
+    "bleiben die Playlists stehen. Das lässt sich nicht rückgängig machen."
+
 /** Ab dieser Breite gilt der Bildschirm als „breit“ (Menü fest links, zwei Spalten). */
 val WIDE_SCREEN = 1000.dp
 
@@ -364,7 +372,8 @@ private fun NoBand(go: (Screen) -> Unit) {
         )
         Text("Noch keine Band", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Gründe eine Band oder tritt mit einer Einladung bei.",
+            "Gründe eine Band oder tritt mit einer Einladung bei.\n\nNur zu zweit? Beim Gründen „Paar“ wählen: gemeinsame " +
+                "Playlists und eure Musik-Schnittmenge.",
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -428,6 +437,12 @@ private fun BandContent(
                 modifier = Modifier.padding(12.dp),
             )
         }
+    }
+
+    if (band.pair) {
+        PairContent(app, band, me) { go(Screen.Setlists(band.id)) }
+        AppNewsSection(app)
+        return
     }
 
     NextRehearsalCard(app, band, me) { go(Screen.News) }
@@ -1070,12 +1085,12 @@ fun BandsScreen(
                     val role = band.roleOf(myPub)
                     ListItem(
                         headlineContent = { Text(band.title) },
-                        supportingContent = { Text("${band.members.size + 1} Mitglieder · ${role.label}") },
+                        supportingContent = { Text(if (band.pair) "Paar" else "${band.members.size + 1} Mitglieder · ${role.label}") },
                         leadingContent = { Avatar(band.title, band.photo, 40.dp) },
                         trailingContent = {
                             Row {
                                 IconButton(onClick = { go(Screen.BandSettings(band.id)) }) {
-                                    Icon(Icons.Default.Settings, contentDescription = "Band-Einstellungen")
+                                    Icon(Icons.Default.Settings, contentDescription = if (band.pair) "Einstellungen des Paars" else "Band-Einstellungen")
                                 }
                                 IconButton(onClick = { leaving = band }) {
                                     Icon(
@@ -1106,17 +1121,17 @@ fun BandsScreen(
         val founder = band.roleOf(myPub) == Role.FOUNDER
         AlertDialog(
             onDismissRequest = { leaving = null },
-            title = { Text("„${band.title}“ verlassen?") },
+            title = { Text(if (band.pair) "„${band.title}“ löschen?" else "„${band.title}“ verlassen?") },
             text = {
                 Text(
-                    "Deine geteilten Zeiten werden gelöscht. Zurück nur mit neuer Einladung." +
+                    if (band.pair) PAIR_DELETE else "Deine geteilten Zeiten werden gelöscht. Zurück nur mit neuer Einladung." +
                         if (founder) " Die Band bleibt für die anderen bestehen. Zum Auflösen " +
                             "nutze Einstellungen → Band." else "",
                 )
             },
             confirmButton = {
                 TextButton(onClick = { onLeave(band); leaving = null }) {
-                    Text("Verlassen", color = MaterialTheme.colorScheme.error)
+                    Text(if (band.pair) "Löschen" else "Verlassen", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { leaving = null }) { Text("Abbrechen") } },
@@ -1156,6 +1171,14 @@ fun BandSettingsScreen(
     val isAdmin = band.roleOf(myPub) != Role.MEMBER
     Page("Einstellungen", onBack) {
         header()
+        if (band.pair) {
+            PairSettings(
+                app, band,
+                onSaveTitle = { onSave(it, band.photo, band.dayStart, band.dayEnd, band.roomUrl) },
+                onDelete = { confirmDelete = true },
+            )
+            return@Page
+        }
         // Reihenfolge nach Häufigkeit: eigener Kalender → Band → eigene Farbe → Auflösen
         if (foldTitle("Dein Kalender", "band.calendar")) {
             MyShareCard(app, band, writeOn, onSettings)
@@ -1297,11 +1320,11 @@ fun BandSettingsScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("„${band.title}“ auflösen?") },
-            text = { Text("Die Band verschwindet bei allen Mitgliedern. Das lässt sich nicht rückgängig machen.") },
+            title = { Text(if (band.pair) "„${band.title}“ löschen?" else "„${band.title}“ auflösen?") },
+            text = { Text(if (band.pair) PAIR_DELETE else "Die Band verschwindet bei allen Mitgliedern. Das lässt sich nicht rückgängig machen.") },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; onDelete() }) {
-                    Text("Auflösen", color = MaterialTheme.colorScheme.error)
+                    Text(if (band.pair) "Löschen" else "Auflösen", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
@@ -1401,7 +1424,8 @@ private fun MenuPanel(
         }
 
         Box(Modifier.padding(top = 8.dp)) { SectionTitle("Mehr") }
-        MenuRow(onClick = onCalendar) {
+        // Wer nur ein Paar hat, braucht keinen Kalender
+        if (bands.isEmpty() || bands.any { !it.pair }) MenuRow(onClick = onCalendar) {
             MenuKey(Icons.Default.DateRange, c.tertiary, c.onTertiary)
             Text("Mein Kalender", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
         }

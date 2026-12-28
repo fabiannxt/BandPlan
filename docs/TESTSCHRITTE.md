@@ -641,3 +641,20 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 232. **Scrollposition:** Auf Start, Demos, Song, Idee, Setlist, Neues, Einstellungen nach unten scrollen, etwas öffnen, zurück →
      gleiche Stelle; auch beim Reiterwechsel und erneuten Öffnen. „Probe vorschlagen“ und Profil: keine alten Eingaben.
 233. **Auswahl in der Kopfzeile:** Aufnahme lange drücken → oben Anzahl, „Alle“, ✕, Papierkorb. Zurück-Taste hebt die Auswahl auf.
+
+## Paare (0.19.0)
+
+234. **Paar gründen:** Bands verwalten → „Gründen“ → „Paar“, Name der zweiten Person, Code → Startseite zeigt „Eure Konten“, unten
+     nur Start, Playlists, Neues. Die eigene Band ist unverändert (alle Reiter, Setlists, Verknüpfungen).
+235. **Zwei Spotify-Konten:** Person 1 verbinden, dann Person 2: Hinweis → Browser → „Nicht du?“ → anderes Konto → beide „Verbunden“.
+     Einmal absichtlich dasselbe Konto nehmen → Meldung „schon bei der anderen Person verbunden“.
+236. **Nicht freigeschaltet:** Konto ohne Eintrag unter „User Management“ verbinden → verständliche Meldung, bleibt „Nicht verbunden“.
+     Anmeldung im Browser abbrechen → „wurde abgebrochen“.
+237. **Gemeinsame Playlist:** „Neue Liste“ → erscheint in jedem verbundenen Konto. Song hier, bei Person 1 und bei Person 2 hinzufügen und
+     löschen → überall gleich. „Lösen“ bei einem Konto → entsteht dort nicht von selbst neu.
+238. **Spotify + TIDAL:** wie 237 mit einem TIDAL-Konto; ein Song, den es dort nicht gibt, fehlt nur dort.
+239. **Schnittmenge:** „+“ → „Neue Musik-Schnittmenge“ → erst Person 1, dann Person 2 (mit „♥ Lieblingssongs“) → Ergebnis als Playlist, „In
+     alle Konten“ überträgt sie. Statistik nennt beide Namen.
+240. **Hintergrund (Android):** App schließen, bei Person 2 in Spotify einen Song hinzufügen, gut 30 min warten → Song ist auch im Konto
+     von Person 1. Benachrichtigung nur, wenn „Setlists“ eingeschaltet ist. „Aus“ → nichts passiert.
+241. **Paar löschen:** Playlists in Spotify/TIDAL bleiben, das Konto der zweiten Person ist abgemeldet.

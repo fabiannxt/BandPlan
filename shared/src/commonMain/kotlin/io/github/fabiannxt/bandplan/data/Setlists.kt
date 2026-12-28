@@ -48,7 +48,7 @@ data class SetlistPart(
 /** Verknüpfung einer Liste mit meiner Playlist bei Spotify oder Tidal. */
 @Serializable
 data class PlaylistLink(
-    /** "spotify" oder "tidal" */
+    /** "spotify" oder "tidal"; beim Partner in einem Paar dessen Konto-Schlüssel ([Pairs]) */
     val service: String,
     val playlistId: String,
     /** Song-Schlüssel, die beim letzten Abgleich in beiden waren. */
@@ -63,6 +63,8 @@ data class PlaylistLink(
     val order: List<String> = emptyList(),
     /** Song-ID beim Dienst → Song-Schlüssel in BandPlan (sicheres Wiedererkennen). */
     val ids: Map<String, String> = emptyMap(),
+    /** Paare: Änderungsstand beim letzten Abgleich im Hintergrund ([MusicService.stamp]) */
+    val stamp: String? = null,
 )
 
 /** Schlüssel in [Band.myLinks]: eine Liste kann mit Spotify UND Tidal verknüpft sein. */

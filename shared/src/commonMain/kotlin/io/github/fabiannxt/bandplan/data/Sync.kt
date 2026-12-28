@@ -138,11 +138,11 @@ class Sync(
             if (row.member == me.id || row.member == INFO_SLOT) return@mapNotNull null
             val plain = Crypto.decrypt(band.key, row.data) ?: return@mapNotNull null
             runCatching { json.decodeFromString(MemberState.serializer(), plain) }.getOrNull()
-                ?.takeIf { it.id == row.member && it.pub !in removed }
+                ?.takeIf { it.id == row.member && it.pub !in removed }?.copy(local = false)
         }.associateBy { it.id }
         store.update { d ->
             d.copy(bands = d.bands.map { b ->
-                if (b.id == band.id) b.copy(members = states, info = accepted) else b
+                if (b.id == band.id) b.copy(members = states + b.members.filterValues { it.local }, info = accepted) else b
             })
         }
     }

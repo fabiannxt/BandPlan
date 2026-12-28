@@ -7,10 +7,10 @@ Zum Start eines neuen Chats einfügen:
 
 ## Stand
 
-- **0.18.5** ist für Android und Windows angestoßen (28.12.2026).
+- **0.19.0** ist für Android und Windows angestoßen (28.12.2026).
 - Das iPhone ist eingestellt. Es gibt nur noch Android und Windows, beide immer mit denselben
   Funktionen; was beide gemeinsam haben, liegt in `shared/`.
-- Bei der nächsten Funktion: `versionName` auf **0.18.6** und versionCode auf 42 setzen; neue Einträge in
+- Bei der nächsten Funktion: `versionName` auf **0.19.1** und versionCode auf 43 setzen; neue Einträge in
   `AppNews.kt` bekommen diese Version.
 
 ## Wichtige Dateien
@@ -18,7 +18,7 @@ Zum Start eines neuen Chats einfügen:
 - Regeln: `CLAUDE.md`; ausführlich in `docs/PRINZIPIEN.md`.
 - Offene Punkte und verworfene Ideen: `docs/OFFEN.md`.
 - Release-Anleitung: `docs/UEBERGABE.md`. Testschritte: `docs/TESTSCHRITTE.md`
-  (zuletzt Nr. 233).
+  (zuletzt Nr. 241).
 - „Neu in BandPlan“: `shared/.../data/AppNews.kt`. Angezeigt wird nur Wichtigkeit 3,
   höchstens 4 Einträge.
 - „Funktionen kennenlernen“ (der ⓘ-Knopf): `shared/.../ui/Guides.kt`. Jede neue Funktion
@@ -37,6 +37,7 @@ Zum Start eines neuen Chats einfügen:
 - Musik-Schnittmenge: `data/Blends.kt` mit `ui/BlendScreens.kt`.
 - Zusammen aufnehmen: Ordner `together/` mit `ui/TogetherScreens.kt`, `ui/TakeScreen.kt`, `ui/MixTools.kt`
   (Hauptschalter `TOGETHER_UI`; Zurücknehmen siehe `docs/OFFEN.md`).
+- Paare: `data/Pairs.kt` mit `ui/PairScreens.kt`.
 - Verknüpfte Konten und passive Mitglieder: `data/Persons.kt`.
 
 ## Arbeitsweise (Kurzfassung)

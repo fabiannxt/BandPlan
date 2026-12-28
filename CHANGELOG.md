@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.19.0 – 28.12.2026 (Android und Windows)
+
+### 28.12.2026
+- **BandPlan für Paare:** Beim Gründen lässt sich jetzt „Paar“ wählen. Ein Paar hat nur gemeinsame Playlists und die
+  Musik-Schnittmenge, ohne Kalender, Proben und Demos. Ein Gründungscode ist wie bei Bands nötig.
+  - Nur eine Person braucht BandPlan. Beide verbinden ihre Konten auf demselben Gerät, je Person Spotify, TIDAL oder beides.
+  - Jede gemeinsame Playlist erscheint von selbst in allen verbundenen Konten und wird überall gleich gehalten.
+  - Schnittmenge: Beide wählen nacheinander ihre Playlists oder Lieblingssongs. Das Ergebnis lässt sich mit einem Tipp in
+    alle Konten übertragen.
+  - Am Handy gleicht BandPlan auch im Hintergrund ab: alle 15, 30 oder 60 Minuten oder gar nicht (Standard: 30). Songs
+    werden nur geladen, wenn sich etwas geändert hat.
+- **Klarere Meldungen beim Verbinden:** BandPlan sagt jetzt gleich, wenn Spotify ein Konto noch nicht zulässt, wenn dasselbe
+  Konto schon bei der anderen Person verbunden ist oder wenn die Anmeldung abgebrochen wurde.
+
 ## 0.18.5 – 28.12.2026 (Android und Windows)
 
 ### 28.12.2026

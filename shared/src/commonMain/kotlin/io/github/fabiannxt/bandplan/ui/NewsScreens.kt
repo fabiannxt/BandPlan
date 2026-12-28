@@ -257,7 +257,7 @@ fun NewsScreen(
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text("„${b.title}“ wartet auf deine Playlists", style = MaterialTheme.typography.titleMedium)
-                    Text("Zu finden unter Setlists, ganz oben.", style = MaterialTheme.typography.bodySmall)
+                    Text("Zu finden unter ${if (band.pair) "Playlists" else "Setlists"}, ganz oben.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -296,7 +296,8 @@ fun NewsScreen(
         }
         if (perBand.isEmpty() && newLists.isEmpty() && mentions.isEmpty() && ideas.isEmpty() && data.musicExpired.isEmpty() && linkAsks.isEmpty() && blendAsks.isEmpty() && staleIcs.isEmpty() && history.isEmpty()) {
             Text(
-                "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
+                if (data.bands.isNotEmpty() && data.bands.all { it.pair }) "Noch keine Neuigkeiten."
+                else "Noch keine Neuigkeiten. Schlag im gemeinsamen Kalender eine Probe vor!",
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(top = 48.dp),

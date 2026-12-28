@@ -162,6 +162,21 @@ val Guides = listOf(
         GuideTarget.SETLISTS,
     ),
     Guide(
+        "Paar: Playlists zu zweit", Instruments.Note,
+        "Gemeinsame Playlists und Musik-Schnittmenge für zwei. BandPlan braucht dafür nur eine Person.",
+        listOf(
+            "Bands verwalten → „Gründen“ → „Paar“ wählen, Namen der zweiten Person eingeben. Auch dafür braucht ihr einen Gründungscode.",
+            "Startseite → „Eure Konten“: Beide verbinden dort Spotify, TIDAL oder beides, auf demselben Gerät.",
+            "Zweites Spotify-Konto? Im Browser auf „Nicht du?“ tippen und mit dem anderen Konto anmelden.",
+            "Playlists → „+“ → „Neue Liste“: Sie erscheint in allen verbundenen Konten. Ändern könnt ihr sie hier oder direkt in Spotify und TIDAL.",
+            "Playlists → „+“ → „Neue Musik-Schnittmenge“: Beide wählen nacheinander Playlists oder „♥ Lieblingssongs“.",
+            "Das Ergebnis öffnen → „In alle Konten“ macht daraus eine Playlist für euch beide.",
+            "Einstellungen → „Abgleich im Hintergrund“: wie oft BandPlan am Handy abgleicht, wenn es zu ist (15, 30, 60 Minuten oder aus).",
+            "Spotify lehnt ein Konto ab? Dann muss es erst freigeschaltet werden. Frag die Person, von der du BandPlan hast.",
+        ),
+        GuideTarget.HOME,
+    ),
+    Guide(
         "Neue Band und Gründungscode", Icons2.People,
         "Zum Gründen einer neuen Band brauchst du einen Gründungscode.",
         listOf(
@@ -293,7 +308,7 @@ private object Icons2 {
 
 /** Auswahl der Funktion, dann die Anleitung. [onTry]: an die passende Stelle springen. */
 @Composable
-fun GuidesDialog(isComputer: Boolean, onTry: (GuideTarget) -> Unit, onClose: () -> Unit) {
+fun GuidesDialog(isComputer: Boolean, pair: Boolean = false, onTry: (GuideTarget) -> Unit, onClose: () -> Unit) {
     var open by remember { mutableStateOf<Guide?>(null) }
     val c = MaterialTheme.colorScheme
     val g = open
@@ -303,7 +318,7 @@ fun GuidesDialog(isComputer: Boolean, onTry: (GuideTarget) -> Unit, onClose: () 
             title = { Text("Funktionen kennenlernen") },
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                    Guides.filter { (isComputer || !it.computerOnly) && (io.github.fabiannxt.bandplan.together.TOGETHER_UI || it.target != GuideTarget.TOGETHER) }.forEach { guide ->
+                    Guides.filter { (!pair || it.target in PAIR_TARGETS) && (isComputer || !it.computerOnly) && (io.github.fabiannxt.bandplan.together.TOGETHER_UI || it.target != GuideTarget.TOGETHER) }.forEach { guide ->
                         Row(
                             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = guide }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,

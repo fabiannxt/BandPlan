@@ -235,6 +235,18 @@ nutzen (`DesktopRoot`: hören, hochladen, aufnehmen, Songideen, Notizen/Kommenta
   `NotifyOpen.target` → `AppRoot` öffnet Song bzw. Neuigkeiten. Windows: keine.
 - Einstellungen `NotifySettings` (nur auf dem Gerät), Bildschirm `ui/NotifyScreens.kt`.
 
+## Paare (28.12.2026)
+
+- `data/Pairs.kt`: Ein Paar ist eine `Band` mit `pair = true`. Der Partner ist ein Mitglied mit `local = true` in
+  `Band.members`; `Sync.refresh` behält ihn, verschickt wird er nie. So laufen Schnittmenge, Statistik, Setlists und
+  Neuigkeiten über denselben Code wie bei Bands.
+- Konto-Schlüssel: meine Konten „spotify“/„tidal“, die des Partners „spotify~<Band-ID>“. Der Schlüssel steht in
+  `AppData.music`, `PlaylistLink.service`, `Band.myLinks` („Liste|Konto“) und `BlendPart.picks`.
+- `AppCore.linkPairs` legt jede gemeinsame Playlist in jedem verbundenen Konto an; `Band.linkOff` merkt Gelöstes.
+  Änderungen aus dem Konto des Partners landen in dessen Beitrag (`MemberState.setlists`).
+- `AppCore.backgroundPairs` (Android `PairWorker`): `MusicService.stamp` und `PlaylistLink.stamp` erkennen Änderungen.
+- Oberfläche: `ui/PairScreens.kt`, sonst Weichen über `band.pair`.
+
 ## Windows-Updates und Wiedergabe im Hintergrund (17.12.2026)
 
 - `desktop/DesktopUpdater.kt`: `watch()` beim Start und stündlich (Zeitstempel und Fund in

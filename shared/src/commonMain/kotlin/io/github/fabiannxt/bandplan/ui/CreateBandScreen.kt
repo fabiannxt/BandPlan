@@ -44,7 +44,16 @@ import io.github.fabiannxt.bandplan.data.Role
 private const val OWN_DB_UI = false
 
 @Composable
-fun CreateBandScreen(app: UiActions, onBack: () -> Unit, onCreate: (name: String, key: String, server: DbServer?) -> Unit) {
+fun CreateBandScreen(
+    app: UiActions,
+    onBack: () -> Unit,
+    /** Paar gründen (gewünscht 28.12.2026) */
+    onCreatePair: (name: String, key: String, server: DbServer?, partner: String) -> Unit = { _, _, _, _ -> },
+    onCreate: (name: String, key: String, server: DbServer?) -> Unit,
+) {
+    var pair by rememberSaveable { mutableStateOf(false) }
+    var partner by rememberSaveable { mutableStateOf("") }
+    val myName = app.store.data.value.profile?.name.orEmpty()
     var name by rememberSaveable { mutableStateOf("") }
     // Bleibt bei einem zweiten Versuch gleich: Ein schon eingelöster Code gilt dann weiter
     val key = rememberSaveable { Crypto.newKey() }
@@ -60,9 +69,13 @@ fun CreateBandScreen(app: UiActions, onBack: () -> Unit, onCreate: (name: String
     val server = if (own) OwnServer.of(url, dbKey) else null
     val c = MaterialTheme.colorScheme
 
-    LaunchedEffect(ready) { if (ready) onCreate(name.trim(), key, server) }
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        if (pair) onCreatePair(name.trim().ifEmpty { "$myName & ${partner.trim()}".take(40) }, key, server, partner.trim())
+        else onCreate(name.trim(), key, server)
+    }
 
-    val canCreate = name.isNotBlank() && !busy && !ready && (if (own) server != null else !askCode || code.isNotBlank())
+    val canCreate = (if (pair) partner.isNotBlank() else name.isNotBlank()) && !busy && !ready && (if (own) server != null else !askCode || code.isNotBlank())
     fun create() {
         if (!canCreate) return
         problem = null
@@ -87,7 +100,7 @@ fun CreateBandScreen(app: UiActions, onBack: () -> Unit, onCreate: (name: String
     }
 
     Page(
-        "Neue Band", onBack,
+        if (pair) "Neues Paar" else "Neue Band", onBack,
         actions = {
             InfoButton(
                 "Wo liegen die Daten?",
@@ -99,10 +112,27 @@ fun CreateBandScreen(app: UiActions, onBack: () -> Unit, onCreate: (name: String
             )
         },
     ) {
+        ModeSwitch(listOf("Band", "Paar"), if (pair) 1 else 0) { if (!busy) pair = it == 1 }
+        if (pair) {
+            Text(
+                "Für zwei: gemeinsame Playlists und die Musik-Schnittmenge, ohne Kalender, Proben und Demos. BandPlan braucht " +
+                    "nur eine Person von euch – beide verbinden ihr Spotify oder TIDAL auf diesem Gerät.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text("Person 1: $myName (du, aus deinem Profil)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            OutlinedTextField(
+                value = partner,
+                onValueChange = { partner = it.take(30) },
+                label = { Text("Person 2: Name") },
+                singleLine = true,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().submitOnEnter(canCreate) { create() },
+            )
+        }
         OutlinedTextField(
             value = name,
             onValueChange = { name = it.take(40) },
-            label = { Text("Name der Band") },
+            label = { Text(if (pair) "Name des Paars (freiwillig)" else "Name der Band") },
             singleLine = true,
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().submitOnEnter(canCreate) { create() },

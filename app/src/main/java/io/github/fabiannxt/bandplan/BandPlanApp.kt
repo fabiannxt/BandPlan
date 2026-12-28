@@ -91,6 +91,9 @@ private class AndroidPlatform(private val app: Application) : AppPlatform {
     override fun scheduleBackground(on: Boolean, minutes: Int) =
         io.github.fabiannxt.bandplan.data.AndroidNotify.schedule(app, on, minutes)
 
+    override fun schedulePairs(on: Boolean, minutes: Int) =
+        io.github.fabiannxt.bandplan.data.AndroidNotify.schedulePairs(app, on, minutes)
+
     override fun recordingSession(on: Boolean, text: String) =
         io.github.fabiannxt.bandplan.data.RecordingService.update(app, on, text)
 

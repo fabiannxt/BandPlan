@@ -68,7 +68,7 @@ object Notifier {
         }
 
         // Mitglieder (auch Computer für Demos)
-        band.members.values.forEach { m -> add(Item("mb:${m.id}", Kind.MEMBER, "${m.name} ist der Band beigetreten")) }
+        band.members.values.filter { !it.local }.forEach { m -> add(Item("mb:${m.id}", Kind.MEMBER, "${m.name} ist der Band beigetreten")) }
 
         // Proben
         val views = Proposals.views(band, me)
@@ -136,7 +136,7 @@ object Notifier {
             // Einmal entstandene Listen zählen weiter, auch wenn sie gerade leer oder noch nicht geladen sind –
             // sonst käme die Meldung bei jedem Wiederauftauchen erneut
             (b.levels.map { it.first } + b.lists.keys).distinct().forEach { count ->
-                add(Item("blv:${b.id}:$count", Kind.SETLIST, "Schnittmenge „${b.title}“: Liste „genau $count“ ist da", about = b.created))
+                add(Item("blv:${b.id}:$count", Kind.SETLIST, if (band.pair) "Schnittmenge „${b.title}“: eure gemeinsamen Songs sind da" else "Schnittmenge „${b.title}“: Liste „genau $count“ ist da", about = b.created))
             }
         }
         // Konto-Verknüpfung: jemand hat „Das bin auch ich“ bei mir gewählt
@@ -145,7 +145,7 @@ object Notifier {
         }
         // Musik-Schnittmenge: meine Playlists werden gebraucht
         io.github.fabiannxt.bandplan.data.Blends.waitingForMe(band, me).forEach { b ->
-            add(Item("bl:${b.id}", Kind.SETLIST, "Musik-Schnittmenge „${b.title}“: wähl deine Playlists (Setlists)", at = b.created))
+            add(Item("bl:${b.id}", Kind.SETLIST, "Musik-Schnittmenge „${b.title}“: wähl deine Playlists (${if (band.pair) "Playlists" else "Setlists"})", at = b.created))
         }
 
         // Setlists: neue Listen anderer und Änderungen anderer an einer Liste
@@ -159,7 +159,7 @@ object Notifier {
         band.members.values.forEach { m ->
             m.setlists.filter { it.id !in auto }.forEach { part ->
                 val title = lists.firstOrNull { it.id == part.id }?.title ?: return@forEach
-                add(Item("sc:${part.id}:${m.id}:${part.hashCode()}", Kind.SETLIST, "${m.name} ändert die Setlist „$title“", at = lastChange(part)))
+                add(Item("sc:${part.id}:${m.id}:${part.hashCode()}", Kind.SETLIST, "${m.name} ändert die ${if (band.pair) "Playlist" else "Setlist"} „$title“", at = lastChange(part)))
             }
         }
     }

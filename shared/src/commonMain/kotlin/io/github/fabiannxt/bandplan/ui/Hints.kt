@@ -31,16 +31,18 @@ fun rememberMusicLogin(app: UiActions): (service: String) -> Unit {
 
 /** „Bitte neu verbinden“, solange eine Anmeldung bei Spotify/Tidal abgelaufen ist. */
 @Composable
-fun MusicExpiredCards(app: UiActions, data: AppData) {
+fun MusicExpiredCards(app: UiActions, data: AppData, band: io.github.fabiannxt.bandplan.data.Band? = null) {
     val login = rememberMusicLogin(app)
-    data.musicExpired.forEach { service ->
-        val name = serviceName(service)
+    // [band]: nur Konten, die auf dieser Seite eine Rolle spielen (nicht die eines anderen Paars)
+    data.musicExpired.filter { k -> band == null || io.github.fabiannxt.bandplan.data.Pairs.bandId(k).let { it == null || it == band.id } }.forEach { service ->
+        val name = accountText(data, service)
+        val whose = if (io.github.fabiannxt.bandplan.data.Pairs.isPartner(service)) "die" else "deine"
         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("$name neu verbinden", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Deine Anmeldung ist abgelaufen (das verlangt $name regelmäßig). Bis dahin werden deine " +
-                        "Playlists nicht abgeglichen. Deine Verknüpfungen bleiben erhalten.",
+                    "Die Anmeldung ist abgelaufen (das verlangt ${serviceName(service)} regelmäßig). Bis dahin werden $whose " +
+                        "Playlists dort nicht abgeglichen. Alle Verknüpfungen bleiben erhalten.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

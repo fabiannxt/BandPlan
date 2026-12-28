@@ -60,6 +60,8 @@ data class MemberState(
      * und nicht im Bandkalender.
      */
     val demosOnly: Boolean = false,
+    /** Partner in einem Paar: benutzt dieses Gerät mit, steht nur hier und nie auf dem Server ([Pairs]). */
+    val local: Boolean = false,
 )
 
 /** Ein Probenvorschlag. Gilt als Probe, sobald alle [invitees] zugestimmt haben. */
@@ -232,6 +234,10 @@ data class Band(
     val myColor: Int? = null,
     /** Eigene Datenbank dieser Band (seit 0.18.0). null = BandPlan-Datenbank. */
     val server: DbServer? = null,
+    /** Ein Paar statt einer Band: nur Playlists und Schnittmenge, zwei Personen an einem Gerät ([Pairs]). */
+    val pair: Boolean = false,
+    /** Paare: Verknüpfungen („Liste|Konto“), die gelöst wurden und nicht von selbst neu entstehen sollen. */
+    val linkOff: Set<String> = emptySet(),
 ) {
     val dayStart get() = info?.dayStart ?: 8
     val dayEnd get() = info?.dayEnd ?: 24
@@ -283,7 +289,7 @@ data class AppData(
     val ownSynced: Long = 0,
     /** Einmalige Meldung, z. B. „Band wurde aufgelöst“. */
     val notice: String? = null,
-    /** Verbundene Musikdienste ("spotify"/"tidal") mit Zugangsdaten. Nur auf diesem Handy. */
+    /** Verbundene Konten ("spotify"/"tidal", Partner in Paaren siehe [Pairs]) mit Zugangsdaten. Nur auf diesem Handy. */
     val music: Map<String, MusicToken> = emptyMap(),
     /** Dienste, deren Anmeldung abgelaufen ist („bitte neu verbinden“). Nur auf diesem Handy. */
     val musicExpired: Set<String> = emptySet(),
@@ -335,6 +341,8 @@ data class AppData(
     val mixes: Map<String, SavedMix> = emptyMap(),
     /** Schnittmengen: wann meine gewählten Playlists zuletzt geprüft wurden (Schnittmengen-ID → Stand) */
     val blendChecks: Map<String, BlendCheck> = emptyMap(),
+    /** Paare: Playlists im Hintergrund abgleichen, Abstand in Minuten (0 = aus). Nur Android. */
+    val pairSync: Int = 30,
 )
 
 /** Letzte Prüfung meiner Playlists für eine Schnittmenge; [stamp] = ihre Versionskennungen, "" = unbekannt. */

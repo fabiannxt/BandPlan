@@ -80,6 +80,15 @@ class ScreensTest {
         )
     }
 
+    private val pair: Band = run {
+        val lines = Blends.packAll(listOf(SongInfo("spotify:1", "Gemeinsames Lied", "Beispielband", 180_000, spotifyId = "1")))
+        val p = io.github.fabiannxt.bandplan.data.Pairs.create("p", "Anna & Ben", "", "test", null, "Ben")
+        io.github.fabiannxt.bandplan.data.Pairs.change(p) { it.copy(blends = listOf(BlendPart("b2", joined = true, songs = lines))) }.copy(
+            mySetlists = Setlists.create(emptyList(), "l2", "Autofahrt", now),
+            myBlends = Blends.start(emptyList(), "b2", "Wir beide", 2, now).map { it.copy(joined = true, songs = lines) },
+        )
+    }
+
     private fun draw(name: String, dark: Boolean, design: String, height: Int, content: @Composable () -> Unit) {
         val scene = ImageComposeScene(400, height, Density(1f)) {
             BandPlanTheme(mode = if (dark) "dark" else "light", design = design) { content() }
@@ -177,6 +186,18 @@ class ScreensTest {
                 SetlistsScreen(app, band, Setlists.merge(band, me), { true }, {}, me) {}
             }
             draw("gruenden-$design", dark, design, 700) { CreateBandScreen(app, {}) { _, _, _ -> } }
+            // Paar: Startseite, Playlists, Playlist und Einstellungen
+            app.store.update { it.copy(bands = listOf(band, pair)) }
+            draw("paar-start-$design", dark, design, 1000) { Page("Paar", {}) { io.github.fabiannxt.bandplan.ui.PairContent(app, pair, me) {} } }
+            draw("paar-playlists-$design", dark, design, 900) {
+                SetlistsScreen(app, pair, Setlists.merge(pair, me), { true }, {}, me) {}
+            }
+            draw("paar-playlist-$design", dark, design, 700) {
+                SetlistScreen(app, pair, Setlists.merge(pair, me).first(), emptyMap(), {}, {}) {}
+            }
+            draw("paar-einstellungen-$design", dark, design, 900) {
+                BandSettingsScreen(app, pair, "test", false, {}, { _, _, _, _, _ -> }, {})
+            }
             draw("statistik-$design", dark, design, 600) {
                 Page("Statistik", {}) { BlendStats(Blends.merge(band, me).single(), startOpen = true) { it } }
             }

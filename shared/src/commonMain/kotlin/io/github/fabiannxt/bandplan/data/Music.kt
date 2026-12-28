@@ -46,6 +46,13 @@ interface MusicService {
     fun delete(playlistId: String)
     /** Versionskennung der Playlist (nur Spotify), um unnötige Abfragen zu sparen. */
     fun snapshot(playlistId: String): String? = null
+    /**
+     * Änderungsstand für den Abgleich im Hintergrund: eine kleine Abfrage, egal wie lang die Playlist ist.
+     * Darf ein paar Sekunden nachhängen (anders als [snapshot]). null = Fehler.
+     */
+    fun stamp(playlistId: String): String? = snapshot(playlistId)
+    /** Kennung des angemeldeten Kontos (erkennt, ob zwei Personen dasselbe Konto verbinden). null = Fehler. */
+    fun userId(): String?
     /** Gibt es die Playlist noch in meinem Konto? null = unbekannt (z. B. kein Netz). */
     fun exists(playlistId: String): Boolean?
     /** Eigene Playlists (ID, Name) zum Übernehmen in BandPlan. null = Fehler. */
@@ -248,6 +255,12 @@ class SpotifyService(token: String) : MusicService {
     // die Songliste selbst aber sofort. Darum wird bei jedem Abgleich direkt die Songliste gelesen
     // (bei normalen Setlists bis 50 Songs ist das genau eine Abfrage).
 
+    // Für den Hintergrund-Abgleich (alle 15 Minuten oder seltener) stört die Verzögerung nicht
+    override fun stamp(playlistId: String): String? =
+        http.call("GET", "$base/playlists/$playlistId?fields=snapshot_id")?.get("snapshot_id").str()
+
+    override fun userId(): String? = http.call("GET", "$base/me")?.get("id").str()
+
     override fun search(query: String): List<SongInfo>? =
         http.call("GET", "$base/search?q=${enc(query)}&type=track&limit=10")
             ?.let { r -> r.path("tracks", "items").arr()?.mapNotNull { it.obj()?.let(::song) }.orEmpty() }
@@ -422,6 +435,8 @@ class TidalService(token: String) : MusicService {
         return null
     }
 
+    override fun userId(): String? = http.call("GET", "$base/users/me")?.path("data", "id").str()
+
     override fun findByIsrc(isrc: String): String? =
         http.call("GET", "$base/tracks?countryCode=$cc&filter%5Bisrc%5D=${enc(isrc)}")
             ?.get("data").arr()?.firstOrNull()?.obj()?.get("id").str()
@@ -556,7 +571,8 @@ object MusicAuth {
     fun newState(): String = Crypto.b64(Platform.randomBytes(16))
     fun challenge(verifier: String): String = Crypto.b64(Platform.sha256(verifier.encodeToByteArray()))
 
-    fun authorizeUrl(service: String, clientId: String, verifier: String, state: String): String {
+    /** [askAccount]: Spotify soll zeigen, wer angemeldet ist (mit „Nicht du?“) – für das zweite Konto eines Paars. */
+    fun authorizeUrl(service: String, clientId: String, verifier: String, state: String, askAccount: Boolean = false): String {
         val common = "response_type=code&client_id=${enc(clientId)}&redirect_uri=${enc(redirect(service))}" +
             "&code_challenge_method=S256&code_challenge=${challenge(verifier)}&state=${enc(state)}"
         return when (service) {
@@ -567,7 +583,7 @@ object MusicAuth {
                         "user-modify-playback-state user-read-playback-state " +
                         // Lieblingssongs lesen (Musik-Schnittmenge)
                         "user-library-read",
-                )
+                ) + (if (askAccount) "&show_dialog=true" else "")
             else -> "https://login.tidal.com/authorize?$common&scope=" +
                 enc("playlists.read playlists.write search.read user.read collection.read")
         }

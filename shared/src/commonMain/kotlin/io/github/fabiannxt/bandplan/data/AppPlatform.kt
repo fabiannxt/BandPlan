@@ -78,6 +78,9 @@ interface AppPlatform {
      */
     fun scheduleBackground(on: Boolean, minutes: Int) {}
 
+    /** Playlists von Paaren im Hintergrund abgleichen (abgesprochen 28.12.2026, nur Android), etwa alle [minutes] Minuten. */
+    fun schedulePairs(on: Boolean, minutes: Int) {}
+
     /**
      * „Zusammen aufnehmen“ (abgesprochen 28.12.2026): Android-Dienst mit sichtbarer Benachrichtigung, damit das
      * Mikrofon auch bei gesperrtem Bildschirm weiterläuft – nur solange man in einer Sitzung ist.

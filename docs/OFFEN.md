@@ -3,7 +3,7 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 28.12.2026 (0.18.5 für Android und Windows angestoßen)
+Stand: 28.12.2026 (0.19.0 für Android und Windows angestoßen)
 
 ## Zusammen aufnehmen (0.18.5, 28.12.2026) – so lässt es sich zurücknehmen
 
@@ -26,6 +26,16 @@ Stand: 28.12.2026 (0.18.5 für Android und Windows angestoßen)
 - **Wartet auf ihr Ok:** eigene Spur auf Mitspieler-Handys früher löschen (heute 7 Tage nach dem Übertragen).
 - Ab Android-Ziel 37 braucht die WLAN-Verbindung die Berechtigung `ACCESS_LOCAL_NETWORK` (heute Ziel 35: nicht nötig).
 - Ältere App-Versionen in der Band sehen behaltene Aufnahmen ganz normal, können aber nicht mit aufnehmen.
+
+## Zuletzt umgesetzt (0.19.0)
+
+- **Paare** (`data/Pairs.kt`, `ui/PairScreens.kt`, Aufbau in `docs/ARCHITEKTUR.md`): zwei Personen, ein Gerät, bis zu vier Konten.
+- **Mit echten Konten noch nicht ausprobiert:** zweite Spotify-Anmeldung („Nicht du?“), zweite TIDAL-Anmeldung, Abgleich im
+  Hintergrund und die Meldung „nicht freigeschaltet“ (Testschritte 234–241).
+- Bewusst noch nicht: Der Partner kann nicht zusätzlich mit einem eigenen Gerät beitreten.
+- Spotify (Personal-Stufe, Stand 28.12.2026): Besitzerin **plus** 5 weitere Konten je App, einzeln unter „User Management“.
+  Mehrere Kennungen für dieselbe App verbieten die Regeln. Für mehr bräuchte es ein angemeldetes Unternehmen.
+  Weiterer Weg für weitere Paare (nicht gebaut): Spotifys Datenauskunft als Datei einlesen, nur für die Schnittmenge.
 
 ## Zuletzt umgesetzt (0.18.5)
 

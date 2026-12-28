@@ -69,7 +69,11 @@ import androidx.compose.material3.Surface
 /** Musikdienste mit Anzeigenamen. */
 val MusicServices = listOf("spotify" to "Spotify", "tidal" to "Tidal")
 
-fun serviceName(id: String) = MusicServices.firstOrNull { it.first == id }?.second ?: id
+/** Anzeigename eines Dienstes; [id] darf auch ein Konto-Schlüssel sein ([io.github.fabiannxt.bandplan.data.Pairs]). */
+fun serviceName(id: String): String {
+    val service = io.github.fabiannxt.bandplan.data.Pairs.service(id)
+    return MusicServices.firstOrNull { it.first == service }?.second ?: service
+}
 
 internal fun duration(ms: Long): String {
     val s = ms / 1000
@@ -101,8 +105,8 @@ fun rememberLinker(app: UiActions): (Band, String, String) -> Unit {
  * Ist gar nichts verbunden, ein Hinweis mit Weg in die Einstellungen.
  */
 @Composable
-fun LinkButtons(app: UiActions, linked: Set<String>, onSettings: () -> Unit, onLink: (String) -> Unit) {
-    val connected = MusicServices.filter { app.musicConnected(it.first) }
+fun LinkButtons(app: UiActions, linked: Set<String>, onSettings: () -> Unit, band: Band? = null, onLink: (String) -> Unit) {
+    val connected = connectedAccounts(app, band)
     if (connected.isEmpty()) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -115,13 +119,25 @@ fun LinkButtons(app: UiActions, linked: Set<String>, onSettings: () -> Unit, onL
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onSettings) { Text("Zu den Einstellungen") }
+                TextButton(onClick = onSettings) { Text(if (band?.pair == true) "Zu euren Konten" else "Zu den Einstellungen") }
             }
         }
         return
     }
     val open = connected.filter { it.first !in linked }
     if (open.isEmpty()) return
+    if (band?.pair == true) {
+        // Bis zu vier Konten: untereinander, damit nichts abgeschnitten wird
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (open.size > 1) {
+                Button(onClick = { open.forEach { onLink(it.first) } }, modifier = Modifier.fillMaxWidth()) { Text("In alle Konten") }
+            }
+            open.forEach { (id, name) ->
+                OutlinedButton(onClick = { onLink(id) }, modifier = Modifier.fillMaxWidth()) { Text("In $name") }
+            }
+        }
+        return
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         open.forEach { (id, name) ->
             OutlinedButton(onClick = { onLink(id) }) { Text("In $name") }
@@ -137,7 +153,7 @@ fun LinkButtons(app: UiActions, linked: Set<String>, onSettings: () -> Unit, onL
 fun rememberSongPlayer(app: UiActions, band: Band): (listId: String, song: SongInfo) -> Unit {
     /** Cover angetippt und beide Dienste verbunden → fragen, wo abgespielt wird. */
     var choosing by remember { mutableStateOf<Pair<String, SongInfo>?>(null) }
-    val playable = MusicServices.filter { app.musicConnected(it.first) }
+    val playable = serviceAccounts(app, band)
     choosing?.let { (listId, song) ->
         var keep by remember { mutableStateOf(false) }
         AlertDialog(
@@ -170,7 +186,7 @@ fun rememberSongPlayer(app: UiActions, band: Band): (listId: String, song: SongI
                     playable.forEach { (id, name) ->
                         TextButton(onClick = {
                             choosing = null
-                            if (keep) app.setPlayService(id)
+                            if (keep) app.setPlayService(serviceKey(id))
                             app.playSong(band, listId, song, id)
                         }) { Text(name) }
                     }
@@ -183,15 +199,18 @@ fun rememberSongPlayer(app: UiActions, band: Band): (listId: String, song: SongI
         when {
             song.key.startsWith("manual:") -> Unit
             playable.isEmpty() -> app.store.update {
-                it.copy(notice = "Verbinde zuerst Spotify oder Tidal (Einstellungen → Musikdienste), dann öffnet ein Tipp aufs Cover den Song.")
+                it.copy(notice = "Verbinde zuerst Spotify oder Tidal (${if (band.pair) "Startseite → „Eure Konten“" else "Einstellungen → Musikdienste"}), dann öffnet ein Tipp aufs Cover den Song.")
             }
             playable.size == 1 -> app.playSong(band, listId, song, playable.single().first)
             // Gemerkte Wahl (änderbar in den Einstellungen unter „Musikdienste“)
-            playable.any { it.first == app.playService() } -> app.playSong(band, listId, song, app.playService())
+            playable.any { serviceKey(it.first) == app.playService() } ->
+                app.playSong(band, listId, song, playable.first { serviceKey(it.first) == app.playService() }.first)
             else -> choosing = listId to song
         }
     }
 }
+
+private fun serviceKey(account: String) = io.github.fabiannxt.bandplan.data.Pairs.service(account)
 
 // ───────────────────────── Übersicht ─────────────────────────
 
@@ -220,7 +239,7 @@ fun SetlistsScreen(
     BackHandler(enabled = selecting) { selectedIds = emptySet() }
 
     Page(
-        title = selected?.title ?: if (selecting) "${selectedLists.size} ausgewählt" else "Setlists",
+        title = selected?.title ?: if (selecting) "${selectedLists.size} ausgewählt" else if (band.pair) "Playlists" else "Setlists",
         onBack = if (selecting) ({ selectedIds = emptySet() }) else onBack,
         actions = {
             if (selecting) {
@@ -261,7 +280,15 @@ fun SetlistsScreen(
                     }
                 }
             }
-            InfoButton(
+            if (band.pair) InfoButton(
+                "Playlists",
+                "Hier stehen eure gemeinsamen Playlists. Jede neue Playlist erscheint von selbst in allen Konten, die ihr " +
+                    "verbunden habt. Ihr könnt sie hier oder direkt in Spotify und Tidal ändern – BandPlan hält alle " +
+                    "gleich" + (if (app.isComputer) ", solange es offen ist" else ", auch im Hintergrund (Einstellungen)") + ".\n\n" +
+                    "Songs, die es bei einem Dienst nicht gibt, fehlen dort.\n\n" +
+                    "„+“ → „Neue Musik-Schnittmenge“: Beide wählen eigene Playlists oder Lieblingssongs, und BandPlan findet " +
+                    "die gemeinsamen Songs. Lange auf eine Playlist drücken zum Umbenennen oder Löschen.",
+            ) else InfoButton(
                 "Setlists",
                 "Hier plant ihr Setlists und Songs, die ihr spielen könntet. Lange auf eine Liste " +
                     "drücken zum Umbenennen oder Löschen. Alle Mitglieder können " +
@@ -300,7 +327,7 @@ fun SetlistsScreen(
         }
         // Musik-Schnittmenge (Spotify/TIDAL) oben
         if (me != null) {
-            MusicExpiredCards(app, app.store.data.collectAsState().value)
+            MusicExpiredCards(app, app.store.data.collectAsState().value, band)
             BlendSection(app, band, me, startingBlend) { startingBlend = false }
         }
         if (lists.isEmpty()) {
@@ -309,9 +336,9 @@ fun SetlistsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Noch keine Listen", style = MaterialTheme.typography.headlineSmall)
+                Text(if (band.pair) "Noch keine Playlists" else "Noch keine Listen", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Leg eine Setlist oder eine Liste mit Song-Ideen an.",
+                    if (band.pair) "Leg eure erste gemeinsame Playlist an." else "Leg eine Setlist oder eine Liste mit Song-Ideen an.",
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -327,7 +354,7 @@ fun SetlistsScreen(
                     SetlistTile(
                         index = i,
                         list = l,
-                        services = band.linksFor(l.id).keys.map { serviceName(it) },
+                        services = band.linksFor(l.id).keys.map { accountLabel(app, band, it) },
                         selected = isSelected,
                         modifier = Modifier.combinedClickable(
                             onClick = { if (selecting) toggle(l.id) else onOpen(l.id) },
@@ -347,7 +374,7 @@ fun SetlistsScreen(
                         supportingContent = {
                             Text(
                                 "${l.songs.size} Songs · ${duration(Setlists.totalMs(l))} · von ${l.creatorName}" +
-                                    (if (links.isNotEmpty()) " · in " + links.joinToString(", ") { serviceName(it) } else ""),
+                                    (if (links.isNotEmpty()) " · in " + links.joinToString(", ") { accountLabel(app, band, it) } else ""),
                             )
                         },
                         modifier = Modifier.combinedClickable(
@@ -404,7 +431,7 @@ fun SetlistsScreen(
 @Composable
 private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen: (String) -> Unit) {
     var title by remember { mutableStateOf("") }
-    val connected = MusicServices.filter { app.musicConnected(it.first) }
+    val connected = connectedAccounts(app, band)
     /** Gewählter Dienst zum Übernehmen; null = Titel eingeben. */
     var service by remember { mutableStateOf<String?>(null) }
     var playlists by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
@@ -423,7 +450,7 @@ private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen
     }
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text(if (service == null) "Neue Liste" else "Aus ${serviceName(service!!)} übernehmen") },
+        title = { Text(if (service == null) "Neue Liste" else "Aus ${accountLabel(app, band, service!!)} übernehmen") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val s = service
@@ -477,7 +504,8 @@ private fun NewListDialog(app: UiActions, band: Band, onDone: () -> Unit, onOpen
                         }
                     }
                     Text(
-                        "Die Songs kommen in eine neue Band-Liste, die mit dieser Playlist verbunden bleibt.",
+                        if (band.pair) "Daraus wird eine gemeinsame Playlist. Sie bleibt mit dieser verbunden und erscheint auch in euren anderen Konten."
+                        else "Die Songs kommen in eine neue Band-Liste, die mit dieser Playlist verbunden bleibt.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -575,19 +603,19 @@ fun SetlistScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Als eigene Playlist", style = MaterialTheme.typography.labelLarge)
+                Text(if (band.pair) "In euren Konten" else "Als eigene Playlist", style = MaterialTheme.typography.labelLarge)
                 links.values.forEach { link ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Text(
-                            "  In ${serviceName(link.service)} – wird abgeglichen",
+                            "  In ${accountLabel(app, band, link.service)} – wird abgeglichen",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { app.unlinkSetlist(band, list.id, link.service) }) { Text("Lösen") }
                     }
                 }
-                LinkButtons(app, links.keys, onSettings) { service -> linker(band, list.id, service) }
+                LinkButtons(app, links.keys, onSettings, band) { service -> linker(band, list.id, service) }
                 if (links.isNotEmpty()) {
                     OutlinedButton(
                         onClick = {
@@ -796,7 +824,7 @@ fun SongSearchScreen(
     /** Demos der Band – als „Eigene Songs“ hinzufügbar */
     demos: List<io.github.fabiannxt.bandplan.data.DemoView> = emptyList(),
 ) {
-    val connected = MusicServices.filter { app.musicConnected(it.first) }
+    val connected = serviceAccounts(app, band)
     var service by rememberSaveable { mutableStateOf(connected.firstOrNull()?.first) }
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SongInfo>?>(null) }

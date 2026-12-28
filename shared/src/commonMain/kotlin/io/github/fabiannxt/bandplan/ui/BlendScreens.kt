@@ -76,7 +76,8 @@ fun BlendSection(
     val loaded by Blends.cache.collectAsState()
     LaunchedEffect(band.id) { app.refreshBlends() }
     val blends = remember(band, loaded) { Blends.merge(band, me) }
-    var picking by remember { mutableStateOf<BlendView?>(null) }
+    /** Schnittmenge und Person (true = Partner in einem Paar), für die gerade Playlists gewählt werden */
+    var picking by remember { mutableStateOf<Pair<BlendView, Boolean>?>(null) }
     val c = MaterialTheme.colorScheme
     fun who(id: String) = if (band.members[id] == null && id != me.id) band.info?.formerNames?.get(id) ?: "?"
     else io.github.fabiannxt.bandplan.data.Persons.name(band, me, id)
@@ -100,24 +101,34 @@ fun BlendSection(
                 )
             }
             if (open) Text(
-                "Songs, die mehrere von euch in ihren Playlists haben (Spotify und TIDAL).",
+                if (band.pair) "Songs, die ihr beide in euren Playlists habt (Spotify und TIDAL)."
+                else "Songs, die mehrere von euch in ihren Playlists haben (Spotify und TIDAL).",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.onSurfaceVariant,
             )
-            if (open) blends.forEach { b -> BlendCard(app, band, me, b, ::who) { picking = b } }
+            if (open) blends.forEach { b -> BlendCard(app, band, me, b, ::who) { partner -> picking = b to partner } }
         }
     }
 
-    if (starting) StartBlendDialog(persons(band, me).size, existing = blends.map { it.title.ifBlank { "Schnittmenge" } }) { title, k ->
+    if (starting) StartBlendDialog(persons(band, me).size, pair = band.pair, existing = blends.map { it.title.ifBlank { "Schnittmenge" } }) { title, k ->
         onStarted()
         if (title != null) {
             val id = app.startBlend(band, title, k)
             open = true
             // Wer startet, wählt gleich seine Playlists
-            picking = BlendView(id, title, k, me.id, 0, emptyList(), emptyList())
+            picking = BlendView(id, title, k, me.id, 0, emptyList(), emptyList()) to false
         }
     }
-    picking?.let { b -> PickPlaylistsDialog(app, band, b) { picking = null } }
+    picking?.let { (b, partner) ->
+        androidx.compose.runtime.key(b.id, partner) {
+            PickPlaylistsDialog(app, band, b, partner) { done ->
+                // Paar: gleich danach die zweite Person fragen
+                val next = done && band.pair && !partner &&
+                    io.github.fabiannxt.bandplan.data.Pairs.partner(band)?.blends.orEmpty().none { it.id == b.id && it.joined }
+                picking = if (next) b to true else null
+            }
+        }
+    }
 }
 
 @Composable
@@ -127,8 +138,10 @@ private fun BlendCard(
     me: Profile,
     b: BlendView,
     who: (String) -> String,
-    onPick: () -> Unit,
+    /** true = Playlists des Partners (nur in Paaren) */
+    onPick: (partner: Boolean) -> Unit,
 ) {
+    val partner = io.github.fabiannxt.bandplan.data.Pairs.partner(band)
     val c = MaterialTheme.colorScheme
     val playSong = rememberSongPlayer(app, band)
     val total = persons(band, me).size
@@ -159,7 +172,8 @@ private fun BlendCard(
                 Column(Modifier.weight(1f)) {
                     Text(b.title.ifBlank { "Schnittmenge" }, fontWeight = FontWeight.Bold)
                     Text(
-                        "von ${who(b.starterId)} · ab ${b.k} Leuten · ${b.joined.size} von $total haben gewählt",
+                        if (partner != null) "${b.joined.size} von $total haben gewählt"
+                        else "von ${who(b.starterId)} · ab ${b.k} Leuten · ${b.joined.size} von $total haben gewählt",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.onSurfaceVariant,
                     )
@@ -171,7 +185,11 @@ private fun BlendCard(
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(if (iJoined) "Meine Playlists ändern" else "Playlists wählen") },
-                            onClick = { menu = false; onPick() },
+                            onClick = { menu = false; onPick(false) },
+                        )
+                        if (partner != null) DropdownMenuItem(
+                            text = { Text("Playlists von ${partner.name} " + if (partner.id in b.joined) "ändern" else "wählen") },
+                            onClick = { menu = false; onPick(true) },
                         )
                         if (band.myBlends.any { it.id == b.id && it.joined && it.picks.isNotEmpty() }) {
                             DropdownMenuItem(
@@ -187,7 +205,7 @@ private fun BlendCard(
                         }
                         if (canEdit) {
                             DropdownMenuItem(
-                                text = { Text("Name / Genauigkeit ändern") },
+                                text = { Text(if (partner != null) "Name ändern" else "Name / Genauigkeit ändern") },
                                 onClick = { menu = false; editing = true },
                             )
                         }
@@ -207,12 +225,12 @@ private fun BlendCard(
                 }
             }
             if (editing) {
-                StartBlendDialog(total, initialTitle = b.title, initialK = b.k) { t, k ->
+                StartBlendDialog(total, pair = partner != null, initialTitle = b.title, initialK = b.k) { t, k ->
                     editing = false
                     if (t != null) app.editBlend(band, b.id, t, k)
                 }
             }
-            (if (updating) "Deine Playlists werden eingelesen …" else updated)?.let {
+            (if (updating) (if (partner != null) "Eure Playlists werden eingelesen …" else "Deine Playlists werden eingelesen …") else updated)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = c.primary)
             }
             // Wer hat zugesagt, wer fehlt noch? Immer sichtbar (auch zugeklappt)
@@ -231,22 +249,32 @@ private fun BlendCard(
             }
             val iAmPassive = io.github.fabiannxt.bandplan.data.Persons.isPassive(band, me, me.id)
             if (!iJoined && !iAmPassive) {
-                Button(onClick = onPick, modifier = Modifier.fillMaxWidth()) { Text("Wartet auf dich: Playlists wählen") }
+                Button(onClick = { onPick(false) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (partner != null) "Playlists von ${me.name} wählen" else "Wartet auf dich: Playlists wählen")
+                }
             } else if (!iJoined) {
                 // Passiv: nicht gefragt, aber freiwillig möglich
-                TextButton(onClick = onPick) { Text("Freiwillig mitmachen") }
+                TextButton(onClick = { onPick(false) }) { Text("Freiwillig mitmachen") }
+            }
+            if (partner != null && partner.id !in b.joined) {
+                Button(onClick = { onPick(true) }, modifier = Modifier.fillMaxWidth()) { Text("Playlists von ${partner.name} wählen") }
             }
             if (open) {
                 val levels = b.levels
                 if (levels.isEmpty()) {
                     Text(
-                        if (b.joined.size < b.k) "Ergebnis, sobald mindestens ${b.k} gewählt haben."
+                        if (b.joined.size < b.k) if (partner != null) "Ergebnis, sobald ihr beide gewählt habt." else "Ergebnis, sobald mindestens ${b.k} gewählt haben."
                         else "Keine gemeinsamen Songs gefunden.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 if (levels.isNotEmpty()) {
-                    Text(
+                    if (partner != null) Text(
+                        "Das Ergebnis steht unten auch als Playlist „${b.title}“ (bis zu ${Blends.AUTO_LIST_MAX} Songs). Öffne sie, " +
+                            "um sie in eure Konten zu übertragen. Sie bleibt danach aktuell.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.onSurfaceVariant,
+                    ) else Text(
                         "Jede Liste steht automatisch auch als Setlist „${b.title} · genau …“ unten (bis zu " +
                             "${Blends.AUTO_LIST_MAX} Songs) – dort zu Spotify/TIDAL übertragen. Wählt noch jemand, " +
                             "werden sie aktualisiert.",
@@ -258,7 +286,8 @@ private fun BlendCard(
                     var showSongs by remember { mutableStateOf(false) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Genau $count ${if (count == 1) "Person" else "Leute"} · ${songs.size} Songs",
+                            if (partner != null) "Ihr beide · ${songs.size} Songs"
+                            else "Genau $count ${if (count == 1) "Person" else "Leute"} · ${songs.size} Songs",
                             modifier = Modifier.weight(1f),
                             fontWeight = FontWeight.Medium,
                         )
@@ -384,6 +413,8 @@ internal fun BlendStats(b: BlendView, startOpen: Boolean = false, who: (String) 
 @Composable
 private fun StartBlendDialog(
     total: Int,
+    /** Paar: Genauigkeit ist immer „ihr beide“ */
+    pair: Boolean = false,
     existing: List<String> = emptyList(),
     initialTitle: String? = null,
     initialK: Int = 2,
@@ -413,6 +444,14 @@ private fun StartBlendDialog(
                     }
                 }
                 OutlinedTextField(title, { title = it }, label = { Text("Name, z. B. „Coversongs“") }, singleLine = true)
+                if (pair) {
+                    if (!edit) Text(
+                        "Danach wählt ihr nacheinander eure Playlists. BandPlan sucht die Songs, die ihr beide habt.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    return@Column
+                }
                 Text("Genauigkeit: ab wie vielen Leuten kommt ein Song in eine Liste?")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { if (k > 2) k-- }) { Text("–") }
@@ -435,15 +474,20 @@ private fun StartBlendDialog(
 
 /** Eigene Playlists (und Spotify-Lieblingssongs) auswählen und beitragen. */
 @Composable
-private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClose: () -> Unit) {
-    val services = listOf(MusicAuth.SPOTIFY, MusicAuth.TIDAL).filter { app.musicConnected(it) }
+private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, partner: Boolean = false, onClose: (done: Boolean) -> Unit) {
+    val services = listOf(MusicAuth.SPOTIFY, MusicAuth.TIDAL)
+        .map { if (partner) io.github.fabiannxt.bandplan.data.Pairs.partnerAccount(it, band.id) else it }
+        .filter { app.musicConnected(it) }
+    val other = if (partner) io.github.fabiannxt.bandplan.data.Pairs.partner(band) else null
+    /** In Paaren steht immer dabei, um wen es geht */
+    val whose = other?.name ?: if (band.pair) app.store.data.value.profile?.name else null
     /** Dienst → (ID, Name) */
     var lists by remember { mutableStateOf<Map<String, List<Pair<String, String>>>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
     // Meine bisherige Auswahl vorab anhaken („Meine Auswahl ändern“)
     var chosen by remember {
         mutableStateOf(
-            band.myBlends.firstOrNull { it.id == b.id }?.picks.orEmpty()
+            (other?.blends ?: band.myBlends).firstOrNull { it.id == b.id }?.picks.orEmpty()
                 .mapNotNull { k -> k.split('|').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toSet(),
         )
     }
@@ -464,8 +508,8 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
         }
     }
     AlertDialog(
-        onDismissRequest = { if (!busy) onClose() },
-        title = { Text("Deine Playlists für „${b.title}“") },
+        onDismissRequest = { if (!busy) onClose(false) },
+        title = { Text(if (whose != null) "Playlists von $whose für „${b.title}“" else "Deine Playlists für „${b.title}“") },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 // Drehendes Ladesymbol: beim Laden der Playlists und beim Einlesen (immer oben sichtbar)
@@ -481,7 +525,8 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
                 }
                 if (services.isEmpty()) {
                     Text(
-                        "Verbinde zuerst Spotify oder TIDAL (Einstellungen → Musikdienste). " +
+                        if (whose != null) "Verbindet zuerst Spotify oder TIDAL von $whose (Startseite → „Eure Konten“)."
+                        else "Verbinde zuerst Spotify oder TIDAL (Einstellungen → Musikdienste). " +
                             "Danach kannst du hier deine Playlists wählen.",
                     )
                 }
@@ -509,8 +554,8 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
                     }
                 }
                 Text(
-                    "Songs, die in mehreren deiner Playlists stehen, zählen nur einmal. Änderungen in deinen Playlists " +
-                        "übernimmt BandPlan höchstens einmal am Tag, wenn du die Setlists öffnest.",
+                    "Songs, die in mehreren gewählten Playlists stehen, zählen nur einmal. Änderungen in den Playlists " +
+                        "übernimmt BandPlan höchstens einmal am Tag, wenn du die ${if (band.pair) "Playlists" else "Setlists"} öffnest.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
@@ -527,11 +572,11 @@ private fun PickPlaylistsDialog(app: UiActions, band: Band, b: BlendView, onClos
                 app.contributeBlend(band, b.id, picks) { err ->
                     runOnMain {
                         busy = false
-                        if (err == null) onClose() else error = err
+                        if (err == null) onClose(true) else error = err
                     }
                 }
             }) { Text("Beitragen") }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onClose) { Text("Später") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { onClose(false) }) { Text("Später") } },
     )
 }

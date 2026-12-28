@@ -3,7 +3,7 @@
 Alles, was man braucht, um BandPlan zu verteilen, zu installieren und am Laufen
 zu halten. Wird bei jedem Release mitgepflegt.
 
-Aktuelle Version: **0.18.5** (28.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
+Aktuelle Version: **0.19.0** (28.12.2026; Android und Windows. Das iPhone ist seit 21.12.2026 eingestellt – letzte iPhone-Version 0.16.5, keine Updates mehr)
 
 ## Für Bandmitglieder: installieren und aktuell halten
 
@@ -140,7 +140,8 @@ Android-Releases und hängt die MSI daran. Am PC meldet die App das Update selbs
 - **Bands mit eigener Datenbank:** Das Wachhalten gilt nur für deine Datenbank. Pausiert eine fremde, muss deren
   Besitzer sie im Supabase-Dashboard wieder starten.
 - **Spotify (Development Mode, kostenlos):** Das Spotify-Konto der Besitzerin
-  braucht Premium. Höchstens 5 Personen; jede, die Spotify verbinden will, im
+  braucht Premium. Dazu höchstens 5 weitere Konten (sie selbst zählt nicht mit; bei Paaren zählt jedes
+  Spotify-Konto einzeln, auch auf demselben Handy); jedes im
   Spotify-Entwicklerbereich unter **User Management** mit Namen und
   Spotify-E-Mail eintragen.
 - **Tidal:** keine Freischaltung einzelner Personen nötig.

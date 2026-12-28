@@ -31,6 +31,10 @@ interface UiActions {
     fun checkServer(server: io.github.fabiannxt.bandplan.data.DbServer, done: (String?) -> Unit)
     /** Gründungscode für jemand anderen erstellen (null = geht mit dieser Band nicht). */
     fun foundingCode(band: Band, done: (String?) -> Unit)
+    /** Paar: Name des Partners ändern */
+    fun renamePartner(band: Band, name: String) {}
+    /** Paare: Abstand für den Abgleich im Hintergrund (Minuten, 0 = aus) */
+    fun setPairSync(minutes: Int) {}
     /** Band verlassen (eigenen Stand vom Server löschen). */
     fun leave(band: Band)
     /** Eigenen Stand an alle Bands schicken. */
