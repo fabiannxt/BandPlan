@@ -3,7 +3,7 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 28.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
+Stand: 28.12.2026 (0.18.5 für Android und Windows angestoßen)
 
 ## Zusammen aufnehmen (0.18.5, 28.12.2026) – so lässt es sich zurücknehmen
 

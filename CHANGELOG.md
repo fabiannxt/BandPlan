@@ -1,6 +1,6 @@
 # Änderungen
 
-## 0.18.5 – noch nicht veröffentlicht
+## 0.18.5 – 28.12.2026 (Android und Windows)
 
 ### 28.12.2026
 - **Zusammen aufnehmen:** Eure Handys (und PCs) werden zum Mehrspur-Aufnahmegerät. Jedes Gerät nimmt ein Instrument
