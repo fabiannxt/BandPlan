@@ -263,7 +263,7 @@ class Render(private val dir: String) {
         return try { TogetherDevice.encode(tmp, 1, out, KEEP_BITRATE) } finally { LocalFiles.delete(tmp) }
     }
 
-    /** Eine Spur im Mix: Datei, Versatz, Lautstärke (über 1 = verstärkt), Panorama −1 (links) .. 1 (rechts) */
+    /** Eine Spur im Mix: Datei, Versatz, Lautstärke (über 1 = verstärkt), Panning −1 (links) .. 1 (rechts) */
     class Voice(val path: String, val offsetMs: Long, val volume: Float, val pan: Float)
 
     /** Fertiger Mix als eine Datei. Zu laute Stellen werden vorher erkannt und der ganze Mix leiser gemacht. */
@@ -385,28 +385,33 @@ object SongFinder {
     }
 }
 
-/** Startpunkt für die Abmischung: alle Spuren ähnlich laut, Gesang vorn, Instrumente im Raum verteilt. */
+/**
+ * Auto-Mix: regelt nur die Verstärkung (gewünscht 28.12.2026), damit alle Spuren ähnlich laut sind, Gesang etwas
+ * weiter vorn. Lautstärke-Regler und Panning bleiben, wie sie sind.
+ */
 object AutoMix {
-    class Setting(val volume: Float, val pan: Float)
+    /** So weit darf die lauteste Stelle einer Spur ausgesteuert werden */
+    private const val HEADROOM = 0.8f
 
-    /** [env] = Lautstärkeverlauf je Spur (Wurzel-Skala, je 100 ms; null = unbekannt), [names] = Spurnamen */
-    fun of(names: List<String>, env: List<FloatArray?>): List<Setting> {
+    /**
+     * [env] = Lautstärkeverlauf je Spur (Wurzel-Skala, je 100 ms; null = unbekannt), [names] = Spurnamen,
+     * Ergebnis = Verstärkung je Spur in ganzen dB (±[maxDb])
+     */
+    fun of(names: List<String>, env: List<FloatArray?>, maxDb: Float): List<Float> {
         // Lautstärke der lauten Stellen (oberes Viertel): Pausen zählen nicht
         val loud = env.map { e ->
             val v = e?.filter { it >= 0.1f }?.sorted().orEmpty()
             if (v.isEmpty()) null else v.drop(v.size * 3 / 4).average().toFloat().let { it * it }
         }
-        val kinds = names.map(::kind)
-        val want = loud.mapIndexed { i, l -> if (l == null || l <= 0f) null else kinds[i].weight / l }
-        val top = want.filterNotNull().maxOrNull()
-        // Nur leiser machen: der leiseste Spieler bleibt voll aufgedreht
-        val volumes = want.map { if (it == null || top == null) 1f else (it / top).coerceIn(0.15f, 1f) }
-        val sides = floatArrayOf(-0.45f, 0.45f, -0.25f, 0.25f, -0.6f, 0.6f)
-        var side = 0
-        // Eine einzelne Spur neben der Mitte klänge schief: dann nur leicht versetzen
-        val spread = kinds.count { it == Kind.OTHER }
-        return volumes.mapIndexed { i, v ->
-            Setting(v, if (kinds[i] != Kind.OTHER) 0f else if (spread == 1) 0.15f else sides[side++ % sides.size])
+        val want = loud.mapIndexed { i, l -> if (l == null || l <= 0f) null else kind(names[i]).weight / l }
+        // Gemeinsam so laut wie möglich, ohne dass eine Spur übersteuert
+        val scale = want.indices.mapNotNull { i ->
+            val w = want[i] ?: return@mapNotNull null
+            val top = env[i]!!.max().let { it * it }
+            HEADROOM / (top * w)
+        }.minOrNull() ?: return names.map { 0f }
+        return want.map { w ->
+            if (w == null) 0f else kotlin.math.round(20 * kotlin.math.log10(w * scale)).coerceIn(-maxDb, maxDb)
         }
     }
 

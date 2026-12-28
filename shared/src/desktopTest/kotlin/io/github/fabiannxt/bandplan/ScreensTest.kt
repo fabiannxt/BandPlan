@@ -155,6 +155,9 @@ class ScreensTest {
             draw("zusammen-$design", dark, design, 1100) { io.github.fabiannxt.bandplan.ui.TogetherScreen(app, band, me, {}) {} }
             draw("aufnahme-$design", dark, design, 900) { io.github.fabiannxt.bandplan.ui.TakeScreen(app, band, me, "t1", {}) }
             draw("probe-$design", dark, design, 900) { io.github.fabiannxt.bandplan.ui.TakeScreen(app, band, me, "t2", {}) }
+            draw("papierkorb-$design", dark, design, 400) {
+                Page("Papierkorb", {}, scroll = false) { io.github.fabiannxt.bandplan.ui.TrashList(store.load(), {}, {}) }
+            }
             draw("notizen-$design", dark, design, 900) { NotesPanel(app, band, me, ideas.single(), open = true) {} }
             draw("song-$design", dark, design, 700) { DemoScreen(app, band, me, demos.first { it.id == "d1" }, {}) {} }
             draw("setlist-$design", dark, design, 700) {

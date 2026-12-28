@@ -24,7 +24,7 @@ expect class MixEngine() {
     fun setLoop(startMs: Long, endMs: Long)
     /** Lautstärke der Spur [index]: 0..1, mit Verstärkung bis [MAX_GAIN] */
     fun setVolume(index: Int, volume: Float)
-    /** Panorama der Spur [index]: −1 = links, 0 = Mitte, 1 = rechts */
+    /** Panning der Spur [index]: −1 = links, 0 = Mitte, 1 = rechts */
     fun setPan(index: Int, pan: Float)
     fun play()
     fun pause()
@@ -421,7 +421,7 @@ class PcmMixLoop(
             acc: FloatArray,
             out: ShortArray,
             frames: Int,
-            /** Panorama je Spur (−1 links .. 1 rechts); null = alles in der Mitte */
+            /** Panning je Spur (−1 links .. 1 rechts); null = alles in der Mitte */
             pans: FloatArray? = null,
         ): Int {
             acc.fill(0f, 0, frames * 2)

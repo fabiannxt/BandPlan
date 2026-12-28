@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
@@ -529,16 +532,41 @@ private fun Takes(app: UiActions, together: Together, band: Band, all: List<Take
     }
     if (trash.isNotEmpty()) {
         var open by remember { mutableStateOf(false) }
-        TextButton(onClick = { open = !open }) { Text("Papierkorb · ${trash.size}") }
-        if (open) {
-            Text("Nach ${TakeStore.TRASH_DAYS} Tagen wird endgültig gelöscht.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
-            val confirm = rememberConfirm()
-            trash.forEach { t ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(onClick = { together.trash(t.id, false) }) { Text("Zurückholen") }
-                    TextButton(onClick = { confirm.ask("„${t.title}“ endgültig löschen?") { together.deleteForever(t.id) } }) {
-                        Text("Löschen", color = c.error)
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text("Papierkorb · ${trash.size}") }
+        // Eigenes Fenster: aufgeklappt am Seitenende war der Inhalt nicht zu sehen
+        if (open) AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Papierkorb") },
+            text = { TrashList(trash, onBack = { together.trash(it.id, false) }, onDelete = { together.deleteForever(it.id) }) },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Schließen") } },
+        )
+    }
+}
+
+@Composable
+internal fun TrashList(trash: List<Take>, onBack: (Take) -> Unit, onDelete: (Take) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    /** Erst „Löschen“, dann noch einmal bestätigen */
+    var asking by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            "Nach ${TakeStore.TRASH_DAYS} Tagen wird automatisch endgültig gelöscht.",
+            style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+        )
+        trash.forEach { t ->
+            Column {
+                Text(t.title, style = MaterialTheme.typography.titleSmall, color = c.onSurface)
+                Text(
+                    date(t.created) + if (t.lengthSec > 0) " · ${duration((t.lengthSec * 1000).toLong())}" else "",
+                    style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+                )
+                Row {
+                    if (asking == t.id) {
+                        TextButton(onClick = { asking = null; onDelete(t) }) { Text("Wirklich löschen", color = c.error) }
+                        TextButton(onClick = { asking = null }) { Text("Abbrechen") }
+                    } else {
+                        TextButton(onClick = { onBack(t) }) { Text("Zurückholen") }
+                        TextButton(onClick = { asking = t.id }) { Text("Löschen", color = c.error) }
                     }
                 }
             }

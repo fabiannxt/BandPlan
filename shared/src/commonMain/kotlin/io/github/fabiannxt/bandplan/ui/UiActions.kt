@@ -167,6 +167,8 @@ interface UiActions {
         band: Band, demo: io.github.fabiannxt.bandplan.data.DemoView, tracks: List<io.github.fabiannxt.bandplan.data.TrackDef>,
         done: (Map<String, Long>?) -> Unit,
     ) = done(null)
+    /** Gemerkte Mischpult-Einstellungen anderer Aufnahmen dieser Band (Kennung, Einstellungen), neueste zuerst */
+    fun savedMixes(band: Band, except: String): List<Pair<String, io.github.fabiannxt.bandplan.data.SavedMix>> = emptyList()
     /** Mix als eine Datei: in [folder] speichern oder (null) über das Handy teilen. */
     fun saveMix(
         voices: List<io.github.fabiannxt.bandplan.together.Render.Voice>, name: String, folder: PickedFile?, done: (Boolean) -> Unit,

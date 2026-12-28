@@ -78,8 +78,11 @@ class KeepRequest(
     val demoId: String?,
     val tracks: List<Track>,
     val marks: List<TakeMark>,
+    /** Aufnahme, aus der die Spuren stammen (für die gemerkten Mischpult-Einstellungen) */
+    val takeId: String = "",
 ) {
-    class Track(val name: String, val icon: String, val file: DemoFile)
+    /** [source] = Mitglieds-ID in der Aufnahme */
+    class Track(val name: String, val icon: String, val file: DemoFile, val source: String = "")
 }
 
 /** Was die Steuerung von der App braucht (im Test ersetzt). */
@@ -1111,7 +1114,11 @@ class Together(private val env: TogetherEnv) {
 
     fun rename(id: String, title: String) = act { changeTake(id) { it.copy(title = title.trim().take(80).ifBlank { it.title }) } }
     fun star(id: String, on: Boolean) = act { changeTake(id) { it.copy(star = on) } }
-    fun trash(id: String, on: Boolean) = act { changeTake(id) { it.copy(trashed = if (on) nowMs() else 0) } }
+    fun trash(id: String, on: Boolean) = act {
+        val t = take(id) ?: return@act
+        saveTake(t.copy(trashed = if (on) nowMs() else 0))
+        say(if (on) "„${t.title}“ liegt jetzt im Papierkorb (ganz unten auf dieser Seite)." else "„${t.title}“ ist wieder da.")
+    }
     fun setCuts(id: String, cuts: List<Cut>) = act { changeTake(id) { it.copy(cuts = cuts) } }
     fun again(id: String) = act { process(id) }
     fun deleteForever(id: String) = act { remove(id) }
@@ -1161,8 +1168,8 @@ class Together(private val env: TogetherEnv) {
                     env.keep(
                         band,
                         KeepRequest(
-                            title, t.bpm, demoId, parts.mapIndexed { i, p -> KeepRequest.Track(p.title, p.icon, done[i]) },
-                            t.marks.filter { it.sec in from..to }.map { it.copy(sec = it.sec - from) },
+                            title, t.bpm, demoId, parts.mapIndexed { i, p -> KeepRequest.Track(p.title, p.icon, done[i], p.memberId) },
+                            t.marks.filter { it.sec in from..to }.map { it.copy(sec = it.sec - from) }, id,
                         ),
                     )
                     act { changeTake(id) { it.copy(keptAs = it.keptAs + title) } }

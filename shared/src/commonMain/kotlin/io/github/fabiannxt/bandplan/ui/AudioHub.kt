@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.fabiannxt.bandplan.data.MixSetting
 import kotlin.math.pow
 
 /** Was gerade läuft (für die kleine Abspiel-Leiste). */
@@ -49,7 +50,7 @@ data class NowPlaying(
 object AudioHub {
     internal val player = DemoPlayer()
     /** Mischpult: alle Spuren eines Songs gleichzeitig */
-    internal val mixer = MixPlayer()
+    internal val mixer = MixPlayer(keepOpen = true)
     var now by mutableStateOf<NowPlaying?>(null)
         internal set
 
@@ -104,7 +105,7 @@ object AudioHub {
     fun tick() {
         player.tick()
         mixer.tick()
-        // Zu Ende gespielt: Leiste bzw. Abspiel-Benachrichtigung verschwinden
+        // Zu Ende gespielt (das Mischpult bleibt dagegen offen): Leiste bzw. Abspiel-Benachrichtigung verschwinden
         if (player.playing == null && !mixer.active) now = null
     }
 
@@ -142,7 +143,32 @@ internal fun AudioHubTicker() {
  * Stumm (M) und Solo (S). Alle Spuren laufen in EINEM Tonstrom ([MixEngine]) und bleiben
  * dadurch genau deckungsgleich (vorher: ein Abspieler je Spur, leicht versetzt).
  */
-internal class MixPlayer : LoopPlayer() {
+internal class MixPlayer(
+    /** Am Ende der Aufnahme offen bleiben (nur anhalten), damit man weiter mischen kann – gewünscht 28.12.2026 */
+    private val keepOpen: Boolean = false,
+) : LoopPlayer() {
+    /** Merkt sich die Einstellungen je Aufnahme auf diesem Gerät (nur beim Mischpult der App) */
+    interface Memory {
+        fun load(id: String): Map<String, MixSetting>
+        fun save(id: String, info: NowPlaying, tracks: Map<String, MixSetting>)
+    }
+
+    var memory: Memory? = null
+    private var info: NowPlaying? = null
+    private var saved: Map<String, MixSetting> = emptyMap()
+
+    private fun settings() = channels.associate { it.trackId to MixSetting(it.name, it.volume, it.gainDb, it.pan, it.mute) }
+
+    /** Einstellungen merken, falls sich etwas geändert hat (nach jedem Loslassen eines Reglers) */
+    fun remember() {
+        val now = settings()
+        val id = demoId ?: return
+        val i = info ?: return
+        if (now == saved || now.isEmpty()) return
+        saved = now
+        memory?.save(id, i, now)
+    }
+
     /** Eine Spur fürs Mischpult: Kennung, Name, Datei */
     data class Source(val trackId: String, val name: String, val path: String, val offsetMs: Long = 0)
 
@@ -155,7 +181,7 @@ internal class MixPlayer : LoopPlayer() {
         var gainDb by mutableStateOf(0f)
         /** Regler und Verstärkung zusammen */
         val loudness: Float get() = volume * gainFactor(gainDb)
-        /** Panorama: −1 links, 0 Mitte, 1 rechts */
+        /** Panning: −1 links, 0 Mitte, 1 rechts */
         var pan by mutableStateOf(0f)
         var mute by mutableStateOf(false)
         var solo by mutableStateOf(false)
@@ -198,6 +224,17 @@ internal class MixPlayer : LoopPlayer() {
         active = true
         val chans = sources.map { Channel(it.trackId, it.name, it.offsetMs, it.path) }
         channels = chans
+        info = if (memory != null) AudioHub.now else null
+        memory?.load(demoId)?.let { old ->
+            chans.forEach { ch ->
+                val s = old[ch.trackId] ?: return@forEach
+                ch.volume = s.volume
+                ch.gainDb = s.gain
+                ch.pan = s.pan
+                ch.mute = s.mute
+            }
+        }
+        saved = settings()
         sources.forEachIndexed { i, src ->
             val ch = chans[i]
             loudnessWorker.execute {
@@ -275,7 +312,12 @@ internal class MixPlayer : LoopPlayer() {
         lastTick = now
         position = engine?.position() ?: position
         // Ende der längsten Spur = Song zu Ende
-        if (!loop && length > 0 && position >= length - 20) stop()
+        if (!loop && length > 0 && position >= length - 20) {
+            if (!keepOpen) return stop()
+            engine?.pause()
+            paused = true
+            position = length
+        }
     }
 
     fun applyVolumes() {
@@ -292,6 +334,8 @@ internal class MixPlayer : LoopPlayer() {
     }
 
     fun stop() {
+        remember()
+        info = null
         engine?.release()
         engine = null
         channels = emptyList()

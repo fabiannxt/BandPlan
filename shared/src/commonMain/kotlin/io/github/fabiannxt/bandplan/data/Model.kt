@@ -331,6 +331,8 @@ data class AppData(
     /** „Zusammen aufnehmen“: zuletzt gewähltes Symbol und Name der eigenen Spur. Nur auf diesem Gerät. */
     val takeIcon: String = "",
     val takeLabel: String = "",
+    /** Mischpult-Einstellungen je Song, Idee oder gemeinsamer Aufnahme ([Mixes]). Nur auf diesem Gerät. */
+    val mixes: Map<String, SavedMix> = emptyMap(),
     /** Schnittmengen: wann meine gewählten Playlists zuletzt geprüft wurden (Schnittmengen-ID → Stand) */
     val blendChecks: Map<String, BlendCheck> = emptyMap(),
 )

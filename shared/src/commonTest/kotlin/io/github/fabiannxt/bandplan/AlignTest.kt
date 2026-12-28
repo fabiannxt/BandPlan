@@ -1,5 +1,7 @@
 package io.github.fabiannxt.bandplan
 
+import io.github.fabiannxt.bandplan.data.MixSetting
+import io.github.fabiannxt.bandplan.data.Mixes
 import io.github.fabiannxt.bandplan.together.Align
 import io.github.fabiannxt.bandplan.together.AutoMix
 import io.github.fabiannxt.bandplan.together.ClockSync
@@ -13,6 +15,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
@@ -125,11 +128,33 @@ class AlignTest {
     fun autoMixBalances() {
         val loud = FloatArray(100) { 0.9f }
         val quiet = FloatArray(100) { 0.4f }
-        val m = AutoMix.of(listOf("Schlagzeug", "Gesang (Ben)", "Gitarre", "Keys"), listOf(loud, quiet, quiet, null))
-        assertTrue(m[0].volume < 0.3f, "lautes Schlagzeug leiser: ${m[0].volume}")
-        assertEquals(1f, m[1].volume)
-        assertEquals(0f, m[1].pan)
-        assertTrue(m[2].pan < 0 && m[3].pan > 0, "Instrumente verteilt")
+        val m = AutoMix.of(listOf("Schlagzeug", "Gesang (Ben)", "Gitarre", "Keys"), listOf(loud, quiet, quiet, null), 18f)
+        assertTrue(m[0] < 0f, "lautes Schlagzeug leiser: ${m[0]}")
+        assertTrue(m[1] > m[2] && m[2] > m[0], "Gesang vorn: $m")
+        assertEquals(0f, m[3])
+        // Keine Spur wird dadurch übersteuert
+        assertTrue(0.16f * 10f.pow(m[1] / 20) <= 0.9f)
+    }
+
+    @Test
+    fun mixSettingsAreKeptAndCopied() {
+        val a = mapOf("m1" to MixSetting("Bass (Ben)", gain = 6f), "m2" to MixSetting("Gitarre (Anna)", pan = -0.5f), "m3" to MixSetting("Keys"))
+        var all = Mixes.put(emptyMap(), "take-1", "band", "Take 1", a, 1)
+        assertEquals(setOf("m1", "m2"), all.getValue("take-1").tracks.keys, "Unverändertes braucht keinen Platz")
+        // Nur eine Spur im Mischpult: die andere behält ihre Einstellung
+        all = Mixes.put(all, "take-1", "band", "Take 1", mapOf("m1" to MixSetting("Bass (Ben)", gain = 3f)), 2)
+        assertEquals(-0.5f, all.getValue("take-1").tracks.getValue("m2").pan)
+        // Behalten: neue Spur-Kennungen
+        all = Mixes.copy(all, "take-1", "idea-1", "Song", 3, mapOf("m1" to "t1", "m2" to "t2"))
+        assertEquals(3f, all.getValue("idea-1").tracks.getValue("t1").gain)
+        // Andere Aufnahme: gleicher Name, sonst gleiches Instrument
+        val hit = Mixes.match(listOf("x" to "Bass (Clara)", "y" to "Gitarre (Anna) · Take 2", "z" to "Gesang"), all.getValue("take-1"))
+        assertEquals(setOf("x", "y"), hit.keys)
+        // Zwei Gitarren, eine Einstellung: nicht raten
+        assertTrue(Mixes.match(listOf("x" to "Gitarre (Ben)", "y" to "Gitarre (Clara)"), all.getValue("take-1")).isEmpty())
+        // Alles zurückgesetzt
+        val none = a.mapValues { MixSetting(it.value.name) }
+        assertTrue("take-1" !in Mixes.put(all, "take-1", "band", "Take 1", none, 4))
     }
 
     @Test

@@ -622,7 +622,11 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 222. **Ganze Probe:** Zwei Songs mit Pause dazwischen → beide werden vorgeschlagen; Anfang/Ende ändern, einen behalten.
 223. **Behalten:** Als neue Songidee und als Spuren einer Demo → alle in der Band hören sie, „Gute Stelle!“ steht als
      Kommentar da. Papierkorb: ablegen, zurückholen, endgültig löschen.
-224. **Mischpult:** Panorama, Auto-Mix, Mix speichern (Handy und PC) und Mix teilen. „Nach Klang ausrichten“ mit zwei
+224. **Mischpult:** Panning, Auto-Mix, Mix speichern (Handy und PC) und Mix teilen. „Nach Klang ausrichten“ mit zwei
      selbst gestarteten Aufnahmen desselben Songs. PC mit Mikrofon tritt einer Sitzung bei. Beide Designs.
 225. **Verstärkung:** Mischpult → „Verstärkung“ → leise Spur auf +12 dB: sofort lauter. Laute Spur auf +18 dB: Zahl rot, Hinweis,
-     kein hartes Knacksen. „Mix speichern“ klingt wie das Mischpult. „Auto-Mix“ setzt die Verstärkung zurück.
+     kein hartes Knacksen. „Mix speichern“ klingt wie das Mischpult. „Auto-Mix“ ändert nur die Verstärkung.
+226. **Mischpult merkt sich:** Regler ändern, bis zum Ende hören → Mischpult bleibt offen, ▶ beginnt von vorn. Schließen, App
+     neu starten, wieder abspielen → alles wie eingestellt. Andere Aufnahme hat eigene Werte. „Übernehmen von …“ nur mit
+     Panning; „Zurücksetzen“ einzeln und alles; Wert antippen setzt nur diese Spur zurück. „Behalten“ → Werte bleiben.
+227. **Papierkorb:** Aufnahme hineinlegen → Hinweis. „Papierkorb“ unten öffnet ein Fenster: zurückholen, endgültig löschen.

@@ -31,6 +31,7 @@ import io.github.fabiannxt.bandplan.data.DemoPart
 import io.github.fabiannxt.bandplan.data.DemoView
 import io.github.fabiannxt.bandplan.data.Ideas
 import io.github.fabiannxt.bandplan.data.Persons
+import io.github.fabiannxt.bandplan.data.Mixes
 import io.github.fabiannxt.bandplan.data.MusicAuth
 import io.github.fabiannxt.bandplan.data.MusicService
 import io.github.fabiannxt.bandplan.data.PendingAuth
@@ -79,6 +80,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         sync = Sync(store, config.supabaseUrl, config.supabaseKey)
         files = io.github.fabiannxt.bandplan.data.FileStore(config.supabaseUrl, config.supabaseKey, platform.dataDir)
         loadIdCache()
+        io.github.fabiannxt.bandplan.ui.AudioHub.mixer.memory = mixMemory
         // „NEU“ erst ab jetzt zählen (sonst wäre beim ersten Mal alles neu)
         if (store.data.value.newSince == 0L) store.update { it.copy(newSince = nowMs()) }
         // Sperren von Spotify/Tidal über Neustarts hinweg merken (nur Zeitpunkte, keine persönlichen Daten)
@@ -120,6 +122,24 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             val (priv, pub) = Sign.newKeyPair()
             store.update { it.copy(profile = profile.copy(priv = priv, pub = pub)) }
         }
+    }
+
+    /** Mischpult-Einstellungen je Aufnahme merken (gewünscht 28.12.2026), nur auf diesem Gerät */
+    private val mixMemory = object : io.github.fabiannxt.bandplan.ui.MixPlayer.Memory {
+        override fun load(id: String) = store.data.value.mixes[id]?.tracks.orEmpty()
+        override fun save(id: String, info: io.github.fabiannxt.bandplan.ui.NowPlaying, tracks: Map<String, io.github.fabiannxt.bandplan.data.MixSetting>) =
+            store.update { it.copy(mixes = Mixes.put(it.mixes, id, info.bandId, info.song, tracks, nowMs())) }
+    }
+
+    override fun savedMixes(band: Band, except: String): List<Pair<String, io.github.fabiannxt.bandplan.data.SavedMix>> {
+        val me = store.data.value.profile ?: return emptyList()
+        val fresh = store.data.value.bands.firstOrNull { it.id == band.id } ?: return emptyList()
+        // Heutiger Name; Gelöschtes fällt weg
+        val titles = (Demos.merge(fresh, me) + Ideas.merge(fresh, me)).associate { it.id to it.title } +
+            together.ui.value.takes.filter { it.trashed == 0L }
+                .associate { (io.github.fabiannxt.bandplan.together.Together.PLAY_PREFIX + it.id) to it.title }
+        return store.data.value.mixes.entries.filter { it.value.bandId == band.id && it.key != except }
+            .mapNotNull { (id, m) -> titles[id]?.let { id to m.copy(title = it) } }.sortedByDescending { it.second.at }
     }
 
     override fun setRespectFree(on: Boolean) = store.update { it.copy(respectFree = on) }
@@ -416,6 +436,10 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
             io.github.fabiannxt.bandplan.data.TrackDef(newId(), name.take(60), t.icon, first + i, now)
         }
         val uploads = tracks.mapIndexed { i, t -> io.github.fabiannxt.bandplan.data.TrackUpload(newId(), t.id, r.tracks[i].file, now, myId()) }
+        // Was man beim Anhören eingestellt hat, gilt auch für die behaltenen Spuren
+        val from = io.github.fabiannxt.bandplan.together.Together.PLAY_PREFIX + r.takeId
+        val ids = r.tracks.mapIndexed { i, t -> t.source to tracks[i].id }.toMap()
+        store.update { it.copy(mixes = Mixes.copy(it.mixes, from, id, r.title, now, ids)) }
         updateDemos(band, id) { mine ->
             var next = mine
             if (r.demoId == null) {
@@ -777,8 +801,13 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         done(problem)
     }
 
-    override fun mergeIdeas(band: Band, targetId: String, sourceIds: List<String>) =
+    override fun mergeIdeas(band: Band, targetId: String, sourceIds: List<String>) {
+        store.update { d ->
+            val title = demoView(band, targetId)?.title.orEmpty()
+            d.copy(mixes = sourceIds.fold(d.mixes) { all, id -> Mixes.copy(all, id, targetId, title, nowMs()) })
+        }
         updateDemos(band, targetId) { Ideas.mergeInto(it, targetId, sourceIds, nowMs()) }
+    }
 
     override fun ideaToDemo(band: Band, ideaId: String) {
         val me = store.data.value.profile ?: return
@@ -792,7 +821,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
                     myDemos = Demos.backup(it, me, it.myDemos + Ideas.toDemo(idea, demoId, now)),
                     myIdeas = Ideas.markConverted(it.myIdeas, ideaId, demoId, now),
                 )
-            })
+            }, mixes = Mixes.copy(d.mixes, ideaId, demoId, idea.title, now))
         }
         worker.execute { sync.publish(band) }
     }

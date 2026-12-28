@@ -28,7 +28,7 @@ object AppNews {
             "Demos → „Zusammen aufnehmen“: Alle Handys der Band nehmen gleichzeitig auf, jedes sein Instrument. BandPlan richtet die Spuren aus.",
             GuideTarget.TOGETHER),
         Entry("0.18.5", 3, "Auto-Mix und Mix als Datei",
-            "Im Mischpult: „Auto-Mix“ gleicht die Lautstärken an, „Mix speichern“ oder „Mix teilen“ macht aus allen Spuren eine Datei.",
+            "Im Mischpult: „Auto-Mix“ macht alle Spuren ähnlich laut, „Mix speichern“ oder „Mix teilen“ macht aus allen Spuren eine Datei.",
             GuideTarget.DEMOS),
         Entry("0.18.5", 2, "Nach Klang ausrichten",
             "Mischpult → „Nach Klang ausrichten“: schiebt Spuren passend, die gleichzeitig im selben Raum entstanden sind.",
