@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur dieser Ordner (fertiger Mix) kann über das Teilen-Menü weitergegeben werden. -->
+<paths>
+    <cache-path name="teilen" path="teilen/" />
+</paths>

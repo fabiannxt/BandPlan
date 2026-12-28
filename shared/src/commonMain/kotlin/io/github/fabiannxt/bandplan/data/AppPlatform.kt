@@ -77,6 +77,15 @@ interface AppPlatform {
      * [minutes] Minuten. Aus = es wird gar nicht mehr im Hintergrund nachgeschaut.
      */
     fun scheduleBackground(on: Boolean, minutes: Int) {}
+
+    /**
+     * „Zusammen aufnehmen“ (abgesprochen 28.12.2026): Android-Dienst mit sichtbarer Benachrichtigung, damit das
+     * Mikrofon auch bei gesperrtem Bildschirm weiterläuft – nur solange man in einer Sitzung ist.
+     */
+    fun recordingSession(on: Boolean, text: String) {}
+
+    /** Datei über das Teilen-Menü des Handys weitergeben; false = gibt es hier nicht (PC) */
+    fun shareFile(path: String, name: String, mime: String): Boolean = false
 }
 
 /** Feste Einstellungen der App (aus dem Build). */

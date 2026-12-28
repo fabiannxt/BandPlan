@@ -53,7 +53,7 @@ data class Guide(
     val computerOnly: Boolean = false,
 )
 
-enum class GuideTarget { HOME, CALENDAR, SETLISTS, DEMOS, IDEAS, NEWS, SETTINGS }
+enum class GuideTarget { HOME, CALENDAR, SETLISTS, DEMOS, IDEAS, TOGETHER, NEWS, SETTINGS }
 
 val Guides = listOf(
     Guide(
@@ -91,6 +91,22 @@ val Guides = listOf(
             "Wird mehr daraus: Idee öffnen → „In Demo umwandeln“.",
         ),
         GuideTarget.IDEAS,
+    ),
+    Guide(
+        "Zusammen aufnehmen", Instruments.Record,
+        "Eure Handys werden zum Mehrspur-Aufnahmegerät: Jedes nimmt ein Instrument auf, BandPlan legt alles übereinander.",
+        listOf(
+            "Alle ins selbe WLAN – oder eine Person macht einen Hotspot an und die anderen verbinden sich damit. Internet braucht ihr dafür nicht.",
+            "Demos → „Zusammen aufnehmen“ → eigenes Instrument wählen. Eine Person tippt „Sitzung starten“, die anderen „Beitreten“.",
+            "Handy vor das eigene Instrument legen → „Soundcheck“: alle spielen kurz laut, bis überall „gut“ steht.",
+            "Der große rote Knopf startet und stoppt alle Handys gleichzeitig. Der Bildschirm darf ausgehen.",
+            "Wer die Sitzung leitet, kann vorzählen lassen, den Vorlauf einschalten (rettet die letzten 30 Sekunden vor dem Start) oder die ganze Probe mitschneiden.",
+            "„Gute Stelle!“ merkt sich einen Moment. Er wird später zum Kommentar.",
+            "Danach richtet BandPlan die Spuren aus. Aufnahme öffnen → anhören und mischen → „Behalten“ macht daraus eine Songidee oder Spuren einer Demo.",
+            "Nicht Behaltenes bleibt nur auf dem Gerät der leitenden Person und lässt sich in den Papierkorb legen (30 Tage).",
+            "Hat jeder selbst auf Aufnahme gedrückt? Spuren in eine Songidee legen → Mischpult → „Nach Klang ausrichten“.",
+        ),
+        GuideTarget.TOGETHER,
     ),
     Guide(
         "Wellenform und Taktgitter", Instruments.Mix,
@@ -169,6 +185,7 @@ val Guides = listOf(
             "Demos öffnen → Song wählen oder neu anlegen.",
             "Bei einer Spur „+“ → aufnehmen oder Datei hochladen.",
             "„Mischpult“: alle Spuren gleichzeitig, mit Lautstärke, Stumm (M) und Solo (S).",
+            "„Auto-Mix“ gleicht die Lautstärken an und verteilt die Spuren, „Panorama“ schiebt sie nach links oder rechts. „Mix speichern“ macht daraus eine einzige Datei.",
             "Unten im Mischpult: Kommentare aller Spuren. Antippen springt zur Stelle, alle Spuren laufen weiter.",
             "„Loop“ (Aufnahme oder Mischpult): alles wiederholen oder beim Hören „Start hier“ und „Ende hier“ tippen, mit − und + genau einstellen. Mit BPM auch ganze Takte.",
             "Loop im Takt: Tempo angeben → im Loop bei „Einrasten“ „Takte“ oder „Schläge“ wählen, dann beim Hören einmal „Eins hier“ tippen, wenn ein Takt beginnt. Das gilt für die ganze Band.",
@@ -269,7 +286,7 @@ fun GuidesDialog(isComputer: Boolean, onTry: (GuideTarget) -> Unit, onClose: () 
             title = { Text("Funktionen kennenlernen") },
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                    Guides.filter { isComputer || !it.computerOnly }.forEach { guide ->
+                    Guides.filter { (isComputer || !it.computerOnly) && (io.github.fabiannxt.bandplan.together.TOGETHER_UI || it.target != GuideTarget.TOGETHER) }.forEach { guide ->
                         Row(
                             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { open = guide }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,

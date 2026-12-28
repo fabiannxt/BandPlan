@@ -24,6 +24,8 @@ expect class MixEngine() {
     fun setLoop(startMs: Long, endMs: Long)
     /** Lautstärke der Spur [index], 0..1 */
     fun setVolume(index: Int, volume: Float)
+    /** Panorama der Spur [index]: −1 = links, 0 = Mitte, 1 = rechts */
+    fun setPan(index: Int, pan: Float)
     fun play()
     fun pause()
     fun seekTo(ms: Long)
@@ -224,6 +226,7 @@ class PcmMixLoop(
 ) {
     private val lock = SynchronizedObject()
     private val volumes = FloatArray(sources.size) { 1f }
+    private val pans = FloatArray(sources.size)
     private var wantPlay = false
     private var pendingSeek: Long? = 0L
     private var released = false
@@ -265,6 +268,10 @@ class PcmMixLoop(
         synchronized(lock) { if (index in volumes.indices) volumes[index] = volume.coerceIn(0f, 1f) }
     }
 
+    fun setPan(index: Int, pan: Float) {
+        synchronized(lock) { if (index in pans.indices) pans[index] = pan.coerceIn(-1f, 1f) }
+    }
+
     fun play() { synchronized(lock) { wantPlay = true } }
     fun pause() { synchronized(lock) { wantPlay = false } }
 
@@ -297,6 +304,7 @@ class PcmMixLoop(
         val acc = FloatArray(chunk * 2)
         val out = ShortArray(chunk * 2)
         val vols = FloatArray(n)
+        val sides = FloatArray(n)
         var pendingOff = 0
         var pendingFrames = 0
         var sourcesDone = false
@@ -317,6 +325,7 @@ class PcmMixLoop(
                     pendingSeek = null
                     play = wantPlay
                     volumes.copyInto(vols)
+                    pans.copyInto(sides)
                     loop = this.loop
                     forget = forgetHeads
                     forgetHeads = false
@@ -368,7 +377,7 @@ class PcmMixLoop(
                         if (mixPos >= to) back(loop.first)
                         limit = minOf(chunk.toLong(), to - mixPos).toInt()
                     }
-                    val got = mixChunk(heads, vols, tmp, acc, out, limit)
+                    val got = mixChunk(heads, vols, tmp, acc, out, limit, sides)
                     if (got == 0) {
                         // Alle Spuren zu Ende, bevor das Loop-Ende erreicht ist
                         if (loop != null && mixPos > from) back(loop.first) else sourcesDone = true
@@ -409,6 +418,8 @@ class PcmMixLoop(
             acc: FloatArray,
             out: ShortArray,
             frames: Int,
+            /** Panorama je Spur (−1 links .. 1 rechts); null = alles in der Mitte */
+            pans: FloatArray? = null,
         ): Int {
             acc.fill(0f, 0, frames * 2)
             var most = 0
@@ -422,7 +433,17 @@ class PcmMixLoop(
                 }
                 if (got > most) most = got
                 val v = vols[i]
-                if (v > 0f) for (k in 0 until got * 2) acc[k] += tmp[k] * v
+                val pan = pans?.get(i) ?: 0f
+                if (v > 0f && pan == 0f) for (k in 0 until got * 2) acc[k] += tmp[k] * v
+                else if (v > 0f) {
+                    // Nur die andere Seite leiser machen: die Mitte bleibt genauso laut wie bisher
+                    val left = v * minOf(1f, 1 - pan)
+                    val right = v * minOf(1f, 1 + pan)
+                    for (k in 0 until got) {
+                        acc[k * 2] += tmp[k * 2] * left
+                        acc[k * 2 + 1] += tmp[k * 2 + 1] * right
+                    }
+                }
             }
             for (k in 0 until most * 2) {
                 out[k] = acc[k].toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
@@ -548,6 +569,7 @@ class PcmMixEngineCore(
     private var generation = 0
     /** Wünsche, die kommen, bevor alles geladen ist */
     private val earlyVolumes = HashMap<Int, Float>()
+    private val earlyPans = HashMap<Int, Float>()
 
     /** Versatz, der sich ändert, bevor alles geladen ist */
     private val earlyOffsets = HashMap<Int, Long>()
@@ -573,6 +595,7 @@ class PcmMixEngineCore(
                 false
             } else {
                 earlyVolumes.forEach { (i, v) -> l.setVolume(i, v) }
+                earlyPans.forEach { (i, v) -> l.setPan(i, v) }
                 earlyOffsets.forEach { (i, ms) -> l.setOffset(i, ms) }
                 earlyLoop?.let { l.setLoop(it.first, it.second) }
                 loop = l
@@ -594,6 +617,13 @@ class PcmMixEngineCore(
         synchronized(lock) {
             earlyVolumes[index] = volume
             loop?.setVolume(index, volume)
+        }
+    }
+
+    fun setPan(index: Int, pan: Float) {
+        synchronized(lock) {
+            earlyPans[index] = pan
+            loop?.setPan(index, pan)
         }
     }
 
@@ -622,6 +652,7 @@ class PcmMixEngineCore(
             loop?.release()
             loop = null
             earlyVolumes.clear()
+            earlyPans.clear()
             earlyOffsets.clear()
             earlyLoop = null
         }

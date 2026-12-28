@@ -21,7 +21,7 @@ import kotlin.concurrent.Volatile
 
 /**
  * Sofort-Signal „in Band X hat sich etwas geändert“ über Supabase Realtime (Broadcast).
- * Es werden KEINE Inhalte verschickt, nur dieses Signal. Die Daten selbst holt die App
+ * Dabei werden KEINE Inhalte verschickt, nur dieses Signal (einzige Ausnahme: [sendText]). Die Daten selbst holt die App
  * danach wie gewohnt verschlüsselt über [Sync]. Ohne Supabase-Bibliothek.
  * Kanalname = Raum-Kennung (verrät nichts, was der Server nicht ohnehin kennt).
  */
@@ -29,6 +29,8 @@ class Realtime(
     private val url: String,
     private val key: String,
     private val onChanged: (bandId: String) -> Unit,
+    /** „Zusammen aufnehmen“ (abgesprochen 28.12.2026): mit dem Bandschlüssel verschlüsselte Nachricht */
+    private val onText: (bandId: String, text: String) -> Unit = { _, _ -> },
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = SynchronizedObject()
@@ -62,14 +64,19 @@ class Realtime(
     }
 
     /** Den anderen Bescheid geben, dass sich in [bandId] etwas geändert hat. */
-    fun notifyChanged(bandId: String) {
+    fun notifyChanged(bandId: String) = broadcast(bandId, "changed", "")
+
+    /** Verschlüsselte Nachricht für „Zusammen aufnehmen“ (Start, Stopp, Anmeldung); nur während einer Sitzung. */
+    fun sendText(bandId: String, text: String) = broadcast(bandId, TEXT, text)
+
+    private fun broadcast(bandId: String, event: String, text: String) {
         if (!configured) return
         val body = buildJsonObject {
             put("messages", buildJsonArray {
                 add(buildJsonObject {
                     put("topic", bandId)
-                    put("event", "changed")
-                    putJsonObject("payload") {}
+                    put("event", event)
+                    putJsonObject("payload") { if (text.isNotEmpty()) put("d", text) }
                 })
             })
         }.toString()
@@ -104,6 +111,12 @@ class Realtime(
                 val event = msg["event"]?.jsonPrimitive?.content
                 val topic = msg["topic"]?.jsonPrimitive?.content ?: return
                 if (event == "broadcast" && topic.startsWith("realtime:")) {
+                    val inner = runCatching { msg["payload"]?.jsonObject }.getOrNull()
+                    if (inner?.get("event")?.jsonPrimitive?.content == TEXT) {
+                        val text = runCatching { inner["payload"]?.jsonObject?.get("d")?.jsonPrimitive?.content }.getOrNull()
+                        if (text != null) onText(topic.removePrefix("realtime:"), text)
+                        return
+                    }
                     onChanged(topic.removePrefix("realtime:"))
                 }
             }
@@ -155,5 +168,9 @@ class Realtime(
             })
             joined += id
         }
+    }
+
+    private companion object {
+        const val TEXT = "zusammen"
     }
 }

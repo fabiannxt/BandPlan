@@ -185,6 +185,7 @@ fun HomeScreen(
             GuideTarget.CALENDAR -> band?.let { go(Screen.Shared(it.id)) }
             GuideTarget.SETLISTS -> band?.let { go(Screen.Setlists(it.id)) }
             GuideTarget.DEMOS -> band?.let { go(Screen.Demos(it.id)) }
+            GuideTarget.TOGETHER -> band?.let { go(if (showTogether(app)) Screen.Together(it.id) else Screen.Demos(it.id)) }
             GuideTarget.IDEAS -> band?.let { go(Screen.Ideas(it.id)) }
             GuideTarget.NEWS -> go(Screen.News)
             GuideTarget.SETTINGS -> openSettings()

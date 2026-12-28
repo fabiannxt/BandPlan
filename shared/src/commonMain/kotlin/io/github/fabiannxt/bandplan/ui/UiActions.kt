@@ -159,6 +159,19 @@ interface UiActions {
     /** Aufnahme in einen gewählten Ordner speichern; [done] mit true bei Erfolg. */
     fun exportAudio(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile, folder: PickedFile, name: String, done: (Boolean) -> Unit)
 
+    // Zusammen aufnehmen (28.12.2026):
+    /** Steuerung der gemeinsamen Aufnahme; null = gibt es hier nicht (Vorschau) */
+    val together: io.github.fabiannxt.bandplan.together.Together? get() = null
+    /** Vorhandene Spuren am Klang ausrichten; [done] mit Versatz in ms je Spur-ID (nur erkannte), null = Fehler. */
+    fun alignTracks(
+        band: Band, demo: io.github.fabiannxt.bandplan.data.DemoView, tracks: List<io.github.fabiannxt.bandplan.data.TrackDef>,
+        done: (Map<String, Long>?) -> Unit,
+    ) = done(null)
+    /** Mix als eine Datei: in [folder] speichern oder (null) über das Handy teilen. */
+    fun saveMix(
+        voices: List<io.github.fabiannxt.bandplan.together.Render.Voice>, name: String, folder: PickedFile?, done: (Boolean) -> Unit,
+    ) = done(false)
+
     // Spotify/Tidal:
     fun musicConfigured(service: String): Boolean
     fun musicConnected(service: String): Boolean

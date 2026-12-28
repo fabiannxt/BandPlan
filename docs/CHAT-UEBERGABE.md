@@ -1,4 +1,4 @@
-# Übergabe für einen neuen Chat (Stand 26.12.2026)
+# Übergabe für einen neuen Chat (Stand 28.12.2026)
 
 Zum Start eines neuen Chats einfügen:
 
@@ -18,7 +18,7 @@ Zum Start eines neuen Chats einfügen:
 - Regeln: `CLAUDE.md`; ausführlich in `docs/PRINZIPIEN.md`.
 - Offene Punkte und verworfene Ideen: `docs/OFFEN.md`.
 - Release-Anleitung: `docs/UEBERGABE.md`. Testschritte: `docs/TESTSCHRITTE.md`
-  (zuletzt Nr. 215).
+  (zuletzt Nr. 224).
 - „Neu in BandPlan“: `shared/.../data/AppNews.kt`. Angezeigt wird nur Wichtigkeit 3,
   höchstens 4 Einträge.
 - „Funktionen kennenlernen“ (der ⓘ-Knopf): `shared/.../ui/Guides.kt`. Jede neue Funktion
@@ -35,6 +35,8 @@ Zum Start eines neuen Chats einfügen:
 - Wellenform: `ui/Waveform.kt` mit `data/WaveGrid.kt`.
 - Hinweise und Vorstellung nach Updates: `ui/Hints.kt`.
 - Musik-Schnittmenge: `data/Blends.kt` mit `ui/BlendScreens.kt`.
+- Zusammen aufnehmen: Ordner `together/` mit `ui/TogetherScreens.kt`, `ui/TakeScreen.kt`, `ui/MixTools.kt`
+  (Hauptschalter `TOGETHER_UI`; Zurücknehmen siehe `docs/OFFEN.md`).
 - Verknüpfte Konten und passive Mitglieder: `data/Persons.kt`.
 
 ## Arbeitsweise (Kurzfassung)
@@ -57,4 +59,5 @@ Zum Start eines neuen Chats einfügen:
 
 ## Wartet
 
+- **Zusammen aufnehmen** (0.18.5): auf `main`, aber noch nicht mit echten Handys ausprobiert (Testschritte 216–224).
 - Vorschläge und offene Rückmeldungen (Paul, Windows-Spurname): siehe `docs/OFFEN.md`.

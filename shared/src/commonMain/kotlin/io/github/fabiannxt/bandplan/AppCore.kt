@@ -96,6 +96,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         }
         realtime = io.github.fabiannxt.bandplan.data.RealtimeHub(
             io.github.fabiannxt.bandplan.data.DbServer(config.supabaseUrl, config.supabaseKey),
+            onText = { id, text -> if (io.github.fabiannxt.bandplan.together.TOGETHER_UI) together.onSignal(id, text) },
         ) { id ->
             store.data.value.bands.firstOrNull { it.id == id }?.let(::refresh)
         }
@@ -339,7 +340,8 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
     /** App nicht mehr sichtbar: Verbindung schließen. */
     fun liveStop() = worker.execute {
         visible = false
-        realtime.stop()
+        // Während einer gemeinsamen Aufnahme bleibt das Signal an (Bildschirm gesperrt)
+        if (!recordingTogether) realtime.stop()
     }
 
     override fun setTheme(mode: String) = store.update { it.copy(theme = mode) }
@@ -352,6 +354,112 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
 
     override fun setSignal(id: String) = store.update {
         it.copy(teSignal = id)
+    }
+
+    // ───────── Zusammen aufnehmen (28.12.2026) ─────────
+
+    @Volatile private var recordingTogether = false
+
+    override val together: io.github.fabiannxt.bandplan.together.Together by lazy {
+        io.github.fabiannxt.bandplan.together.Together(object : io.github.fabiannxt.bandplan.together.TogetherEnv {
+            override val dir = "${platform.dataDir}/zusammen"
+            override fun me() = store.data.value.profile
+            override fun bands() = store.data.value.bands
+            override fun band(id: String) = bands().firstOrNull { it.id == id }
+            override fun signal(band: Band, text: String) = realtime.sendText(band, text)
+            override fun upload(band: Band, path: String, ms: Long) =
+                LocalFiles.readBytes(path)?.let { files.upload(band, it, "m4a", ms) }?.also { freshFiles[it.id] = nowMs() }
+            override fun uploadProblem() = files.lastProblem
+            override fun download(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile) = files.get(band, file)
+            override fun remove(band: Band, file: io.github.fabiannxt.bandplan.data.DemoFile) = queueFileRemovals(band.id, listOf(file.id))
+            override fun keepAlive(on: Boolean, text: String) {
+                recordingTogether = on
+                platform.recordingSession(on, text)
+                if (!on && !visible) worker.execute { if (!visible && !recordingTogether) realtime.stop() }
+            }
+            override fun beforeRecording() = io.github.fabiannxt.bandplan.ui.runOnMain { io.github.fabiannxt.bandplan.ui.AudioHub.stop() }
+
+            override fun countIn(bpm: Double, started: (Long?) -> Unit) = io.github.fabiannxt.bandplan.ui.runOnMain {
+                val e = io.github.fabiannxt.bandplan.ui.MixEngine()
+                e.load(listOf(io.github.fabiannxt.bandplan.ui.ClickSource.path(bpm, 4)), listOf(0L)) { lengths ->
+                    if ((lengths.firstOrNull() ?: 0L) <= 0L) {
+                        e.release()
+                        started(null)
+                    } else {
+                        e.play()
+                        // Bis der erste Klick wirklich zu hören ist, vergeht etwa eine Zehntelsekunde
+                        started(io.github.fabiannxt.bandplan.together.TogetherDevice.monoNs() + 100_000_000)
+                        clicker.execute {
+                            sleepMs((4 * 60_000 / bpm).toLong() + 1_500)
+                            io.github.fabiannxt.bandplan.ui.runOnMain { e.release() }
+                        }
+                    }
+                }
+            }
+
+            override fun keep(band: Band, request: io.github.fabiannxt.bandplan.together.KeepRequest) = keepTake(band, request)
+        })
+    }
+
+    private val clicker = Worker(1)
+
+    /** Gerade hochgeladen, aber noch keinem Song zugeordnet: beim Aufräumen nicht löschen */
+    private val freshFiles = SyncMap<String, Long>()
+
+    /** Behaltene Aufnahme: neue Songidee oder zusätzliche Spuren einer Demo – alles in einem Schritt. */
+    private fun keepTake(band: Band, r: io.github.fabiannxt.bandplan.together.KeepRequest) {
+        val now = nowMs()
+        val id = r.demoId ?: (Ideas.PREFIX + newId())
+        val first = if (r.demoId == null) now / 1000.0 else (demoView(band, id)?.tracks?.maxOfOrNull { it.order } ?: 0.0) + 1
+        val tracks = r.tracks.mapIndexed { i, t ->
+            val name = if (r.demoId == null) t.name else "${t.name} · ${r.title}"
+            io.github.fabiannxt.bandplan.data.TrackDef(newId(), name.take(60), t.icon, first + i, now)
+        }
+        val uploads = tracks.mapIndexed { i, t -> io.github.fabiannxt.bandplan.data.TrackUpload(newId(), t.id, r.tracks[i].file, now, myId()) }
+        updateDemos(band, id) { mine ->
+            var next = mine
+            if (r.demoId == null) {
+                next = Ideas.create(next, id, r.title.take(80), tracks[0].id, uploads[0], now)
+                next = Demos.setTrack(next, id, tracks[0])
+                if (r.bpm > 0) next = Demos.setBpm(next, id, r.bpm, now)
+            }
+            tracks.indices.forEach { i ->
+                if (r.demoId == null && i == 0) return@forEach
+                next = Demos.addUpload(Demos.setTrack(next, id, tracks[i]), id, uploads[i])
+            }
+            r.marks.forEach { m ->
+                next = Demos.saveComment(
+                    next, id,
+                    io.github.fabiannxt.bandplan.data.TrackComment(
+                        newId(), uploads[0].id, (m.sec * 1000).toLong(), "Gute Stelle! (${m.name})", myId(), created = now, at = now,
+                    ),
+                )
+            }
+            next
+        }
+    }
+
+    override fun alignTracks(
+        band: Band, demo: DemoView, tracks: List<io.github.fabiannxt.bandplan.data.TrackDef>, done: (Map<String, Long>?) -> Unit,
+    ) = fileWorker.execute {
+        val list = tracks.mapNotNull { t -> demo.current[t.id]?.let { t to it } }
+        val paths = list.mapNotNull { (_, u) -> files.get(band, u.file) }
+        fun finish(r: Map<String, Long>?) = io.github.fabiannxt.bandplan.ui.runOnMain { done(r) }
+        if (paths.size != list.size || list.size < 2) return@execute finish(null)
+        together.alignByEar(paths) { offsets ->
+            // Die erste Spur bleibt, wo sie ist; die anderen richten sich danach
+            val base = demo.offsets[list[0].second.id] ?: 0
+            finish(offsets?.mapIndexedNotNull { i, ms -> if (ms == null) null else list[i].first.id to ms + base }?.toMap())
+        }
+    }
+
+    override fun saveMix(
+        voices: List<io.github.fabiannxt.bandplan.together.Render.Voice>, name: String, folder: PickedFile?, done: (Boolean) -> Unit,
+    ) = together.mixdown(voices) { path ->
+        val file = name.map { if (it.isLetterOrDigit() || it in " -_") it else '_' }.joinToString("").trim().take(60).ifEmpty { "Mix" } + ".m4a"
+        val ok = path != null &&
+            if (folder != null) platform.exportFile(path, folder, file, "audio/mp4") else platform.shareFile(path, file, "audio/mp4")
+        io.github.fabiannxt.bandplan.ui.runOnMain { done(ok) }
     }
 
     private fun updateBandData(band: Band, change: (Band) -> Band) {
@@ -815,7 +923,7 @@ class AppCore(private val platform: AppPlatform, private val config: CoreConfig)
         val me = d.profile ?: return
         val keep = d.bands.flatMap { b ->
             (Demos.merge(b, me) + Ideas.merge(b, me)).flatMap(::fileIdsOf) + (b.myBlends + b.members.values.flatMap { it.blends }).mapNotNull { it.file?.id }
-        }.toSet()
+        }.toSet() + freshFiles.entries.filter { nowMs() - it.second < 3_600_000 }.map { it.first }
         runCatching { files.cleanup(keep) }
     }
 

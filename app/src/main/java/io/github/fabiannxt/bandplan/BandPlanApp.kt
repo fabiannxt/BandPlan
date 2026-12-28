@@ -21,6 +21,7 @@ class BandPlanApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        io.github.fabiannxt.bandplan.together.TogetherDevice.app = this
         core = AppCore(
             AndroidPlatform(this),
             CoreConfig(
@@ -89,4 +90,20 @@ private class AndroidPlatform(private val app: Application) : AppPlatform {
 
     override fun scheduleBackground(on: Boolean, minutes: Int) =
         io.github.fabiannxt.bandplan.data.AndroidNotify.schedule(app, on, minutes)
+
+    override fun recordingSession(on: Boolean, text: String) =
+        io.github.fabiannxt.bandplan.data.RecordingService.update(app, on, text)
+
+    override fun shareFile(path: String, name: String, mime: String): Boolean = runCatching {
+        // Eigener Ordner im Zwischenspeicher, immer nur der letzte Mix
+        val dir = File(app.cacheDir, "teilen").apply { deleteRecursively(); mkdirs() }
+        val file = File(path).copyTo(File(dir, name), overwrite = true)
+        val uri = androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.teilen", file)
+        val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = android.content.ClipData.newRawUri(name, uri)
+        app.startActivity(
+            Intent.createChooser(send, "Mix teilen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
+        )
+    }.isSuccess
 }

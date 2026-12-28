@@ -112,10 +112,33 @@ class ScreensTest {
         app.store.update { it.copy(profile = me, bands = listOf(band)) }
         val demos = Demos.merge(band, me)
         val ideas = Ideas.merge(band, me)
+        // Eine fertige gemeinsame Aufnahme (ohne Tondateien, nur zum Zeichnen)
+        val store = io.github.fabiannxt.bandplan.together.TakeStore("${DesktopPlatform.dataDir}/zusammen")
+        fun part(id: String, name: String, icon: String, label: String, trust: io.github.fabiannxt.bandplan.together.Trust) =
+            io.github.fabiannxt.bandplan.together.TakePart(id, name, icon, label, ready = "spur-$id.m4a", trust = trust)
+        store.save(
+            io.github.fabiannxt.bandplan.together.Take(
+                "t1", "x", "Testsong – Take 1", now, "Anna", bpm = 92.5, stopNs = 1, lengthSec = 200.0, lead = 20.0, done = true, star = true,
+                parts = listOf(
+                    part("a", "Anna", "drums", "Schlagzeug", io.github.fabiannxt.bandplan.together.Trust.SOUND),
+                    part("b", "Ben", "bass", "Bass", io.github.fabiannxt.bandplan.together.Trust.UNSURE),
+                ),
+                marks = listOf(io.github.fabiannxt.bandplan.together.TakeMark(61.0, "b", "Ben")),
+            ),
+        )
+        store.save(
+            io.github.fabiannxt.bandplan.together.Take(
+                "t2", "x", "Probe", now - 1, "Anna", stopNs = 1, lengthSec = 1200.0, done = true, rehearsal = true,
+                parts = listOf(part("a", "Anna", "drums", "Schlagzeug", io.github.fabiannxt.bandplan.together.Trust.SOUND)),
+                cuts = listOf(io.github.fabiannxt.bandplan.together.Cut(10.0, 200.0, "Song 1"), io.github.fabiannxt.bandplan.together.Cut(260.0, 500.0, "Song 2")),
+            ),
+        )
+        app.together
+        Thread.sleep(500)
         for (design in listOf("te", "classic")) {
             val dark = design == "classic"
             draw("demos-$design", dark, design, 900) {
-                DemosScreen(app, band, demos, { true }, {}, badge = { if (it.id == "d2") "● 3 NEU" else null }, ideas = ideas, ideasBadge = "● 2 NEU", onIdeas = {}) {}
+                DemosScreen(app, band, demos, { true }, {}, badge = { if (it.id == "d2") "● 3 NEU" else null }, ideas = ideas, ideasBadge = "● 2 NEU", onIdeas = {}, onTogether = {}) {}
             }
             draw("ideen-$design", dark, design, 420) { IdeasScreen(app, band, me, ideas, { true }, {}, badge = { "● 1 NEU" }) {} }
             draw("idee-$design", dark, design, 1000) { IdeaScreen(app, band, me, ideas.single(), true, {}) }
@@ -129,6 +152,9 @@ class ScreensTest {
                     }
                 }
             }
+            draw("zusammen-$design", dark, design, 1100) { io.github.fabiannxt.bandplan.ui.TogetherScreen(app, band, me, {}) {} }
+            draw("aufnahme-$design", dark, design, 900) { io.github.fabiannxt.bandplan.ui.TakeScreen(app, band, me, "t1", {}) }
+            draw("probe-$design", dark, design, 900) { io.github.fabiannxt.bandplan.ui.TakeScreen(app, band, me, "t2", {}) }
             draw("notizen-$design", dark, design, 900) { NotesPanel(app, band, me, ideas.single(), open = true) {} }
             draw("song-$design", dark, design, 700) { DemoScreen(app, band, me, demos.first { it.id == "d1" }, {}) {} }
             draw("setlist-$design", dark, design, 700) {
@@ -145,5 +171,11 @@ class ScreensTest {
                 BandSettingsScreen(app, band.copy(founderKey = "test"), "test", false, {}, { _, _, _, _, _ -> }, {})
             }
         }
+        app.together.host("x", "drums", "Schlagzeug")
+        Thread.sleep(800)
+        for (design in listOf("te", "classic")) {
+            draw("sitzung-$design", design == "classic", design, 1300) { io.github.fabiannxt.bandplan.ui.TogetherScreen(app, band, me, {}) {} }
+        }
+        app.together.leave()
     }
 }

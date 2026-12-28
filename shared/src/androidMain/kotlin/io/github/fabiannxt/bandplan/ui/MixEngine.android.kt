@@ -27,12 +27,16 @@ actual class MixEngine actual constructor() {
     actual fun setOffset(index: Int, ms: Long) = core.setOffset(index, ms)
     actual fun setLoop(startMs: Long, endMs: Long) = core.setLoop(startMs, endMs)
     actual fun setVolume(index: Int, volume: Float) = core.setVolume(index, volume)
+    actual fun setPan(index: Int, pan: Float) = core.setPan(index, pan)
     actual fun play() = core.play()
     actual fun pause() = core.pause()
     actual fun seekTo(ms: Long) = core.seekTo(ms)
     actual fun position(): Long = core.position()
     actual fun release() = core.release()
 }
+
+/** Spur-Leser auch für „Zusammen aufnehmen“ */
+internal fun openAndroidPcm(path: String): PcmSource? = AndroidPcmSource.open(path)
 
 /** Tonausgabe: ein AudioTrack (Stereo, 16 Bit, 44,1 kHz), schreibt ohne zu warten. */
 private class AndroidPcmSink : PcmSink {

@@ -61,6 +61,8 @@ sealed interface Screen {
     data class Demo(val id: String, val demoId: String) : Screen
     data class Ideas(val id: String) : Screen
     data class Idea(val id: String, val ideaId: String) : Screen
+    data class Together(val id: String) : Screen
+    data class TakePage(val id: String, val takeId: String) : Screen
     data class DemoSheet(val id: String, val demoId: String, val sheet: String) : Screen
     data class SongSearch(val id: String, val listId: String) : Screen
     data object MyCalendar : Screen
@@ -172,7 +174,10 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
         NotifyOpen.target = null
         stack.clear()
         stack.add(Screen.Home)
-        if (t.startsWith("demo:")) {
+        if (t.startsWith("zusammen:")) {
+            val bandId = t.removePrefix("zusammen:")
+            if (data.bands.any { it.id == bandId }) stack.add(Screen.Together(bandId))
+        } else if (t.startsWith("demo:")) {
             val (bandId, demoId) = t.removePrefix("demo:").split('/', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             if (data.bands.any { it.id == bandId }) {
                 app.store.update { it.copy(currentBand = bandId) }
@@ -469,7 +474,26 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
                     ideas = ideas,
                     ideasBadge = ideasBadge(data, me, ideas, band),
                     onIdeas = { go(Screen.Ideas(band.id)) },
+                    onTogether = if (showTogether(app)) ({ go(Screen.Together(band.id)) }) else null,
                 ) { demoId -> go(Screen.Demo(band.id, demoId)) }
+            }
+
+            is Screen.Together -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                TogetherScreen(app, band, me, ::back) { takeId -> go(Screen.TakePage(band.id, takeId)) }
+            }
+
+            is Screen.TakePage -> {
+                val band = data.bands.firstOrNull { it.id == screen.id }
+                if (band == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                TakeScreen(app, band, me, screen.takeId, ::back)
             }
 
             is Screen.Ideas -> {
@@ -540,7 +564,16 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
     val onPlayingSong = ((top as? Screen.Demo)?.demoId ?: (top as? Screen.Idea)?.ideaId) == AudioHub.now?.demoId
     val openPlaying: (NowPlaying) -> Unit = { n ->
         // Auf der Seite des laufenden Songs nichts tun, sonst Song öffnen
-        if (!onPlayingSong && data.bands.any { it.id == n.bandId }) go(Screen.song(n.bandId, n.demoId))
+        if (!onPlayingSong && data.bands.any { it.id == n.bandId }) {
+            val take = takeIdOf(n)
+            if (take == null) go(Screen.song(n.bandId, n.demoId))
+            else if ((top as? Screen.TakePage)?.takeId != take) go(Screen.TakePage(n.bandId, take))
+        }
+    }
+    /** Laufende gemeinsame Aufnahme öffnen */
+    fun openTogether(bandId: String) {
+        app.store.update { it.copy(currentBand = bandId) }
+        go(Screen.Together(bandId))
     }
     if (showNav) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -550,6 +583,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             // Leisten unten: auf breiten Bildschirmen mittig und nicht über die ganze Breite
             Column(Modifier.responsiveWidth(640.dp)) {
             UndoHost()
+            TogetherBar(app, data.bands, hidden = false) { openTogether(it) }
             // Abspiel-Leiste überall, auch auf der Seite des laufenden Songs (gewünscht 17.12.2026)
             MiniPlayer(openPlaying)
             BottomNav(
@@ -574,6 +608,7 @@ fun AppRoot(app: UiActions, invite: String?, onInviteHandled: () -> Unit) {
             }
             Column(Modifier.navigationBarsPadding()) {
                 UndoHost()
+                TogetherBar(app, data.bands, hidden = top is Screen.Together) { openTogether(it) }
                 if (AudioHub.now != null) MiniPlayer(openPlaying)
             }
         }

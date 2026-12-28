@@ -2,6 +2,20 @@
 
 ## 0.18.5 – noch nicht veröffentlicht
 
+### 28.12.2026
+- **Zusammen aufnehmen:** Eure Handys (und PCs) werden zum Mehrspur-Aufnahmegerät. Jedes Gerät nimmt ein Instrument
+  auf, ein Tipp startet und stoppt alle. Danach legt BandPlan die Spuren anhand des Klangs genau übereinander und
+  gleicht aus, dass Handy-Uhren verschieden schnell laufen. Zu finden unter Demos.
+  - Verbindung direkt im selben WLAN oder Hotspot, ohne Internet; sonst über das Internet.
+  - Soundcheck mit Pegel je Gerät, Vorzählen, Vorlauf (rettet die letzten 30 Sekunden vor dem Start), „Gute Stelle!“.
+  - Aufnahme läuft bei gesperrtem Bildschirm weiter. Bricht die Verbindung oder die App ab, geht fast nichts verloren.
+  - Ganze Probe mitschneiden: BandPlan schlägt die einzelnen Songs vor.
+  - „Behalten“ macht daraus eine Songidee oder neue Spuren einer Demo. Alles andere bleibt auf dem Gerät, mit
+    Papierkorb (30 Tage).
+- **Mischpult:** „Panorama“, „Auto-Mix“ sowie „Mix speichern“ und „Mix teilen“ (alle Spuren als eine Datei).
+- **Nach Klang ausrichten:** Im Mischpult von Songideen und Demos. Schiebt Spuren passend übereinander, die
+  gleichzeitig im selben Raum entstanden sind, auch wenn jeder selbst auf Aufnahme gedrückt hat.
+
 ### 27.12.2026
 - **Keine Meldungen mehr aus Schnittmengen:** Fügt jemand seiner Playlist einen Song hinzu, aktualisiert sich die
   Setlist der Musik-Schnittmenge ab jetzt still: keine Benachrichtigung, kein Eintrag und keine Zahl bei „Neues“.

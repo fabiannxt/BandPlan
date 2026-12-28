@@ -11,12 +11,14 @@
          ausschließlich Termine an, die es selbst angelegt hat. -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
-    <!-- Mikrofon: nur für „Direkt aufnehmen“ bei Demo-Spuren, nur solange die
-         Aufnahme-Ansicht offen ist; Android fragt beim ersten Mal nach. -->
+    <!-- Mikrofon: für „Direkt aufnehmen“ bei Demo-Spuren (nur solange die Aufnahme-Ansicht offen ist) und
+         für „Zusammen aufnehmen“ (nur in einer Sitzung, die man selbst startet oder der man beitritt);
+         Android fragt beim ersten Mal nach. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Für die Supabase-Datenbank der Band (Ende-zu-Ende-verschlüsselt), Spotify/TIDAL nach
-         Anmeldung und die Update-Prüfung bei api.github.com (alles mit der Besitzerin abgesprochen). -->
+         Anmeldung, die Update-Prüfung bei api.github.com und die direkte Verbindung der Handys im selben
+         WLAN bei „Zusammen aufnehmen“ (alles mit der Besitzerin abgesprochen). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Benachrichtigungen bei Neuem in der Band (abgesprochen 17.12.2026). Nur wenn in den
@@ -34,6 +36,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
+    <!-- „Zusammen aufnehmen“ (abgesprochen 28.12.2026), nur während einer Sitzung:
+         MICROPHONE = Aufnahme läuft bei gesperrtem Bildschirm weiter, mit sichtbarer Benachrichtigung,
+         WAKE_LOCK = Handy und WLAN schlafen dabei nicht ein,
+         ACCESS_NETWORK_STATE = Verbindung ans WLAN binden, auch wenn es kein Internet hat. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:name=".BandPlanApp"
         android:allowBackup="false"
@@ -50,6 +60,23 @@
             android:name=".data.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- „Zusammen aufnehmen“: nur während einer Sitzung -->
+        <service
+            android:name=".data.RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- „Mix teilen“: gibt nur die eine fertige Datei an die gewählte App weiter -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.teilen"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/teilen" />
+        </provider>
 
         <activity
             android:name=".MainActivity"

@@ -142,11 +142,13 @@ internal class MixPlayer : LoopPlayer() {
     /** Eine Spur fürs Mischpult: Kennung, Name, Datei */
     data class Source(val trackId: String, val name: String, val path: String, val offsetMs: Long = 0)
 
-    class Channel(val trackId: String, val name: String, offsetMs: Long = 0) {
+    class Channel(val trackId: String, val name: String, offsetMs: Long = 0, val path: String = "") {
         /** Versatz in ms (positiv = später) */
         var offset by mutableStateOf(offsetMs)
             internal set
         var volume by mutableStateOf(1f)
+        /** Panorama: −1 links, 0 Mitte, 1 rechts */
+        var pan by mutableStateOf(0f)
         var mute by mutableStateOf(false)
         var solo by mutableStateOf(false)
         internal var length = 0L
@@ -186,7 +188,7 @@ internal class MixPlayer : LoopPlayer() {
         stop()
         this.demoId = demoId
         active = true
-        val chans = sources.map { Channel(it.trackId, it.name, it.offsetMs) }
+        val chans = sources.map { Channel(it.trackId, it.name, it.offsetMs, it.path) }
         channels = chans
         sources.forEachIndexed { i, src ->
             val ch = chans[i]
@@ -277,6 +279,7 @@ internal class MixPlayer : LoopPlayer() {
                 else -> ch.volume
             }
             engine?.setVolume(i, v)
+            engine?.setPan(i, ch.pan)
         }
     }
 

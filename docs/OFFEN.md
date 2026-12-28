@@ -3,7 +3,21 @@
 Kurzer Stand für die Weiterarbeit in einem neuen Chat.
 Bitte bei jeder Änderung aktuell halten (Erledigtes löschen).
 
-Stand: 27.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
+Stand: 28.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
+
+## Zusammen aufnehmen (0.18.5, 28.12.2026) – so lässt es sich zurücknehmen
+
+- **Ausblenden:** `TOGETHER_UI = false` in `together/Together.kt`. Kachel, Leiste, Anleitung, Neuigkeiten und die neuen
+  Mischpult-Werkzeuge verschwinden; behaltene Aufnahmen bleiben normale Songideen/Demos.
+- **Ganz entfernen:** Alles steckt in **einem** Commit („Zusammen aufnehmen“, 28.12.2026): `git revert <Commit>`. Danach
+  sind auch Dienst, Berechtigungen und Regeln weg. Gespeicherte Daten passen weiter (neue Felder werden übergangen).
+- **Aufbau** (`shared/.../together/`): `Together` (Ablauf), `Wire` (Verschlüsselung, Uhrenvergleich), `Rig` (Rekorder),
+  `Align` (Klangvergleich, Drift), `Takes` (Speicher, Rechnen, Songs finden, Auto-Mix), `Device`/`Lan` (je System).
+  Oberfläche: `ui/TogetherScreens.kt`, `ui/TakeScreen.kt`, `ui/MixTools.kt`. Android-Dienst: `RecordingService`.
+- **Nur mit künstlichen Mikrofonen getestet** (Drift bis 70 ppm, Abweichung unter 8 ms). **Mit echten Handys noch nicht
+  ausprobiert** (Testschritte 216–224). Kritisch: Klangvergleich im echten Proberaum, gesperrter Bildschirm, Hotspot.
+- Ab Android-Ziel 37 braucht die WLAN-Verbindung die Berechtigung `ACCESS_LOCAL_NETWORK` (heute Ziel 35: nicht nötig).
+- Ältere App-Versionen in der Band sehen behaltene Aufnahmen ganz normal, können aber nicht mit aufnehmen.
 
 ## Zuletzt umgesetzt (0.18.5)
 

@@ -1,0 +1,152 @@
+package io.github.fabiannxt.bandplan
+
+import io.github.fabiannxt.bandplan.together.Align
+import io.github.fabiannxt.bandplan.together.AutoMix
+import io.github.fabiannxt.bandplan.together.ClockSync
+import io.github.fabiannxt.bandplan.together.MonoArray
+import io.github.fabiannxt.bandplan.together.Prior
+import io.github.fabiannxt.bandplan.together.SongFinder
+import io.github.fabiannxt.bandplan.together.Trust
+import io.github.fabiannxt.bandplan.ui.PcmMixLoop
+import io.github.fabiannxt.bandplan.ui.PcmSource
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** „Zusammen aufnehmen“: Ausrichten mit künstlich erzeugter Musik (zwei Instrumente, zwei Handys). */
+class AlignTest {
+    private val rate = Align.RATE
+    private val seconds = 40
+
+    /** Unregelmäßige Töne wie von Hand gespielt */
+    private fun instrument(seed: Int, base: Double, noise: Double): FloatArray {
+        val r = Random(seed)
+        val out = FloatArray(seconds * rate)
+        var t = 0.2
+        while (t < seconds - 1) {
+            val f = base * (1 + r.nextInt(6) * 0.12)
+            val at = (t * rate).toInt()
+            for (k in 0 until rate / 3) {
+                val env = exp(-k / (rate * 0.06))
+                out[at + k] += ((sin(2 * PI * f * k / rate) + 0.5 * sin(4 * PI * f * k / rate) + (r.nextDouble() - 0.5) * noise) * env * 0.4).toFloat()
+            }
+            t += 0.25 + r.nextDouble() * 0.3
+        }
+        return out
+    }
+
+    private val drums = instrument(1, 80.0, 2.0)
+    private val guitar = instrument(2, 330.0, 0.1)
+
+    /** Handy, das bei [start] s beginnt, um [ppm] zu langsam läuft und beide Instrumente hört */
+    private fun phone(start: Double, ppm: Double, length: Int, drumsVol: Double, guitarVol: Double, seed: Int): MonoArray {
+        val r = Random(seed)
+        return MonoArray(
+            FloatArray(length * rate) { i ->
+                val x = (start + i / rate.toDouble() * (1 + ppm / 1e6)) * rate
+                val k = floor(x).toInt()
+                val f = x - k
+                fun at(s: FloatArray) = if (k in 0 until s.size - 1) s[k] * (1 - f) + s[k + 1] * f else 0.0
+                (at(drums) * drumsVol + at(guitar) * guitarVol + (r.nextDouble() - 0.5) * 0.004).toFloat()
+            },
+        )
+    }
+
+    private val a = phone(1.0, 0.0, 30, 1.0, 0.1, 3)
+    private val b = phone(1.42, 70.0, 30, 0.15, 1.0, 4)
+
+    private fun checkPlace(prior: Prior) {
+        val p = Align.all(listOf(a, b), listOf(Prior(0.0, 0.0, 0.0), prior))[1]
+        assertEquals(Trust.SOUND, p.trust, "Eindeutigkeit ${p.score}")
+        for (t in listOf(0.0, 15.0, 29.0)) {
+            val wrong = p.toShared(t) - (0.42 + t * (1 + 70e-6))
+            assertTrue(abs(wrong) < 0.001, "bei $t s um ${wrong * 1000} ms daneben")
+        }
+    }
+
+    @Test
+    fun findsOffsetAndDriftWithClock() = checkPlace(Prior(0.421, 0.0, 0.01))
+
+    @Test
+    fun findsOffsetOverInternet() = checkPlace(Prior(0.30, 0.0, 0.3))
+
+    @Test
+    fun findsOffsetWithoutAnyClock() = checkPlace(Prior(0.0, 0.0, 10.0))
+
+    @Test
+    fun admitsWhenNothingFits() {
+        // Beide hören nur ihr eigenes Instrument: nichts zu vergleichen
+        val only = phone(1.0, 0.0, 30, 1.0, 0.0, 5)
+        val other = phone(1.42, 0.0, 30, 0.0, 1.0, 6)
+        val unsure = Align.all(listOf(only, other), listOf(Prior(0.0, 0.0, 0.0), Prior(0.3, 0.0, 0.3)))[1]
+        assertEquals(Trust.UNSURE, unsure.trust)
+        val clock = Align.all(listOf(only, other), listOf(Prior(0.0, 0.0, 0.0), Prior(0.421, 0.0, 0.005)))[1]
+        assertEquals(Trust.CLOCK, clock.trust)
+        assertEquals(0.421, clock.startSec, 1e-9)
+    }
+
+    @Test
+    fun clockIgnoresSlowAnswers() {
+        val c = ClockSync()
+        val r = Random(1)
+        for (i in 0 until 100) {
+            val sent = i * 2_000_000_000L
+            val there = 1_500_000L
+            val back = if (i % 3 == 0) 80_000_000L else 1_500_000L + r.nextLong(200_000)
+            // Andere Uhr: 5 s voraus und 20 Millionstel schneller
+            val at = sent + there
+            c.add(sent, 5_000_000_000L + at + at / 50_000, at + back)
+        }
+        val (offset, slope, error) = c.line(0, 200_000_000_000L)!!
+        assertTrue(abs(offset - 5_000_000_000L) < 1_000_000, "Versatz $offset")
+        assertTrue(abs(slope - 20e-6) < 5e-6, "Gang $slope")
+        assertTrue(error < 0.01)
+    }
+
+    @Test
+    fun findsSongsInRehearsal() {
+        // 2 min Song, 30 s Gerede, 3 min Song, 20 s Ruhe, 10 s Rumklimpern
+        fun part(sec: Int, v: Float) = List(sec * 10) { v }
+        val env = (part(20, 0.1f) + part(120, 0.7f) + part(30, 0.2f) + part(180, 0.6f) + part(20, 0.05f) + part(10, 0.6f) + part(20, 0.1f)).toFloatArray()
+        val songs = SongFinder.find(env)
+        assertEquals(2, songs.size)
+        assertTrue(songs[0].from in 15.0..21.0 && songs[0].to in 139.0..147.0, "${songs[0]}")
+        assertTrue(songs[1].from in 165.0..171.0 && songs[1].to in 349.0..357.0, "${songs[1]}")
+        assertEquals(1, SongFinder.find(FloatArray(600) { 0.5f }).size)
+    }
+
+    @Test
+    fun autoMixBalances() {
+        val loud = FloatArray(100) { 0.9f }
+        val quiet = FloatArray(100) { 0.4f }
+        val m = AutoMix.of(listOf("Schlagzeug", "Gesang (Ben)", "Gitarre", "Keys"), listOf(loud, quiet, quiet, null))
+        assertTrue(m[0].volume < 0.3f, "lautes Schlagzeug leiser: ${m[0].volume}")
+        assertEquals(1f, m[1].volume)
+        assertEquals(0f, m[1].pan)
+        assertTrue(m[2].pan < 0 && m[3].pan > 0, "Instrumente verteilt")
+    }
+
+    @Test
+    fun panMovesSides() {
+        class Tone : PcmSource {
+            override val lengthMs = 1_000L
+            override fun read(buf: ShortArray, frames: Int): Int { buf.fill(1_000, 0, frames * 2); return frames }
+            override fun seek(ms: Long) = Unit
+            override fun close() = Unit
+        }
+        val out = ShortArray(8)
+        fun mix(pan: Float?) = PcmMixLoop.mixChunk(listOf(Tone()), floatArrayOf(1f), ShortArray(8), FloatArray(8), out, 4, pan?.let { floatArrayOf(it) })
+        mix(null)
+        assertEquals(listOf<Short>(1000, 1000), out.take(2))
+        mix(-1f)
+        assertEquals(listOf<Short>(1000, 0), out.take(2))
+        mix(0.5f)
+        assertEquals(listOf<Short>(500, 1000), out.take(2))
+    }
+}

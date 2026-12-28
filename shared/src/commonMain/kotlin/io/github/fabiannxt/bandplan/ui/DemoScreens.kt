@@ -216,6 +216,8 @@ fun DemosScreen(
     ideas: List<DemoView> = emptyList(),
     ideasBadge: String? = null,
     onIdeas: (() -> Unit)? = null,
+    /** „Zusammen aufnehmen“ (null = keine Kachel) */
+    onTogether: (() -> Unit)? = null,
     onOpen: (String) -> Unit,
 ) {
     var creating by remember { mutableStateOf(false) }
@@ -274,12 +276,14 @@ fun DemosScreen(
                     "Lange auf einen Song drücken zum Umbenennen, Löschen oder als „Fertig“ markieren (mehrere möglich). " +
                     "Fertige Songs haben eine gefüllte Taste mit Haken, Songs in Arbeit nur einen Rahmen; oben " +
                     "filterst du die Liste danach. Unter „Songideen“ ganz oben sammelt ihr kurze Schnipsel für neue Songs. " +
+                    (if (onTogether != null) "„Zusammen aufnehmen“ macht aus euren Handys ein Mehrspur-Aufnahmegerät für die Probe. " else "") +
                     "Am Griff (≡) links ziehst du einen Song an eine andere Stelle – die Reihenfolge gilt für alle.",
             )
         },
     ) {
         // Songideen: feste Kachel, nimmt nicht am Sortieren und Filtern teil
         if (onIdeas != null) IdeasTile(ideas, ideasBadge) { if (!selecting) onIdeas() }
+        if (onTogether != null) TogetherTile(app, band) { if (!selecting) onTogether() }
         if (demos.isEmpty()) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 48.dp),
@@ -1529,57 +1533,8 @@ internal fun MixerPanel(
                 )
                 val ids = tracks.map { it.id }
                 LoopControls(mixer, demo.bpm, demo.mixDownbeat(ids)) { app.setDownbeats(band, demo.id, demo.mixDownbeatMarks(ids, it)) }
-                val anySolo = mixer.channels.any { it.solo }
-                mixer.channels.forEach { ch ->
-                    // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –
-                    // und hat die Datei an dieser Stelle überhaupt Ton? Ableton-Spuren sind oft still)
-                    val level = Loudness.at(ch.envelope, mixer.position - ch.offset)
-                    val audible = !mixer.paused && !ch.mute && ch.volume > 0.01f && (!anySolo || ch.solo) &&
-                        !Loudness.silent(level)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .padding(end = 6.dp)
-                                .size(8.dp)
-                                .clip(androidx.compose.foundation.shape.CircleShape)
-                                // Je lauter die Stelle, desto kräftiger der Punkt
-                                .background(
-                                    if (audible) c.primary.copy(alpha = (0.45f + 0.55f * (level ?: 1f)).coerceAtMost(1f))
-                                    else c.outlineVariant,
-                                ),
-                        )
-                        Text(
-                            ch.name,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (audible) FontWeight.Bold else FontWeight.Normal,
-                            color = if (audible) c.onSurface else c.onSurfaceVariant.copy(alpha = 0.6f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(78.dp),
-                        )
-                        Slider(
-                            value = ch.volume,
-                            onValueChange = {
-                                ch.volume = it
-                                mixer.applyVolumes()
-                            },
-                            modifier = with(SwipeGuard) { Modifier.weight(1f).blocksPageSwipe() },
-                        )
-                        MixToggle("M", ch.mute, c.error) {
-                            ch.mute = !ch.mute
-                            mixer.applyVolumes()
-                        }
-                        MixToggle("S", ch.solo, c.tertiary) {
-                            ch.solo = !ch.solo
-                            mixer.applyVolumes()
-                        }
-                    }
-                }
-                Text(
-                    "● = gerade Ton auf der Spur · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = c.onSurfaceVariant,
-                )
+                MixChannels(mixer)
+                MixTools(app, mixer, demo.title) { done -> alignByEar(app, band, demo, tracks, done) }
             }
             comments()
         }
@@ -1588,7 +1543,7 @@ internal fun MixerPanel(
 
 /** Kleine Taste fürs Mischpult (M/S), leuchtet wenn an. */
 @Composable
-private fun MixToggle(label: String, on: Boolean, color: Color, onClick: () -> Unit) {
+internal fun MixToggle(label: String, on: Boolean, color: Color, onClick: () -> Unit) {
     Box(
         Modifier
             .padding(start = 6.dp)

@@ -68,6 +68,17 @@ Aktueller Stand, offene Punkte, verworfene Ideen: `docs/OFFEN.md` – immer aktu
   Outlook-Abo-Link (ICS), nur lesen, nur von `outlook.office365.com`, `outlook.live.com`,
   `outlook.office.com`; der Link bleibt nur auf dem PC. Spotify/TIDAL-Anmeldung am PC über eine
   lokale Rücksprung-Adresse `http://127.0.0.1:43117/auth/…` (nur auf dem PC erreichbar).
+  **Zusammen aufnehmen (abgesprochen 28.12.2026):** drei Ausnahmen, alle nur während einer Sitzung, die man selbst
+  startet oder der man selbst beitritt:
+  1. **Direkte Verbindung** der Geräte im selben WLAN/Hotspot (Anschluss 43118, `together/Lan.kt`), mit dem
+     Bandschlüssel verschlüsselt (`Channel`). Gesucht wird nur im eigenen WLAN, nur solange die Seite offen ist.
+  2. **Mikrofon-Dienst** (Android `microphone`, `RecordingService`) mit sichtbarer Benachrichtigung, damit die
+     Aufnahme bei gesperrtem Bildschirm weiterläuft. Endet mit der Sitzung.
+  3. **Verschlüsselte Nachrichten über Supabase Realtime** (`Realtime.sendText`: Angebot, Anmeldung, Start, Stopp),
+     sparsam. Das Signal „etwas hat sich geändert“ bleibt inhaltslos.
+  Aufnahmen bleiben auf den Geräten; hochgeladen wird erst bei „Behalten“ (Ausnahme: Ohne gemeinsames WLAN geht die
+  Spur verschlüsselt über `bp-files` zum leitenden Gerät und wird danach gelöscht). Der Vorlauf bleibt im
+  Arbeitsspeicher und ist anfangs aus.
   **Microsoft Graph verworfen (21.12.2026):** Die Besitzerin will keine Azure-Registrierung
   (Kreditkarte). Outlook nur über den Abo-Link (lesen).
 - So wenige Berechtigungen wie möglich; jede im Manifest mit Kommentar begründen.

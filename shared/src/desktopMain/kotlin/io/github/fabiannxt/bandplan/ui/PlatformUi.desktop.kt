@@ -222,3 +222,6 @@ actual fun rememberRecorder(): Recorder {
 
 /** Für den Selbsttest: ist FFmpeg da? */
 internal fun desktopAudioReady(): Boolean = DesktopAudio.available()
+
+@Composable
+actual fun rememberMicPermission(onResult: (Boolean) -> Unit): () -> Unit = { onResult(true) }

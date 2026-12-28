@@ -604,3 +604,23 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
 215. **Stille Schnittmenge:** Gerät B hat bei „Setlists“ die Benachrichtigung an. A fügt seiner gewählten Playlist einen
      Song hinzu und öffnet die Setlists → die Schnittmengen-Liste ändert sich, bei B kommt nichts und „Neues“ zählt
      nicht hoch. Ändert A eine normale Setlist → bei B kommt die Meldung.
+
+## Zusammen aufnehmen (0.18.5)
+
+216. **Technikprobe:** Zwei Handys im selben WLAN. A: Demos → „Zusammen aufnehmen“ → „Sitzung starten“; B sieht A nach
+     wenigen Sekunden und tippt „Beitreten“. 10 min etwas spielen, stoppen → Spuren werden ausgerichtet. Anfang **und**
+     Ende im Mischpult anhören: kein hörbares Echo zwischen den Spuren.
+217. **Hotspot ohne Internet:** A macht einen Hotspot an, mobile Daten aus, B verbindet sich damit → Beitreten, aufnehmen,
+     Übertragen gehen. Findet B nichts: „Adresse eingeben“ mit der Adresse von A.
+218. **Gesperrter Bildschirm:** Beide Handys während der Aufnahme sperren, 5 min warten → Aufnahme ist vollständig, die
+     Benachrichtigung war sichtbar und verschwindet nach dem Beenden der Sitzung.
+219. **Störungen:** WLAN bei B mitten in der Aufnahme aus- und wieder einschalten → B nimmt weiter auf und liefert
+     nach. B während der Aufnahme anrufen → A zeigt „Mikrofon blockiert“. App bei B beenden → Spur bis dahin ist da.
+220. **Soundcheck:** Leise, normal, sehr laut → „Zu leise“, „Gut“, „Übersteuert“ auf allen Geräten.
+221. **Vorzählen und Vorlauf:** Tempo 120 → vier Klicks, dann beginnt der Take. Vorlauf an, 30 s spielen, dann erst
+     starten → „Vorlauf mitnehmen“ beim Behalten enthält die Zeit davor.
+222. **Ganze Probe:** Zwei Songs mit Pause dazwischen → beide werden vorgeschlagen; Anfang/Ende ändern, einen behalten.
+223. **Behalten:** Als neue Songidee und als Spuren einer Demo → alle in der Band hören sie, „Gute Stelle!“ steht als
+     Kommentar da. Papierkorb: ablegen, zurückholen, endgültig löschen.
+224. **Mischpult:** Panorama, Auto-Mix, Mix speichern (Handy und PC) und Mix teilen. „Nach Klang ausrichten“ mit zwei
+     selbst gestarteten Aufnahmen desselben Songs. PC mit Mikrofon tritt einer Sitzung bei. Beide Designs.

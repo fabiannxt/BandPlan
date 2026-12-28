@@ -346,6 +346,16 @@ actual fun rememberRecorder(): Recorder {
     }
 }
 
+@Composable
+actual fun rememberMicPermission(onResult: (Boolean) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onResult(it) }
+    return {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) onResult(true)
+        else launcher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+}
+
 /** Am Handy liest BandPlan den Kalender des Geräts – kein Abo-Link. */
 @Composable
 actual fun rememberCalendarLinkEditor(): (() -> Unit)? = null

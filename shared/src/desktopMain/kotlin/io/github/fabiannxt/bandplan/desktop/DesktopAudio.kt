@@ -79,6 +79,18 @@ object DesktopAudio {
         return code == 0 && File(output).length() > 0
     }
 
+    /** Rohdaten (16 Bit, 44,1 kHz) als M4A – für „Zusammen aufnehmen“ */
+    fun encodePcm(input: String, channels: Int, output: String, bitrate: Int): Boolean {
+        File(output).delete()
+        val (code, _) = run(
+            listOf(
+                "-y", "-loglevel", "error", "-f", "s16le", "-ar", "$RATE", "-ac", "$channels", "-i", input,
+                "-c:a", "aac", "-b:a", "$bitrate", "-movflags", "+faststart", output,
+            ),
+        )
+        return code == 0 && File(output).length() > 0
+    }
+
     /**
      * Läuft im Hintergrund: Rohdaten (16 Bit, Stereo, 44,1 kHz) ab Stelle [fromMs] auf stdout.
      * AAC und MP3 blenden nach einem Sprung kurz ein (das vorige Stück fehlt). Deshalb beginnt FFmpeg

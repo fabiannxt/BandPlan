@@ -328,6 +328,9 @@ data class AppData(
     val updateCheckedAt: Long = 0,
     val updateVersion: String = "",
     val updateUrl: String = "",
+    /** „Zusammen aufnehmen“: zuletzt gewähltes Symbol und Name der eigenen Spur. Nur auf diesem Gerät. */
+    val takeIcon: String = "",
+    val takeLabel: String = "",
     /** Schnittmengen: wann meine gewählten Playlists zuletzt geprüft wurden (Schnittmengen-ID → Stand) */
     val blendChecks: Map<String, BlendCheck> = emptyMap(),
 )

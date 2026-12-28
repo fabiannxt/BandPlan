@@ -91,6 +91,10 @@ interface Recorder {
 @Composable
 expect fun rememberRecorder(): Recorder
 
+/** Mikrofon erlauben lassen (PC: immer erlaubt). Ergebnis true = erlaubt. */
+@Composable
+expect fun rememberMicPermission(onResult: (Boolean) -> Unit): () -> Unit
+
 /**
  * Am PC: Outlook-Abo-Link ändern oder trennen (öffnet das Fenster dafür). null = gibt es hier nicht
  * (Handy: eigener Kalender) oder es ist noch kein Link eingetragen.

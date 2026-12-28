@@ -61,6 +61,11 @@ import io.github.fabiannxt.bandplan.ui.ProfileScreen
 import io.github.fabiannxt.bandplan.ui.SheetScreen
 import io.github.fabiannxt.bandplan.ui.Undo
 import io.github.fabiannxt.bandplan.ui.UndoHost
+import io.github.fabiannxt.bandplan.ui.TakeScreen
+import io.github.fabiannxt.bandplan.ui.TogetherBar
+import io.github.fabiannxt.bandplan.ui.TogetherScreen
+import io.github.fabiannxt.bandplan.ui.showTogether
+import io.github.fabiannxt.bandplan.ui.takeIdOf
 import io.github.fabiannxt.bandplan.ui.responsiveWidth
 import io.github.fabiannxt.bandplan.ui.demoBadge
 import io.github.fabiannxt.bandplan.ui.dropFiles
@@ -80,6 +85,8 @@ private sealed interface DPage {
     data class Demo(val bandId: String, val demoId: String) : DPage
     data class IdeaList(val bandId: String) : DPage
     data class Idea(val bandId: String, val ideaId: String) : DPage
+    data class Together(val bandId: String) : DPage
+    data class TakePage(val bandId: String, val takeId: String) : DPage
     data class Sheet(val bandId: String, val demoId: String, val sheet: String) : DPage
 }
 
@@ -150,6 +157,8 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
         is DPage.Demo -> top.bandId
         is DPage.IdeaList -> top.bandId
         is DPage.Idea -> top.bandId
+        is DPage.Together -> top.bandId
+        is DPage.TakePage -> top.bandId
         is DPage.Sheet -> top.bandId
         else -> null
     }
@@ -196,7 +205,26 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
                     ideas = ideas,
                     ideasBadge = ideasBadge(data, me, ideas, band),
                     onIdeas = { go(DPage.IdeaList(band.id)) },
+                    onTogether = if (showTogether(app)) ({ go(DPage.Together(band.id)) }) else null,
                 ) { demoId -> go(DPage.Demo(band.id, demoId)) }
+            }
+
+            is DPage.Together -> {
+                val band = data.bands.firstOrNull { it.id == page.bandId }
+                if (band == null) {
+                    LaunchedEffect(Unit) { home() }
+                    return@body
+                }
+                TogetherScreen(app, band, me, ::back) { takeId -> go(DPage.TakePage(band.id, takeId)) }
+            }
+
+            is DPage.TakePage -> {
+                val band = data.bands.firstOrNull { it.id == page.bandId }
+                if (band == null) {
+                    LaunchedEffect(Unit) { back() }
+                    return@body
+                }
+                TakeScreen(app, band, me, page.takeId, ::back)
             }
 
             is DPage.IdeaList -> {
@@ -276,7 +304,10 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
         val onPlayingSong = ((top as? DPage.Demo)?.demoId ?: (top as? DPage.Idea)?.ideaId) == AudioHub.now?.demoId
         val openPlaying: (NowPlaying) -> Unit = { n ->
             if (!onPlayingSong && data.bands.any { it.id == n.bandId }) {
-                go(if (Ideas.isIdea(n.demoId)) DPage.Idea(n.bandId, n.demoId) else DPage.Demo(n.bandId, n.demoId))
+                val take = takeIdOf(n)
+                if (take != null) {
+                    if ((top as? DPage.TakePage)?.takeId != take) go(DPage.TakePage(n.bandId, take))
+                } else go(if (Ideas.isIdea(n.demoId)) DPage.Idea(n.bandId, n.demoId) else DPage.Demo(n.bandId, n.demoId))
             }
         }
         Box(
@@ -291,6 +322,7 @@ internal fun DesktopRoot(app: AppCore, testStep: Int = 0) {
                 }
                 Column(Modifier.responsiveWidth()) {
                     UndoHost()
+                    TogetherBar(app, data.bands, hidden = top is DPage.Together) { go(DPage.Together(it)) }
                     if (AudioHub.now != null) MiniPlayer(openPlaying)
                 }
             }

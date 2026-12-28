@@ -44,6 +44,8 @@ Handy A ──┐                          ┌── Handy B
 | `READ_CALENDAR`  | Eigene belegte Zeiten lesen                           |
 | `WRITE_CALENDAR` | Nur nach Zustimmung: feste Proben eintragen/löschen   |
 | `INTERNET`      | Nur Verbindung zur bandeigenen Datenbank      |
+| `RECORD_AUDIO` | Aufnehmen, nur nach Antippen |
+| `FOREGROUND_SERVICE_MICROPHONE`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | „Zusammen aufnehmen“, nur während einer Sitzung |
 
 ### Bibliotheken
 
@@ -177,6 +179,15 @@ keine reinen Java-/Android-Funktionen landen.
 - Umwandeln kopiert Aufnahmen (dieselben Dateien), Kommentare, Notizen und Versatz in den eigenen
   Demo-Teil; beides in einem Schritt, damit keine Datei als „unbenutzt“ gilt.
 - Versatz: `DemoPart.offsets` je Aufnahme; `OffsetSource` verschiebt die Spur im Mischpult.
+
+## Zusammen aufnehmen (`together/`, seit 28.12.2026)
+- Ein Gerät leitet die Sitzung, die anderen treten bei. Jedes nimmt sich selbst auf (Rohdaten, laufend auf die Platte).
+- Verbindung: TCP im selben WLAN, verschlüsselt mit dem Bandschlüssel; gefunden über eine Suchanfrage (UDP) oder das
+  Sofort-Signal. Ohne gemeinsames WLAN laufen Nachrichten über Realtime und die Spur kurz über den Dateispeicher.
+- Nach dem Stopp schicken alle ihre Spur (M4A) ans leitende Gerät. `Align` vergleicht viele Stellen (Kreuzkorrelation)
+  und findet Versatz und Drift; reicht der Klang nicht, gilt der Uhrenvergleich. Versatz und Drift werden fest in die
+  fertigen Dateien gerechnet, deshalb passen sie überall ohne Zusatzangaben zusammen.
+- Ältere Versionen reagieren auf die Realtime-Nachrichten nur mit einem normalen Abgleich.
 
 ## Windows-App (`desktopApp/` und `shared/src/desktopMain/`)
 

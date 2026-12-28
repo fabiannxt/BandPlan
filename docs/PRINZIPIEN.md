@@ -58,6 +58,11 @@ eines neuen Projekts einfügen und den Abschnitt „Projektsteckbrief“ anpasse
   kein direkter Tabellenzugriff, kein Login-System des Anbieters.
 - Echtzeit-Signale sind **inhaltslos** („hier hat sich etwas geändert“) – die Daten
   holt sich die App danach verschlüsselt selbst.
+  Ausnahme (28.12.2026): „Zusammen aufnehmen“ schickt darüber kurze, mit dem Bandschlüssel verschlüsselte Nachrichten.
+- **Mikrofon** (28.12.2026): Niemand wird aufgenommen, ohne selbst zu starten oder beizutreten; eine laufende Aufnahme
+  ist immer sichtbar (Benachrichtigung). Geräte dürfen im selben WLAN direkt miteinander reden, nur verschlüsselt.
+- **Große neue Funktionen abschaltbar bauen** (28.12.2026): eigener Ordner, ein Hauptschalter, ein einziger Commit –
+  damit sie sich leicht wieder zurücknehmen lassen.
 - Dateien (z. B. Audio) werden **vor dem Hochladen auf dem Handy verschlüsselt**;
   Dateinamen sind zufällig, Ordner für Fremde nicht auflistbar, nur neue Dateien anlegen
   (kein Überschreiben), Größenbegrenzung. Gelöschtes darf seinen Platz freigeben –
