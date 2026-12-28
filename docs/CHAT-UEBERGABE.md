@@ -18,7 +18,7 @@ Zum Start eines neuen Chats einfügen:
 - Regeln: `CLAUDE.md`; ausführlich in `docs/PRINZIPIEN.md`.
 - Offene Punkte und verworfene Ideen: `docs/OFFEN.md`.
 - Release-Anleitung: `docs/UEBERGABE.md`. Testschritte: `docs/TESTSCHRITTE.md`
-  (zuletzt Nr. 224).
+  (zuletzt Nr. 225).
 - „Neu in BandPlan“: `shared/.../data/AppNews.kt`. Angezeigt wird nur Wichtigkeit 3,
   höchstens 4 Einträge.
 - „Funktionen kennenlernen“ (der ⓘ-Knopf): `shared/.../ui/Guides.kt`. Jede neue Funktion

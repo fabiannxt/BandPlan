@@ -9,7 +9,8 @@ Stand: 28.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
 
 - **Ausblenden:** `TOGETHER_UI = false` in `together/Together.kt`. Kachel, Leiste, Anleitung, Neuigkeiten und die neuen
   Mischpult-Werkzeuge verschwinden; behaltene Aufnahmen bleiben normale Songideen/Demos.
-- **Ganz entfernen:** Alles steckt in **einem** Commit („Zusammen aufnehmen“, 28.12.2026): `git revert <Commit>`. Danach
+- **Ganz entfernen:** Alles steckt in **einem** Commit (`babf3f4`): `git revert <Commit>`. Die spätere
+  „Verstärkung je Spur“ baut darauf auf, deshalb deren Commit zuerst zurücknehmen. Danach
   sind auch Dienst, Berechtigungen und Regeln weg. Gespeicherte Daten passen weiter (neue Felder werden übergangen).
 - **Aufbau** (`shared/.../together/`): `Together` (Ablauf), `Wire` (Verschlüsselung, Uhrenvergleich), `Rig` (Rekorder),
   `Align` (Klangvergleich, Drift), `Takes` (Speicher, Rechnen, Songs finden, Auto-Mix), `Device`/`Lan` (je System).

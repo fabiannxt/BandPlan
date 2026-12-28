@@ -12,6 +12,8 @@
   - Ganze Probe mitschneiden: BandPlan schlägt die einzelnen Songs vor.
   - „Behalten“ macht daraus eine Songidee oder neue Spuren einer Demo. Alles andere bleibt auf dem Gerät, mit
     Papierkorb (30 Tage).
+- **Verstärkung je Spur:** Im Mischpult lassen sich zu leise Aufnahmen um bis zu 18 dB anheben. Laute Stellen werden
+  dabei weich begrenzt statt verzerrt; ist es zu viel, wird die Anzeige rot. Gilt auch für „Mix speichern/teilen“.
 - **Mischpult:** „Panorama“, „Auto-Mix“ sowie „Mix speichern“ und „Mix teilen“ (alle Spuren als eine Datei).
 - **Nach Klang ausrichten:** Im Mischpult von Songideen und Demos. Schiebt Spuren passend übereinander, die
   gleichzeitig im selben Raum entstanden sind, auch wenn jeder selbst auf Aufnahme gedrückt hat.

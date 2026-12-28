@@ -22,7 +22,7 @@ expect class MixEngine() {
     fun setOffset(index: Int, ms: Long)
     /** Stelle [startMs]–[endMs] im Kreis spielen; −1 = aus */
     fun setLoop(startMs: Long, endMs: Long)
-    /** Lautstärke der Spur [index], 0..1 */
+    /** Lautstärke der Spur [index]: 0..1, mit Verstärkung bis [MAX_GAIN] */
     fun setVolume(index: Int, volume: Float)
     /** Panorama der Spur [index]: −1 = links, 0 = Mitte, 1 = rechts */
     fun setPan(index: Int, pan: Float)
@@ -36,6 +36,9 @@ expect class MixEngine() {
 
 /** Abtastrate des Mischpults (Android/Windows): Stereo, 16 Bit. */
 const val MIX_RATE = 44_100
+
+/** Stärkste Verstärkung einer Spur (+18 dB) */
+const val MAX_GAIN = 7.95f
 
 /** Eine Spur als Rohdaten: Stereo, 16 Bit, [MIX_RATE]. */
 interface PcmSource {
@@ -265,7 +268,7 @@ class PcmMixLoop(
     }
 
     fun setVolume(index: Int, volume: Float) {
-        synchronized(lock) { if (index in volumes.indices) volumes[index] = volume.coerceIn(0f, 1f) }
+        synchronized(lock) { if (index in volumes.indices) volumes[index] = volume.coerceIn(0f, MAX_GAIN) }
     }
 
     fun setPan(index: Int, pan: Float) {
@@ -445,11 +448,24 @@ class PcmMixLoop(
                     }
                 }
             }
+            // Verstärkte Spuren: Spitzen weich abrunden statt hart abschneiden. Ohne Verstärkung bleibt alles wie es ist.
+            if (vols.any { it > 1f }) for (k in 0 until most * 2) acc[k] = soften(acc[k])
             for (k in 0 until most * 2) {
                 out[k] = acc[k].toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
             return most
         }
+
+        /** Bis 80 % unverändert, darüber immer flacher; erreicht die Grenze nie ganz */
+        internal fun soften(v: Float): Float {
+            val a = kotlin.math.abs(v)
+            if (a <= KNEE) return v
+            val over = (a - KNEE) / (32_767f - KNEE)
+            val s = KNEE + (32_767f - KNEE) * (over / (1 + over))
+            return if (v < 0) -s else s
+        }
+
+        private const val KNEE = 26_000f
 
         private var scratch = ShortArray(0)
 

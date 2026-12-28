@@ -36,6 +36,11 @@ import io.github.fabiannxt.bandplan.together.TOGETHER_UI
 
 /** Panorama-Regler im Mischpult zeigen? */
 private var showPan by mutableStateOf(false)
+/** Verstärkungs-Regler zeigen? */
+private var showGain by mutableStateOf(false)
+
+/** Größte Verstärkung in dB */
+private const val MAX_DB = 18f
 
 /** Regler je Spur: Punkt = gerade Ton, Lautstärke, M/S und auf Wunsch Panorama. */
 @Composable
@@ -86,6 +91,33 @@ internal fun MixChannels(mixer: MixPlayer) {
                 mixer.applyVolumes()
             }
         }
+        if (showGain) {
+            // Lauteste Stelle der Aufnahme (Wurzel-Skala) mal Verstärkung: über 1 wird gestaucht
+            val top = remember(ch.envelope) { ch.envelope?.maxOrNull()?.let { it * it } }
+            val tooLoud = ch.gainDb > 0f && top != null && top * ch.loudness > 1f
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 92.dp)) {
+                Slider(
+                    value = ch.gainDb,
+                    onValueChange = {
+                        ch.gainDb = kotlin.math.round(it)
+                        mixer.applyVolumes()
+                    },
+                    valueRange = 0f..MAX_DB,
+                    modifier = with(SwipeGuard) { Modifier.weight(1f).blocksPageSwipe() },
+                )
+                Text(
+                    "+${ch.gainDb.toInt()} dB",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (tooLoud) c.error else c.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.width(80.dp),
+                )
+            }
+            if (tooLoud) Text(
+                "Zu viel: Laute Stellen werden gestaucht.",
+                style = MaterialTheme.typography.labelSmall, color = c.error, modifier = Modifier.padding(start = 92.dp),
+            )
+        }
         if (showPan) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 92.dp, end = 80.dp)) {
             Text("L", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
             Slider(
@@ -101,6 +133,11 @@ internal fun MixChannels(mixer: MixPlayer) {
             Text("R", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
         }
     }
+    if (showGain) Text(
+        "Verstärkung macht leise Aufnahmen lauter (+6 dB = doppelter Pegel), hebt aber auch Rauschen und Nebengeräusche an.",
+        style = MaterialTheme.typography.labelSmall,
+        color = c.onSurfaceVariant,
+    )
     Text(
         "● = gerade Ton auf der Spur · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
         style = MaterialTheme.typography.labelSmall,
@@ -109,7 +146,7 @@ internal fun MixChannels(mixer: MixPlayer) {
 }
 
 /**
- * Werkzeuge unter dem Mischpult (28.12.2026): Panorama, Auto-Mix, Mix als eine Datei. Mit [onAlign] auch
+ * Werkzeuge unter dem Mischpult (28.12.2026): Verstärkung, Panorama, Auto-Mix, Mix als eine Datei. Mit [onAlign] auch
  * „Nach Klang ausrichten“ für Spuren, bei denen jeder selbst auf Aufnahme gedrückt hat.
  */
 @Composable
@@ -120,7 +157,7 @@ internal fun MixTools(app: UiActions, mixer: MixPlayer, title: String, onAlign: 
     fun save(folder: PickedFile?) {
         val anySolo = mixer.channels.any { it.solo }
         val voices = mixer.channels.filter { if (anySolo) it.solo else !it.mute }
-            .map { Render.Voice(it.path, it.offset, it.volume, it.pan) }
+            .map { Render.Voice(it.path, it.offset, it.loudness, it.pan) }
         if (voices.isEmpty()) return
         busy = "Mix wird erstellt …"
         info = null
@@ -132,10 +169,13 @@ internal fun MixTools(app: UiActions, mixer: MixPlayer, title: String, onAlign: 
     val picker = rememberFolderPicker { it?.let(::save) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = showGain, onClick = { showGain = !showGain }, label = { Text("Verstärkung") })
             FilterChip(selected = showPan, onClick = { showPan = !showPan }, label = { Text("Panorama") })
             AssistChip(
                 onClick = {
                     AutoMix.of(mixer.channels.map { it.name }, mixer.channels.map { it.envelope }).forEachIndexed { i, s ->
+                        // Auto-Mix rechnet mit der Aufnahme, wie sie ist
+                        mixer.channels[i].gainDb = 0f
                         mixer.channels[i].volume = s.volume
                         mixer.channels[i].pan = s.pan
                     }

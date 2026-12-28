@@ -263,7 +263,7 @@ class Render(private val dir: String) {
         return try { TogetherDevice.encode(tmp, 1, out, KEEP_BITRATE) } finally { LocalFiles.delete(tmp) }
     }
 
-    /** Eine Spur im Mix: Datei, Versatz, Lautstärke 0..1, Panorama −1 (links) .. 1 (rechts) */
+    /** Eine Spur im Mix: Datei, Versatz, Lautstärke (über 1 = verstärkt), Panorama −1 (links) .. 1 (rechts) */
     class Voice(val path: String, val offsetMs: Long, val volume: Float, val pan: Float)
 
     /** Fertiger Mix als eine Datei. Zu laute Stellen werden vorher erkannt und der ganze Mix leiser gemacht. */
@@ -279,7 +279,9 @@ class Render(private val dir: String) {
         val mix = ShortArray(chunk * 2)
         try {
             // Halb so laut rechnen: genug Luft nach oben, danach auf volle Lautstärke anheben
-            val vols = FloatArray(voices.size) { voices[it].volume * 0.5f }
+            // (bei verstärkten Spuren entsprechend weniger)
+            val boost = max(1f, voices.maxOf { it.volume })
+            val vols = FloatArray(voices.size) { voices[it].volume * 0.5f / boost }
             val pans = FloatArray(voices.size) { voices[it].pan }
             sources.forEach { it?.seek(0) }
             var peak = 1
@@ -289,7 +291,7 @@ class Render(private val dir: String) {
                 for (i in 0 until got * 2) peak = max(peak, abs(mix[i].toInt()))
                 dst.append(mix, got * 2)
             }
-            val gain = min(4f, 31_000f / peak)
+            val gain = min(4f * boost, 31_000f / peak)
             val loud = "$out.laut"
             LocalFiles.delete(loud)
             val f = PcmFile(loud)

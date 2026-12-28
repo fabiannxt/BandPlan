@@ -185,6 +185,7 @@ val Guides = listOf(
             "Demos öffnen → Song wählen oder neu anlegen.",
             "Bei einer Spur „+“ → aufnehmen oder Datei hochladen.",
             "„Mischpult“: alle Spuren gleichzeitig, mit Lautstärke, Stumm (M) und Solo (S).",
+            "Eine Spur ist zu leise? „Verstärkung“ hebt sie um bis zu 18 dB an. Wird die Zahl rot, ist es zu viel.",
             "„Auto-Mix“ gleicht die Lautstärken an und verteilt die Spuren, „Panorama“ schiebt sie nach links oder rechts. „Mix speichern“ macht daraus eine einzige Datei.",
             "Unten im Mischpult: Kommentare aller Spuren. Antippen springt zur Stelle, alle Spuren laufen weiter.",
             "„Loop“ (Aufnahme oder Mischpult): alles wiederholen oder beim Hören „Start hier“ und „Ende hier“ tippen, mit − und + genau einstellen. Mit BPM auch ganze Takte.",

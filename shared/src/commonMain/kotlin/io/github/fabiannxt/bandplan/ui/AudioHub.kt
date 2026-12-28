@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.pow
 
 /** Was gerade läuft (für die kleine Abspiel-Leiste). */
 data class NowPlaying(
@@ -118,6 +119,9 @@ object AudioHub {
     }
 }
 
+/** dB → Faktor (6 dB = doppelt so laut) */
+internal fun gainFactor(db: Float): Float = if (db == 0f) 1f else minOf(MAX_GAIN, 10.0.pow(db / 20.0).toFloat())
+
 /** Hält die Abspielposition aktuell – einmal ganz oben in der App. */
 @Composable
 internal fun AudioHubTicker() {
@@ -147,6 +151,10 @@ internal class MixPlayer : LoopPlayer() {
         var offset by mutableStateOf(offsetMs)
             internal set
         var volume by mutableStateOf(1f)
+        /** Verstärkung für zu leise Aufnahmen in dB (0 = wie aufgenommen) */
+        var gainDb by mutableStateOf(0f)
+        /** Regler und Verstärkung zusammen */
+        val loudness: Float get() = volume * gainFactor(gainDb)
         /** Panorama: −1 links, 0 Mitte, 1 rechts */
         var pan by mutableStateOf(0f)
         var mute by mutableStateOf(false)
@@ -274,9 +282,9 @@ internal class MixPlayer : LoopPlayer() {
         val anySolo = channels.any { it.solo }
         channels.forEachIndexed { i, ch ->
             val v = when {
-                anySolo -> if (ch.solo) ch.volume else 0f
+                anySolo -> if (ch.solo) ch.loudness else 0f
                 ch.mute -> 0f
-                else -> ch.volume
+                else -> ch.loudness
             }
             engine?.setVolume(i, v)
             engine?.setPan(i, ch.pan)

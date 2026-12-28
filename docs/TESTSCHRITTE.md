@@ -624,3 +624,5 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      Kommentar da. Papierkorb: ablegen, zurückholen, endgültig löschen.
 224. **Mischpult:** Panorama, Auto-Mix, Mix speichern (Handy und PC) und Mix teilen. „Nach Klang ausrichten“ mit zwei
      selbst gestarteten Aufnahmen desselben Songs. PC mit Mikrofon tritt einer Sitzung bei. Beide Designs.
+225. **Verstärkung:** Mischpult → „Verstärkung“ → leise Spur auf +12 dB: sofort lauter. Laute Spur auf +18 dB: Zahl rot, Hinweis,
+     kein hartes Knacksen. „Mix speichern“ klingt wie das Mischpult. „Auto-Mix“ setzt die Verstärkung zurück.

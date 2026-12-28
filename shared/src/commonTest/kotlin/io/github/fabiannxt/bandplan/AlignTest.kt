@@ -133,6 +133,28 @@ class AlignTest {
     }
 
     @Test
+    fun gainBoostsWithoutHardClipping() {
+        class Level(val v: Short) : PcmSource {
+            override val lengthMs = 1_000L
+            override fun read(buf: ShortArray, frames: Int): Int { buf.fill(v, 0, frames * 2); return frames }
+            override fun seek(ms: Long) = Unit
+            override fun close() = Unit
+        }
+        fun mix(v: Int, vol: Float): Int {
+            val out = ShortArray(8)
+            PcmMixLoop.mixChunk(listOf(Level(v.toShort())), floatArrayOf(vol), ShortArray(8), FloatArray(8), out, 4)
+            return out[0].toInt()
+        }
+        assertEquals(4_000, mix(1_000, 4f))
+        // Ohne Verstärkung bleibt auch Lautes genau gleich
+        assertEquals(32_000, mix(32_000, 1f))
+        // Zu viel: weich begrenzt, Lauteres bleibt lauter
+        val some = mix(10_000, 4f)
+        val more = mix(20_000, 4f)
+        assertTrue(some in 26_001..32_766 && more in some + 1..32_767, "$some, $more")
+    }
+
+    @Test
     fun panMovesSides() {
         class Tone : PcmSource {
             override val lengthMs = 1_000L
