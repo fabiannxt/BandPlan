@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,11 +58,57 @@ private var showGain by mutableStateOf(false)
 /** Größte Verstärkung (und Absenkung) in dB */
 private const val MAX_DB = 18f
 
+/** Leisester angezeigter Pegel in dB */
+private const val METER_FLOOR = -48f
+
+private fun toDb(v: Float): Float = if (v <= 0f) -99f else 20 * kotlin.math.log10(v)
+
+/**
+ * Pegel einer Spur, wie sie im Mix ankommt (mit Lautstärke und Verstärkung): Balken für den Moment [at] (null = still),
+ * daneben der Durchschnitt der lauten Stellen – gleiche Zahlen klingen ungefähr gleich laut.
+ */
+@Composable
+private fun LevelRow(ch: MixPlayer.Channel, at: Long?) {
+    val c = MaterialTheme.colorScheme
+    val average = remember(ch.envelope) { AutoMix.loudness(ch.envelope) }
+    val now = at?.let { Loudness.at(ch.envelope, it - ch.offset) }?.let { toDb(it * it * ch.loudness) } ?: -99f
+    val part = ((now - METER_FLOOR) / -METER_FLOOR).coerceIn(0f, 1f)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 92.dp, bottom = 4.dp)) {
+        Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.outlineVariant)) {
+            Box(
+                Modifier.fillMaxWidth(part).height(8.dp)
+                    // Rot = am Anschlag, dunkler = gesunder Bereich
+                    .background(if (now >= -0.5f) c.error else if (now >= -6f) c.tertiary else c.primary),
+            )
+        }
+        Text(
+            average?.let { "Ø ${minus(toDb(it * ch.loudness))} dB" } ?: if (ch.envelope == null) "…" else "still",
+            style = MaterialTheme.typography.labelMedium,
+            color = c.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.width(80.dp),
+        )
+    }
+}
+
+private fun minus(db: Float): String {
+    val v = kotlin.math.round(db).toInt().coerceAtLeast(-99)
+    return if (v < 0) "−${-v}" else "$v"
+}
+
 /** Regler je Spur: Punkt = gerade Ton, Lautstärke, M/S und auf Wunsch Panning. */
 @Composable
 internal fun MixChannels(mixer: MixPlayer) {
     val c = MaterialTheme.colorScheme
     val anySolo = mixer.channels.any { it.solo }
+    // Eigener, schneller Takt für die Pegelanzeigen
+    var live by remember { mutableStateOf(0L) }
+    LaunchedEffect(mixer.paused, mixer.ready) {
+        while (mixer.ready && !mixer.paused) {
+            live = mixer.livePosition()
+            kotlinx.coroutines.delay(60)
+        }
+    }
     mixer.channels.forEach { ch ->
         // Ist diese Spur gerade zu hören? (läuft, nicht stumm, laut genug, Solo beachtet –
         // und hat die Datei an dieser Stelle überhaupt Ton? Ableton-Spuren sind oft still)
@@ -107,6 +155,7 @@ internal fun MixChannels(mixer: MixPlayer) {
                 mixer.applyVolumes()
             }
         }
+        LevelRow(ch, if (mixer.paused || ch.mute || (anySolo && !ch.solo)) null else live)
         if (showGain) {
             // Lauteste Stelle der Aufnahme (Wurzel-Skala) mal Verstärkung: über 1 wird gestaucht
             val top = remember(ch.envelope) { ch.envelope?.maxOrNull()?.let { it * it } }
@@ -179,7 +228,7 @@ internal fun MixChannels(mixer: MixPlayer) {
         color = c.onSurfaceVariant,
     )
     Text(
-        "● = gerade Ton auf der Spur · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
+        "Balken = Pegel im Moment · Ø = laute Stellen im Schnitt (gleiche Zahl = etwa gleich laut)\n● = gerade Ton auf der Spur · M = stumm · S = solo (nur Solo-Spuren sind zu hören)",
         style = MaterialTheme.typography.labelSmall,
         color = c.onSurfaceVariant,
     )

@@ -3,6 +3,7 @@ package io.github.fabiannxt.bandplan.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -526,12 +527,38 @@ private fun Takes(app: UiActions, together: Together, band: Band, all: List<Take
     val c = MaterialTheme.colorScheme
     val current = all.filter { it.trashed == 0L }.sortedWith(compareByDescending<Take> { it.star }.thenByDescending { it.created })
     val trash = all.filter { it.trashed > 0 }
+    /** Lang gedrückte Aufnahmen (Mehrfachauswahl) */
+    var marked by remember { mutableStateOf(setOf<String>()) }
+    val free = current.filter { it.stopNs != 0L }.map { it.id }.toSet()
+    val selected = marked intersect free
+    fun toggle(id: String) { if (id in free) marked = if (id in selected) selected - id else selected + id }
+    BackHandler(enabled = selected.isNotEmpty()) { marked = emptySet() }
     if (current.isNotEmpty()) SectionTitle("Aufnahmen auf diesem Gerät")
+    if (selected.isNotEmpty()) {
+        Text("${selected.size} ausgewählt", style = MaterialTheme.typography.titleSmall)
+        if (current.any { it.id in selected && !it.mine && it.delivered == 0L }) Text(
+            "Achtung: Darunter ist eine Spur, die noch nicht übertragen wurde.",
+            style = MaterialTheme.typography.bodySmall, color = c.error,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { marked = free }, enabled = selected.size < free.size) { Text("Alle auswählen") }
+            TextButton(onClick = { marked = emptySet() }) { Text("Abbrechen") }
+            TextButton(onClick = {
+                AudioHub.now?.let { n -> if (takeIdOf(n) in selected) AudioHub.stop() }
+                together.trashAll(selected)
+                marked = emptySet()
+            }) { Text("In den Papierkorb", color = c.error) }
+        }
+    } else if (free.size > 1) Text(
+        "Lange drücken, um mehrere auszuwählen und zu löschen.",
+        style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+    )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        current.forEach { t -> TakeRow(t, working[t.id]) { onOpen(t.id) } }
+        current.forEach { t -> TakeRow(t, working[t.id], t.id in selected, onLong = { toggle(t.id) }) { if (selected.isNotEmpty()) toggle(t.id) else onOpen(t.id) } }
     }
     if (trash.isNotEmpty()) {
         var open by remember { mutableStateOf(false) }
+        var emptying by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text("Papierkorb · ${trash.size}") }
         // Eigenes Fenster: aufgeklappt am Seitenende war der Inhalt nicht zu sehen
         if (open) AlertDialog(
@@ -539,6 +566,21 @@ private fun Takes(app: UiActions, together: Together, band: Band, all: List<Take
             title = { Text("Papierkorb") },
             text = { TrashList(trash, onBack = { together.trash(it.id, false) }, onDelete = { together.deleteForever(it.id) }) },
             confirmButton = { TextButton(onClick = { open = false }) { Text("Schließen") } },
+            dismissButton = { TextButton(onClick = { emptying = true }) { Text("Papierkorb leeren", color = c.error) } },
+        )
+        if (emptying) AlertDialog(
+            onDismissRequest = { emptying = false },
+            title = { Text("Papierkorb leeren?") },
+            text = {
+                Text(
+                    (if (trash.size == 1) "Die Aufnahme wird" else "Alle ${trash.size} Aufnahmen werden") + " endgültig von diesem Gerät gelöscht. " +
+                        "Songideen und Demos, die daraus entstanden sind, bleiben.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { emptying = false; open = false; together.emptyTrash(band.id) }) { Text("Endgültig löschen", color = c.error) }
+            },
+            dismissButton = { TextButton(onClick = { emptying = false }) { Text("Abbrechen") } },
         )
     }
 }
@@ -574,12 +616,15 @@ internal fun TrashList(trash: List<Take>, onBack: (Take) -> Unit, onDelete: (Tak
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun TakeRow(t: Take, working: Float?, onOpen: () -> Unit) {
+private fun TakeRow(t: Take, working: Float?, selected: Boolean, onLong: () -> Unit, onOpen: () -> Unit) {
     val c = MaterialTheme.colorScheme
+    val soft = if (selected) c.onSecondaryContainer else c.onSurfaceVariant
     Surface(
-        color = c.surfaceContainerLow, shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onOpen),
+        color = if (selected) c.secondaryContainer else c.surfaceContainerLow,
+        contentColor = if (selected) c.onSecondaryContainer else c.onSurface, shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).combinedClickable(onClick = onOpen, onLongClick = onLong),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -587,7 +632,7 @@ private fun TakeRow(t: Take, working: Float?, onOpen: () -> Unit) {
                     if (t.star) Icon(Icons.Default.Star, contentDescription = "Markiert", tint = c.primary, modifier = Modifier.padding(end = 6.dp).size(18.dp))
                     Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Text(date(t.created) + if (t.lengthSec > 0) " · ${duration((t.lengthSec * 1000).toLong())}" else "", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                Text(date(t.created) + if (t.lengthSec > 0) " · ${duration((t.lengthSec * 1000).toLong())}" else "", style = MaterialTheme.typography.bodySmall, color = soft)
                 Text(
                     when {
                         t.stopNs == 0L -> "Nimmt gerade auf"
@@ -600,11 +645,11 @@ private fun TakeRow(t: Take, working: Float?, onOpen: () -> Unit) {
                         else -> if (t.parts.size == 1) "1 Spur" else "${t.parts.size} Spuren"
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (!t.mine && t.delivered == 0L && t.stopNs != 0L) c.error else c.onSurfaceVariant,
+                    color = if (!t.mine && t.delivered == 0L && t.stopNs != 0L) c.error else soft,
                 )
                 if (working != null) LinearProgressIndicator(progress = { working }, modifier = Modifier.fillMaxWidth())
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen", tint = c.onSurfaceVariant)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Öffnen", tint = soft)
         }
     }
 }

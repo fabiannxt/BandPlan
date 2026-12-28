@@ -14,6 +14,10 @@
     Papierkorb (30 Tage).
 - **Verstärkung je Spur:** Im Mischpult lassen sich Spuren um bis zu 18 dB anheben oder absenken. Laute Stellen werden
   dabei weich begrenzt statt verzerrt; ist es zu viel, wird die Anzeige rot. Gilt auch für „Mix speichern/teilen“.
+- **Pegelanzeige im Mischpult:** Unter jeder Spur zeigen ein Balken und ein Durchschnittswert, wie laut sie im Mix ist.
+- **Genauer ausgerichtet:** Spuren anderer Handys konnten um einige Hundertstelsekunden versetzt sein (eine Stimme
+  klang wie zwei). BandPlan misst die Verschiebung jetzt genau und macht an drei Stellen eine Gegenprobe.
+- **Aufnahmen aufräumen:** Lange drücken wählt mehrere aus, der Papierkorb lässt sich auf einmal leeren.
 - **Mischpult merkt sich alles:** Lautstärke, Verstärkung, Panning und Stumm bleiben je Aufnahme auf deinem Gerät
   gespeichert. Mit „Übernehmen von …“ holst du sie aus einer anderen Aufnahme, „Zurücksetzen“ geht einzeln oder für
   alles. Am Ende der Aufnahme bleibt das Mischpult offen.

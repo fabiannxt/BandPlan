@@ -527,7 +527,7 @@ class Together(private val env: TogetherEnv) {
                     if (data != null) {
                         LocalFiles.writeAtomic(store.file(t.id, name), data)
                         env.remove(band, f)
-                        act { arrived(t.id, m.from, name, m.meta, m.peer) }
+                        act { arrived(t.id, m.from, name, m) }
                     }
                 }
             }
@@ -541,7 +541,7 @@ class Together(private val env: TogetherEnv) {
     private fun safe(id: String) = id.filter { it.isLetterOrDigit() || it == '-' }.take(40)
 
     /** Gerade ankommende Datei je Verbindung */
-    private class Incoming(val id: String, val name: String, val file: PcmFile, val size: Long, val meta: TrackMeta?, val peer: Peer?)
+    private class Incoming(val id: String, val name: String, val file: PcmFile, val size: Long, val msg: Msg)
     private val receiving = io.github.fabiannxt.bandplan.data.SyncMap<Channel, Incoming?>()
 
     private fun openIncoming(c: Channel, m: Msg) {
@@ -550,7 +550,7 @@ class Together(private val env: TogetherEnv) {
         val name = "in-${safe(c.peer)}.m4a"
         val part = store.file(m.id, "$name.teil")
         LocalFiles.delete(part)
-        runCatching { receiving[c] = Incoming(m.id, name, PcmFile(part), m.a, m.meta, m.peer) }
+        runCatching { receiving[c] = Incoming(m.id, name, PcmFile(part), m.a, m) }
     }
 
     private fun incoming(c: Channel, data: ByteArray) {
@@ -572,7 +572,7 @@ class Together(private val env: TogetherEnv) {
         LocalFiles.delete(store.file(f.id, f.name))
         LocalFiles.rename(part, store.file(f.id, f.name))
         val from = c.peer
-        act { arrived(f.id, from, f.name, f.meta, f.peer) }
+        act { arrived(f.id, from, f.name, f.msg) }
     }
 
     private fun dropIncoming(c: Channel) {
@@ -582,11 +582,12 @@ class Together(private val env: TogetherEnv) {
         LocalFiles.delete(store.file(f.id, "${f.name}.teil"))
     }
 
-    private fun arrived(id: String, from: String, file: String, meta: TrackMeta?, peer: Peer?) {
+    private fun arrived(id: String, from: String, file: String, m: Msg) {
+        val peer = m.peer
         toGuest(from, Msg("da", id = id))
         val t = take(id) ?: return
         val known = t.parts.firstOrNull { it.memberId == from }
-        val part = (known ?: TakePart(from, peer?.name.orEmpty(), peer?.icon ?: "note", peer?.label ?: "Spur")).copy(raw = file, meta = meta)
+        val part = (known ?: TakePart(from, peer?.name.orEmpty(), peer?.icon ?: "note", peer?.label ?: "Spur")).copy(raw = file, meta = m.meta, probe = m.probe)
         saveTake(t.copy(parts = t.parts.filter { it.memberId != from } + part))
         val next = take(id) ?: return
         // Alles da – oder ein Nachzügler zu einer schon fertigen Aufnahme
@@ -939,7 +940,11 @@ class Together(private val env: TogetherEnv) {
                 }
                 progress(5)
                 val c = up
-                val m = Msg("datei", from = s.me.id, sid = s.sid, id = id, meta = part.meta, a = LocalFiles.length(path), peer = s.me)
+                val probe = runCatching {
+                    val f = PcmFile(store.file(id, OWN))
+                    try { Probe.of(FileMono(f)) } finally { f.close() }
+                }.getOrNull()
+                val m = Msg("datei", probe = probe, from = s.me.id, sid = s.sid, id = id, meta = part.meta, a = LocalFiles.length(path), peer = s.me)
                 if (c != null) sendFile(c, path, m) else {
                     val band = env.band(s.bandId) ?: return@thread
                     val f = env.upload(band, path, part.meta.frames * 1000 / Rig.RATE)
@@ -1008,7 +1013,7 @@ class Together(private val env: TogetherEnv) {
                         else now.copy(
                             done = true, problem = t.problem, lead = done.lead, lengthSec = done.lengthSec, marks = done.marks,
                             cuts = if (now.done && now.cuts.isNotEmpty()) now.cuts else done.cuts,
-                            parts = now.parts.map { p -> done.parts.firstOrNull { it.memberId == p.memberId && it.ready.isNotEmpty() }?.let { r -> p.copy(ready = r.ready, trust = r.trust) } ?: p },
+                            parts = now.parts.map { p -> done.parts.firstOrNull { it.memberId == p.memberId && it.ready.isNotEmpty() }?.let { r -> p.copy(ready = r.ready, trust = r.trust, detail = r.detail) } ?: p },
                         )
                     }
                     cleanRaw(id)
@@ -1027,7 +1032,7 @@ class Together(private val env: TogetherEnv) {
         val t = take(id) ?: return
         if (!t.done || t.missing.isNotEmpty() || t.parts.any { it.ready.isEmpty() }) return
         t.parts.forEach { if (it.raw.isNotEmpty()) LocalFiles.delete(store.file(id, it.raw)) }
-        saveTake(t.copy(parts = t.parts.map { it.copy(raw = "") }))
+        saveTake(t.copy(parts = t.parts.map { it.copy(raw = "", probe = null) }))
     }
 
     private fun straighten(t: Take, onStep: (Float) -> Unit): Take {
@@ -1050,10 +1055,24 @@ class Together(private val env: TogetherEnv) {
             check(usable.isNotEmpty())
             usable.forEach { files += PcmFile(it.second) }
             val ref = usable[0].first.meta ?: TrackMeta(files[0].size, t.pressNs, 0.0, 30.0)
-            val priors = usable.map { (p, _) ->
-                p.meta?.let { Prior((it.startNs - ref.startNs) / 1e9, it.drift, if (p === usable[0].first) min(it.tolerance, 0.01) else it.tolerance) } ?: Prior(0.0, 0.0, 30.0)
+            val monos = files.map(::FileMono)
+            // Verschiebung durchs Umwandeln in Sekunden; die eigene Spur ist unverändert
+            val shift = usable.mapIndexed { i, (p, _) ->
+                if (p.raw.endsWith(".pcm")) 0.0
+                else p.probe?.let { Align.locate(monos[i], it.samples(), it.at, Align.RATE / 4) }?.let { it / Align.RATE }
             }
-            val places = Align.all(files.map(::FileMono), priors) { onStep((usable.size + it) / steps) }
+            val priors = usable.mapIndexed { i, (p, _) ->
+                // Ohne Messung kann die Verschiebung bis zu einer Zehntelsekunde ausmachen
+                val more = if (shift[i] == null) 0.1 else 0.0
+                p.meta?.let {
+                    Prior((it.startNs - ref.startNs) / 1e9 - (shift[i] ?: 0.0), it.drift, (if (i == 0) min(it.tolerance, 0.01) else it.tolerance) + more)
+                } ?: Prior(0.0, 0.0, 30.0)
+            }
+            val placed = Align.all(monos, priors) { onStep((usable.size + it) / steps) }
+            // Gegenprobe an drei Stellen; passt sie nicht, ehrlich „bitte prüfen“ anzeigen
+            val checks = placed.mapIndexed { i, p -> if (i == 0) emptyList() else runCatching { Align.verify(monos[0], monos[i], p) }.getOrDefault(emptyList()) }
+            val places = placed.mapIndexed { i, p -> if (checks[i].any { it != null && kotlin.math.abs(it) > 30 }) p.copy(trust = Trust.UNSURE) else p }
+            fun ms(v: Double) = "${kotlin.math.round(v * 10) / 10.0}"
             // Spur 0 beginnt bei 0 und läuft mit ihrer eigenen Uhr
             fun sec(ns: Long) = (ns - ref.startNs) / 1e9 / (1 + ref.drift)
             val length0 = files[0].size / Rig.RATE.toDouble()
@@ -1066,7 +1085,14 @@ class Together(private val env: TogetherEnv) {
                 val name = "spur-${safe(p.memberId)}.m4a"
                 val ok = render.straighten(pcm, places[i], from, to, store.file(t.id, name))
                 LocalFiles.delete(store.file(t.id, "$name.pegel"))
-                p.copy(ready = if (ok) name else "", trust = if (usable.size == 1) Trust.SOUND else places[i].trust)
+                p.copy(
+                    ready = if (ok) name else "",
+                    detail = if (i == 0) "Bezugsspur" else "Abweichung Anfang/Mitte/Ende: " +
+                        checks[i].joinToString(" / ") { v -> v?.let { ms(it) + " ms" } ?: "unklar" }.ifEmpty { "zu kurz" } +
+                        " · Eindeutigkeit ${places[i].score.toInt()} · Umwandlung ${shift[i]?.let { ms(it * 1000) + " ms" } ?: "unbekannt"}" +
+                        " · Gang ${kotlin.math.round(places[i].drift * 1e6).toInt()} ppm",
+                    trust = if (usable.size == 1) Trust.SOUND else places[i].trust,
+                )
             }
             check(ready.any { it.ready.isNotEmpty() })
             val cuts = if (!t.rehearsal) emptyList() else SongFinder.find(loudest(t.id, ready.map { it.ready }))
@@ -1119,6 +1145,16 @@ class Together(private val env: TogetherEnv) {
         saveTake(t.copy(trashed = if (on) nowMs() else 0))
         say(if (on) "„${t.title}“ liegt jetzt im Papierkorb (ganz unten auf dieser Seite)." else "„${t.title}“ ist wieder da.")
     }
+    /** Mehrere auf einmal in den Papierkorb */
+    fun trashAll(ids: Set<String>) = act {
+        val list = state.value.takes.filter { it.id in ids && it.stopNs != 0L }
+        list.forEach { saveTake(it.copy(trashed = nowMs())) }
+        if (list.isNotEmpty()) say(if (list.size == 1) "1 Aufnahme liegt jetzt im Papierkorb (ganz unten auf dieser Seite)." else "${list.size} Aufnahmen liegen jetzt im Papierkorb (ganz unten auf dieser Seite).")
+    }
+
+    /** Papierkorb einer Band leeren. Behaltenes (Songideen, Demos) ist eine eigene Kopie und bleibt. */
+    fun emptyTrash(bandId: String) = act { state.value.takes.filter { it.bandId == bandId && it.trashed > 0 }.forEach { remove(it.id) } }
+
     fun setCuts(id: String, cuts: List<Cut>) = act { changeTake(id) { it.copy(cuts = cuts) } }
     fun again(id: String) = act { process(id) }
     fun deleteForever(id: String) = act { remove(id) }

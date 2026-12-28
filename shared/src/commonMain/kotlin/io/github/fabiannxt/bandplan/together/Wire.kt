@@ -57,6 +57,7 @@ internal data class Msg(
     val peers: List<Peer> = emptyList(),
     val list: List<String> = emptyList(),
     val meta: TrackMeta? = null,
+    val probe: Probe? = null,
     val file: DemoFile? = null,
     val addrs: List<String> = emptyList(),
     val port: Int = 0,

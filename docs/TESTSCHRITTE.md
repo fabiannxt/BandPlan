@@ -630,3 +630,8 @@ Fenstertest (künstliche Daten, ohne Server). Von Hand am PC:
      neu starten, wieder abspielen → alles wie eingestellt. Andere Aufnahme hat eigene Werte. „Übernehmen von …“ nur mit
      Panning; „Zurücksetzen“ einzeln und alles; Wert antippen setzt nur diese Spur zurück. „Behalten“ → Werte bleiben.
 227. **Papierkorb:** Aufnahme hineinlegen → Hinweis. „Papierkorb“ unten öffnet ein Fenster: zurückholen, endgültig löschen.
+228. **Eine Stimme, zwei Handys:** Zwei Handys 0,5 m und 2 m entfernt, 1 min sprechen → klingt im Mischpult wie eine Person
+     (mit etwas Raumklang), nicht wie zwei. „Messwerte vom Ausrichten“: alle Abweichungen unter 10 ms.
+229. **Pegelanzeige:** Balken folgen dem Ton, Stumm/Solo → Balken leer. Nach Auto-Mix liegen die Ø-Werte nah beieinander.
+230. **Mehrfachauswahl und Papierkorb leeren:** Mitspieler-Handy: lange drücken, „Alle auswählen“, löschen → Papierkorb leeren.
+     Songideen und Demos aus diesen Aufnahmen spielen weiter.

@@ -38,8 +38,57 @@ data class TakePart(
     /** Fertig ausgerichtete Spur (Dateiname im Ordner), "" = noch nicht */
     val ready: String = "",
     val trust: Trust? = null,
+    /** Kurzer Ausschnitt der Originalaufnahme (nur bis zum Ausrichten), siehe [Probe] */
+    val probe: Probe? = null,
+    /** Messwerte vom Ausrichten, für die Fehlersuche */
+    val detail: String = "",
 ) {
     val title: String get() = if (name.isBlank() || label.contains(name)) label else "$label ($name)"
+}
+
+/**
+ * Beim Umwandeln in M4A rutscht der Ton je nach Handy um einige Hundertstelsekunden. Jede Spur bringt deshalb zwei
+ * Sekunden der Originalaufnahme mit: Wo sie in der umgewandelten Datei wieder auftauchen, zeigt die Verschiebung genau.
+ */
+@Serializable
+data class Probe(
+    /** Stelle in der Originalaufnahme (Werte mit [Align.RATE]) */
+    val at: Long,
+    /** 16 Bit, Base64 */
+    val data: String,
+) {
+    fun samples(): FloatArray {
+        val b = io.github.fabiannxt.bandplan.data.Crypto.unb64(data)
+        return FloatArray(b.size / 2) { ((b[it * 2 + 1].toInt() shl 8) or (b[it * 2].toInt() and 0xff)) / 32768f }
+    }
+
+    companion object {
+        private const val SIZE = Align.RATE * 2
+
+        /** Die lauteste Stelle nehmen */
+        fun of(m: Mono): Probe? {
+            if (m.size < SIZE) return null
+            val buf = FloatArray(SIZE)
+            var best = 0L
+            var loud = -1.0
+            val step = max(SIZE.toLong(), m.size / 200)
+            var at = 0L
+            while (at + SIZE <= m.size) {
+                m.read(at, buf)
+                val e = buf.sumOf { (it * it).toDouble() }
+                if (e > loud) { loud = e; best = at }
+                at += step
+            }
+            m.read(best, buf)
+            val b = ByteArray(SIZE * 2)
+            for (i in buf.indices) {
+                val v = (buf[i] * 32767).toInt()
+                b[i * 2] = v.toByte()
+                b[i * 2 + 1] = (v shr 8).toByte()
+            }
+            return Probe(best, io.github.fabiannxt.bandplan.data.Crypto.b64(b))
+        }
+    }
 }
 
 /** „Gute Stelle!“ während der Aufnahme */
@@ -393,16 +442,18 @@ object AutoMix {
     /** So weit darf die lauteste Stelle einer Spur ausgesteuert werden */
     private const val HEADROOM = 0.8f
 
+    /** Mittlerer Pegel der lauten Stellen (oberes Viertel, Pausen zählen nicht), 0..1; null = unbekannt oder still */
+    fun loudness(e: FloatArray?): Float? {
+        val v = e?.filter { it >= 0.1f }?.sorted().orEmpty()
+        return if (v.isEmpty()) null else v.drop(v.size * 3 / 4).average().toFloat().let { it * it }
+    }
+
     /**
      * [env] = Lautstärkeverlauf je Spur (Wurzel-Skala, je 100 ms; null = unbekannt), [names] = Spurnamen,
      * Ergebnis = Verstärkung je Spur in ganzen dB (±[maxDb])
      */
     fun of(names: List<String>, env: List<FloatArray?>, maxDb: Float): List<Float> {
-        // Lautstärke der lauten Stellen (oberes Viertel): Pausen zählen nicht
-        val loud = env.map { e ->
-            val v = e?.filter { it >= 0.1f }?.sorted().orEmpty()
-            if (v.isEmpty()) null else v.drop(v.size * 3 / 4).average().toFloat().let { it * it }
-        }
+        val loud = env.map(::loudness)
         val want = loud.mapIndexed { i, l -> if (l == null || l <= 0f) null else kind(names[i]).weight / l }
         // Gemeinsam so laut wie möglich, ohne dass eine Spur übersteuert
         val scale = want.indices.mapNotNull { i ->

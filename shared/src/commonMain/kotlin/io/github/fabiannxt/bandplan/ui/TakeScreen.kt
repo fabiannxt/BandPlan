@@ -251,6 +251,17 @@ private fun Parts(parts: List<TakePart>) {
                 }
             }
         }
+        if (parts.any { it.detail.isNotEmpty() } && parts.size > 1) {
+            var open by remember { mutableStateOf(false) }
+            TextButton(onClick = { open = !open }) { Text(if (open) "Messwerte ausblenden" else "Messwerte vom Ausrichten") }
+            if (open) parts.forEach { p ->
+                Text("${p.title}: ${p.detail}", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            }
+            if (open) Text(
+                "Unter 10 ms hört man als einen Ton, ab etwa 30 ms als Echo.",
+                style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+            )
+        }
         if (parts.any { it.trust == Trust.UNSURE }) Text(
             "Klingt eine Spur versetzt? Behalte die Aufnahme als Songidee und schieb sie dort in der „Wellenform“ oder mit „Versatz“ zurecht.",
             style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,

@@ -114,6 +114,40 @@ object Align {
         return out.map { it!! }
     }
 
+    /**
+     * Gegenprobe: um wie viele ms liegt [x] am Anfang, in der Mitte und am Ende neben [ref], wenn man [place] glaubt?
+     * null = dort nicht eindeutig (z. B. Stille).
+     */
+    fun verify(ref: Mono, x: Mono, place: Placement): List<Double?> {
+        val length = min(ref.size / RATE.toDouble(), place.toShared(x.size / RATE.toDouble()))
+        val part = min(12.0, length / 3)
+        if (part < 4) return emptyList()
+        return listOf(0.0, (length - part) / 2, length - part).map { t ->
+            val from = max(0.0, t)
+            val at = place.toTrack(from)
+            val p = fine(Slip(ref, (from * RATE).toLong(), (part * RATE).toLong()), Slip(x, (at * RATE).toLong(), (part * RATE).toLong()), Prior(0.0, 0.0, 0.08), judge = true)
+            p?.takeIf { it.score >= GOOD }?.let { it.toShared(part / 2) * 1000 - part * 500 }
+        }
+    }
+
+    /** Ausschnitt einer Aufnahme */
+    private class Slip(private val of: Mono, private val from: Long, override val size: Long) : Mono {
+        override fun read(from: Long, buf: FloatArray) = of.read(this.from + from, buf)
+    }
+
+    /** Wo steckt [probe] (kurzer Ausschnitt) in [m], höchstens [reach] Werte neben [expected]? Rückgabe = Abweichung */
+    fun locate(m: Mono, probe: FloatArray, expected: Long, reach: Int): Double? {
+        val a = FloatArray(probe.size + 2 * reach)
+        m.read(expected - reach, a)
+        val c = correlate(a, probe, pow2(a.size + probe.size), whiten = 0.5)
+        var best = 0
+        for (i in 0..2 * reach) if (c[i] > c[best]) best = i
+        var other = 0f
+        for (i in 0..2 * reach) if (abs(i - best) > RATE / 200) other = max(other, c[i])
+        if (c[best] <= 0f || c[best] < other * 1.3f) return null
+        return best - reach.toDouble()
+    }
+
     /** Lage von [x] auf der Zeitachse von [ref]. */
     fun pair(ref: Mono, x: Mono, prior: Prior): Placement {
         val fallback = Placement(prior.startSec, prior.drift, if (prior.toleranceSec <= CLOCK_OK_SEC) Trust.CLOCK else Trust.UNSURE)
@@ -186,21 +220,25 @@ object Align {
      * Gerade (Versatz + Drift), auf der die Kurven zusammen am besten passen. So stören einzelne Stellen nicht,
      * an denen z. B. nur ein Instrument spielt.
      */
-    private fun fine(ref: Mono, x: Mono, prior: Prior, maxWindows: Int = 0): Placement? {
+    private fun fine(ref: Mono, x: Mono, prior: Prior, maxWindows: Int = 0, judge: Boolean = false): Placement? {
         val refSec = ref.size / RATE.toDouble()
         val xSec = x.size / RATE.toDouble()
         val from = max(0.0, prior.startSec)
         val to = min(refSec, prior.startSec + xSec * (1 + prior.drift))
         val span = to - from
         if (span < 3) return null
+        // Gegenprobe kurzer Stücke: ohne Drift
         val win = min(WINDOW, pow2((span * RATE).toInt()) / 2)
         val winSec = win / RATE.toDouble()
         val count = ((span / winSec) * 1.5).toInt().coerceIn(3, if (maxWindows > 0) maxWindows else if (span > 900) 60 else 32)
         val half = (span / 2)
         val mid = from + half
         // Mit gutem Uhrenabgleich ist auch die Drift schon ungefähr bekannt
-        val maxDrift = if (prior.toleranceSec <= CLOCK_OK_SEC) min(MAX_DRIFT, 0.00002 + prior.toleranceSec * 2 / span) else MAX_DRIFT
-        val reach = ((prior.toleranceSec + maxDrift * half + 0.012) * RATE).toInt() + 2
+        val maxDrift = if (prior.toleranceSec <= CLOCK_OK_SEC) min(MAX_DRIFT, 0.00002 + prior.toleranceSec * 2 / span) else if (judge) 0.00002 else MAX_DRIFT
+        // Gesucht wird nur in der Nähe des Vorwissens, die Eindeutigkeit aber an einem breiteren Ausschnitt gemessen:
+        // Bei genauem Uhrenabgleich wäre sonst kaum Vergleich da
+        val near = ((prior.toleranceSec + 0.012) * RATE).toInt() + 2
+        val reach = max(near, (0.08 * RATE).toInt()) + (maxDrift * half * RATE).toInt() + 2
         if (reach * 2 >= win) return null
         val a = FloatArray(win)
         val b = FloatArray(win)
@@ -234,7 +272,7 @@ object Align {
             sum.fill(0f)
             for (s in slices) add(sum, s.lags, (drift * s.atSec * RATE).roundToInt())
             // Leicht glätten, dann den höchsten Punkt suchen
-            for (i in 1 until sum.size - 1) {
+            for (i in reach - near..reach + near) {
                 val v = sum[i - 1] * 0.5f + sum[i] + sum[i + 1] * 0.5f
                 if (v > bestScore) {
                     bestScore = v
@@ -250,7 +288,10 @@ object Align {
         // Eindeutigkeit: Höhe gegenüber dem Rauschen der übrigen Kurve
         val noise = noise(s, bestLag, margin)
         val score = if (noise <= 0f) 0.0 else (s[bestLag] / noise).toDouble()
-        val center = twin(s, bestLag, noise)?.let { (peak + refine(s, it)) / 2 } ?: peak
+        // Die Mitte zweier Spitzen nur glauben, wenn auch die Uhren eher dafür sprechen: Bei einer einzigen Schallquelle
+        // (z. B. einer Stimme) ist die zweite Spitze sonst nur der Hall des Raums
+        val center = twin(s, bestLag, noise)?.let { (peak + refine(s, it)) / 2 }
+            ?.takeIf { prior.toleranceSec <= CLOCK_OK_SEC && abs(it - reach) + 0.002 * RATE < abs(peak - reach) } ?: peak
         val lagSec = (center - reach) / RATE
         // Versatz in der Mitte + Drift um die Mitte → Anfang der Spur auf der Achse von ref
         val drift = prior.drift + bestDrift

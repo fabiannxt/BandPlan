@@ -6,7 +6,9 @@ import io.github.fabiannxt.bandplan.together.Align
 import io.github.fabiannxt.bandplan.together.AutoMix
 import io.github.fabiannxt.bandplan.together.ClockSync
 import io.github.fabiannxt.bandplan.together.MonoArray
+import io.github.fabiannxt.bandplan.together.Placement
 import io.github.fabiannxt.bandplan.together.Prior
+import io.github.fabiannxt.bandplan.together.Probe
 import io.github.fabiannxt.bandplan.together.SongFinder
 import io.github.fabiannxt.bandplan.together.Trust
 import io.github.fabiannxt.bandplan.ui.PcmMixLoop
@@ -81,6 +83,20 @@ class AlignTest {
 
     @Test
     fun findsOffsetWithoutAnyClock() = checkPlace(Prior(0.0, 0.0, 10.0))
+
+    @Test
+    fun probeMeasuresShiftFromEncoding() {
+        // Umwandeln schiebt um 512 Werte (46 ms) und rauscht etwas
+        val r = Random(9)
+        val buf = FloatArray(a.size.toInt()).also { a.read(0, it) }
+        val shifted = MonoArray(FloatArray(buf.size + 512) { i -> (if (i >= 512) buf[i - 512] else 0f) + (r.nextFloat() - 0.5f) * 0.01f })
+        val probe = Probe.of(a)!!
+        assertEquals(512.0, Align.locate(shifted, probe.samples(), probe.at, 2_700))
+        val checks = Align.verify(a, b, Placement(0.42, 70e-6, Trust.SOUND))
+        assertTrue(checks.size == 3 && checks.all { it != null && abs(it) < 1.5 }, "$checks")
+        // Falsche Lage fällt auf
+        assertTrue(Align.verify(a, b, Placement(0.47, 70e-6, Trust.SOUND)).any { it != null && abs(it) > 40 })
+    }
 
     @Test
     fun admitsWhenNothingFits() {

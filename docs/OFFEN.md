@@ -18,7 +18,10 @@ Stand: 28.12.2026 (0.18.5 in Arbeit, noch nicht veröffentlicht)
   `Align` (Klangvergleich, Drift), `Takes` (Speicher, Rechnen, Songs finden, Auto-Mix), `Device`/`Lan` (je System).
   Oberfläche: `ui/TogetherScreens.kt`, `ui/TakeScreen.kt`, `ui/MixTools.kt`. Android-Dienst: `RecordingService`.
 - **Nur mit künstlichen Mikrofonen getestet** (Drift bis 70 ppm, Abweichung unter 8 ms). **Mit echten Handys noch nicht
-  ausprobiert** (Testschritte 216–224). Kritisch: Klangvergleich im echten Proberaum, gesperrter Bildschirm, Hotspot.
+  ausprobiert** (Testschritte 216–224, 228). Kritisch: Klangvergleich im echten Proberaum, gesperrter Bildschirm, Hotspot.
+- **28.12.2026, erster echter Test (eine Stimme, zwei Handys):** klang teils wie zwei Personen. Ursache: Einschwing-Zeit
+  der AAC-Umwandlung auf dem zweiten Handy; behoben mit `Probe` (Originalausschnitt reist mit). **Bitte neu testen.**
+- **Wartet auf ihr Ok:** Rausch-/Übersprech-Minderung je Spur (Gate) und weitere Ausbau-Ideen.
 - Ab Android-Ziel 37 braucht die WLAN-Verbindung die Berechtigung `ACCESS_LOCAL_NETWORK` (heute Ziel 35: nicht nötig).
 - Ältere App-Versionen in der Band sehen behaltene Aufnahmen ganz normal, können aber nicht mit aufnehmen.
 
